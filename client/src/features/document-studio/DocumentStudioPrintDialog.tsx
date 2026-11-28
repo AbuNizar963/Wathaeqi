@@ -39,7 +39,6 @@ import {
 } from "../document-library/renderQuality";
 import {
   getDocumentExportStyle,
-  measureDocumentExportPage,
 } from "./documentExportLayout";
 
 async function renderA4Pages(
@@ -80,6 +79,9 @@ async function renderA4Pages(
     // Measure after switching to the exact textarea copy used for print.
     // The editor and print copy share wrapping and the helper synchronizes
     // their heights before this measurement.
+    // Allow the print twin to complete its synchronized layout before measuring.
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    throwIfAborted(options.signal);
     element.getBoundingClientRect();
     const computedStyle = window.getComputedStyle(element);
     const borderWidths = {
