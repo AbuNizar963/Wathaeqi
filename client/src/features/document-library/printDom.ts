@@ -20,7 +20,7 @@ export function scopePrintCss(css: string): string {
             .map(selector => {
               const normalized = selector
                 .trim()
-                .replace(/^(?:html|body)(?=\\b)/, scope);
+                .replace(/^(?:html|body)(?=\b)/, scope);
               return normalized.startsWith(scope)
                 ? normalized
                 : `${scope} ${normalized}`;
@@ -34,7 +34,7 @@ export function scopePrintCss(css: string): string {
         if (rule instanceof CSSFontFaceRule) return rule.cssText;
         return "";
       })
-      .join("\\n");
+      .join("\n");
   }
   return serialize(sheet.cssRules);
 }
