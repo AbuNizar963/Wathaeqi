@@ -108,12 +108,7 @@ export const DEFAULT_PLATFORM_DOCUMENT_SETTINGS = {
 } as const;
 
 export type DocumentHeaderAlignment = "spread" | "center" | "right";
-export type DocumentDividerStyle =
-  | "solid"
-  | "double"
-  | "dashed"
-  | "dotted"
-  | "tricolor-stars";
+export type DocumentDividerStyle = "solid" | "double" | "dashed" | "dotted" | "tricolor-stars";
 export type PlatformDocumentSettings = {
   showMinistryWatermarkText: boolean;
   watermarkText: string;
