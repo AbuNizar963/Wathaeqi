@@ -186,32 +186,33 @@ describe("document print sheet layout", () => {
   it(
     "builds a separate physical A4 page for every rasterized PDF page",
     () => {
-    const pdfPages = pages.slice(0, 3).map(item => ({
-      ...item,
-      widthPt: 595,
-      heightPt: 842,
-    }));
-    const html = buildSinglePdfPagesHtml(pdfPages, "portrait");
+      const pdfPages = pages.slice(0, 3).map(item => ({
+        ...item,
+        widthPt: 595,
+        heightPt: 842,
+      }));
+      const html = buildSinglePdfPagesHtml(pdfPages, "portrait");
 
-    expect(html).toContain(
-      "@page pdfpage0 { size: A4 portrait; margin: 0; }"
-    );
-    expect(html).toContain(
-      "@page pdfpage1 { size: A4 portrait; margin: 0; }"
-    );
-    expect(html).toContain(
-      "@page pdfpage2 { size: A4 portrait; margin: 0; }"
-    );
-    expect(html.match(/<section class="page page\d+">/g)).toHaveLength(3);
-    expect(html.match(/<img /g)).toHaveLength(3);
-    expect(html).toContain(
-      ".page2 { page: pdfpage2; width: 595pt; height: 842pt; }"
-    );
-    expect(html).toContain(
-      ".page:last-child { break-after: auto; page-break-after: auto; }"
-    );
-    expect(html).toContain("object-fit: contain");
-  });
+      expect(html).toContain(
+        "@page pdfpage0 { size: A4 portrait; margin: 0; }"
+      );
+      expect(html).toContain(
+        "@page pdfpage1 { size: A4 portrait; margin: 0; }"
+      );
+      expect(html).toContain(
+        "@page pdfpage2 { size: A4 portrait; margin: 0; }"
+      );
+      expect(html.match(/<section class="page page\\d+">/g)).toHaveLength(3);
+      expect(html.match(/<img /g)).toHaveLength(3);
+      expect(html).toContain(
+        ".page2 { page: pdfpage2; width: 595pt; height: 842pt; }"
+      );
+      expect(html).toContain(
+        ".page:last-child { break-after: auto; page-break-after: auto; }"
+      );
+      expect(html).toContain("object-fit: contain");
+    }
+  );
 
   it("uses landscape PDF page dimensions consistently for every page", () => {
     const html = buildSinglePdfPagesHtml(
