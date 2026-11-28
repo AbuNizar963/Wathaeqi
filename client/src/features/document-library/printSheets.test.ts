@@ -209,8 +209,7 @@ describe("document print sheet layout", () => {
         ".page:last-child { break-after: auto; page-break-after: auto; }"
       );
       expect(html).toContain("object-fit: contain");
-    }
-  );
+  });
 
   it("uses landscape PDF page dimensions consistently for every page", () => {
     const html = buildSinglePdfPagesHtml(
