@@ -33,6 +33,7 @@ export const DOCUMENT_FONT_WEIGHTS = [400, 500, 600, 700, 800] as const;
 export type DocumentFontWeight = (typeof DOCUMENT_FONT_WEIGHTS)[number];
 
 export const REFERENCE_DOCUMENT_LOGO_SIZE = 120;
+export const DEFAULT_PAGE_MARGIN_MM = 10;
 export const DOCUMENT_DATE_FORMATS = [
   "yyyy/MM/dd",
   "dd/MM/yyyy",
@@ -88,10 +89,10 @@ export const DEFAULT_PLATFORM_DOCUMENT_SETTINGS = {
   headerAlignment: "spread" as const,
   pageHeaderRows: [] as DocumentTextRow[],
   pageFooterRows: [] as DocumentTextRow[],
-  pageMarginTopMm: 10,
-  pageMarginRightMm: 10,
-  pageMarginBottomMm: 10,
-  pageMarginLeftMm: 10,
+  pageMarginTopMm: DEFAULT_PAGE_MARGIN_MM,
+  pageMarginRightMm: DEFAULT_PAGE_MARGIN_MM,
+  pageMarginBottomMm: DEFAULT_PAGE_MARGIN_MM,
+  pageMarginLeftMm: DEFAULT_PAGE_MARGIN_MM,
   frameStyle: "none" as const,
   frameColor: "#000000",
   frameWidthPt: 1,
@@ -108,7 +109,11 @@ export const DEFAULT_PLATFORM_DOCUMENT_SETTINGS = {
 
 export type DocumentHeaderAlignment = "spread" | "center" | "right";
 export type DocumentDividerStyle =
-  "solid" | "double" | "dashed" | "dotted" | "tricolor-stars";
+  | "solid"
+  | "double"
+  | "dashed"
+  | "dotted"
+  | "tricolor-stars";
 export type PlatformDocumentSettings = {
   showMinistryWatermarkText: boolean;
   watermarkText: string;
