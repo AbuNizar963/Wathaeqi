@@ -33,10 +33,15 @@ import {
   DEFAULT_SHOW_CUT_MARKS,
 } from "../document-library/types";
 import {
-  DEFAULT_PRINT_PIXEL_RATIO,
   canvasToPngObjectUrl,
   getBoundedPixelRatio,
 } from "../document-library/renderQuality";
+import {
+  PRINT_CAPTURE_TIMEOUT_MS,
+  PRINT_PAGE_ENCODE_TIMEOUT_MS,
+  runWithPrintCaptureGuard,
+  STUDIO_PRINT_PIXEL_RATIO,
+} from "./printCapture";
 
 async function renderA4Pages(
   element: HTMLElement,
@@ -61,6 +66,10 @@ async function renderA4Pages(
   );
   const previous = [...inputs, ...warnings].map(node => node.style.display);
   const restorePrintCopies = showDocumentEditorPrintCopies(element);
+  const captureController = new AbortController();
+  const forwardAbort = () => captureController.abort(options.signal?.reason);
+  options.signal?.addEventListener("abort", forwardAbort, { once: true });
+  if (options.signal?.aborted) forwardAbort();
 
   [...inputs, ...warnings].forEach(node => {
     node.style.display = "none";
@@ -96,34 +105,50 @@ async function renderA4Pages(
       phase: "render",
       message: "جارٍ رسم محتوى الوثيقة؛ نسبة الرسم غير قابلة للقياس",
     });
-    canvas = await toCanvas(element, {
-      pixelRatio: getBoundedPixelRatio(
-        width,
-        height,
-        DEFAULT_PRINT_PIXEL_RATIO
-      ),
-      cacheBust: true,
-      width,
-      height,
-      style: {
-        // Keep the A4 page as the containing block for absolute watermark,
-        // frame, and decoration layers while removing only the screen scale.
-        transform: "none",
-        transformOrigin: "top left",
-        position: "relative",
-        left: "auto",
-        top: "auto",
-        margin: "0",
-        width: `${width}px`,
-        height: `${height}px`,
-        minHeight: `${height}px`,
-        maxWidth: "none",
-        maxHeight: "none",
-        boxSizing: "border-box",
-        overflow: "visible",
-      },
-    });
+    canvas = await runWithPrintCaptureGuard(
+      () =>
+        toCanvas(element, {
+          pixelRatio: getBoundedPixelRatio(
+            width,
+            height,
+            STUDIO_PRINT_PIXEL_RATIO
+          ),
+          cacheBust: true,
+          fetchRequestInit: { signal: captureController.signal },
+          width,
+          height,
+          style: {
+            // Keep the A4 page as the containing block for absolute watermark,
+            // frame, and decoration layers while removing only the screen scale.
+            transform: "none",
+            transformOrigin: "top left",
+            position: "relative",
+            left: "auto",
+            top: "auto",
+            margin: "0",
+            width: `${width}px`,
+            height: `${height}px`,
+            minHeight: `${height}px`,
+            maxWidth: "none",
+            maxHeight: "none",
+            boxSizing: "border-box",
+            overflow: "visible",
+          },
+        }),
+      {
+        signal: options.signal,
+        timeoutMs: PRINT_CAPTURE_TIMEOUT_MS,
+        timeoutMessage:
+          "استغرق رسم الوثيقة وقتاً أطول من المتوقع؛ أُوقفت المحاولة لتجنب تعليق التصدير. أعد المحاولة، أو قلّل المحتوى إذا تكرر ذلك.",
+        onTimeout: () => captureController.abort(),
+        onLateResult: lateCanvas => {
+          lateCanvas.width = 0;
+          lateCanvas.height = 0;
+        },
+      }
+    );
   } finally {
+    options.signal?.removeEventListener("abort", forwardAbort);
     [...inputs, ...warnings].forEach((node, index) => {
       node.style.display = previous[index] ?? "";
     });
@@ -171,7 +196,16 @@ async function renderA4Pages(
           sourceHeight
         );
         pages.push({
-          src: await canvasToPngObjectUrl(pageCanvas),
+          src: await runWithPrintCaptureGuard(
+            () => canvasToPngObjectUrl(pageCanvas),
+            {
+              signal: options.signal,
+              timeoutMs: PRINT_PAGE_ENCODE_TIMEOUT_MS,
+              timeoutMessage:
+                "استغرق ترميز صورة صفحة الطباعة وقتاً أطول من المتوقع؛ أُوقفت المحاولة. أعد المحاولة، أو قلّل محتوى الوثيقة إذا تكرر ذلك.",
+              onLateResult: lateUrl => URL.revokeObjectURL(lateUrl),
+            }
+          ),
           width: pageCanvas.width,
           height: pageCanvas.height,
         });
