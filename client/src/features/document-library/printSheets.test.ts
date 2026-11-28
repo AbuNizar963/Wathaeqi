@@ -183,7 +183,9 @@ describe("document print sheet layout", () => {
     expect(html.match(/class="cut-mark cut-mark--/g)).toHaveLength(4);
   });
 
-  it("builds a separate physical A4 page for every rasterized PDF page", () => {
+  it(
+    "builds a separate physical A4 page for every rasterized PDF page",
+    () => {
     const pdfPages = pages.slice(0, 3).map(item => ({
       ...item,
       widthPt: 595,
@@ -234,7 +236,12 @@ describe("document print sheet layout", () => {
     ).toThrow("أبعاد صفحة PDF غير صالحة للطباعة");
 
     const html = buildSinglePdfPagesHtml(
-      [{ ...page(1), src: "javascript:alert(1)", widthPt: 595, heightPt: 842 }],
+      [{
+        ...page(1),
+        src: "javascript:alert(1)",
+        widthPt: 595,
+        heightPt: 842,
+      }],
       "portrait"
     );
     expect(html).toContain('<img src="" alt="" />');
