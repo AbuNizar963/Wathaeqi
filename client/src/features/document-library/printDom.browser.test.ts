@@ -126,7 +126,7 @@ describe.skipIf(!chromiumPath)("same-page print lifecycle", () => {
       // Reproduce the app-shell layout that can push a static print root
       // toward the RTL inline-start edge unless print resets the body flow.
       await page.setContent(
-        '<title>Application title</title><style>html,body{margin:0}body{display:flex;justify-content:flex-end;direction:rtl}</style><main>App</main>'
+        "<title>Application title</title><style>html,body{margin:0}body{display:flex;justify-content:flex-end;direction:rtl}</style><main>App</main>"
       );
       await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
       await page.evaluate(async () => {
