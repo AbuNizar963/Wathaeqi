@@ -37,9 +37,7 @@ import {
   canvasToPngObjectUrl,
   getBoundedPixelRatio,
 } from "../document-library/renderQuality";
-import {
-  getDocumentExportStyle,
-} from "./documentExportLayout";
+import { getDocumentExportStyle } from "./documentExportLayout";
 
 async function renderA4Pages(
   element: HTMLElement,
