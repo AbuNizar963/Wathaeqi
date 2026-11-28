@@ -295,8 +295,8 @@ describe.skipIf(
       const page = await browser.newPage({
         viewport: { width: 320, height: 480 },
       });
-      await page.setContent(`<!doctype html><html><body>
-        <div style="position:relative;width:80px;height:80px;overflow:hidden">
+      await page.setContent(`<!doctype html><html dir="rtl"><body dir="rtl">
+        <div style="position:relative;width:80px;height:80px;overflow:hidden;direction:rtl">
           <div class="document-a4-page" style="box-sizing:border-box;width:120px;height:160px;position:absolute;left:50%;transform-origin:top center;background:rgb(255,0,0)">
             <div style="position:absolute;right:0;bottom:0;width:20px;height:20px;background:rgb(0,200,0)"></div>
           </div>
@@ -341,6 +341,7 @@ describe.skipIf(
               context.getImageData(bitmap.width - 15, bitmap.height - 15, 1, 1)
                 .data
             ),
+            leadingEdge: Array.from(context.getImageData(5, 5, 1, 1).data),
           });
         }
         return outputs;
@@ -350,6 +351,8 @@ describe.skipIf(
         expect(result.height).toBe(1000);
         expect(result.corner[1]).toBeGreaterThan(150);
         expect(result.corner[0]).toBeLessThan(50);
+        expect(result.leadingEdge[0]).toBeGreaterThan(180);
+        expect(result.leadingEdge[1]).toBeLessThan(50);
       }
     } finally {
       await browser.close();

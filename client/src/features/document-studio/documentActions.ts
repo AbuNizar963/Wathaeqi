@@ -9,6 +9,10 @@ import {
   getBoundedPixelRatio,
 } from "../document-library/renderQuality";
 import { showDocumentEditorPrintCopies } from "./documentEditorPrintLayout";
+import {
+  getDocumentExportStyle,
+  measureDocumentExportPage,
+} from "./documentExportLayout";
 
 export type ShareResult = "shared" | "copied";
 
@@ -88,29 +92,21 @@ export async function downloadA4PageAsPng(
     node.style.display = "none";
   });
   try {
-    const width = Math.max(element.clientWidth, element.scrollWidth);
-    const height = Math.max(element.clientHeight, element.scrollHeight);
+    const metrics = measureDocumentExportPage(element);
     options.onProgress?.({
       phase: "render",
       message: "جارٍ رسم صورة الوثيقة؛ نسبة الرسم غير قابلة للقياس",
     });
     const blob = await toBlob(element, {
       pixelRatio: getBoundedPixelRatio(
-        width,
-        height,
+        metrics.width,
+        metrics.height,
         DEFAULT_PRINT_PIXEL_RATIO
       ),
       cacheBust: true,
-      width,
-      height,
-      // Preview scaling and clipping are for the viewport only, not the export.
-      style: {
-        transform: "none",
-        position: "static",
-        left: "auto",
-        top: "auto",
-        margin: "0",
-      },
+      width: metrics.width,
+      height: metrics.height,
+      style: getDocumentExportStyle(element, metrics),
     });
     if (!blob) throw new Error("تعذر تجهيز صورة PNG للتنزيل");
     throwIfAborted(options.signal);

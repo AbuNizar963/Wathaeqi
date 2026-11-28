@@ -44,9 +44,11 @@ export function createPrintRoot(title: string, css = "", widthMm = 210) {
     throw new Error("واجهة طباعة أخرى قيد التجهيز أو العرض؛ أغلقها أولاً");
   const root = document.createElement("div");
   root.id = PRINT_ROOT_ID;
-  root.dir = "rtl";
+  // Physical sheet geometry must not inherit RTL's inline-start placement.
+  // Document text and print cells set their own direction explicitly.
+  root.dir = "ltr";
   root.setAttribute("aria-hidden", "true");
-  root.style.cssText = `position:absolute;left:-100000px;top:0;width:${widthMm}mm;min-height:297mm;background:#fff;color:#0f172a;direction:rtl;`;
+  root.style.cssText = `position:absolute;left:-100000px;top:0;width:${widthMm}mm;min-height:297mm;background:#fff;color:#0f172a;direction:ltr;`;
   const style = document.createElement("style");
   style.dataset.wathaeqiPrint = "true";
   style.textContent = `${scopePrintCss(css)}
@@ -72,12 +74,12 @@ export function createPrintRoot(title: string, css = "", widthMm = 210) {
         background:#fff!important;
       }
       body > *:not(#${PRINT_ROOT_ID}) { display:none!important; }
-      #${PRINT_ROOT_ID} {
+#${PRINT_ROOT_ID} {
         position:static!important;
         inset:auto!important;
         float:none!important;
         display:block!important;
-        direction:rtl!important;
+        direction:ltr!important;
         box-sizing:border-box!important;
         width:${widthMm}mm!important;
         min-width:${widthMm}mm!important;

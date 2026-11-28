@@ -37,6 +37,10 @@ import {
   canvasToPngObjectUrl,
   getBoundedPixelRatio,
 } from "../document-library/renderQuality";
+import {
+  getDocumentExportStyle,
+  measureDocumentExportPage,
+} from "./documentExportLayout";
 
 async function renderA4Pages(
   element: HTMLElement,
@@ -54,7 +58,9 @@ async function renderA4Pages(
   // shaping and the letterhead layout match the on-screen page exactly.
   const { toCanvas } = await import("html-to-image");
   const inputs = Array.from(
-    element.querySelectorAll<HTMLElement>(".document-editor-input")
+    element.querySelectorAll<HTMLElement>(
+      ".document-editor-input, .document-studio-no-print"
+    )
   );
   const warnings = Array.from(
     element.querySelectorAll<HTMLElement>(".document-editor-warning")
@@ -105,23 +111,7 @@ async function renderA4Pages(
       cacheBust: true,
       width,
       height,
-      style: {
-        // Keep the A4 page as the containing block for absolute watermark,
-        // frame, and decoration layers while removing only the screen scale.
-        transform: "none",
-        transformOrigin: "top left",
-        position: "relative",
-        left: "auto",
-        top: "auto",
-        margin: "0",
-        width: `${width}px`,
-        height: `${height}px`,
-        minHeight: `${height}px`,
-        maxWidth: "none",
-        maxHeight: "none",
-        boxSizing: "border-box",
-        overflow: "visible",
-      },
+      style: getDocumentExportStyle(element, { width, height }),
     });
   } finally {
     [...inputs, ...warnings].forEach((node, index) => {
