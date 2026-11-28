@@ -46,7 +46,10 @@ export function showDocumentEditorPrintCopies(
       const inputRect = input.getBoundingClientRect();
       copy.style.width = `${inputRect.width}px`;
       copy.style.minHeight = "0";
-      copy.style.height = `${Math.max(input.scrollHeight, inputRect.height)}px`;
+      copy.style.height = `${Math.max(
+        input.scrollHeight,
+        inputRect.height
+      )}px`;
     }
   });
 
