@@ -123,7 +123,11 @@ describe.skipIf(!chromiumPath)("same-page print lifecycle", () => {
       const page = await browser.newPage({
         viewport: { width: 360, height: 800 },
       });
-      await page.setContent("<title>Application title</title><main>App</main>");
+      // Reproduce the app-shell layout that can push a static print root
+      // toward the RTL inline-start edge unless print resets the body flow.
+      await page.setContent(
+        "<title>Application title</title><style>html,body{margin:0}body{display:flex;justify-content:flex-end;direction:rtl}</style><main>App</main>"
+      );
       await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
       await page.evaluate(async () => {
         const api = (
@@ -153,16 +157,24 @@ describe.skipIf(!chromiumPath)("same-page print lifecycle", () => {
         const style = document.querySelector<HTMLStyleElement>(
           "style[data-wathaeqi-print]"
         )!;
+        const rootRect = root.getBoundingClientRect();
         return {
-          rootWidth: root.getBoundingClientRect().width,
+          rootWidth: rootRect.width,
+          rootLeft: rootRect.left,
+          rootRight: rootRect.right,
           bodyWidth: document.body.getBoundingClientRect().width,
+          bodyDisplay: getComputedStyle(document.body).display,
           hasTopLevelPageRule: Array.from(style.sheet!.cssRules).some(
             rule => rule instanceof CSSPageRule
           ),
         };
       });
-      expect(geometry.rootWidth).toBeCloseTo((210 * 96) / 25.4, 0);
-      expect(geometry.bodyWidth).toBeCloseTo((210 * 96) / 25.4, 0);
+      const a4WidthPx = (210 * 96) / 25.4;
+      expect(geometry.rootWidth).toBeCloseTo(a4WidthPx, 0);
+      expect(geometry.bodyWidth).toBeCloseTo(a4WidthPx, 0);
+      expect(geometry.rootLeft).toBeCloseTo(0, 0);
+      expect(geometry.rootRight).toBeCloseTo(a4WidthPx, 0);
+      expect(geometry.bodyDisplay).toBe("block");
       expect(geometry.hasTopLevelPageRule).toBe(true);
 
       const pdf = await page.pdf({
