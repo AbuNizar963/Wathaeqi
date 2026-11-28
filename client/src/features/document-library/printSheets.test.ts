@@ -183,9 +183,7 @@ describe("document print sheet layout", () => {
     expect(html.match(/class="cut-mark cut-mark--/g)).toHaveLength(4);
   });
 
-  it(
-    "builds a separate physical A4 page for every rasterized PDF page",
-    () => {
+  it("builds a separate physical A4 page for every rasterized PDF page", () => {
       const pdfPages = pages.slice(0, 3).map(item => ({
         ...item,
         widthPt: 595,
