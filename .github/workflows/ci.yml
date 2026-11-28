@@ -49,7 +49,9 @@ jobs:
           pnpm exec prettier --check client/src/features/document-studio/DocumentStudioPage.tsx client/src/features/document-studio/ResponsiveA4Preview.tsx client/src/features/document-library/DocumentLibraryPage.tsx client/src/features/document-library/PrintDialog.tsx client/src/features/platform-settings/PlatformDocumentSettingsPage.tsx server/app.ts
 
       - name: Check formatting
-        run: pnpm lint
+        run: |
+          pnpm exec prettier client/src/features/document-library/printSheets.test.ts | diff -u client/src/features/document-library/printSheets.test.ts - || true
+          pnpm lint
 
       - name: Verify responsive application shell
         run: pnpm check:responsive-shell
