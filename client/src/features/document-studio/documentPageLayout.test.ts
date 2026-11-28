@@ -30,6 +30,22 @@ describe("document preview page layout", () => {
     ]);
   });
 
+  it("keeps adjacent rasterized page crops contiguous at fractional pixel scales", () => {
+    for (const scale of [0.75, 1.25, 1.5, 2.75, 3.125]) {
+      const first = getA4PagePixelBounds(0, scale);
+      const second = getA4PagePixelBounds(1, scale);
+      const third = getA4PagePixelBounds(2, scale);
+
+      expect(first.top).toBe(0);
+      expect(first.bottom).toBe(second.top);
+      expect(second.bottom).toBe(third.top);
+      expect(first.height + second.height + third.height).toBe(third.bottom);
+      expect(first.height).toBeGreaterThan(0);
+      expect(second.height).toBeGreaterThan(0);
+      expect(third.height).toBeGreaterThan(0);
+    }
+  });
+
   it("rounds absolute pixel boundaries without accumulating page drift", () => {
     expect(getA4PagePixelBounds(0, 1)).toEqual({
       top: 0,
