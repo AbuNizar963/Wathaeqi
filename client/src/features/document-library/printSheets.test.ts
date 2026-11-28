@@ -194,7 +194,7 @@ describe("document print sheet layout", () => {
     expect(html).toContain("@page pdfpage0 { size: A4 portrait; margin: 0; }");
     expect(html).toContain("@page pdfpage1 { size: A4 portrait; margin: 0; }");
     expect(html).toContain("@page pdfpage2 { size: A4 portrait; margin: 0; }");
-    expect(html.match(/<section class="page page\\d+">/g)).toHaveLength(3);
+    expect(html.match(/<section class="page page\d+">/g)).toHaveLength(3);
     expect(html.match(/<img /g)).toHaveLength(3);
     expect(html).toContain(
       ".page2 { page: pdfpage2; width: 595pt; height: 842pt; }"
