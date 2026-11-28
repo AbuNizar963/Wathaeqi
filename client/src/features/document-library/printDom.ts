@@ -20,7 +20,7 @@ export function scopePrintCss(css: string): string {
             .map(selector => {
               const normalized = selector
                 .trim()
-                .replace(/^(?:html|body)(?=\b)/, scope);
+                .replace(/^(?:html|body)(?=\\b)/, scope);
               return normalized.startsWith(scope)
                 ? normalized
                 : `${scope} ${normalized}`;
@@ -34,7 +34,7 @@ export function scopePrintCss(css: string): string {
         if (rule instanceof CSSFontFaceRule) return rule.cssText;
         return "";
       })
-      .join("\n");
+      .join("\\n");
   }
   return serialize(sheet.cssRules);
 }
@@ -51,10 +51,49 @@ export function createPrintRoot(title: string, css = "", widthMm = 210) {
   style.dataset.wathaeqiPrint = "true";
   style.textContent = `${scopePrintCss(css)}
     @media print {
-      html, body { width:${widthMm}mm!important; min-width:${widthMm}mm!important; margin:0!important; padding:0!important; height:auto!important; overflow:visible!important; background:#fff!important; }
+      /*
+       * The app shell may use flex/grid and RTL direction. Once the print root
+       * becomes static, those inherited body layout rules can align the whole
+       * A4 sheet to the inline-start edge (the right in RTL). Reset the page
+       * formatting context explicitly before laying out the fixed-width sheet.
+       */
+      html, body {
+        display:block!important;
+        position:static!important;
+        direction:ltr!important;
+        box-sizing:border-box!important;
+        width:${widthMm}mm!important;
+        min-width:${widthMm}mm!important;
+        max-width:${widthMm}mm!important;
+        margin:0!important;
+        padding:0!important;
+        height:auto!important;
+        overflow:visible!important;
+        background:#fff!important;
+      }
       body > *:not(#${PRINT_ROOT_ID}) { display:none!important; }
-      #${PRINT_ROOT_ID} { position:static!important; inset:auto!important; display:block!important; width:${widthMm}mm!important; max-width:none!important; height:auto!important; min-height:0!important; margin:0!important; padding:0!important; overflow:visible!important; background:#fff!important; }
-      #${PRINT_ROOT_ID}, #${PRINT_ROOT_ID} * { visibility:visible!important; -webkit-print-color-adjust:exact!important; print-color-adjust:exact!important; }
+      #${PRINT_ROOT_ID} {
+        position:static!important;
+        inset:auto!important;
+        float:none!important;
+        display:block!important;
+        direction:rtl!important;
+        box-sizing:border-box!important;
+        width:${widthMm}mm!important;
+        min-width:${widthMm}mm!important;
+        max-width:${widthMm}mm!important;
+        height:auto!important;
+        min-height:0!important;
+        margin:0!important;
+        padding:0!important;
+        overflow:visible!important;
+        background:#fff!important;
+      }
+      #${PRINT_ROOT_ID}, #${PRINT_ROOT_ID} * {
+        visibility:visible!important;
+        -webkit-print-color-adjust:exact!important;
+        print-color-adjust:exact!important;
+      }
     }`;
   const previousTitle = document.title;
   const releases = new Set<() => void>();
