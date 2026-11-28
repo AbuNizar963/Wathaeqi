@@ -6,23 +6,18 @@ afterEach(() => {
 });
 
 describe("document editor print layout", () => {
-  it("matches the print textarea height to the editor and restores its state", () => {
-    const editor = { scrollHeight: 920 } as HTMLTextAreaElement;
+  it("shows the print copy and restores its visibility state", () => {
     const copy = {
       style: { display: "none", height: "640px" },
-    } as HTMLTextAreaElement;
+    } as HTMLElement;
     const element = {
       querySelectorAll: (selector: string) =>
-        selector === ".document-editor-input" ? [editor] : [copy],
+        selector === ".document-editor-print-copy" ? [copy] : [],
     } as unknown as HTMLElement;
-    vi.stubGlobal("window", {
-      getComputedStyle: () => ({ minHeight: "570px" }),
-    });
 
     const restore = showDocumentEditorPrintCopies(element);
 
     expect(copy.style.display).toBe("block");
-    expect(copy.style.height).toBe("920px");
 
     restore();
 
@@ -30,22 +25,18 @@ describe("document editor print layout", () => {
     expect(copy.style.height).toBe("640px");
   });
 
-  it("respects the editor minimum height when its text is short", () => {
-    const editor = { scrollHeight: 180 } as HTMLTextAreaElement;
+  it("does not invent an inline height for a text copy", () => {
     const copy = {
       style: { display: "none", height: "" },
-    } as HTMLTextAreaElement;
+    } as HTMLElement;
     const element = {
       querySelectorAll: (selector: string) =>
-        selector === ".document-editor-input" ? [editor] : [copy],
+        selector === ".document-editor-print-copy" ? [copy] : [],
     } as unknown as HTMLElement;
-    vi.stubGlobal("window", {
-      getComputedStyle: () => ({ minHeight: "570px" }),
-    });
 
     const restore = showDocumentEditorPrintCopies(element);
 
-    expect(copy.style.height).toBe("570px");
+    expect(copy.style.height).toBe("");
     restore();
   });
 });

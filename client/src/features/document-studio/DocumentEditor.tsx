@@ -193,14 +193,14 @@ export default function DocumentEditor({
         />
       ) : null}
       {canEditText ? (
-        <Textarea
-          value={text}
-          readOnly
+        <div
           tabIndex={-1}
           aria-hidden="true"
-          className={`document-editor-copy document-editor-print-copy ${EDITOR_TEXTAREA_CLASS_NAME}`}
+          className="document-editor-copy document-editor-print-copy p-3 text-right text-[16px] leading-[2]"
           style={textStyle}
-        />
+        >
+          {text}
+        </div>
       ) : (
         <div
           className="document-editor-copy p-3 text-right text-[16px] leading-[2]"

@@ -112,6 +112,13 @@ describe.skipIf(!chromiumPath)("multi-page print layout in Chromium", () => {
           expect(
             layout.every(item => item.cellHeight > item.sheetHeight * 0.98)
           ).toBe(true);
+          expect(
+            layout.every(
+              item =>
+                Math.abs(item.imageWidth - item.cellWidth) < 0.1 &&
+                Math.abs(item.imageHeight - item.cellHeight) < 0.1
+            )
+          ).toBe(true);
         }
 
         const pdf = await page.pdf({

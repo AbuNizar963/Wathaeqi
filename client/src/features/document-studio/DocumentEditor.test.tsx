@@ -42,7 +42,7 @@ describe("DocumentEditor", () => {
     );
   });
 
-  it("uses matching textarea controls for editing and print wrapping", () => {
+  it("uses a text block for print wrapping instead of a second textarea", () => {
     const markup = renderToStaticMarkup(
       <DocumentEditor
         content={{
@@ -60,12 +60,12 @@ describe("DocumentEditor", () => {
       />
     );
 
-    expect((markup.match(/<textarea\b/g) ?? []).length).toBe(2);
+    expect((markup.match(/<textarea\b/g) ?? []).length).toBe(1);
     expect(markup).toMatch(/<textarea[^>]*document-editor-input/);
     expect(markup).toMatch(
-      /<textarea[^>]*document-editor-copy document-editor-print-copy/
+      /<div[^>]*class="document-editor-copy document-editor-print-copy/
     );
-    expect(markup).toContain('readOnly=""');
+    expect(markup).toContain("نص للتأكد من تطابق نهاية السطر");
     expect(markup).toContain('aria-hidden="true"');
   });
 });

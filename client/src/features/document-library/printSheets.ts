@@ -237,6 +237,8 @@ export function buildPrintHtml(
     width: ${isLandscape ? "297mm" : "210mm"};
     height: ${isLandscape ? "210mm" : "297mm"};
     padding: ${margin}mm;
+    margin: 0;
+    margin-inline: 0;
     display: flex;
     flex-direction: column;
     gap: 2mm;
@@ -286,6 +288,12 @@ export function buildPrintHtml(
     direction: rtl;
   }
   .cell img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  /* A rasterized A4 source already has the exact sheet aspect ratio. Avoid
+     sub-pixel contain-centering in the one-up path, which can create unequal
+     physical margins on print engines. */
+  .grid.per-1,
+  .grid.per-1 .cell { align-items: stretch; justify-items: stretch; }
+  .grid.per-1 .cell img { object-fit: fill; }
   ${PRINT_CUT_MARKS_CSS}
   @media screen {
     body { background: #e2e8f0; padding: 8mm 0; }
