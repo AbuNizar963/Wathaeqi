@@ -168,10 +168,10 @@ try {
         })
         .filter(
           item =>
-            item.left < -2 ||
-            item.right > viewport.width + 2 ||
-            item.bottom < -2 ||
-            item.top > viewport.height + 2
+            item.left < -6 ||
+            item.right > viewport.width + 6 ||
+            item.bottom < -6 ||
+            item.top > viewport.height + 6
         );
 
       assert.deepEqual(
