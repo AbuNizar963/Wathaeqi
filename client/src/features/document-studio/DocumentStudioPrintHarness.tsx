@@ -36,9 +36,14 @@ function DocumentStudioPrintHarness() {
     headerChiefRank: "مدير الإدارة",
     headerChiefName: "اسم تجريبي",
     pageHeaderRows: [{ right: "الجهة اليمنى", left: "Official Office" }],
+    frameStyle: "box",
+    frameColor: "#334155",
+    frameWidthPt: 1,
   };
 
-  const printVectorDocument = async () => {
+  const printVectorDocument = async (
+    orientation: "portrait" | "landscape" = "portrait"
+  ) => {
     const source = pageRef.current;
     if (!source) {
       setResult("missing-source");
@@ -49,7 +54,7 @@ function DocumentStudioPrintHarness() {
       await printDocumentStudioVectorDocument(
         source,
         "اختبار واجهة استوديو الوثائق",
-        { orientation: "portrait" }
+        { orientation }
       );
       setResult("print-invoked");
     } catch (error) {
@@ -69,13 +74,22 @@ function DocumentStudioPrintHarness() {
         <span data-testid="vector-print-result" role="status">
           {result}
         </span>
-        <button
-          type="button"
-          data-testid="print-vector-document"
-          onClick={() => void printVectorDocument()}
-        >
-          اختبار الطباعة المتجهية
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            data-testid="print-vector-document"
+            onClick={() => void printVectorDocument("portrait")}
+          >
+            اختبار الطباعة العمودية
+          </button>
+          <button
+            type="button"
+            data-testid="print-vector-document-landscape"
+            onClick={() => void printVectorDocument("landscape")}
+          >
+            اختبار الطباعة الأفقية
+          </button>
+        </div>
       </div>
       <div className="mx-auto max-w-[794px]">
         <ResponsiveA4Preview pageRef={pageRef} settings={settings}>
