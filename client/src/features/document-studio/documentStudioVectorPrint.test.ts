@@ -165,16 +165,10 @@ describe("Document Studio vector print DOM clone", () => {
   });
 
   it("rotates the page frame instead of stretching it in landscape", () => {
-    const frame = document.createElementNS(
-      "http://www.w3.org/2000/svg",
-      "svg"
-    );
+    const frame = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     frame.setAttribute("viewBox", "0 0 794 2246");
     frame.setAttribute("data-document-frame", "box");
-    const defs = document.createElementNS(
-      "http://www.w3.org/2000/svg",
-      "defs"
-    );
+    const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
     const pageRect = document.createElementNS(
       "http://www.w3.org/2000/svg",
       "rect"
