@@ -156,8 +156,8 @@ try {
           const y = item.transform[5];
           const left = Math.min(x, x + item.width);
           const right = Math.max(x, x + item.width);
-          const bottom = y - item.height;
-          const top = y + item.height * 0.25;
+          const bottom = y - item.height * 0.2;
+          const top = y + item.height * 0.85;
           return {
             text: item.str,
             left,
