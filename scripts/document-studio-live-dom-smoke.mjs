@@ -409,6 +409,10 @@ try {
       parentHeight: parentStyle?.height ?? null,
     };
   });
+  console.log(
+    "Live pagination row geometry:",
+    JSON.stringify(printLayout)
+  );
   const printRootWidth = printLayout.rootWidth;
   assert.ok(printRootWidth > 0, "Print root must have a measurable page width");
   assert.equal(printLayout.tableDisplay, "table");
