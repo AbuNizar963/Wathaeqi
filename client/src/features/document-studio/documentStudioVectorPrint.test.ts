@@ -46,7 +46,9 @@ describe("Document Studio vector print CSS", () => {
   it("preserves semantic text and avoids raster page capture", () => {
     const css = buildDocumentStudioVectorPrintCss();
 
-    expect(css).toContain('font-family: "Amiri", "IBM Plex Sans Arabic", "Cairo", serif');
+    expect(css).toContain(
+      'font-family: "Amiri", "IBM Plex Sans Arabic", "Cairo", serif'
+    );
     expect(css).toContain("break-inside: avoid");
     expect(css).toContain("break-after: avoid");
     expect(css).not.toContain("canvas");
