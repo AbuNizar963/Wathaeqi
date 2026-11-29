@@ -23,9 +23,9 @@ describe("Document Studio vector print CSS", () => {
     expect(css).toContain(
       ".document-watermark-layer .page-watermark:not(:first-child)"
     );
-    expect(css).toContain(
-      "height: var(--document-studio-vector-content-height, 297mm) !important"
-    );
+    expect(css).toContain("position: fixed !important");
+    expect(css).toContain("height: 297mm !important");
+    expect(css).toContain("display: none !important");
   });
 
   it("supports landscape and custom per-side margins", () => {
@@ -125,6 +125,11 @@ describe("Document Studio vector print DOM clone", () => {
       removeAttribute: removePrintCopyAria,
       tabIndex: 0,
     };
+    const removeLaterWatermark = vi.fn();
+    const frame = {
+      getAttribute: vi.fn(() => "0 0 794 2246"),
+      setAttribute: vi.fn(),
+    };
     const cloneStyle = { setProperty: vi.fn() };
     const clone = {
       classList: { add: vi.fn() },
@@ -133,7 +138,9 @@ describe("Document Studio vector print DOM clone", () => {
       querySelectorAll: vi
         .fn()
         .mockReturnValueOnce([{ remove }])
-        .mockReturnValueOnce([printCopy]),
+        .mockReturnValueOnce([printCopy])
+        .mockReturnValueOnce([{ remove: removeLaterWatermark }])
+        .mockReturnValueOnce([frame]),
     };
     const input = {
       scrollHeight: 160,
@@ -174,6 +181,11 @@ describe("Document Studio vector print DOM clone", () => {
       "12px 16px"
     );
     expect(remove).toHaveBeenCalledOnce();
+    expect(removeLaterWatermark).toHaveBeenCalledOnce();
+    expect(frame.setAttribute).toHaveBeenCalledWith(
+      "viewBox",
+      "0 0 794 1123"
+    );
     expect(printCopy.style).toMatchObject({
       display: "block",
       visibility: "visible",
