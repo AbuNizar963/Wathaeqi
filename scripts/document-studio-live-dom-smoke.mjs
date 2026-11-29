@@ -112,6 +112,8 @@ try {
   assert.equal(printState.hasLetterhead, true);
   assert.equal(printState.hasSignature, true);
   assert.equal(printState.hasFooter, true);
+  assert.match(printState.cloneText, /REPEATING_HEADER_MARKER/);
+  assert.match(printState.cloneText, /FOOTER_TEXT_MARKER/);
   assert.equal(printState.hasWatermark, true);
   assert.equal(printState.editorInputRemoved, true);
   assert.equal(printState.printCopyVisible, true);
@@ -194,7 +196,30 @@ try {
     const allText = extractedPages.join(" ");
     assert.match(allText, /TEST-2026-001/);
     assert.match(allText, /FOOTER_TEXT_MARKER/);
+    assert.match(allText, /REPEATING_HEADER_MARKER/);
     assert.match(allText, /LIVE_BODY_MARKER/);
+    for (const [index, pageText] of extractedPages.entries()) {
+      assert.match(
+        pageText,
+        /REPEATING_HEADER_MARKER/,
+        `Repeating header is missing from PDF page ${index + 1}.`
+      );
+      assert.match(
+        pageText,
+        /FOOTER_TEXT_MARKER/,
+        `Repeating footer is missing from PDF page ${index + 1}.`
+      );
+    }
+    const signatureOccurrences = extractedPages.reduce(
+      (count, pageText) =>
+        count + (pageText.match(/SIGNATURE_NAME_MARKER/g) ?? []).length,
+      0
+    );
+    assert.equal(
+      signatureOccurrences,
+      1,
+      "The signatory block must remain in its document position and must not repeat on every page."
+    );
     assert.ok(
       extractedPages.some(text =>
         /SIGNATURE_NAME_MARKER|SIGNATURE_ROLE_MARKER/.test(text)
@@ -392,10 +417,14 @@ try {
   });
   assert.equal(customMarginState.printCalls, 3);
   assert.equal(customMarginState.clonePadding, "0mm");
-  assert.match(
-    customMarginState.pageRule,
-    /margin:\s*20mm\s+15mm\s+18mm\s+25mm/
+  const marginValues = customMarginState.pageRule.match(
+    /margin:\s*([\d.]+)mm\s+([\d.]+)mm\s+([\d.]+)mm\s+([\d.]+)mm/
   );
+  assert.ok(marginValues, "The custom @page margin rule was not generated.");
+  assert.ok(Number(marginValues[1]) >= 20, "Top margin must reserve the header.");
+  assert.equal(Number(marginValues[2]), 15);
+  assert.ok(Number(marginValues[3]) >= 18, "Bottom margin must reserve the footer.");
+  assert.equal(Number(marginValues[4]), 25);
 
   await page.emulateMedia({ media: "print" });
   const customMarginPdfBytes = await page.pdf({
