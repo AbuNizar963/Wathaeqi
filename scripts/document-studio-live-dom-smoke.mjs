@@ -850,9 +850,37 @@ try {
 
   await page.emulateMedia({ media: "screen" });
   await page.getByTestId("print-vector-document-custom-margins").click();
-  await page.waitForFunction(() => window.__wathaeqiPrintCalls === 3, null, {
-    timeout: 20_000,
-  });
+  await page.waitForFunction(
+    () => window.__wathaeqiPrintRequests === 3,
+    null,
+    { timeout: 5_000 }
+  );
+  try {
+    await page.waitForFunction(
+      () =>
+        window.__wathaeqiPrintCalls === 3 ||
+        document
+          .querySelector('[data-testid="vector-print-result"]')
+          ?.textContent?.startsWith("error:"),
+      null,
+      { timeout: 20_000 }
+    );
+  } catch (error) {
+    const diagnostic = await page.evaluate(() => ({
+      printCalls: window.__wathaeqiPrintCalls,
+      printRequests: window.__wathaeqiPrintRequests,
+      result: document.querySelector('[data-testid="vector-print-result"]')
+        ?.textContent,
+      printRootPresent: Boolean(document.getElementById("wathaeqi-print-root")),
+    }));
+    throw new Error(
+      [
+        "Custom-margin print did not reach the browser print call:",
+        JSON.stringify(diagnostic),
+        error instanceof Error ? error.message : String(error),
+      ].join(" ")
+    );
+  }
 
   const customMarginState = await page.evaluate(() => {
     const root = document.getElementById("wathaeqi-print-root");
@@ -864,10 +892,17 @@ try {
     );
     return {
       printCalls: window.__wathaeqiPrintCalls,
+      result: document.querySelector('[data-testid="vector-print-result"]')
+        ?.textContent,
       clonePadding: clone instanceof HTMLElement ? clone.style.padding : null,
       pageRule: style?.textContent?.match(/@page\s*\{[^}]+\}/)?.[0] ?? "",
     };
   });
+  assert.equal(
+    customMarginState.result,
+    "print-invoked",
+    `Custom-margin print failed: ${customMarginState.result}`
+  );
   assert.equal(customMarginState.printCalls, 3);
   assert.equal(customMarginState.clonePadding, "0mm");
   const marginValues = customMarginState.pageRule.match(
