@@ -148,7 +148,6 @@ export function buildDocumentStudioVectorPrintCss(
     bottom: normalizeMargin(options.margins?.bottom, 0, maxVerticalMarginMm),
     left: normalizeMargin(options.margins?.left, 0),
   };
-  const pageContentWidthMm = pageWidthMm - margins.left - margins.right;
   if (margins.top + margins.bottom > maxVerticalMarginMm) {
     throw new Error(
       "هوامش الطباعة والترويسة والتذييل لا تترك مساحة كافية لمحتوى الوثيقة على صفحة A4."
@@ -225,51 +224,72 @@ export function buildDocumentStudioVectorPrintCss(
       overflow: visible !important;
     }
 
-    #wathaeqi-print-root > .document-studio-vector-repeat {
+    .document-studio-vector-root .document-studio-vector-pagination-table {
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border-collapse: collapse !important;
+      border-spacing: 0 !important;
+      table-layout: fixed !important;
+      background: transparent !important;
+    }
+
+    .document-studio-vector-root .document-studio-vector-pagination-table > thead {
+      display: table-header-group !important;
+    }
+
+    .document-studio-vector-root .document-studio-vector-pagination-table > tbody {
+      display: table-row-group !important;
+    }
+
+    .document-studio-vector-root .document-studio-vector-pagination-table > tfoot {
+      display: table-footer-group !important;
+    }
+
+    .document-studio-vector-root .document-studio-vector-pagination-table td {
+      padding: 0 !important;
+      border: 0 !important;
+      background: transparent !important;
+    }
+
+    .document-studio-vector-root .document-studio-vector-pagination-table > tbody > tr > td {
+      vertical-align: top !important;
+    }
+
+    .document-studio-vector-root .document-studio-vector-pagination-table > thead > tr,
+    .document-studio-vector-root .document-studio-vector-pagination-table > tfoot > tr {
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+    }
+
+    .document-studio-vector-root .document-studio-vector-repeat {
+      display: block !important;
+      position: static !important;
+      inset: auto !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      transform: none !important;
       direction: rtl;
       font-family: "Amiri", "IBM Plex Sans Arabic", "Cairo", serif;
       color: #0f172a;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
 
-    #wathaeqi-print-root > .document-studio-vector-repeat *,
-    #wathaeqi-print-root > .document-studio-vector-repeat *::before,
-    #wathaeqi-print-root > .document-studio-vector-repeat *::after {
+    .document-studio-vector-root .document-studio-vector-repeat *,
+    .document-studio-vector-root .document-studio-vector-repeat *::before,
+    .document-studio-vector-root .document-studio-vector-repeat *::after {
       box-sizing: border-box;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
 
-    #wathaeqi-print-root > .document-studio-vector-repeat img,
-    #wathaeqi-print-root > .document-studio-vector-repeat svg {
+    .document-studio-vector-root .document-studio-vector-repeat img,
+    .document-studio-vector-root .document-studio-vector-repeat svg {
       max-width: 100%;
-    }
-
-    #wathaeqi-print-root > [data-document-print-repeat="header"] {
-      box-sizing: border-box !important;
-      position: fixed !important;
-      top: calc(-${margins.top}mm + 1mm) !important;
-      left: 0 !important;
-      right: auto !important;
-      width: ${pageContentWidthMm}mm !important;
-      max-width: ${pageContentWidthMm}mm !important;
-      z-index: 4 !important;
-      break-inside: avoid;
-      page-break-inside: avoid;
-    }
-
-    #wathaeqi-print-root > [data-document-print-repeat="footer"] {
-      box-sizing: border-box !important;
-      position: fixed !important;
-      bottom: calc(-${margins.bottom}mm + 1mm) !important;
-      left: 0 !important;
-      right: auto !important;
-      width: ${pageContentWidthMm}mm !important;
-      max-width: ${pageContentWidthMm}mm !important;
-      z-index: 4 !important;
-      break-inside: avoid;
-      page-break-inside: avoid;
     }
 
     .document-studio-vector-root.document-a4-page .document-watermark-layer {
@@ -338,6 +358,55 @@ export function buildDocumentStudioVectorPrintCss(
       .document-studio-vector-root { width: 100% !important; }
     }
   `;
+}
+
+function createDocumentStudioPaginationTable(
+  clone: HTMLElement,
+  header: HTMLElement | null,
+  footer: HTMLElement | null
+): HTMLTableElement {
+  const table = document.createElement("table");
+  table.className = "document-studio-vector-pagination-table";
+  table.dataset.documentStudioPagination = "true";
+
+  const createSectionGroup = (
+    tagName: "thead" | "tfoot",
+    section: HTMLElement
+  ): HTMLTableSectionElement => {
+    const group = document.createElement(tagName);
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.append(section);
+    row.append(cell);
+    group.append(row);
+    return group;
+  };
+
+  const decorations = new Set(
+    Array.from(clone.children).filter(child =>
+      child.matches(
+        "style, .document-watermark-layer, svg[data-document-frame]"
+      )
+    )
+  );
+  const body = document.createElement("tbody");
+  const bodyRow = document.createElement("tr");
+  const bodyCell = document.createElement("td");
+
+  for (const child of Array.from(clone.childNodes)) {
+    if (child instanceof Element && decorations.has(child)) continue;
+    bodyCell.append(child);
+  }
+
+  bodyRow.append(bodyCell);
+  body.append(bodyRow);
+
+  if (header) table.append(createSectionGroup("thead", header));
+  table.append(body);
+  if (footer) table.append(createSectionGroup("tfoot", footer));
+
+  clone.append(table);
+  return table;
 }
 
 /** Clone the live preview; the editor and its temporary styles stay untouched. */
@@ -477,11 +546,25 @@ export async function printDocumentStudioVectorDocument(
     options.margins,
     orientation
   );
+  const headerHeight = getPrintSectionHeight(
+    source,
+    '[data-document-print-section="header"]'
+  );
+  const footerHeight = getPrintSectionHeight(
+    source,
+    '[data-document-print-section="footer"]'
+  );
+  const pageMargins = {
+    top: Math.max(0, margins.top - headerHeight),
+    right: margins.right,
+    bottom: Math.max(0, margins.bottom - footerHeight),
+    left: margins.left,
+  };
   const pageContentWidthMm = getDocumentStudioPrintPageContentWidthMm(
     orientation,
     margins
   );
-  const printOptions = { orientation, margins };
+  const printOptions = { orientation, margins: pageMargins };
   const session = createPrintRoot(
     title,
     buildDocumentStudioVectorPrintCss(printOptions),
@@ -494,23 +577,26 @@ export async function printDocumentStudioVectorDocument(
       false,
       orientation
     );
-    for (const [section, repeatType] of [
-      ["header", "header"],
-      ["footer", "footer"],
+    const header = clone.querySelector<HTMLElement>(
+      '[data-document-print-section="header"]'
+    );
+    const footer = clone.querySelector<HTMLElement>(
+      '[data-document-print-section="footer"]'
+    );
+
+    for (const [section, element] of [
+      ["header", header],
+      ["footer", footer],
     ] as const) {
-      const original = clone.querySelector<HTMLElement>(
-        `[data-document-print-section="${section}"]`
-      );
-      if (!original) continue;
-      const repeated = original.cloneNode(true) as HTMLElement;
-      repeated.classList.add("document-studio-vector-repeat");
-      repeated.dataset.documentPrintRepeat = repeatType;
-      original.remove();
-      // Keep repeating page furniture outside the transformed/editor preview
-      // subtree. Chromium can otherwise treat an ancestor as the fixed
-      // containing block and omit fixed descendants at the first/last page.
-      session.root.append(repeated);
+      if (!element) continue;
+      element.classList.add("document-studio-vector-repeat");
+      element.dataset.documentPrintRepeat = section;
     }
+
+    if (header || footer) {
+      createDocumentStudioPaginationTable(clone, header, footer);
+    }
+
     session.root.append(clone);
     await invokePagePrint(session.root, operation);
   } catch (error) {
