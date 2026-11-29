@@ -257,7 +257,6 @@ export function buildDocumentStudioVectorPrintCss(
     .document-studio-vector-root [data-document-print-section="header"] {
       position: fixed !important;
       top: 0 !important;
-      transform: translateY(-100%) !important;
       left: var(--document-studio-vector-padding-left, 0mm) !important;
       right: var(--document-studio-vector-padding-right, 0mm) !important;
       width: auto !important;
@@ -270,7 +269,6 @@ export function buildDocumentStudioVectorPrintCss(
     .document-studio-vector-root [data-document-print-section="footer"] {
       position: fixed !important;
       bottom: 0 !important;
-      transform: translateY(100%) !important;
       left: var(--document-studio-vector-padding-left, 0mm) !important;
       right: var(--document-studio-vector-padding-right, 0mm) !important;
       width: auto !important;
