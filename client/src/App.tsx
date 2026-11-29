@@ -15,9 +15,6 @@ const NotFound = lazy(() => import("@/pages/NotFound"));
 const DocumentStudioPage = lazy(
   () => import("./features/document-studio/DocumentStudioPage")
 );
-const DocumentStudioPrintHarness = lazy(
-  () => import("./features/document-studio/DocumentStudioPrintHarness")
-);
 const AuditLogPage = lazy(() => import("./features/audit/AuditLogPage"));
 const Profile = lazy(() => import("./features/users/Profile"));
 const About = lazy(() => import("./pages/About"));
@@ -67,9 +64,6 @@ function Router() {
           <DashboardPage>
             <DocumentStudioPage />
           </DashboardPage>
-        </Route>
-        <Route path="/__preview/document-studio-vector-print">
-          <DocumentStudioPrintHarness />
         </Route>
         <Route path="/studio" component={LegacyWorkspaceRoute} />
         <Route path="/dashboard">
