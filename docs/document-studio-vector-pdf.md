@@ -2,7 +2,7 @@
 
 ## Current state
 
-An experimental browser-native print path now exists in `documentStudioVectorPrint.ts`. It clones the live A4 preview into the shared print root, removes editor-only controls, restores the print-copy text, waits for fonts and images, and invokes Chromium's native print dialog. The browser can save that output as a vector PDF with selectable DOM text.
+An experimental browser-native print path now exists in `documentStudioVectorPrint.ts`. It clones the live A4 preview into the shared print root, synchronizes the print-only text twin with its textarea dimensions, removes editor-only controls, waits for fonts and images, and invokes Chromium's native print dialog. The clone overrides the app-wide raster print rules that otherwise absolutely position the A4 root and suppress watermark sheets after the first page. The browser can save that output as a vector PDF with selectable DOM text.
 
 The production print action is still the original raster capture path. The experimental function is deliberately not connected to the print dialog and must not be treated as a finished replacement. A separate Chromium smoke fixture creates a real two-page A4 PDF and uses PDF.js to recover Arabic text after Unicode normalization and RTL glyph-order reconstruction.
 
@@ -23,7 +23,7 @@ The imported-DOCX converter is a separate server-side Chromium pipeline. Its CI 
 
 The current preview is one tall A4-width element with visual page-break markers. It is not a sequence of physical page elements. The experimental renderer relies on Chromium's natural paged-media fragmentation of that clone; it does not yet perform semantic page composition or compare actual PDF page boundaries with the preview.
 
-The watermark and frame are represented as preview layers spanning the long document. Their per-page appearance must be checked in a generated PDF. The print dialog can temporarily hide the letterhead and footer, but the signature is itself marked as a footer section. Therefore the current renderer does not yet repeat the letterhead or add a true repeating footer. Repeating those sections requires separating the signature from page-footer semantics and composing dedicated page templates.
+The watermark and frame are represented as preview layers spanning the long document. The vector clone now restores the full-height watermark/frame layers and keeps later watermark sheets visible, overriding the single-sheet raster print rules. Their actual per-page appearance and alignment still must be checked in a generated PDF. The print dialog can temporarily hide the letterhead and footer, but the signature is itself marked as a footer section. Therefore the current renderer does not yet repeat the letterhead or add a true repeating footer. Repeating those sections requires separating the signature from page-footer semantics and composing dedicated page templates.
 
 Legacy rich content may be represented by HTML strings and the editor's current fallback can show only extracted text. Even where the output text remains selectable, that fallback is not proof of full formatting fidelity. The vector pipeline must preserve supported structured content or clearly report unsupported content rather than silently dropping tables, images, or formatting.
 
