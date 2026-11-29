@@ -182,10 +182,7 @@ describe("Document Studio vector print DOM clone", () => {
     );
     expect(remove).toHaveBeenCalledOnce();
     expect(removeLaterWatermark).toHaveBeenCalledOnce();
-    expect(frame.setAttribute).toHaveBeenCalledWith(
-      "viewBox",
-      "0 0 794 1123"
-    );
+    expect(frame.setAttribute).toHaveBeenCalledWith("viewBox", "0 0 794 1123");
     expect(printCopy.style).toMatchObject({
       display: "block",
       visibility: "visible",
