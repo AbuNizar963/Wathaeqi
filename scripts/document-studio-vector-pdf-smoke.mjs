@@ -207,7 +207,8 @@ try {
     const secondWatermark = layer?.querySelector(
       ".page-watermark:nth-child(2)"
     );
-    if (!root || !layer || !secondWatermark) {
+    const frame = root?.querySelector("svg[data-document-frame]");
+    if (!root || !layer || !secondWatermark || !frame) {
       throw new Error("The vector print fixture is missing its page layers.");
     }
     return {
@@ -216,11 +217,14 @@ try {
       layerPosition: getComputedStyle(layer).position,
       layerHeight: getComputedStyle(layer).height,
       secondWatermarkDisplay: getComputedStyle(secondWatermark).display,
+      framePosition: getComputedStyle(frame).position,
+      frameHeight: getComputedStyle(frame).height,
     };
   });
   assert.equal(printLayout.rootPosition, "relative");
-  assert.equal(printLayout.layerPosition, "absolute");
-  assert.equal(printLayout.secondWatermarkDisplay, "block");
+  assert.equal(printLayout.layerPosition, "fixed");
+  assert.equal(printLayout.secondWatermarkDisplay, "none");
+  assert.equal(printLayout.framePosition, "fixed");
   console.log("Vector print CSS overrides:", JSON.stringify(printLayout));
 
   const vectorPdf = await page.pdf({
