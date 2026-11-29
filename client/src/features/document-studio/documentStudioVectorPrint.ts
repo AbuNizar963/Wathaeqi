@@ -21,6 +21,7 @@ export type DocumentStudioPrintMargins = {
 export type DocumentStudioVectorPrintOptions = {
   orientation?: DocumentStudioPrintOrientation;
   margins?: Partial<DocumentStudioPrintMargins>;
+  headerOffsetMm?: number;
 };
 
 export const DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS = {
@@ -132,8 +133,8 @@ export function getDocumentStudioPrintPageContentWidthMm(
 
 /**
  * Native Chromium paged media preserves DOM text and vector elements.
- * Table header/footer groups repeat on each printed page without rasterizing
- * the document or relying on Chromium's inconsistent fixed-position pagination.
+ * A fixed letterhead repeats in the page margin while the semantic table footer
+ * remains in table flow, avoiding Chromium's header-group height threshold.
  */
 export function buildDocumentStudioVectorPrintCss(
   options: DocumentStudioVectorPrintOptions = {}
@@ -142,6 +143,11 @@ export function buildDocumentStudioVectorPrintCss(
   const pageWidthMm = orientation === "landscape" ? 297 : 210;
   const pageHeightMm = orientation === "landscape" ? 210 : 297;
   const maxVerticalMarginMm = pageHeightMm - MIN_PRINTABLE_CONTENT_HEIGHT_MM;
+  const headerOffsetMm = normalizeMargin(
+    options.headerOffsetMm,
+    0,
+    maxVerticalMarginMm
+  );
   const margins = {
     top: normalizeMargin(options.margins?.top, 0, maxVerticalMarginMm),
     right: normalizeMargin(options.margins?.right, 0),
@@ -288,6 +294,15 @@ export function buildDocumentStudioVectorPrintCss(
     .document-studio-vector-root .document-studio-vector-pagination-table > tfoot > tr {
       break-inside: avoid !important;
       page-break-inside: avoid !important;
+    }
+
+    .document-studio-vector-root [data-document-print-repeat="header"] {
+      position: fixed !important;
+      top: -${headerOffsetMm}mm !important;
+      left: 0 !important;
+      z-index: 1 !important;
+      width: 100% !important;
+      max-width: 100% !important;
     }
 
     .document-studio-vector-root .document-studio-vector-repeat {
@@ -640,7 +655,7 @@ export async function printDocumentStudioVectorDocument(
     '[data-document-print-section="footer"]'
   );
   const pageMargins = {
-    top: Math.max(0, margins.top - headerHeight),
+    top: margins.top,
     right: margins.right,
     bottom: Math.max(0, margins.bottom - footerHeight),
     left: margins.left,
@@ -649,7 +664,11 @@ export async function printDocumentStudioVectorDocument(
     orientation,
     margins
   );
-  const printOptions = { orientation, margins: pageMargins };
+  const printOptions = {
+    orientation,
+    margins: pageMargins,
+    headerOffsetMm: headerHeight,
+  };
   const session = createPrintRoot(
     title,
     buildDocumentStudioVectorPrintCss(printOptions),
