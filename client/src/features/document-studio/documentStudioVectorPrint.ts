@@ -59,6 +59,34 @@ function getPrintSectionHeight(source: HTMLElement, selector: string): number {
   return height > 0 ? pixelsToMillimeters(height) : 0;
 }
 
+const LANDSCAPE_PRINT_LOGO_SIZE_PX = 48;
+
+function compactPrintHeaderForLandscape(printHeader: HTMLElement): void {
+  const row = printHeader.querySelector<HTMLElement>(
+    ".document-letterhead__row"
+  );
+  const logoCell = printHeader.querySelector<HTMLElement>(
+    ".document-letterhead__logo-cell"
+  );
+  if (!row || !logoCell || window.getComputedStyle(logoCell).display === "none") {
+    return;
+  }
+
+  const logoSize = LANDSCAPE_PRINT_LOGO_SIZE_PX;
+  row.style.setProperty(
+    "grid-template-columns",
+    `minmax(0, 1fr) ${logoSize}px minmax(0, 1fr)`,
+    "important"
+  );
+  row.style.setProperty("min-height", `${logoSize}px`, "important");
+  logoCell.style.setProperty("width", `${logoSize}px`, "important");
+  logoCell.style.setProperty("height", `${logoSize}px`, "important");
+
+  const logo = logoCell.querySelector<HTMLElement>("img");
+  logo?.style.setProperty("width", `${logoSize}px`, "important");
+  logo?.style.setProperty("height", `${logoSize}px`, "important");
+}
+
 function reducePrintHeaderVerticalPadding(
   printHeader: HTMLElement,
   requiredReductionMm: number
@@ -667,6 +695,9 @@ export async function printDocumentStudioVectorDocument(
   const footer = clone.querySelector<HTMLElement>(
     '[data-document-print-section="footer"]'
   );
+  if (orientation === "landscape" && header) {
+    compactPrintHeaderForLandscape(header);
+  }
   const measurementContainer = document.createElement("div");
   Object.assign(measurementContainer.style, {
     position: "absolute",
