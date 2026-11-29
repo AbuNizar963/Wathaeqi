@@ -24,7 +24,7 @@ export function applyDocumentPrintVisibility(
   if (!visibility.showFooter) {
     elements.push(
       ...root.querySelectorAll<HTMLElement>(
-        '[data-document-print-section="footer"]'
+        '[data-document-print-section="footer"], [data-document-print-section="signature"]'
       )
     );
   }
