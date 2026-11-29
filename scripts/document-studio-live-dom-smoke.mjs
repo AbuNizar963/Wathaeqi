@@ -390,60 +390,8 @@ try {
     const bodyRow = table?.querySelector(":scope > tbody > tr");
     const headerGroup = table?.querySelector(":scope > thead");
     const headerRow = headerGroup?.querySelector(":scope > tr");
-    const headerCell = headerRow?.querySelector(":scope > td, :scope > th");
-    const bodyCell = bodyRow?.querySelector(":scope > td, :scope > th");
-    const rect = element => {
-      if (!element) return null;
-      const bounds = element.getBoundingClientRect();
-      return {
-        width: Math.round(bounds.width * 100) / 100,
-        height: Math.round(bounds.height * 100) / 100,
-        top: Math.round(bounds.top * 100) / 100,
-        bottom: Math.round(bounds.bottom * 100) / 100,
-      };
-    };
-    const ancestors = [];
-    for (
-      let element = table?.parentElement;
-      element && ancestors.length < 8;
-      element = element.parentElement
-    ) {
-      const style = getComputedStyle(element);
-      ancestors.push({
-        tag: element.tagName,
-        id: element.id,
-        className:
-          typeof element.className === "string" ? element.className : "",
-        display: style.display,
-        position: style.position,
-        overflow: style.overflow,
-        transform: style.transform,
-        contain: style.contain,
-        breakInside: style.breakInside,
-        height: style.height,
-        minHeight: style.minHeight,
-        maxHeight: style.maxHeight,
-      });
-    }
-    const bodyChildren = bodyCell
-      ? Array.from(bodyCell.children)
-          .slice(0, 8)
-          .map(element => {
-            const style = getComputedStyle(element);
-            return {
-              tag: element.tagName,
-              className:
-                typeof element.className === "string" ? element.className : "",
-              display: style.display,
-              position: style.position,
-              breakInside: style.breakInside,
-              height: style.height,
-              minHeight: style.minHeight,
-              maxHeight: style.maxHeight,
-              rect: rect(element),
-            };
-          })
-      : [];
+    const parent = table?.parentElement;
+    const parentStyle = parent ? getComputedStyle(parent) : null;
     return {
       rootWidth: printRoot?.getBoundingClientRect().width ?? 0,
       tableDisplay: table ? getComputedStyle(table).display : null,
@@ -451,15 +399,14 @@ try {
       bodyRowBreakInside: bodyRow
         ? getComputedStyle(bodyRow).breakInside
         : null,
-      headerGroupRect: rect(headerGroup),
-      headerRowRect: rect(headerRow),
-      headerCellRect: rect(headerCell),
-      firstBodyRowRect: rect(bodyRow),
-      firstBodyCellRect: rect(bodyCell),
-      bodyRowCount:
-        table?.querySelectorAll(":scope > tbody > tr").length ?? 0,
-      ancestors,
-      bodyChildren,
+      bodyRowCount: table?.querySelectorAll(":scope > tbody > tr").length ?? 0,
+      headerHeight: headerGroup?.getBoundingClientRect().height ?? 0,
+      headerRowHeight: headerRow?.getBoundingClientRect().height ?? 0,
+      firstBodyRowHeight: bodyRow?.getBoundingClientRect().height ?? 0,
+      parentDisplay: parentStyle?.display ?? null,
+      parentPosition: parentStyle?.position ?? null,
+      parentOverflow: parentStyle?.overflow ?? null,
+      parentHeight: parentStyle?.height ?? null,
     };
   });
   const printRootWidth = printLayout.rootWidth;
