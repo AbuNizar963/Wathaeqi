@@ -235,8 +235,7 @@ export default function PlatformDocumentSettings() {
                         : "custom"
                   }
                   onChange={event => {
-                    const margin =
-                      event.target.value === "narrow" ? 12.7 : 25.4;
+                    const margin = event.target.value === "narrow" ? 12.7 : 25.4;
                     if (event.target.value === "custom") return;
                     updateValue("pageMarginTopMm", margin);
                     updateValue("pageMarginRightMm", margin);
