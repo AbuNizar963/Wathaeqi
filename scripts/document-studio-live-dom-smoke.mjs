@@ -421,9 +421,15 @@ try {
     /margin:\s*([\d.]+)mm\s+([\d.]+)mm\s+([\d.]+)mm\s+([\d.]+)mm/
   );
   assert.ok(marginValues, "The custom @page margin rule was not generated.");
-  assert.ok(Number(marginValues[1]) >= 20, "Top margin must reserve the header.");
+  assert.ok(
+    Number(marginValues[1]) >= 20,
+    "Top margin must reserve the header."
+  );
   assert.equal(Number(marginValues[2]), 15);
-  assert.ok(Number(marginValues[3]) >= 18, "Bottom margin must reserve the footer.");
+  assert.ok(
+    Number(marginValues[3]) >= 18,
+    "Bottom margin must reserve the footer."
+  );
   assert.equal(Number(marginValues[4]), 25);
 
   await page.emulateMedia({ media: "print" });
