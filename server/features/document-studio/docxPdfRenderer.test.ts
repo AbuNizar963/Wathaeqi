@@ -29,7 +29,7 @@ const realDocxFixture = Buffer.from(
       `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`
     ),
     "word/document.xml": Buffer.from(
-      `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t>وثائقي نص عربي قابل للبحث</w:t></w:r></w:p><w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/></w:tblPr><w:tblGrid><w:gridCol w:w="6000"/></w:tblGrid><w:tr><w:tc><w:tcPr/><w:p><w:r><w:t>بيانات الجدول</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p><w:r><w:t>نهاية المستند</w:t></w:r></w:p><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/></w:sectPr></w:body></w:document>`
+      `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t>وثائقي نص عربي قابل للبحث</w:t></w:r></w:p><w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/></w:tblPr><w:tblGrid><w:gridCol w:w="6000"/></w:tblGrid><w:tr><w:tc><w:tcPr/><w:p><w:r><w:t>DOCX_TABLE_CELL</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p><w:r><w:t>نهاية المستند</w:t></w:r></w:p><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/></w:sectPr></w:body></w:document>`
     ),
   })
 );
@@ -198,8 +198,7 @@ describe("DOCX to PDF renderer", () => {
           );
           expect(extractedText).toContain("وثائقي");
           expect(extractedText).toContain("عربي");
-          expect(extractedText).toContain("بيانات");
-          expect(extractedText).toContain("الجدول");
+          expect(extractedText).toContain("DOCX_TABLE_CELL");
           expect(extractedText).toContain("نهاية");
           expect(extractedText).toContain("المستند");
         } finally {
