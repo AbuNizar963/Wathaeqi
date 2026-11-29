@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+  buildDocumentStudioVectorPrintClone,
   buildDocumentStudioVectorPrintCss,
   DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS,
   getDocumentStudioPrintPageContentWidthMm,
@@ -87,5 +88,57 @@ describe("Document Studio vector print page geometry", () => {
   it("keeps a full-width content box when no additional margins are requested", () => {
     expect(getDocumentStudioPrintPageContentWidthMm()).toBe(210);
     expect(getDocumentStudioPrintPageContentWidthMm("landscape")).toBe(297);
+  });
+});
+
+
+describe("Document Studio vector print DOM clone", () => {
+  it("removes editor controls and restores the print copy without mutating the source", () => {
+    const remove = vi.fn();
+    const removePrintCopyAria = vi.fn();
+    const printCopy = {
+      style: { display: "none", visibility: "hidden" },
+      removeAttribute: removePrintCopyAria,
+      tabIndex: 0,
+    };
+    const clone = {
+      classList: { add: vi.fn() },
+      removeAttribute: vi.fn(),
+      style: {},
+      querySelectorAll: vi
+        .fn()
+        .mockReturnValueOnce([{ remove }])
+        .mockReturnValueOnce([printCopy]),
+    };
+    const source = {
+      cloneNode: vi.fn(() => clone),
+    } as unknown as HTMLElement;
+
+    vi.stubGlobal("window", {
+      getComputedStyle: vi.fn(() => ({ padding: "12px 16px" })),
+    });
+
+    const result = buildDocumentStudioVectorPrintClone(source);
+
+    expect(result).toBe(clone);
+    expect(source.cloneNode).toHaveBeenCalledWith(true);
+    expect(clone.classList.add).toHaveBeenCalledWith(
+      "document-studio-vector-root"
+    );
+    expect(clone.removeAttribute).toHaveBeenCalledWith("aria-hidden");
+    expect(clone.style).toMatchObject({
+      width: "100%",
+      padding: "12px 16px",
+      position: "relative",
+      transform: "none",
+      overflow: "visible",
+    });
+    expect(remove).toHaveBeenCalledOnce();
+    expect(printCopy.style).toEqual({
+      display: "block",
+      visibility: "visible",
+    });
+    expect(removePrintCopyAria).toHaveBeenCalledWith("aria-hidden");
+    expect(printCopy.tabIndex).toBe(-1);
   });
 });
