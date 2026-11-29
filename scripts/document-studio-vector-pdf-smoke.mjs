@@ -16,7 +16,7 @@ function normalizeExtractedPdfText(value) {
 
 try {
   const page = await browser.newPage();
-  const html = String.raw\`<!doctype html>
+  const html = String.raw`<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -69,7 +69,7 @@ th, td { border: 1px solid #64748b; padding: 3mm; }
 </section>
 </main>
 </body>
-</html>\`;
+</html>`;
 
   await page.setContent(html);
   const fixture = await page.evaluate(() => ({
