@@ -229,7 +229,7 @@ try {
     if (!root || !clone || !(sourceInput instanceof HTMLElement)) {
       throw new Error("The production print clone was not attached correctly.");
     }
-    const paginationTable = clone.querySelector<HTMLTableElement>(
+    const paginationTable = clone.querySelector(
       ".document-studio-vector-pagination-table"
     );
     const headerGroup = repeatedHeader?.closest("thead");
