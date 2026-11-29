@@ -265,7 +265,8 @@ export async function openOriginalPrintWindow(
       options.orientation ?? (layoutCount === 2 ? "landscape" : "portrait");
     const sheetWidth = orientation === "landscape" ? 297 : 210;
     const sheetHeight = orientation === "landscape" ? 210 : 297;
-    const margin = Math.min(20, Math.max(0, options.marginMm ?? 0));
+    // Keep imported Word pages within the same margin range as the print-sheet engine.
+    const margin = Math.min(35, Math.max(0, options.marginMm ?? 0));
     const wordStyle = document.createElement("style");
     wordStyle.textContent = `
       @page{size:A4 ${orientation};margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff}
