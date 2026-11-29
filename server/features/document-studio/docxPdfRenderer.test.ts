@@ -68,10 +68,10 @@ function createFakeBrowser() {
 function normalizeExtractedPdfText(value: string): string {
   const words = value
     .normalize("NFKC")
-    .split(/\\s{2,}/)
+    .split(/\s{2,}/)
     .map(word => {
-      const compact = word.replace(/\\s+/g, "");
-      return /[\\u0600-\\u06ff]/.test(compact)
+      const compact = word.replace(/\s+/g, "");
+      return /[\u0600-\u06ff]/.test(compact)
         ? Array.from(compact).reverse().join("")
         : compact;
     });
