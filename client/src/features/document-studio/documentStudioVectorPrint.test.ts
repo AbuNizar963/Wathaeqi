@@ -12,9 +12,6 @@ import {
   buildDocumentStudioVectorPrintCss,
   DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS,
   getDocumentStudioPrintPageContentWidthMm,
-  extractDocumentStudioVectorPrintFurniture,
-  measureDocumentStudioVectorPrintLayout,
-  type DocumentStudioVectorPrintLayout,
 } from "./documentStudioVectorPrint";
 
 describe("Document Studio vector print CSS", () => {
@@ -95,107 +92,12 @@ describe("Document Studio vector print CSS", () => {
     expect(css).toContain("break-inside: avoid");
     expect(css).toContain("break-after: avoid");
     expect(css).toContain("display: block !important");
-    expect(css).toContain(".document-studio-vector-page-header");
-    expect(css).toContain(".document-studio-vector-page-footer");
     expect(css).not.toContain("canvas");
     expect(css).not.toContain("toDataURL");
-  });
-
-  it("reserves measured repeating headers and footers in every page margin", () => {
-    const layout: DocumentStudioVectorPrintLayout = {
-      previewPaddingMm: { top: 10, right: 12, bottom: 8, left: 14 },
-      repeatingHeaderHeightMm: 24.5,
-      repeatingFooterHeightMm: 9.25,
-    };
-    const previewCss = buildDocumentStudioVectorPrintCss({}, layout);
-    expect(previewCss).toContain("margin: 34.5mm 0mm 17.25mm 0mm");
-    expect(previewCss).toContain("top: 0 !important");
-    expect(previewCss).toContain("bottom: 0 !important");
-
-    const customCss = buildDocumentStudioVectorPrintCss(
-      {
-        margins: { top: 20, right: 15, bottom: 18, left: 25 },
-      },
-      layout
-    );
-    expect(customCss).toContain("margin: 44.5mm 15mm 27.25mm 25mm");
-    expect(customCss).toContain(
-      "padding: 0 var(--document-studio-vector-padding-right, 0mm) 0 var(--document-studio-vector-padding-left, 0mm) !important"
-    );
   });
 });
 
 describe("Document Studio vector print page geometry", () => {
-  it("measures preview padding and only non-empty repeating footers", () => {
-    const header = {
-      offsetHeight: 96,
-      textContent: "HEADER",
-      querySelector: vi.fn(() => null),
-    };
-    const footer = {
-      offsetHeight: 48,
-      textContent: "FOOTER",
-      querySelector: vi.fn(() => null),
-    };
-    const emptyFooter = {
-      offsetHeight: 48,
-      textContent: " ",
-      querySelector: vi.fn(() => null),
-    };
-    const source = {
-      querySelectorAll: vi.fn((selector: string) => {
-        const items = selector.includes('"header"')
-          ? [header]
-          : selector.includes('"footer"')
-            ? [footer]
-            : [];
-        return Object.assign(items, {
-          item: (index: number) => items[index] ?? null,
-        });
-      }),
-    } as unknown as HTMLElement;
-    vi.stubGlobal("window", {
-      getComputedStyle: vi.fn(element =>
-        element === source
-          ? {
-              paddingTop: "37.795px",
-              paddingRight: "45.354px",
-              paddingBottom: "30.236px",
-              paddingLeft: "52.913px",
-            }
-          : { display: "block", visibility: "visible" }
-      ),
-    });
-
-    const layout = measureDocumentStudioVectorPrintLayout(source);
-    expect(layout.previewPaddingMm.top).toBeCloseTo(10, 1);
-    expect(layout.previewPaddingMm.right).toBeCloseTo(12, 1);
-    expect(layout.previewPaddingMm.bottom).toBeCloseTo(8, 1);
-    expect(layout.previewPaddingMm.left).toBeCloseTo(14, 1);
-    expect(layout.repeatingHeaderHeightMm).toBeCloseTo(25.4, 1);
-    expect(layout.repeatingFooterHeightMm).toBeCloseTo(12.7, 1);
-
-    const emptySource = {
-      querySelectorAll: vi.fn((selector: string) => {
-        const items = selector.includes('"header"') ? [header] : [emptyFooter];
-        return Object.assign(items, {
-          item: (index: number) => items[index] ?? null,
-        });
-      }),
-    } as unknown as HTMLElement;
-    const emptyLayout = measureDocumentStudioVectorPrintLayout(
-      emptySource,
-      false
-    );
-    expect(emptyLayout.repeatingFooterHeightMm).toBe(0);
-    expect(emptyLayout.previewPaddingMm).toEqual({
-      top: 0,
-      right: 0,
-      bottom: 0,
-      left: 0,
-    });
-  });
-
   it("reserves horizontal margins for portrait and landscape", () => {
     expect(
       getDocumentStudioPrintPageContentWidthMm("portrait", {
@@ -231,35 +133,6 @@ describe("Document Studio vector print DOM clone", () => {
     vi.unstubAllGlobals();
   });
 
-  it("detaches repeating headers and footers from the page flow", () => {
-    const header = {
-      classList: { add: vi.fn() },
-      remove: vi.fn(),
-    };
-    const footer = {
-      classList: { add: vi.fn() },
-      remove: vi.fn(),
-    };
-    const clone = {
-      querySelector: vi
-        .fn()
-        .mockReturnValueOnce(header)
-        .mockReturnValueOnce(footer),
-    } as unknown as HTMLElement;
-
-    const furniture = extractDocumentStudioVectorPrintFurniture(clone);
-
-    expect(furniture).toEqual({ header, footer });
-    expect(header.classList.add).toHaveBeenCalledWith(
-      "document-studio-vector-page-header"
-    );
-    expect(footer.classList.add).toHaveBeenCalledWith(
-      "document-studio-vector-page-footer"
-    );
-    expect(header.remove).toHaveBeenCalledOnce();
-    expect(footer.remove).toHaveBeenCalledOnce();
-  });
-
   it("rejects lossy text-only preview content before cloning", () => {
     const cloneNode = vi.fn();
     const source = {
@@ -280,7 +153,6 @@ describe("Document Studio vector print DOM clone", () => {
     const cloneStyle = { setProperty: vi.fn() };
     const clone = {
       classList: { add: vi.fn() },
-      dataset: {} as Record<string, string>,
       removeAttribute: vi.fn(),
       style: cloneStyle,
       querySelectorAll: vi.fn().mockReturnValue([]),
@@ -297,13 +169,9 @@ describe("Document Studio vector print DOM clone", () => {
 
     createDocumentStudioVectorPrintClone(source, false);
 
-    expect(clone.style.padding).toBe("0");
+    expect(clone.style.padding).toBe("0mm");
     expect(clone.style.setProperty).toHaveBeenCalledWith(
-      "--document-studio-vector-padding-left",
-      "0mm"
-    );
-    expect(clone.style.setProperty).toHaveBeenCalledWith(
-      "--document-studio-vector-padding-right",
+      "--document-studio-vector-padding",
       "0mm"
     );
   });
@@ -384,7 +252,6 @@ describe("Document Studio vector print DOM clone", () => {
     };
     const clone = {
       classList: { add: vi.fn() },
-      dataset: {} as Record<string, string>,
       removeAttribute: vi.fn(),
       style: { setProperty: vi.fn() },
       querySelectorAll: vi
@@ -452,7 +319,6 @@ describe("Document Studio vector print DOM clone", () => {
     const cloneStyle = { setProperty: vi.fn() };
     const clone = {
       classList: { add: vi.fn() },
-      dataset: {} as Record<string, string>,
       removeAttribute: vi.fn(),
       style: cloneStyle,
       querySelectorAll: vi
@@ -485,17 +351,7 @@ describe("Document Studio vector print DOM clone", () => {
       getComputedStyle: vi.fn(() => ({ padding: "12px 16px" })),
     });
 
-    const layout: DocumentStudioVectorPrintLayout = {
-      previewPaddingMm: { top: 10, right: 12, bottom: 8, left: 14 },
-      repeatingHeaderHeightMm: 24,
-      repeatingFooterHeightMm: 9,
-    };
-    const result = createDocumentStudioVectorPrintClone(
-      source,
-      true,
-      "portrait",
-      layout
-    );
+    const result = createDocumentStudioVectorPrintClone(source);
 
     expect(result).toBe(clone);
     expect(source.cloneNode).toHaveBeenCalledWith(true);
@@ -508,15 +364,9 @@ describe("Document Studio vector print DOM clone", () => {
       expect.any(String)
     );
     expect(clone.style.setProperty).toHaveBeenCalledWith(
-      "--document-studio-vector-padding-left",
-      "14mm"
+      "--document-studio-vector-padding",
+      "12px 16px"
     );
-    expect(clone.style.setProperty).toHaveBeenCalledWith(
-      "--document-studio-vector-padding-right",
-      "12mm"
-    );
-    expect(clone.dataset.documentStudioPrintHeaderHeightMm).toBe("24");
-    expect(clone.dataset.documentStudioPrintFooterHeightMm).toBe("9");
     expect(remove).toHaveBeenCalledOnce();
     expect(removeLaterWatermark).toHaveBeenCalledOnce();
     expect(frame.setAttribute).toHaveBeenCalledWith("viewBox", "0 0 794 1123");
