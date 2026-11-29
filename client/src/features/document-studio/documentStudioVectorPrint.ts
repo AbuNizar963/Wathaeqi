@@ -757,4 +757,5 @@ export async function printDocumentStudioVectorDocument(
     }
   } finally {
     measurementContainer.remove();
-  }}
+  }
+}
