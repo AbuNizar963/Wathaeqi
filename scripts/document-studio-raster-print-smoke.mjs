@@ -49,7 +49,9 @@ try {
   const result = await page.evaluate(async () => {
     await import("/src/index.css");
     const { renderA4Pages } =
-      await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
+      await import(
+        "/src/features/document-studio/DocumentStudioPrintDialog.tsx"
+      );
     const fixture = document.createElement("main");
     fixture.style.cssText = [
       "position:relative",
@@ -114,7 +116,9 @@ try {
     result.width <= 3_100 &&
       result.height <= 4_400 &&
       result.width * result.height <= 12_000_000,
-    `Raster page exceeds the mobile-safe print budget: ${JSON.stringify(result)}`
+    `Raster page exceeds the mobile-safe print budget: ${JSON.stringify(
+      result
+    )}`
   );
   assert.equal(result.probePixels.length, 3);
   for (const [index, pixel] of result.probePixels.entries()) {
@@ -125,7 +129,9 @@ try {
     ][index];
     assert.ok(
       valid,
-      `Raster capture has a blank/corrupted region at probe ${index}: ${JSON.stringify(result)}`
+      `Raster capture has a blank/corrupted region at probe ${index}: ${JSON.stringify(
+        result
+      )}`
     );
   }
   console.log(
