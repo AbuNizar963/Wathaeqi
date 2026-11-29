@@ -1,4 +1,5 @@
 import { createPrintRoot, invokePagePrint } from "../document-library/printDom";
+import { showDocumentEditorPrintCopies } from "./documentEditorPrintLayout";
 import {
   throwIfAborted,
   type DocumentOperationOptions,
@@ -104,6 +105,40 @@ export function buildDocumentStudioVectorPrintCss(
       print-color-adjust: exact;
     }
 
+    /*
+     * The application-wide raster print stylesheet positions .document-a4-page
+     * absolutely and pins its watermark to one sheet. Override those rules only
+     * inside this isolated vector clone so Chromium can fragment the long DOM.
+     */
+    .document-studio-vector-root.document-a4-page {
+      position: relative !important;
+      inset: auto !important;
+      top: auto !important;
+      left: auto !important;
+      width: 100% !important;
+      min-height: var(--document-studio-vector-content-height, 297mm) !important;
+      height: auto !important;
+      margin: 0 !important;
+      padding: var(--document-studio-vector-padding, 10mm) !important;
+      overflow: visible !important;
+    }
+
+    .document-studio-vector-root.document-a4-page .document-watermark-layer {
+      position: absolute !important;
+      inset: 0 auto auto 0 !important;
+      width: 100% !important;
+      height: var(--document-studio-vector-content-height, 297mm) !important;
+      overflow: visible !important;
+    }
+
+    .document-studio-vector-root.document-a4-page .document-watermark-layer .page-watermark:not(:first-child) {
+      display: block !important;
+    }
+
+    .document-studio-vector-root.document-a4-page svg[data-document-frame] {
+      height: var(--document-studio-vector-content-height, 297mm) !important;
+    }
+
     .document-studio-vector-root img,
     .document-studio-vector-root svg { max-width: 100%; }
 
@@ -151,46 +186,67 @@ export function buildDocumentStudioVectorPrintCss(
 export function createDocumentStudioVectorPrintClone(
   source: HTMLElement
 ): HTMLElement {
-  const clone = source.cloneNode(true) as HTMLElement;
-  const sourceStyle = window.getComputedStyle(source);
+  // Synchronize the print-only text twin before cloning so wrapped and trailing
+  // textarea lines keep their measured height in the vector document.
+  const restorePrintCopies = showDocumentEditorPrintCopies(source);
 
-  clone.classList.add("document-studio-vector-root");
-  clone.removeAttribute("aria-hidden");
-  Object.assign(clone.style, {
-    width: "100%",
-    minWidth: "0",
-    maxWidth: "none",
-    minHeight: "0",
-    height: "auto",
-    position: "relative",
-    left: "auto",
-    right: "auto",
-    top: "auto",
-    transform: "none",
-    transformOrigin: "initial",
-    margin: "0",
-    padding: sourceStyle.padding,
-    overflow: "visible",
-    border: "0",
-    boxShadow: "none",
-  });
+  try {
+    const clone = source.cloneNode(true) as HTMLElement;
+    const sourceStyle = window.getComputedStyle(source);
+    const contentHeight = Math.max(
+      source.scrollHeight,
+      source.offsetHeight,
+      Math.ceil(source.getBoundingClientRect().height)
+    );
 
-  clone
-    .querySelectorAll(
-      ".document-studio-no-print, .document-editor-input, .document-editor-warning"
-    )
-    .forEach(node => node.remove());
-
-  clone
-    .querySelectorAll<HTMLElement>(".document-editor-print-copy")
-    .forEach(node => {
-      node.style.display = "block";
-      node.style.visibility = "visible";
-      node.removeAttribute("aria-hidden");
-      node.tabIndex = -1;
+    clone.classList.add("document-studio-vector-root");
+    clone.removeAttribute("aria-hidden");
+    Object.assign(clone.style, {
+      width: "100%",
+      minWidth: "0",
+      maxWidth: "none",
+      minHeight: "0",
+      height: "auto",
+      position: "relative",
+      left: "auto",
+      right: "auto",
+      top: "auto",
+      transform: "none",
+      transformOrigin: "initial",
+      margin: "0",
+      padding: sourceStyle.padding,
+      overflow: "visible",
+      border: "0",
+      boxShadow: "none",
     });
+    clone.style.setProperty(
+      "--document-studio-vector-content-height",
+      `${contentHeight}px`
+    );
+    clone.style.setProperty(
+      "--document-studio-vector-padding",
+      sourceStyle.padding
+    );
 
-  return clone;
+    clone
+      .querySelectorAll(
+        ".document-studio-no-print, .document-editor-input, .document-editor-warning"
+      )
+      .forEach(node => node.remove());
+
+    clone
+      .querySelectorAll<HTMLElement>(".document-editor-print-copy")
+      .forEach(node => {
+        node.style.display = "block";
+        node.style.visibility = "visible";
+        node.removeAttribute("aria-hidden");
+        node.tabIndex = -1;
+      });
+
+    return clone;
+  } finally {
+    restorePrintCopies();
+  }
 }
 
 /**
