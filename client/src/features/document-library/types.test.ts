@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SHOW_CUT_MARKS, fileKind } from "./types";
+import {
+  DEFAULT_SHOW_CUT_MARKS,
+  fileKind,
+  normalizePrintMarginMm,
+  WORD_NARROW_MARGIN_MM,
+  WORD_NORMAL_MARGIN_MM,
+} from "./types";
 
 const DOCX_MIME =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -7,6 +13,21 @@ const DOCX_MIME =
 describe("print defaults", () => {
   it("enables cut guides by default", () => {
     expect(DEFAULT_SHOW_CUT_MARKS).toBe(true);
+  });
+});
+
+describe("Word-style print margins", () => {
+  it("uses Word narrow and normal presets in millimetres", () => {
+    expect(WORD_NARROW_MARGIN_MM).toBe(12.7);
+    expect(WORD_NORMAL_MARGIN_MM).toBe(25.4);
+    expect(normalizePrintMarginMm(WORD_NARROW_MARGIN_MM)).toBe(12.7);
+    expect(normalizePrintMarginMm(WORD_NORMAL_MARGIN_MM)).toBe(25.4);
+  });
+
+  it("clamps invalid and excessive margins safely", () => {
+    expect(normalizePrintMarginMm(Number.NaN)).toBe(0);
+    expect(normalizePrintMarginMm(-4)).toBe(0);
+    expect(normalizePrintMarginMm(99)).toBe(30);
   });
 });
 
