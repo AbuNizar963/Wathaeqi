@@ -6,9 +6,7 @@ function createElement(display: string) {
 }
 
 describe("applyDocumentPrintVisibility", () => {
-  it(
-    "hides the header and footer sections and restores their prior styles",
-    () => {
+  it("hides print sections and restores prior styles", () => {
     const header = createElement("grid");
     const signature = createElement("flex");
     const pageFooter = createElement("");
