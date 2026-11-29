@@ -259,7 +259,10 @@ try {
       };
     });
   });
-  console.log("Live repeated section computed print layout:", JSON.stringify(repeatedLayout));
+  console.log(
+    "Live repeated section computed print layout:",
+    JSON.stringify(repeatedLayout)
+  );
   const pdfBytes = await page.pdf({
     format: "A4",
     printBackground: true,
