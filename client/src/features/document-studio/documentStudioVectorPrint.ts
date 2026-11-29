@@ -60,13 +60,12 @@ function getPrintSectionHeight(source: HTMLElement, selector: string): number {
 }
 
 function reducePrintHeaderVerticalPadding(
-  sourceHeader: HTMLElement,
   printHeader: HTMLElement,
   requiredReductionMm: number
 ): void {
   if (requiredReductionMm <= 0) return;
 
-  const style = window.getComputedStyle(sourceHeader);
+  const style = window.getComputedStyle(printHeader);
   const topPaddingMm = readCssMillimeters(style.paddingTop);
   const bottomPaddingMm = readCssMillimeters(style.paddingBottom);
   const totalPaddingMm = topPaddingMm + bottomPaddingMm;
@@ -95,17 +94,16 @@ function reducePrintHeaderVerticalPadding(
 export function resolveDocumentStudioPrintMargins(
   source: HTMLElement,
   requested?: Partial<DocumentStudioPrintMargins>,
-  orientation: DocumentStudioPrintOrientation = "portrait"
+  orientation: DocumentStudioPrintOrientation = "portrait",
+  sectionHeights?: { header?: number; footer?: number }
 ): DocumentStudioPrintMargins {
   const style = window.getComputedStyle(source);
-  const headerHeight = getPrintSectionHeight(
-    source,
-    '[data-document-print-section="header"]'
-  );
-  const footerHeight = getPrintSectionHeight(
-    source,
-    '[data-document-print-section="footer"]'
-  );
+  const headerHeight =
+    sectionHeights?.header ??
+    getPrintSectionHeight(source, '[data-document-print-section="header"]');
+  const footerHeight =
+    sectionHeights?.footer ??
+    getPrintSectionHeight(source, '[data-document-print-section="footer"]');
   const previewPadding = requested
     ? { top: 0, right: 0, bottom: 0, left: 0 }
     : {
