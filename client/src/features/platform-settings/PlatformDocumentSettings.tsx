@@ -209,6 +209,59 @@ export default function PlatformDocumentSettings() {
             </label>
 
             <div className="rounded-xl border p-4">
+              <h3 className="font-bold">هوامش الصفحة</h3>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                طبّق هوامش جاهزة على الصفحات الأربع، وتظهر مباشرة في معاينة A4 والطباعة.
+              </p>
+              <label className="mt-3 block space-y-1 text-sm">
+                <span className="font-medium">نوع الهامش</span>
+                <select
+                  value={
+                    [values.pageMarginTopMm, values.pageMarginRightMm, values.pageMarginBottomMm, values.pageMarginLeftMm].every(value => value === 12.7)
+                      ? "narrow"
+                      : [values.pageMarginTopMm, values.pageMarginRightMm, values.pageMarginBottomMm, values.pageMarginLeftMm].every(value => value === 25.4)
+                        ? "normal"
+                        : "custom"
+                  }
+                  onChange={event => {
+                    const margin = event.target.value === "narrow" ? 12.7 : 25.4;
+                    if (event.target.value === "custom") return;
+                    updateValue("pageMarginTopMm", margin);
+                    updateValue("pageMarginRightMm", margin);
+                    updateValue("pageMarginBottomMm", margin);
+                    updateValue("pageMarginLeftMm", margin);
+                  }}
+                  className="w-full rounded-lg border bg-background px-3 py-2"
+                >
+                  <option value="narrow">ضيق — 1.27 سم (نصف بوصة)</option>
+                  <option value="normal">عادي — 2.54 سم (بوصة واحدة)</option>
+                  <option value="custom" disabled>مخصص — ضبط الهوامش من إعدادات الجهة</option>
+                </select>
+              </label>
+              <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                {([
+                  ["pageMarginTopMm", "علوي"],
+                  ["pageMarginRightMm", "أيمن"],
+                  ["pageMarginBottomMm", "سفلي"],
+                  ["pageMarginLeftMm", "أيسر"],
+                ] as const).map(([key, label]) => (
+                  <label key={key} className="space-y-1">
+                    <span className="block font-medium">{label} (مم)</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={35}
+                      step={0.1}
+                      value={values[key]}
+                      onChange={event => updateValue(key, Math.max(0, Math.min(35, Number(event.target.value) || 0)))}
+                      className="w-full rounded-lg border bg-background px-3 py-2"
+                    />
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-xl border p-4">
               <h3 className="font-bold">بيانات الترويسة وتاريخ الوثيقة</h3>
               <p className="mt-1 text-xs text-muted-foreground">
                 نسّق التاريخ الظاهر في الترويسة، واضبط بيانات المسؤول والشعار.
