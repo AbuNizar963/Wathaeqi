@@ -716,12 +716,8 @@ try {
     const group = frame?.querySelector(
       ":scope > g[data-document-frame-landscape]"
     );
-    const logoCell = clone?.querySelector<HTMLElement>(
-      ".document-letterhead__logo-cell"
-    );
-    const logoRow = clone?.querySelector<HTMLElement>(
-      ".document-letterhead__row"
-    );
+    const logoCell = clone?.querySelector(".document-letterhead__logo-cell");
+    const logoRow = clone?.querySelector(".document-letterhead__row");
     return {
       printCalls: window.__wathaeqiPrintCalls,
       logoCellWidth: logoCell ? getComputedStyle(logoCell).width : null,
