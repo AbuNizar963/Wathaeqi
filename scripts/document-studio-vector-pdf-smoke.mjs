@@ -275,12 +275,8 @@ try {
   });
   const vectorDocument = await vectorLoadingTask.promise;
   try {
-    assert.equal(
-      vectorDocument.numPages,
-      2,
-      "The long A4 vector clone should remain exactly two pages."
-    );
     const vectorText = [];
+    const vectorPageGeometry = [];
     for (
       let pageNumber = 1;
       pageNumber <= vectorDocument.numPages;
@@ -289,8 +285,25 @@ try {
       const pdfPage = await vectorDocument.getPage(pageNumber);
       const textContent = await pdfPage.getTextContent();
       vectorText.push(textContent.items.map(item => item.str).join(" "));
+      vectorPageGeometry.push({
+        pageNumber,
+        view: pdfPage.view,
+        textItems: textContent.items.length,
+      });
     }
-    console.log("Vector PDF page text:", JSON.stringify(vectorText));
+    console.log(
+      "Vector PDF page diagnostics:",
+      JSON.stringify({
+        pages: vectorDocument.numPages,
+        geometry: vectorPageGeometry,
+        text: vectorText,
+      })
+    );
+    assert.equal(
+      vectorDocument.numPages,
+      2,
+      "The long A4 vector clone should remain exactly two pages."
+    );
     const vectorTextDiagnostics = [];
     for (
       let pageNumber = 1;
