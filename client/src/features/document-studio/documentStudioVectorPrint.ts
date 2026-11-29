@@ -224,7 +224,7 @@ export function buildDocumentStudioVectorPrintCss(
       overflow: visible !important;
     }
 
-    .document-studio-vector-root [data-document-print-repeat="header"] {
+    #wathaeqi-print-root > [data-document-print-repeat="header"] {
       position: fixed !important;
       top: -${margins.top}mm !important;
       left: 0 !important;
@@ -235,7 +235,7 @@ export function buildDocumentStudioVectorPrintCss(
       page-break-inside: avoid;
     }
 
-    .document-studio-vector-root [data-document-print-repeat="footer"] {
+    #wathaeqi-print-root > [data-document-print-repeat="footer"] {
       position: fixed !important;
       bottom: -${margins.bottom}mm !important;
       left: 0 !important;
@@ -479,7 +479,10 @@ export async function printDocumentStudioVectorDocument(
       const repeated = original.cloneNode(true) as HTMLElement;
       repeated.dataset.documentPrintRepeat = repeatType;
       original.remove();
-      clone.append(repeated);
+      // Keep repeating page furniture outside the transformed/editor preview
+      // subtree. Chromium can otherwise treat an ancestor as the fixed
+      // containing block and omit fixed descendants at the first/last page.
+      session.root.append(repeated);
     }
     session.root.append(clone);
     await invokePagePrint(session.root, operation);
