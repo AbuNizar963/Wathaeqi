@@ -19,6 +19,11 @@ describe("Document Studio vector print CSS", () => {
     expect(css).toContain("size: A4 portrait");
     expect(css).toContain("margin: 0mm 0mm 0mm 0mm");
     expect(css).toContain("width: 100% !important");
+    expect(css).toContain(".document-studio-vector-root.document-a4-page");
+    expect(css).toContain(".document-watermark-layer .page-watermark:not(:first-child)");
+    expect(css).toContain(
+      "height: var(--document-studio-vector-content-height, 297mm) !important"
+    );
   });
 
   it("supports landscape and custom per-side margins", () => {
@@ -96,25 +101,54 @@ describe("Document Studio vector print DOM clone", () => {
     vi.unstubAllGlobals();
   });
 
-  it("cleans editor controls and restores the print copy", () => {
+  it("cleans editor controls and clones synchronized multi-page print layers", () => {
     const remove = vi.fn();
     const removePrintCopyAria = vi.fn();
+    const sourcePrintCopy = {
+      style: {
+        display: "none",
+        height: "",
+        width: "",
+        minHeight: "",
+        boxSizing: "",
+        whiteSpace: "",
+        overflowWrap: "",
+      },
+    };
     const printCopy = {
-      style: { display: "none", visibility: "hidden" },
+      style: {
+        ...sourcePrintCopy.style,
+        visibility: "hidden",
+      },
       removeAttribute: removePrintCopyAria,
       tabIndex: 0,
     };
+    const cloneStyle = { setProperty: vi.fn() };
     const clone = {
       classList: { add: vi.fn() },
       removeAttribute: vi.fn(),
-      style: {},
+      style: cloneStyle,
       querySelectorAll: vi
         .fn()
         .mockReturnValueOnce([{ remove }])
         .mockReturnValueOnce([printCopy]),
     };
+    const input = {
+      scrollHeight: 160,
+      getBoundingClientRect: vi.fn(() => ({ width: 620, height: 120 })),
+    };
     const source = {
-      cloneNode: vi.fn(() => clone),
+      cloneNode: vi.fn(() => {
+        Object.assign(printCopy.style, sourcePrintCopy.style);
+        return clone;
+      }),
+      querySelectorAll: vi
+        .fn()
+        .mockReturnValueOnce([input])
+        .mockReturnValueOnce([sourcePrintCopy]),
+      scrollHeight: 1200,
+      offsetHeight: 1123,
+      getBoundingClientRect: vi.fn(() => ({ height: 1123 })),
     } as unknown as HTMLElement;
 
     vi.stubGlobal("window", {
@@ -129,19 +163,31 @@ describe("Document Studio vector print DOM clone", () => {
       "document-studio-vector-root"
     );
     expect(clone.removeAttribute).toHaveBeenCalledWith("aria-hidden");
-    expect(clone.style).toMatchObject({
-      width: "100%",
-      padding: "12px 16px",
-      position: "relative",
-      transform: "none",
-      overflow: "visible",
-    });
+    expect(clone.style.setProperty).toHaveBeenCalledWith(
+      "--document-studio-vector-content-height",
+      "1200px"
+    );
+    expect(clone.style.setProperty).toHaveBeenCalledWith(
+      "--document-studio-vector-padding",
+      "12px 16px"
+    );
     expect(remove).toHaveBeenCalledOnce();
-    expect(printCopy.style).toEqual({
+    expect(printCopy.style).toMatchObject({
       display: "block",
       visibility: "visible",
+      width: "620px",
+      height: "160px",
     });
     expect(removePrintCopyAria).toHaveBeenCalledWith("aria-hidden");
     expect(printCopy.tabIndex).toBe(-1);
+    expect(sourcePrintCopy.style).toEqual({
+      display: "none",
+      height: "",
+      width: "",
+      minHeight: "",
+      boxSizing: "",
+      whiteSpace: "",
+      overflowWrap: "",
+    });
   });
 });
