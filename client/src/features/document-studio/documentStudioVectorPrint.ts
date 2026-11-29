@@ -240,6 +240,7 @@ export function buildDocumentStudioVectorPrintCss(
 
     .document-studio-vector-root.document-a4-page svg[data-document-frame] {
       position: fixed !important;
+      max-width: none !important;
       top: -${margins.top}mm !important;
       left: -${margins.left}mm !important;
       width: ${pageWidthMm}mm !important;
