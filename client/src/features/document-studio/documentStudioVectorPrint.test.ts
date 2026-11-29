@@ -7,7 +7,7 @@ import {
 } from "./documentStudioVectorPrint";
 
 describe("Document Studio vector print CSS", () => {
-  it("uses the existing preview padding without adding print margins", () => {
+  it("uses existing preview padding without extra margins", () => {
     const css = buildDocumentStudioVectorPrintCss();
 
     expect(DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS).toEqual({
@@ -21,7 +21,7 @@ describe("Document Studio vector print CSS", () => {
     expect(css).toContain("width: 100% !important");
   });
 
-  it("supports landscape pages and independent narrow/custom margins", () => {
+  it("supports landscape and custom per-side margins", () => {
     const css = buildDocumentStudioVectorPrintCss({
       orientation: "landscape",
       margins: { top: 12.7, right: 10, bottom: 14, left: 8 },
@@ -31,7 +31,7 @@ describe("Document Studio vector print CSS", () => {
     expect(css).toContain("margin: 12.7mm 10mm 14mm 8mm");
   });
 
-  it("clamps invalid and out-of-range margins before emitting CSS", () => {
+  it("clamps invalid and out-of-range margins", () => {
     const css = buildDocumentStudioVectorPrintCss({
       margins: {
         top: Number.NaN,
@@ -46,7 +46,7 @@ describe("Document Studio vector print CSS", () => {
     expect(css).not.toContain("Infinity");
   });
 
-  it("preserves semantic text and avoids raster page capture", () => {
+  it("preserves text and avoids raster page capture", () => {
     const css = buildDocumentStudioVectorPrintCss();
 
     expect(css).toContain(
@@ -62,22 +62,21 @@ describe("Document Studio vector print CSS", () => {
 
 describe("Document Studio vector print page geometry", () => {
   it("reserves horizontal margins for portrait and landscape", () => {
-      expect(
-        getDocumentStudioPrintPageContentWidthMm("portrait", {
-          left: 12.7,
-          right: 12.7,
-        })
-      ).toBeCloseTo(184.6);
-      expect(
-        getDocumentStudioPrintPageContentWidthMm("landscape", {
-          left: 10,
-          right: 15,
-        })
-      ).toBe(272);
-    }
-  );
+    expect(
+      getDocumentStudioPrintPageContentWidthMm("portrait", {
+        left: 12.7,
+        right: 12.7,
+      })
+    ).toBeCloseTo(184.6);
+    expect(
+      getDocumentStudioPrintPageContentWidthMm("landscape", {
+        left: 10,
+        right: 15,
+      })
+    ).toBe(272);
+  });
 
-  it("clamps margins before calculating the printable page width", () => {
+  it("clamps margins before calculating printable width", () => {
     expect(
       getDocumentStudioPrintPageContentWidthMm("portrait", {
         left: -5,
@@ -86,11 +85,10 @@ describe("Document Studio vector print page geometry", () => {
     ).toBe(175);
   });
 
-  it("keeps full page width when no margins are requested", () => {
-      expect(getDocumentStudioPrintPageContentWidthMm()).toBe(210);
-      expect(getDocumentStudioPrintPageContentWidthMm("landscape")).toBe(297);
-    }
-  );
+  it("keeps full page width when margins are omitted", () => {
+    expect(getDocumentStudioPrintPageContentWidthMm()).toBe(210);
+    expect(getDocumentStudioPrintPageContentWidthMm("landscape")).toBe(297);
+  });
 });
 
 describe("Document Studio vector print DOM clone", () => {
@@ -99,52 +97,51 @@ describe("Document Studio vector print DOM clone", () => {
   });
 
   it("cleans editor controls and restores the print copy", () => {
-      const remove = vi.fn();
-      const removePrintCopyAria = vi.fn();
-      const printCopy = {
-        style: { display: "none", visibility: "hidden" },
-        removeAttribute: removePrintCopyAria,
-        tabIndex: 0,
-      };
-      const clone = {
-        classList: { add: vi.fn() },
-        removeAttribute: vi.fn(),
-        style: {},
-        querySelectorAll: vi
-          .fn()
-          .mockReturnValueOnce([{ remove }])
-          .mockReturnValueOnce([printCopy]),
-      };
-      const source = {
-        cloneNode: vi.fn(() => clone),
-      } as unknown as HTMLElement;
+    const remove = vi.fn();
+    const removePrintCopyAria = vi.fn();
+    const printCopy = {
+      style: { display: "none", visibility: "hidden" },
+      removeAttribute: removePrintCopyAria,
+      tabIndex: 0,
+    };
+    const clone = {
+      classList: { add: vi.fn() },
+      removeAttribute: vi.fn(),
+      style: {},
+      querySelectorAll: vi
+        .fn()
+        .mockReturnValueOnce([{ remove }])
+        .mockReturnValueOnce([printCopy]),
+    };
+    const source = {
+      cloneNode: vi.fn(() => clone),
+    } as unknown as HTMLElement;
 
-      vi.stubGlobal("window", {
-        getComputedStyle: vi.fn(() => ({ padding: "12px 16px" })),
-      });
+    vi.stubGlobal("window", {
+      getComputedStyle: vi.fn(() => ({ padding: "12px 16px" })),
+    });
 
-      const result = buildDocumentStudioVectorPrintClone(source);
+    const result = buildDocumentStudioVectorPrintClone(source);
 
-      expect(result).toBe(clone);
-      expect(source.cloneNode).toHaveBeenCalledWith(true);
-      expect(clone.classList.add).toHaveBeenCalledWith(
-        "document-studio-vector-root"
-      );
-      expect(clone.removeAttribute).toHaveBeenCalledWith("aria-hidden");
-      expect(clone.style).toMatchObject({
-        width: "100%",
-        padding: "12px 16px",
-        position: "relative",
-        transform: "none",
-        overflow: "visible",
-      });
-      expect(remove).toHaveBeenCalledOnce();
-      expect(printCopy.style).toEqual({
-        display: "block",
-        visibility: "visible",
-      });
-      expect(removePrintCopyAria).toHaveBeenCalledWith("aria-hidden");
-      expect(printCopy.tabIndex).toBe(-1);
-    }
-  );
+    expect(result).toBe(clone);
+    expect(source.cloneNode).toHaveBeenCalledWith(true);
+    expect(clone.classList.add).toHaveBeenCalledWith(
+      "document-studio-vector-root"
+    );
+    expect(clone.removeAttribute).toHaveBeenCalledWith("aria-hidden");
+    expect(clone.style).toMatchObject({
+      width: "100%",
+      padding: "12px 16px",
+      position: "relative",
+      transform: "none",
+      overflow: "visible",
+    });
+    expect(remove).toHaveBeenCalledOnce();
+    expect(printCopy.style).toEqual({
+      display: "block",
+      visibility: "visible",
+    });
+    expect(removePrintCopyAria).toHaveBeenCalledWith("aria-hidden");
+    expect(printCopy.tabIndex).toBe(-1);
+  });
 });
