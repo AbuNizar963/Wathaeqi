@@ -246,7 +246,9 @@ export default function PrintSettingsPanel({
             <label className="mt-4 block space-y-2 text-sm">
               <span className="flex items-center justify-between gap-3">
                 <span className="font-medium">هامش مخصص</span>
-                <output className="rounded-md bg-muted px-2 py-1 font-mono text-xs tabular-nums">\n                  {marginMm} مم\n                </output>
+                <output className="rounded-md bg-muted px-2 py-1 font-mono text-xs tabular-nums">
+                  {marginMm} مم
+                </output>
               </span>
               <input
                 type="range"
@@ -259,7 +261,8 @@ export default function PrintSettingsPanel({
                 className="w-full accent-primary"
               />
               <span className="flex justify-between text-xs text-muted-foreground">
-                <span>0 مم</span>\n                <span>35 مم</span>
+                <span>0 مم</span>
+                <span>35 مم</span>
               </span>
             </label>
             <label className="mt-4 flex cursor-pointer items-start gap-2 text-sm">
