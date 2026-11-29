@@ -412,7 +412,8 @@ try {
       ancestors.push({
         tag: element.tagName,
         id: element.id,
-        className: typeof element.className === "string" ? element.className : "",
+        className:
+          typeof element.className === "string" ? element.className : "",
         display: style.display,
         position: style.position,
         overflow: style.overflow,
@@ -447,13 +448,16 @@ try {
       rootWidth: printRoot?.getBoundingClientRect().width ?? 0,
       tableDisplay: table ? getComputedStyle(table).display : null,
       tableBreakInside: table ? getComputedStyle(table).breakInside : null,
-      bodyRowBreakInside: bodyRow ? getComputedStyle(bodyRow).breakInside : null,
+      bodyRowBreakInside: bodyRow
+        ? getComputedStyle(bodyRow).breakInside
+        : null,
       headerGroupRect: rect(headerGroup),
       headerRowRect: rect(headerRow),
       headerCellRect: rect(headerCell),
       firstBodyRowRect: rect(bodyRow),
       firstBodyCellRect: rect(bodyCell),
-      bodyRowCount: table?.querySelectorAll(":scope > tbody > tr").length ?? 0,
+      bodyRowCount:
+        table?.querySelectorAll(":scope > tbody > tr").length ?? 0,
       ancestors,
       bodyChildren,
     };
