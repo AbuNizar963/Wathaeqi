@@ -82,7 +82,9 @@ try {
       const context = canvas.getContext("2d");
       if (!context) throw new Error("Unable to inspect raster output.");
       context.drawImage(bitmap, 0, 0);
-      const probe = fixture.querySelector('[data-testid="capture-color-probe"]');
+      const probe = fixture.querySelector(
+        '[data-testid="capture-color-probe"]'
+      );
       if (!(probe instanceof HTMLElement)) {
         throw new Error("Capture color probe is missing.");
       }
