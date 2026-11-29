@@ -32,7 +32,7 @@ const realDocxFixture = Buffer.from(
       `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/><Relationship Id="rIdHeader2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header2.xml"/><Relationship Id="rIdFooter2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer2.xml"/><Relationship Id="rIdImage" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.png"/></Relationships>`
     ),
     "word/header1.xml": Buffer.from(
-      `<?xml version="1.0" encoding="UTF-8"?><w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>DOCX_HEADER_REPEAT</w:t></w:r></w:p></w:hdr>`
+      `<?xml version="1.0" encoding="UTF-8"?><w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>DOCX_HEADER_SECTION_ONE</w:t></w:r></w:p></w:hdr>`
     ),
     "word/footer1.xml": Buffer.from(
       `<?xml version="1.0" encoding="UTF-8"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>DOCX_FOOTER_SECTION_ONE</w:t></w:r></w:p></w:ftr>`
@@ -214,6 +214,7 @@ describe("DOCX to PDF renderer", () => {
             );
           }
 
+          console.log("DOCX section PDF text diagnostics:", JSON.stringify(extractedPages));
           expect(extractedPages[0]).toContain("وثائقي");
           expect(extractedPages[0]).toContain("عربي");
           expect(extractedPages[0]).toContain("DOCX_TABLE_CELL");
