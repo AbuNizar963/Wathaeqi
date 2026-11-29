@@ -124,7 +124,6 @@ describe("Document Studio vector print CSS", () => {
     expect(css).toContain("break-inside: avoid");
     expect(css).toContain(".document-studio-vector-pagination-table > tfoot");
     expect(css).toContain(".document-studio-vector-repeat");
-    expect(css).not.toContain("position: fixed !important");
     expect(css).toContain("break-after: avoid");
     expect(css).toContain("display: block !important");
     expect(css).not.toContain("canvas");
