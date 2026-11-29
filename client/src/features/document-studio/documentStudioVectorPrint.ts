@@ -262,7 +262,6 @@ export function buildDocumentStudioVectorPrintCss(
       vertical-align: top !important;
     }
 
-    .document-studio-vector-root .document-studio-vector-pagination-table > thead > tr,
     .document-studio-vector-root .document-studio-vector-pagination-table > tfoot > tr {
       break-inside: avoid !important;
       page-break-inside: avoid !important;
@@ -280,8 +279,6 @@ export function buildDocumentStudioVectorPrintCss(
       color: #0f172a;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
-      break-inside: avoid;
-      page-break-inside: avoid;
     }
 
     .document-studio-vector-root .document-studio-vector-repeat *,
@@ -328,7 +325,6 @@ export function buildDocumentStudioVectorPrintCss(
     .document-studio-vector-root blockquote,
     .document-studio-vector-root tr,
     .document-studio-vector-root .document-signature-block,
-    .document-studio-vector-root [data-document-print-section="header"],
     .document-studio-vector-root [data-document-print-section="footer"] {
       break-inside: avoid;
       page-break-inside: avoid;
