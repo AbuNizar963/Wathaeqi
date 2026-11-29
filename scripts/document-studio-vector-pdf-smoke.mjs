@@ -188,8 +188,8 @@ try {
     "</div>",
     '<svg data-document-frame viewBox="0 0 794 1123" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><rect x="20" y="20" width="754" height="1083" fill="none" stroke="#111827" stroke-width="2"/></svg>',
     "<main>",
-    '<section class="document-page"><h1>FIRST_PAGE_CONTENT</h1><p>Long first-page content remains selectable.</p></section>',
-    '<section class="document-page"><h2>SECOND_PAGE_OK</h2><p>Long second-page content remains selectable.</p></section>',
+    '<section class="document-page"><header class="document-letterhead" data-document-print-section="header"><p>LIVE_HEADER_MARKER</p></header><h1>FIRST_PAGE_CONTENT</h1><p>Long first-page content remains selectable.</p><table><thead><tr><th>TABLE_HEADING_MARKER</th></tr></thead><tbody><tr><td>TABLE_CELL_MARKER</td></tr></tbody></table><svg viewBox="0 0 48 24" width="48" height="24" aria-label="vector image fixture"><rect x="1" y="1" width="46" height="22" fill="none" stroke="#111827" stroke-width="2"/><path d="M4 18 16 6 28 18 36 10 44 18" fill="none" stroke="#111827" stroke-width="2"/></svg></section>',
+    '<section class="document-page"><h2>SECOND_PAGE_OK</h2><p>Long second-page content remains selectable.</p><footer class="document-signature-block" data-document-print-section="footer"><p>SIGNATURE_BLOCK_MARKER</p></footer></section>',
     "</main>",
     "</div>",
     "</div>",
@@ -353,8 +353,20 @@ try {
       "The vector frame paths were not repeated on both A4 pages."
     );
     assert.ok(
+      vectorText[0].includes("LIVE_HEADER_MARKER"),
+      "The live letterhead fixture was not retained on page one."
+    );
+    assert.ok(
+      vectorText[0].includes("TABLE_CELL_MARKER"),
+      "The structured table cell was not retained on page one."
+    );
+    assert.ok(
       vectorText[1].includes("SECOND_PAGE_OK"),
       "The second A4 page content was lost."
+    );
+    assert.ok(
+      vectorText[1].includes("SIGNATURE_BLOCK_MARKER"),
+      "The signature block fixture was not retained on page two."
     );
     console.log(
       "A4 vector/raster-CSS conflict smoke test passed:",
