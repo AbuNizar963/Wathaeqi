@@ -194,7 +194,8 @@ export function buildDocumentStudioVectorPrintCss(
 
 /** Clone the live preview; the editor and its temporary styles stay untouched. */
 export function createDocumentStudioVectorPrintClone(
-  source: HTMLElement
+  source: HTMLElement,
+  usePreviewPadding = true
 ): HTMLElement {
   const textOnlyPreview = source.querySelector(
     '.document-plain-editor[data-document-editor-print-fidelity="text-only"]'
@@ -227,14 +228,14 @@ export function createDocumentStudioVectorPrintClone(
       transform: "none",
       transformOrigin: "initial",
       margin: "0",
-      padding: sourceStyle.padding,
+      padding: usePreviewPadding ? sourceStyle.padding : "0mm",
       overflow: "visible",
       border: "0",
       boxShadow: "none",
     });
     clone.style.setProperty(
       "--document-studio-vector-padding",
-      sourceStyle.padding
+      usePreviewPadding ? sourceStyle.padding : "0mm"
     );
 
     clone
@@ -306,7 +307,12 @@ export async function printDocumentStudioVectorDocument(
   );
 
   try {
-    const clone = createDocumentStudioVectorPrintClone(source);
+    // Explicit @page margins replace the preview's built-in padding; keeping
+    // both would silently apply the margin twice on every side.
+    const clone = createDocumentStudioVectorPrintClone(
+      source,
+      options.margins === undefined
+    );
     session.root.append(clone);
     await invokePagePrint(session.root, operation);
   } catch (error) {
