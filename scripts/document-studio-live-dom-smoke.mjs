@@ -681,12 +681,9 @@ try {
   } catch (error) {
     const diagnostic = await page.evaluate(() => ({
       printCalls: window.__wathaeqiPrintCalls,
-      result: document.querySelector(
-        '[data-testid="vector-print-result"]'
-      )?.textContent,
-      printRootPresent: Boolean(
-        document.getElementById("wathaeqi-print-root")
-      ),
+      result: document.querySelector('[data-testid="vector-print-result"]')
+        ?.textContent,
+      printRootPresent: Boolean(document.getElementById("wathaeqi-print-root")),
       printRootInvoked: document
         .getElementById("wathaeqi-print-root")
         ?.getAttribute("data-print-invoked"),
@@ -713,16 +710,19 @@ try {
     );
     return {
       printCalls: window.__wathaeqiPrintCalls,
-      result: document.querySelector(
-        '[data-testid="vector-print-result"]'
-      )?.textContent,
+      result: document.querySelector('[data-testid="vector-print-result"]')
+        ?.textContent,
       hasFrame: Boolean(frame),
       frameViewBox: frame?.getAttribute("viewBox"),
       frameTransform: group?.getAttribute("transform"),
     };
   });
+  assert.equal(
+    landscapeState.result,
+    "print-invoked",
+    `Landscape vector print failed: ${landscapeState.result}`
+  );
   assert.equal(landscapeState.printCalls, 2);
-  assert.equal(landscapeState.result, "print-invoked");
   assert.equal(landscapeState.hasFrame, true);
   assert.equal(landscapeState.frameViewBox, "0 0 1123 794");
   assert.equal(landscapeState.frameTransform, "translate(1123 0) rotate(90)");
