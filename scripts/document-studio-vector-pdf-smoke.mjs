@@ -431,11 +431,17 @@ try {
     });
     const expectedLandscapeHeightPx = (210 / 25.4) * 96;
     assert.ok(
-      Math.abs(Number.parseFloat(landscapeLayout.watermarkHeight) - expectedLandscapeHeightPx) < 1,
+      Math.abs(
+        Number.parseFloat(landscapeLayout.watermarkHeight) -
+          expectedLandscapeHeightPx
+      ) < 1,
       "Landscape watermark height must match the 210 mm A4 page height."
     );
     assert.ok(
-      Math.abs(Number.parseFloat(landscapeLayout.frameHeight) - expectedLandscapeHeightPx) < 1,
+      Math.abs(
+        Number.parseFloat(landscapeLayout.frameHeight) -
+          expectedLandscapeHeightPx
+      ) < 1,
       "Landscape frame height must match the 210 mm A4 page height."
     );
 
@@ -456,9 +462,18 @@ try {
       const [left, bottom, right, top] = landscapePdfPage.view;
       const widthPt = right - left;
       const heightPt = top - bottom;
-      assert.ok(widthPt > heightPt, "Landscape PDF page is not wider than tall.");
-      assert.ok(Math.abs(widthPt - 841.89) < 1, "Landscape A4 width is incorrect.");
-      assert.ok(Math.abs(heightPt - 595.28) < 1, "Landscape A4 height is incorrect.");
+      assert.ok(
+        widthPt > heightPt,
+        "Landscape PDF page is not wider than tall."
+      );
+      assert.ok(
+        Math.abs(widthPt - 841.89) < 1,
+        "Landscape A4 width is incorrect."
+      );
+      assert.ok(
+        Math.abs(heightPt - 595.28) < 1,
+        "Landscape A4 height is incorrect."
+      );
       console.log(
         "Landscape vector PDF geometry passed:",
         JSON.stringify({
