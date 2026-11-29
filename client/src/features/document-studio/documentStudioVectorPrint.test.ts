@@ -12,6 +12,8 @@ import {
   buildDocumentStudioVectorPrintCss,
   DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS,
   getDocumentStudioPrintPageContentWidthMm,
+  measureDocumentStudioVectorPrintLayout,
+  type DocumentStudioVectorPrintLayout,
 } from "./documentStudioVectorPrint";
 
 describe("Document Studio vector print CSS", () => {
@@ -92,8 +94,31 @@ describe("Document Studio vector print CSS", () => {
     expect(css).toContain("break-inside: avoid");
     expect(css).toContain("break-after: avoid");
     expect(css).toContain("display: block !important");
+    expect(css).toContain('[data-document-print-section="header"]');
+    expect(css).toContain('[data-document-print-section="footer"]');
     expect(css).not.toContain("canvas");
     expect(css).not.toContain("toDataURL");
+  });
+
+  it("reserves measured repeating headers and footers in every page margin", () => {
+    const layout: DocumentStudioVectorPrintLayout = {
+      previewPaddingMm: { top: 10, right: 12, bottom: 8, left: 14 },
+      repeatingHeaderHeightMm: 24.5,
+      repeatingFooterHeightMm: 9.25,
+    };
+    const previewCss = buildDocumentStudioVectorPrintCss({}, layout);
+    expect(previewCss).toContain("margin: 34.5mm 0mm 17.25mm 0mm");
+
+    const customCss = buildDocumentStudioVectorPrintCss(
+      {
+        margins: { top: 20, right: 15, bottom: 18, left: 25 },
+      },
+      layout
+    );
+    expect(customCss).toContain("margin: 44.5mm 15mm 27.25mm 25mm");
+    expect(customCss).toContain(
+      "padding: 0 var(--document-studio-vector-padding-right, 0mm) 0 var(--document-studio-vector-padding-left, 0mm) !important"
+    );
   });
 });
 
@@ -169,9 +194,13 @@ describe("Document Studio vector print DOM clone", () => {
 
     createDocumentStudioVectorPrintClone(source, false);
 
-    expect(clone.style.padding).toBe("0mm");
+    expect(clone.style.padding).toBe("0");
     expect(clone.style.setProperty).toHaveBeenCalledWith(
-      "--document-studio-vector-padding",
+      "--document-studio-vector-padding-left",
+      "0mm"
+    );
+    expect(clone.style.setProperty).toHaveBeenCalledWith(
+      "--document-studio-vector-padding-right",
       "0mm"
     );
   });
@@ -351,7 +380,17 @@ describe("Document Studio vector print DOM clone", () => {
       getComputedStyle: vi.fn(() => ({ padding: "12px 16px" })),
     });
 
-    const result = createDocumentStudioVectorPrintClone(source);
+    const layout: DocumentStudioVectorPrintLayout = {
+      previewPaddingMm: { top: 10, right: 12, bottom: 8, left: 14 },
+      repeatingHeaderHeightMm: 24,
+      repeatingFooterHeightMm: 9,
+    };
+    const result = createDocumentStudioVectorPrintClone(
+      source,
+      true,
+      "portrait",
+      layout
+    );
 
     expect(result).toBe(clone);
     expect(source.cloneNode).toHaveBeenCalledWith(true);
@@ -364,8 +403,20 @@ describe("Document Studio vector print DOM clone", () => {
       expect.any(String)
     );
     expect(clone.style.setProperty).toHaveBeenCalledWith(
-      "--document-studio-vector-padding",
-      "12px 16px"
+      "--document-studio-vector-padding-left",
+      "14mm"
+    );
+    expect(clone.style.setProperty).toHaveBeenCalledWith(
+      "--document-studio-vector-padding-right",
+      "12mm"
+    );
+    expect(clone.style.setProperty).toHaveBeenCalledWith(
+      "--document-studio-vector-header-height",
+      "24mm"
+    );
+    expect(clone.style.setProperty).toHaveBeenCalledWith(
+      "--document-studio-vector-footer-height",
+      "9mm"
     );
     expect(remove).toHaveBeenCalledOnce();
     expect(removeLaterWatermark).toHaveBeenCalledOnce();
