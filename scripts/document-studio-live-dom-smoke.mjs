@@ -435,16 +435,14 @@ try {
       );
       // PDF.js exposes zero-width bidi/control markers as text items too;
       // they have no painted extent and must not count as visible page overflow.
-      const bounds = items.filter(item => item.width > 0).map(item => {
-        const x = item.transform[4];
-        const y = item.transform[5];
-        return {
-          left: Math.min(x, x + item.width),
-          right: Math.max(x, x + item.width),
-          bottom: y - item.height * 0.2,
-          top: y + item.height * 0.85,
-        };
-      });
+      const bounds = items
+        .filter(item => item.width > 0)
+        .map(item => ({
+          left: Math.min(item.transform[4], item.transform[4] + item.width),
+          right: Math.max(item.transform[4], item.transform[4] + item.width),
+          bottom: item.transform[5] - item.height * 0.2,
+          top: item.transform[5] + item.height * 0.85,
+        }));
       const tolerance = 8;
       const outsideMargins = bounds.filter(
         item =>
