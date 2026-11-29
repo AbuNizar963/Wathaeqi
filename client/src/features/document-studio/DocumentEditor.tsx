@@ -73,14 +73,28 @@ function supportsFaithfulPrintPreview(content: EditorContentValue): boolean {
 
     // The preview currently renders only these paragraph attributes. Treat
     // unknown attributes as unsupported instead of silently dropping styling.
-    const attrs =
-      node.attrs && typeof node.attrs === "object"
-        ? (node.attrs as Record<string, unknown>)
-        : {};
+    if (
+      node.attrs !== undefined &&
+      (node.attrs === null ||
+        typeof node.attrs !== "object" ||
+        Array.isArray(node.attrs))
+    ) {
+      return false;
+    }
+    const attrs = (node.attrs ?? {}) as Record<string, unknown>;
     if (
       Object.keys(attrs).some(
         key => !["blockType", "textAlign", "lineHeight"].includes(key)
-      )
+      ) ||
+      (attrs.blockType !== undefined &&
+        attrs.blockType !== "paragraph" &&
+        attrs.blockType !== "heading") ||
+      (attrs.textAlign !== undefined &&
+        !["right", "center", "left", "justify"].includes(
+          String(attrs.textAlign)
+        )) ||
+      (attrs.lineHeight !== undefined &&
+        !["normal", "relaxed", "loose"].includes(String(attrs.lineHeight)))
     ) {
       return false;
     }
