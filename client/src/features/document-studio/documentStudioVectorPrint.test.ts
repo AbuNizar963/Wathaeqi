@@ -83,7 +83,7 @@ describe("Document Studio vector print CSS", () => {
     expect(css).toContain("display: table-header-group !important");
     expect(css).toContain("display: table-footer-group !important");
     expect(css).toContain(
-      '.document-studio-vector-root [data-document-print-repeat="header"]'
+      '.document-studio-vector-root .document-studio-vector-repeat[data-document-print-repeat="header"]'
     );
     expect(css).toContain("position: fixed !important");
     expect(css).toContain("top: -72mm !important");
