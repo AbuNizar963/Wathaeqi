@@ -689,7 +689,11 @@ try {
         .map(image => image.currentSrc || image.src),
     }));
     throw new Error(
-      `Landscape print did not reach the browser print call: ${JSON.stringify(diagnostic)}; ${error instanceof Error ? error.message : String(error)}`
+      [
+        "Landscape print did not reach the browser print call:",
+        JSON.stringify(diagnostic),
+        error instanceof Error ? error.message : String(error),
+      ].join(" ")
     );
   }
 
