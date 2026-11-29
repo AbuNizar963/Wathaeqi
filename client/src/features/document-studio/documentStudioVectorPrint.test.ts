@@ -73,22 +73,14 @@ describe("Document Studio vector print CSS", () => {
 
   it("repeats measured headers and footers without overlapping body margins", () => {
     const css = buildDocumentStudioVectorPrintCss({
-      margins: { top: 92, right: 10, bottom: 18, left: 10 },
-      headerOffsetMm: 72,
+      margins: { top: 8, right: 10, bottom: 18, left: 10 },
     });
 
+    expect(css).toContain(".document-studio-vector-pagination-table > thead");
     expect(css).toContain(".document-studio-vector-pagination-table > tfoot");
     expect(css).toContain(".document-studio-vector-repeat");
-    expect(css).not.toContain("display: table-header-group !important");
+    expect(css).toContain("display: table-header-group !important");
     expect(css).toContain("display: table-footer-group !important");
-    expect(css).toContain(
-      '.document-studio-vector-root .document-studio-vector-repeat[data-document-print-repeat="header"]'
-    );
-    expect(css).toContain("position: fixed !important");
-    expect(css).toContain("top: 20mm !important");
-    expect(css).toContain("left: 10mm !important");
-    expect(css).toContain("width: 190mm !important");
-    expect(css).toContain("max-width: 190mm !important");
     expect(css).toContain("break-inside: avoid !important");
     expect(css).toContain("padding: 0 !important");
     expect(css).toContain("max-width: none !important");
@@ -132,9 +124,7 @@ describe("Document Studio vector print CSS", () => {
     expect(css).toContain("break-inside: avoid");
     expect(css).toContain(".document-studio-vector-pagination-table > tfoot");
     expect(css).toContain(".document-studio-vector-repeat");
-    expect(css).not.toMatch(
-      /data-document-print-section="(?:header|footer)"\]\s*\{\s*position:\s*fixed/
-    );
+    expect(css).not.toContain("position: fixed !important");
     expect(css).toContain("break-after: avoid");
     expect(css).toContain("display: block !important");
     expect(css).not.toContain("canvas");
