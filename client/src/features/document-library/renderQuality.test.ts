@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_DOCUMENT_PRINT_PIXEL_RATIO,
   DEFAULT_PRINT_PIXEL_RATIO,
+  MAX_DOCUMENT_PRINT_EDGE,
+  MAX_DOCUMENT_PRINT_PIXELS,
   MAX_RASTER_EDGE,
   MAX_RASTER_PIXELS,
+  getBoundedDocumentPrintPixelRatio,
   getBoundedPixelRatio,
 } from "./renderQuality";
 
@@ -29,10 +33,30 @@ describe("document raster quality limits", () => {
     expect(50_000 * ratio).toBeLessThanOrEqual(MAX_RASTER_EDGE);
   });
 
+  it("uses a mobile-safe 300 DPI budget for Document Studio printing", () => {
+    const ratio = getBoundedDocumentPrintPixelRatio(794, 1123);
+    expect(ratio).toBe(DEFAULT_DOCUMENT_PRINT_PIXEL_RATIO);
+    expect(794 * ratio * (1123 * ratio)).toBeLessThan(
+      MAX_DOCUMENT_PRINT_PIXELS
+    );
+  });
+
+  it("caps large Document Studio print pages to the mobile-safe canvas budget", () => {
+    const ratio = getBoundedDocumentPrintPixelRatio(10_000, 10_000);
+    expect(ratio).toBeLessThan(DEFAULT_DOCUMENT_PRINT_PIXEL_RATIO);
+    expect(10_000 * ratio * (10_000 * ratio)).toBeLessThanOrEqual(
+      MAX_DOCUMENT_PRINT_PIXELS
+    );
+    expect(10_000 * ratio).toBeLessThanOrEqual(MAX_DOCUMENT_PRINT_EDGE);
+  });
+
   it("uses a safe default for invalid dimensions", () => {
     expect(getBoundedPixelRatio(0, 100)).toBe(DEFAULT_PRINT_PIXEL_RATIO);
     expect(getBoundedPixelRatio(Number.NaN, 100)).toBe(
       DEFAULT_PRINT_PIXEL_RATIO
+    );
+    expect(getBoundedDocumentPrintPixelRatio(0, 100)).toBe(
+      DEFAULT_DOCUMENT_PRINT_PIXEL_RATIO
     );
   });
 });

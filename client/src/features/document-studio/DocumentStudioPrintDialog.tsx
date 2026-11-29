@@ -32,9 +32,9 @@ import {
   DEFAULT_SHOW_CUT_MARKS,
 } from "../document-library/types";
 import {
-  DEFAULT_PRINT_PIXEL_RATIO,
+  DEFAULT_DOCUMENT_PRINT_PIXEL_RATIO,
   canvasToPngObjectUrl,
-  getBoundedPixelRatio,
+  getBoundedDocumentPrintPixelRatio,
 } from "../document-library/renderQuality";
 import { getDocumentExportStyle } from "./documentExportLayout";
 
@@ -98,10 +98,10 @@ export async function renderA4Pages(
 
     const pageCount = countA4Pages(height, width);
     const pageHeight = (width * 297) / 210;
-    const pixelRatio = getBoundedPixelRatio(
+    const pixelRatio = getBoundedDocumentPrintPixelRatio(
       width,
       pageHeight,
-      DEFAULT_PRINT_PIXEL_RATIO
+      DEFAULT_DOCUMENT_PRINT_PIXEL_RATIO
     );
 
     for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
