@@ -412,7 +412,7 @@ try {
       "</div>",
       "</body>",
       "</html>",
-    ].join("\\n"));
+    ].join("\n"));
     await landscapePage.addStyleTag({ content: appRasterPrintCss });
     await landscapePage.addStyleTag({ content: scopedLandscapeCss });
     await landscapePage.emulateMedia({ media: "print" });
