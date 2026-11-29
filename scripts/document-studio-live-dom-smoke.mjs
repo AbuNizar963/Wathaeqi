@@ -433,7 +433,9 @@ try {
       const items = textContent.items.filter(
         item => "str" in item && item.str.trim().length > 0
       );
-      const bounds = items.map(item => {
+      // PDF.js exposes zero-width bidi/control markers as text items too;
+      // they have no painted extent and must not count as visible page overflow.
+      const bounds = items.filter(item => item.width > 0).map(item => {
         const x = item.transform[4];
         const y = item.transform[5];
         return {
