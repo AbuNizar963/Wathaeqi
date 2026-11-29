@@ -253,8 +253,9 @@ export function createDocumentStudioVectorPrintClone(
       )
       .forEach(node => node.remove());
 
-    clone.querySelectorAll<SVGSVGElement>("svg[data-document-frame]").forEach(
-      frame => {
+    clone
+      .querySelectorAll<SVGSVGElement>("svg[data-document-frame]")
+      .forEach(frame => {
         const viewBox = frame
           .getAttribute("viewBox")
           ?.trim()
@@ -265,8 +266,7 @@ export function createDocumentStudioVectorPrintClone(
             ? viewBox[2]
             : 794;
         frame.setAttribute("viewBox", `0 0 ${width} 1123`);
-      }
-    );
+      });
 
     return clone;
   } finally {
