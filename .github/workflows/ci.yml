@@ -51,12 +51,6 @@ jobs:
       - name: Check formatting
         run: pnpm lint
 
-      - name: Print remaining raster smoke formatting diff
-        if: always()
-        run: |
-          pnpm exec prettier scripts/document-studio-raster-print-smoke.mjs > "$RUNNER_TEMP/raster-smoke-formatted.mjs"
-          diff -u scripts/document-studio-raster-print-smoke.mjs "$RUNNER_TEMP/raster-smoke-formatted.mjs" || true
-
       - name: Verify responsive application shell
         run: pnpm check:responsive-shell
 
