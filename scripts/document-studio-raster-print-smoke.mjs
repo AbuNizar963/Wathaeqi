@@ -3,11 +3,10 @@ import { chromium } from "playwright-core";
 
 const baseUrl = process.env.DOCUMENT_STUDIO_TEST_URL ?? "http://127.0.0.1:4174";
 const browser = await chromium.launch({ headless: true });
+const context = await browser.newContext({ serviceWorkers: "block" });
 
 try {
-  const page = await browser.newPage({
-    viewport: { width: 1280, height: 900 },
-  });
+  const page = await context.newPage();
   await page.route("**/*", async route => {
     const requestUrl = new URL(route.request().url());
     if (requestUrl.hostname === "127.0.0.1" && requestUrl.port === "4174") {
@@ -21,7 +20,7 @@ try {
           body: [
             "<!doctype html>",
             '<html lang="ar" dir="rtl">',
-            '<head><meta charset="utf-8">',
+            '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
             '<script type="module">',
             'import RefreshRuntime from "/@react-refresh";',
             "RefreshRuntime.injectIntoGlobalHook(window);",
@@ -31,7 +30,7 @@ try {
             "</script>",
             '<script type="module" src="/@vite/client"></script>',
             "</head><body></body></html>",
-          ].join("\\n"),
+          ].join("\n"),
         });
         return;
       }
@@ -125,5 +124,6 @@ try {
     JSON.stringify(result)
   );
 } finally {
+  await context.close();
   await browser.close();
 }
