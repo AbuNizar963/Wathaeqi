@@ -214,7 +214,10 @@ describe("DOCX to PDF renderer", () => {
             );
           }
 
-          console.log("DOCX section PDF text diagnostics:", JSON.stringify(extractedPages));
+          console.log(
+            "DOCX section PDF text diagnostics:",
+            JSON.stringify(extractedPages)
+          );
           expect(extractedPages[0]).toContain("وثائقي");
           expect(extractedPages[0]).toContain("عربي");
           expect(extractedPages[0]).toContain("DOCX_TABLE_CELL");
