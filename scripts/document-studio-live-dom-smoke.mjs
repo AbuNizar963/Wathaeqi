@@ -316,6 +316,10 @@ try {
       );
     }
 
+    console.log(
+      "Live repeating header/footer PDF coordinates:",
+      JSON.stringify(pageGeometry)
+    );
     const allText = extractedPages.join(" ");
     assert.ok(
       /TEST-2026-001/.test(allText),
