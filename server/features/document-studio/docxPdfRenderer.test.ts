@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { zipSync } from "fflate";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { describe, expect, it, vi } from "vitest";
 import type { Browser, BrowserContext, Page } from "playwright-core";
 import {
@@ -28,7 +29,7 @@ const realDocxFixture = Buffer.from(
       `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`
     ),
     "word/document.xml": Buffer.from(
-      `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Offline DOCX fixture</w:t></w:r></w:p><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/></w:sectPr></w:body></w:document>`
+      `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t>وثائقي نص عربي قابل للبحث</w:t></w:r></w:p><w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/></w:tblPr><w:tblGrid><w:gridCol w:w="6000"/></w:tblGrid><w:tr><w:tc><w:tcPr/><w:p><w:r><w:t>بيانات الجدول</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p><w:r><w:t>نهاية المستند</w:t></w:r></w:p><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/></w:sectPr></w:body></w:document>`
     ),
   })
 );
@@ -156,6 +157,36 @@ describe("DOCX to PDF renderer", () => {
         const pdf = await createDocxToPdfConverter()(realDocxFixture);
         expect(pdf.subarray(0, 5).toString("ascii")).toBe("%PDF-");
         expect(pdf.byteLength).toBeGreaterThan(100);
+
+        const document = await getDocument({
+          data: new Uint8Array(pdf),
+          useSystemFonts: true,
+        }).promise;
+        try {
+          expect(document.numPages).toBeGreaterThanOrEqual(1);
+          const extractedPages: string[] = [];
+          for (
+            let pageNumber = 1;
+            pageNumber <= document.numPages;
+            pageNumber += 1
+          ) {
+            const pdfPage = await document.getPage(pageNumber);
+            const textContent = await pdfPage.getTextContent();
+            extractedPages.push(
+              textContent.items
+                .map(item => ("str" in item ? item.str : ""))
+                .join(" ")
+            );
+          }
+
+          const extractedText = extractedPages.join(" ");
+          expect(extractedText).toContain("وثائقي");
+          expect(extractedText).toContain("عربي");
+          expect(extractedText).toContain("بيانات الجدول");
+          expect(extractedText).toContain("نهاية المستند");
+        } finally {
+          await document.destroy();
+        }
       } finally {
         if (previousChromiumPath === undefined) {
           delete process.env.CHROMIUM_PATH;
