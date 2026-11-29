@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import DocumentEditor from "./DocumentEditor";
 import DocumentFrameDecoration from "./DocumentFrameDecoration";
 import DocumentLetterhead from "./DocumentLetterhead";
 import DocumentSignatureBlock from "./DocumentSignatureBlock";
@@ -241,11 +242,14 @@ describe("Document Studio vector print against live component markup", () => {
             pageHeaderRows: [{ right: "LIVE_HEADER_MARKER", left: "" }],
           }),
         }),
-        createElement(
-          "main",
-          null,
-          createElement("p", null, "LIVE_DOCUMENT_BODY_MARKER")
-        ),
+        createElement(DocumentEditor, {
+          content: {
+            type: "legacy-text",
+            text: "LIVE_DOCUMENT_BODY_MARKER",
+          },
+          onChange: vi.fn(),
+          editable: true,
+        }),
         createElement(DocumentSignatureBlock, {
           organizationName: "جهة اختبارية",
           unitName: "وحدة اختبارية",
@@ -268,6 +272,8 @@ describe("Document Studio vector print against live component markup", () => {
     expect(markup).toContain('class="document-letterhead"');
     expect(markup).toContain('data-document-print-section="header"');
     expect(markup).toContain("document-signature-block");
+    expect(markup).toContain("document-editor-input");
+    expect(markup).toContain("document-editor-print-copy");
     expect(markup).toContain("LIVE_DOCUMENT_BODY_MARKER");
     expect(markup).toContain("LIVE_HEADER_MARKER");
     expect(markup).toContain("LIVE_PAGE_FOOTER_MARKER");
