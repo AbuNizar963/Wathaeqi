@@ -195,7 +195,8 @@ export function buildDocumentStudioVectorPrintCss(
 /** Clone the live preview; the editor and its temporary styles stay untouched. */
 export function createDocumentStudioVectorPrintClone(
   source: HTMLElement,
-  usePreviewPadding = true
+  usePreviewPadding = true,
+  orientation: DocumentStudioPrintOrientation = "portrait"
 ): HTMLElement {
   const textOnlyPreview = source.querySelector(
     '.document-plain-editor[data-document-editor-print-fidelity="text-only"]'
@@ -272,6 +273,28 @@ export function createDocumentStudioVectorPrintClone(
             ? viewBox[2]
             : 794;
         frame.setAttribute("viewBox", `0 0 ${width} 1123`);
+
+        if (orientation === "landscape") {
+          const landscapeGroup = frame.querySelector(
+            ":scope > g[data-document-frame-landscape]"
+          );
+          if (!landscapeGroup) {
+            const group = frame.ownerDocument.createElementNS(
+              "http://www.w3.org/2000/svg",
+              "g"
+            );
+            group.setAttribute("data-document-frame-landscape", "true");
+            group.setAttribute("transform", "translate(1123 0) rotate(90)");
+            const pageRect = frame.querySelector(":scope > rect");
+            if (pageRect) {
+              pageRect.setAttribute("width", String(width));
+              pageRect.setAttribute("height", "1123");
+            }
+            while (frame.firstChild) group.append(frame.firstChild);
+            frame.append(group);
+          }
+          frame.setAttribute("viewBox", "0 0 1123 794");
+        }
       });
 
     return clone;
@@ -311,7 +334,8 @@ export async function printDocumentStudioVectorDocument(
     // both would silently apply the margin twice on every side.
     const clone = createDocumentStudioVectorPrintClone(
       source,
-      options.margins === undefined
+      options.margins === undefined,
+      orientation
     );
     session.root.append(clone);
     await invokePagePrint(session.root, operation);
