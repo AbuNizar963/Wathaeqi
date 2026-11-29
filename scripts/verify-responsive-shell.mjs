@@ -43,6 +43,7 @@ const [
   pwaInstallContext,
   serviceWorker,
   ownerUserManagement,
+  liveDomSmoke,
 ] = await Promise.all(
   [
     "client/index.html",
@@ -70,6 +71,7 @@ const [
     "client/src/contexts/PwaInstallContext.tsx",
     "client/public/sw.js",
     "client/src/features/users/OwnerUserManagement.tsx",
+    "scripts/document-studio-live-dom-smoke.mjs",
   ].map(readProjectFile)
 );
 
@@ -335,6 +337,14 @@ assert(
 );
 
 assert(
+  !appRoutes.includes("__preview/document-studio-vector-print") &&
+    liveDomSmoke.includes(
+      'import("/src/features/document-studio/DocumentStudioPrintHarness.tsx")'
+    ),
+  "The vector print harness must remain directly importable by its browser test without exposing a public application route."
+);
+
+assert(
   workspacePage.includes('section === "users"') &&
     !workspacePage.includes('section === "organizations"') &&
     !dashboardLayout.includes('label: "إدارة الجهات"') &&
@@ -469,7 +479,12 @@ assert(
     documentPrintSections.includes('[data-document-print-section="header"]') &&
     documentPrintSections.includes('[data-document-print-section="footer"]') &&
     documentLetterhead.includes('data-document-print-section="header"') &&
-    documentSignatureBlock.includes('data-document-print-section="footer"') &&
+    documentSignatureBlock.includes(
+      'data-document-print-section="signature"'
+    ) &&
+    documentPrintSections.includes(
+      '[data-document-print-section="signature"]'
+    ) &&
     documentStudio.includes('data-document-print-section="footer"'),
   "Header and footer visibility controls must update the A4 preview and the exact sections used by print/PDF output."
 );

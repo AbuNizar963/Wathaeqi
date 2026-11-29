@@ -6,13 +6,16 @@ function createElement(display: string) {
 }
 
 describe("applyDocumentPrintVisibility", () => {
-  it("hides the header and footer sections and restores their prior styles", () => {
+  it("hides print sections and restores prior styles", () => {
     const header = createElement("grid");
     const signature = createElement("flex");
     const pageFooter = createElement("");
     const querySelectorAll = vi.fn((selector: string) => {
       if (selector.includes('="header"')) return [header];
-      if (selector.includes('="footer"')) return [signature, pageFooter];
+      if (selector.includes('="footer"') && selector.includes('="signature"')) {
+        return [signature, pageFooter];
+      }
+      if (selector.includes('="footer"')) return [pageFooter];
       return [];
     });
     const root = { querySelectorAll } as unknown as ParentNode;
@@ -56,7 +59,9 @@ describe("applyDocumentPrintVisibility", () => {
     const header = createElement("grid");
     const footer = createElement("block");
     const querySelectorAll = vi.fn((selector: string) =>
-      selector.includes('="footer"') ? [footer] : [header]
+      selector.includes('="footer"') || selector.includes('="signature"')
+        ? [footer]
+        : [header]
     );
     const root = { querySelectorAll } as unknown as ParentNode;
 

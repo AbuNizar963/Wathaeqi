@@ -190,8 +190,9 @@ export function buildPrintHtml(
     options.orientation ?? (count === 2 ? "landscape" : "portrait");
   const isLandscape = orientation === "landscape";
   const sheets = buildPrintSheets(pages, mode, count);
+  // Word's Narrow (12.7 mm) and Normal (25.4 mm) presets must fit.
   const margin = Math.min(
-    20,
+    35,
     Math.max(0, Number.isFinite(options.marginMm) ? options.marginMm : 0)
   );
   const cutMarginMm = normalizeCutMarginMm(options.cutMarginMm);

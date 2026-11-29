@@ -4,7 +4,7 @@ on:
   push:
     branches: ["main", "flutter-mobile-app"]
   pull_request:
-    branches: ["main", "flutter-mobile-app"]
+    branches: ["main", "flutter-mobile-app", "feature/professional-print-margins"]
   workflow_dispatch:
 
 permissions:
@@ -44,6 +44,13 @@ jobs:
       - name: Install Chromium and system dependencies
         run: pnpm exec playwright-core install --with-deps chromium
 
+      - name: Run real DOCX-to-PDF Arabic extraction test
+        shell: bash
+        run: |
+          set -euo pipefail
+          chromium_path="$(node --input-type=module -e 'import { chromium } from "playwright-core"; process.stdout.write(chromium.executablePath())')"
+          CHROMIUM_PATH="$chromium_path" pnpm exec vitest run server/features/document-studio/docxPdfRenderer.test.ts
+
       - name: Start Vite preview server
         shell: bash
         run: |
@@ -69,6 +76,35 @@ jobs:
         run: node scripts/playwright-smoke.mjs
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:4173
+
+      - name: Run vector PDF generation and text extraction smoke test
+        run: node scripts/document-studio-vector-pdf-smoke.mjs
+
+      - name: Start Vite source server for live Document Studio DOM test
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm exec vite --host 127.0.0.1 --port 4174 > "$RUNNER_TEMP/vite-source.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/vite-source.pid"
+
+      - name: Wait for source server
+        shell: bash
+        run: |
+          set -euo pipefail
+          for ((attempt = 1; attempt <= 60; attempt++)); do
+            if curl --fail --silent http://127.0.0.1:4174/ > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/vite-source.log"
+          echo "::error::Vite source server did not become ready."
+          exit 1
+
+      - name: Run live Document Studio DOM print acceptance test
+        run: node scripts/document-studio-live-dom-smoke.mjs
+        env:
+          DOCUMENT_STUDIO_TEST_URL: http://127.0.0.1:4174
 
       # API integration smoke tests target the Appwrite Functions API after
       # the owner-authentication endpoint is deployed.
