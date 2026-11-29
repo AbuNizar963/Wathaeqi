@@ -289,6 +289,7 @@ describe("Document Studio vector print against live component markup", () => {
     expect(markup).toContain('class="document-letterhead"');
     expect(markup).toContain('data-document-print-section="header"');
     expect(markup).toContain("document-signature-block");
+    expect(markup).toContain('data-document-print-section="signature"');
     expect(markup).toContain("document-editor-input");
     expect(markup).toContain("document-editor-print-copy");
     expect(markup).toContain(
