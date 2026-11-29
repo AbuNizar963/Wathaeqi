@@ -525,9 +525,9 @@ export async function printDocumentStudioVectorDocument(
       layout
     );
     const pageFurniture = extractDocumentStudioVectorPrintFurniture(clone);
-    session.root.append(clone);
     if (pageFurniture.header) session.root.append(pageFurniture.header);
     if (pageFurniture.footer) session.root.append(pageFurniture.footer);
+    session.root.append(clone);
     await invokePagePrint(session.root, operation);
   } catch (error) {
     session.cleanup();
