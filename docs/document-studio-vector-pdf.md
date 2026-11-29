@@ -4,7 +4,7 @@
 
 An experimental browser-native print path now exists in `documentStudioVectorPrint.ts`. It clones the live A4 preview into the shared print root, removes editor-only controls, restores the print-copy text, waits for fonts and images, and invokes Chromium's native print dialog. The browser can save that output as a vector PDF with selectable DOM text.
 
-The production print action is still the original raster capture path. The experimental function is deliberately not connected to the print dialog and must not be treated as a finished replacement.
+The production print action is still the original raster capture path. The experimental function is deliberately not connected to the print dialog and must not be treated as a finished replacement. A separate Chromium smoke fixture now creates a real two-page A4 PDF and uses PDF.js to recover Arabic text after Unicode normalization and RTL glyph-order reconstruction.
 
 ## Rendering contract
 
@@ -28,8 +28,8 @@ Legacy rich content may be represented by HTML strings and the editor's current 
 ## Acceptance gate
 
 Do not enable the vector renderer or remove the raster path until Chromium browser tests verify:
-- a valid PDF file and expected page count;
-- extracted Arabic text, order, and selectable/searchable content;
+- a valid PDF file and expected page count (the isolated Chromium fixture currently passes this check);
+- extracted Arabic text, order, and selectable/searchable content (the isolated fixture passes normalized text recovery; the live Document Studio DOM is not yet under this acceptance test);
 - correct narrow, normal, and custom per-side margins;
 - multi-page header/footer, watermark, and frame placement;
 - long paragraphs, headings, tables, images, and signature blocks;
