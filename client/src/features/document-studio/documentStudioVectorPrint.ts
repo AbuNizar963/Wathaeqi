@@ -21,7 +21,6 @@ export type DocumentStudioPrintMargins = {
 export type DocumentStudioVectorPrintOptions = {
   orientation?: DocumentStudioPrintOrientation;
   margins?: Partial<DocumentStudioPrintMargins>;
-  headerOffsetMm?: number;
 };
 
 export const DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS = {
@@ -143,18 +142,12 @@ export function buildDocumentStudioVectorPrintCss(
   const pageWidthMm = orientation === "landscape" ? 297 : 210;
   const pageHeightMm = orientation === "landscape" ? 210 : 297;
   const maxVerticalMarginMm = pageHeightMm - MIN_PRINTABLE_CONTENT_HEIGHT_MM;
-  const headerOffsetMm = normalizeMargin(
-    options.headerOffsetMm,
-    0,
-    maxVerticalMarginMm
-  );
   const margins = {
     top: normalizeMargin(options.margins?.top, 0, maxVerticalMarginMm),
     right: normalizeMargin(options.margins?.right, 0),
     bottom: normalizeMargin(options.margins?.bottom, 0, maxVerticalMarginMm),
     left: normalizeMargin(options.margins?.left, 0),
   };
-  const headerTopOffsetMm = Math.max(0, margins.top - headerOffsetMm);
   if (margins.top + margins.bottom > maxVerticalMarginMm) {
     throw new Error(
       "هوامش الطباعة والترويسة والتذييل لا تترك مساحة كافية لمحتوى الوثيقة على صفحة A4."
@@ -249,9 +242,14 @@ export function buildDocumentStudioVectorPrintCss(
       background: transparent !important;
     }
 
+    .document-studio-vector-root .document-studio-vector-pagination-table > thead,
     .document-studio-vector-root .document-studio-vector-pagination-table > tfoot {
       break-inside: avoid !important;
       page-break-inside: avoid !important;
+    }
+
+    .document-studio-vector-root .document-studio-vector-pagination-table > thead {
+      display: table-header-group !important;
     }
 
     .document-studio-vector-root .document-studio-vector-pagination-table > tbody {
@@ -285,15 +283,6 @@ export function buildDocumentStudioVectorPrintCss(
     .document-studio-vector-root .document-studio-vector-pagination-table > tfoot > tr {
       break-inside: avoid !important;
       page-break-inside: avoid !important;
-    }
-
-    .document-studio-vector-root .document-studio-vector-repeat[data-document-print-repeat="header"] {
-      position: fixed !important;
-      top: ${headerTopOffsetMm}mm !important;
-      left: ${margins.left}mm !important;
-      z-index: 1 !important;
-      width: ${pageWidthMm - margins.left - margins.right}mm !important;
-      max-width: ${pageWidthMm - margins.left - margins.right}mm !important;
     }
 
     .document-studio-vector-root .document-studio-vector-repeat {
@@ -402,8 +391,11 @@ function createDocumentStudioPaginationTable(
   table.className = "document-studio-vector-pagination-table";
   table.dataset.documentStudioPagination = "true";
 
-  const createFooterGroup = (section: HTMLElement): HTMLTableSectionElement => {
-    const group = document.createElement("tfoot");
+  const createSectionGroup = (
+    tagName: "thead" | "tfoot",
+    section: HTMLElement
+  ): HTMLTableSectionElement => {
+    const group = document.createElement(tagName);
     const row = document.createElement("tr");
     const cell = document.createElement("td");
     cell.append(section);
@@ -489,9 +481,9 @@ function createDocumentStudioPaginationTable(
     child.remove();
   }
 
-  if (header) clone.append(header);
+  if (header) table.append(createSectionGroup("thead", header));
   table.append(body);
-  if (footer) table.append(createFooterGroup(footer));
+  if (footer) table.append(createSectionGroup("tfoot", footer));
 
   clone.append(table);
   return table;
@@ -642,21 +634,32 @@ export async function printDocumentStudioVectorDocument(
     source,
     '[data-document-print-section="footer"]'
   );
+  const pageHeightMm = orientation === "landscape" ? 210 : 297;
   const pageMargins = {
-    top: margins.top,
+    top: Math.max(0, margins.top - headerHeight),
     right: margins.right,
     bottom: Math.max(0, margins.bottom - footerHeight),
     left: margins.left,
   };
+  const maximumRepeatableHeaderHeightMm =
+    (pageHeightMm - pageMargins.bottom - 0.5) / 4;
+  if (headerHeight > maximumRepeatableHeaderHeightMm) {
+    throw new Error(
+      "ارتفاع الترويسة يتجاوز الحد الذي يسمح بتكرارها على صفحات PDF؛ قلّل ارتفاع الترويسة ثم أعد المحاولة."
+    );
+  }
+  pageMargins.top = Math.min(
+    pageMargins.top,
+    Math.max(
+      0,
+      pageHeightMm - pageMargins.bottom - headerHeight * 4 - 0.5
+    )
+  );
   const pageContentWidthMm = getDocumentStudioPrintPageContentWidthMm(
     orientation,
     margins
   );
-  const printOptions = {
-    orientation,
-    margins: pageMargins,
-    headerOffsetMm: headerHeight,
-  };
+  const printOptions = { orientation, margins: pageMargins };
   const session = createPrintRoot(
     title,
     buildDocumentStudioVectorPrintCss(printOptions),
