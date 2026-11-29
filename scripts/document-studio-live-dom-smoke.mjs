@@ -4,6 +4,7 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 const baseUrl = process.env.DOCUMENT_STUDIO_TEST_URL ?? "http://127.0.0.1:4174";
 const browser = await chromium.launch({ headless: true });
+const context = await browser.newContext({ serviceWorkers: "block" });
 
 function normalizeArabicPdfText(value) {
   return value
@@ -14,7 +15,7 @@ function normalizeArabicPdfText(value) {
 }
 
 try {
-  const page = await browser.newPage();
+  const page = await context.newPage();
   await page.addInitScript(() => {
     window.__wathaeqiPrintCalls = 0;
     window.print = () => {
@@ -186,5 +187,6 @@ try {
     "The print root was not cleaned up after printing."
   );
 } finally {
+  await context.close();
   await browser.close();
 }
