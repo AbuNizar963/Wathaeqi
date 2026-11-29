@@ -155,15 +155,19 @@ try {
     return {
       printCalls: window.__wathaeqiPrintCalls,
       title: document.title,
-      cloneText: clone.textContent ?? "",
+      cloneText: root.textContent ?? "",
       hasLetterhead: Boolean(
-        clone.querySelector('[data-testid="document-letterhead-row"]')
+        root.querySelector('[data-testid="document-letterhead-row"]')
       ),
       hasSignature: Boolean(
         clone.querySelector('[data-testid="document-signature-block"]')
       ),
       hasFooter: Boolean(
-        clone.querySelector('[data-testid="document-studio-live-footer"]')
+        root.querySelector('[data-testid="document-studio-live-footer"]')
+      ),
+      repeatingSectionsAreRootSiblings: Boolean(
+        root.querySelector(':scope > [data-document-print-repeat="header"]') &&
+          root.querySelector(':scope > [data-document-print-repeat="footer"]')
       ),
       hasWatermark: Boolean(
         clone.querySelector(".document-watermark-layer .page-watermark")
@@ -183,6 +187,7 @@ try {
   assert.equal(printState.hasLetterhead, true);
   assert.equal(printState.hasSignature, true);
   assert.equal(printState.hasFooter, true);
+  assert.equal(printState.repeatingSectionsAreRootSiblings, true);
   assert.match(printState.cloneText, /REPEATING_HEADER_MARKER/);
   assert.match(printState.cloneText, /FOOTER_TEXT_MARKER/);
   assert.equal(printState.hasWatermark, true);
