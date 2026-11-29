@@ -165,21 +165,33 @@ describe("Document Studio vector print DOM clone", () => {
   });
 
   it("rotates the page frame instead of stretching it in landscape", () => {
-    const createNode = (name: string, initial: Record<string, string> = {}) => {
+    type TestNode = {
+      name: string;
+      children: TestNode[];
+      attributes: Record<string, string>;
+      setAttribute: (key: string, value: string) => void;
+      getAttribute: (key: string) => string | null;
+      append: (child: TestNode) => void;
+      querySelector: (selector: string) => TestNode | null;
+    };
+    const createNode = (
+      name: string,
+      initial: Record<string, string> = {}
+    ): TestNode => {
       const attributes = { ...initial };
-      const children: ReturnType<typeof createNode>[] = [];
+      const children: TestNode[] = [];
       return {
         name,
         children,
         attributes,
-        setAttribute: (key: string, value: string) => {
+        setAttribute: (key, value) => {
           attributes[key] = value;
         },
-        getAttribute: (key: string) => attributes[key] ?? null,
-        append: (child: ReturnType<typeof createNode>) => {
+        getAttribute: key => attributes[key] ?? null,
+        append: child => {
           children.push(child);
         },
-        querySelector: (selector: string) => {
+        querySelector: selector => {
           if (selector === "defs" || selector === "rect") {
             return children.find(child => child.name === selector) ?? null;
           }
@@ -192,32 +204,37 @@ describe("Document Studio vector print DOM clone", () => {
       width: "100%",
       height: "100%",
     });
-    const group = createNode("g");
     const frame = createNode("svg", {
       viewBox: "0 0 794 2246",
       "data-document-frame": "box",
-    }) as ReturnType<typeof createNode> & {
+    }) as TestNode & {
       ownerDocument: { createElementNS: ReturnType<typeof vi.fn> };
-      firstChild: ReturnType<typeof createNode> | null;
+      firstChild: TestNode | null;
     };
     frame.children.push(defs, pageRect);
     Object.defineProperty(frame, "firstChild", {
       get: () => frame.children[0] ?? null,
     });
-    frame.ownerDocument = {
-      createElementNS: vi.fn(() => group),
-    };
-    frame.querySelector = (selector: string) => {
+    frame.querySelector = selector => {
       if (selector === ":scope > rect") {
         return frame.children.find(child => child.name === "rect") ?? null;
       }
       if (selector === ":scope > g[data-document-frame-landscape]") {
         return frame.children.find(
-          child => child.name === "g" &&
+          child =>
+            child.name === "g" &&
             child.attributes["data-document-frame-landscape"] === "true"
         ) ?? null;
       }
       return null;
+    };
+    const group = createNode("g");
+    group.append = child => {
+      group.children.push(child);
+      frame.children.shift();
+    };
+    frame.ownerDocument = {
+      createElementNS: vi.fn(() => group),
     };
     const clone = {
       classList: { add: vi.fn() },
@@ -239,11 +256,7 @@ describe("Document Studio vector print DOM clone", () => {
       getComputedStyle: vi.fn(() => ({ padding: "10mm" })),
     });
 
-    createDocumentStudioVectorPrintClone(
-      source,
-      true,
-      "landscape"
-    );
+    createDocumentStudioVectorPrintClone(source, true, "landscape");
 
     const landscapeGroup = frame.querySelector(
       ":scope > g[data-document-frame-landscape]"
