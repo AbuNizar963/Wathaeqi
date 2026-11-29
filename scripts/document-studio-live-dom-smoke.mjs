@@ -370,6 +370,7 @@ try {
     "The landscape print root was not cleaned up after printing."
   );
 
+  await page.emulateMedia({ media: "screen" });
   await page.getByTestId("print-vector-document-custom-margins").click();
   await page.waitForFunction(() => window.__wathaeqiPrintCalls === 3, null, {
     timeout: 20_000,
