@@ -59,6 +59,32 @@ function getPrintSectionHeight(source: HTMLElement, selector: string): number {
   return height > 0 ? pixelsToMillimeters(height) : 0;
 }
 
+function reducePrintHeaderVerticalPadding(
+  sourceHeader: HTMLElement,
+  printHeader: HTMLElement,
+  requiredReductionMm: number
+): void {
+  if (requiredReductionMm <= 0) return;
+
+  const style = window.getComputedStyle(sourceHeader);
+  const topPaddingMm = readCssMillimeters(style.paddingTop);
+  const bottomPaddingMm = readCssMillimeters(style.paddingBottom);
+  const totalPaddingMm = topPaddingMm + bottomPaddingMm;
+
+  if (requiredReductionMm > totalPaddingMm + 0.01) {
+    throw new Error(
+      `لا تكفي المسافات الرأسية في الترويسة لتكرارها بأمان؛ يلزم تقليل ${requiredReductionMm.toFixed(2)} مم من أصل ${totalPaddingMm.toFixed(2)} مم من الحشو الرأسي.`
+    );
+  }
+
+  const remainingPaddingRatio = Math.max(
+    0,
+    (totalPaddingMm - requiredReductionMm) / totalPaddingMm
+  );
+  printHeader.style.paddingTop = `${topPaddingMm * remainingPaddingRatio}mm`;
+  printHeader.style.paddingBottom = `${bottomPaddingMm * remainingPaddingRatio}mm`;
+}
+
 /**
  * Preserve preview padding as the minimum printable margin and add measured
  * repeating section heights to top/bottom. Explicit margins replace preview
@@ -642,16 +668,36 @@ export async function printDocumentStudioVectorDocument(
     left: margins.left,
   };
   const maximumRepeatableHeaderHeightMm =
-    (pageHeightMm - pageMargins.bottom - 0.5) / 4;
-  if (headerHeight > maximumRepeatableHeaderHeightMm) {
-    throw new Error(
-      `ارتفاع الترويسة (${headerHeight.toFixed(2)} مم) يتجاوز حد التكرار (${maximumRepeatableHeaderHeightMm.toFixed(2)} مم) في صفحات PDF؛ قلّل ارتفاع الترويسة ثم أعد المحاولة.`
-    );
-  }
-  pageMargins.top = Math.min(
-    pageMargins.top,
-    Math.max(0, pageHeightMm - pageMargins.bottom - headerHeight * 4 - 0.5)
+    (pageHeightMm - pageMargins.top - pageMargins.bottom - 0.5) / 4;
+  const requiredHeaderReductionMm = Math.max(
+    0,
+    headerHeight - maximumRepeatableHeaderHeightMm
   );
+  const clone = createDocumentStudioVectorPrintClone(
+    source,
+    false,
+    orientation
+  );
+  const header = clone.querySelector<HTMLElement>(
+    '[data-document-print-section="header"]'
+  );
+  const footer = clone.querySelector<HTMLElement>(
+    '[data-document-print-section="footer"]'
+  );
+  const sourceHeader = source.querySelector<HTMLElement>(
+    '[data-document-print-section="header"]'
+  );
+
+  if (header && sourceHeader) {
+    reducePrintHeaderVerticalPadding(
+      sourceHeader,
+      header,
+      requiredHeaderReductionMm
+    );
+  } else if (requiredHeaderReductionMm > 0) {
+    throw new Error("تعذر ضبط ارتفاع الترويسة لتكرارها في صفحات PDF.");
+  }
+
   const pageContentWidthMm = getDocumentStudioPrintPageContentWidthMm(
     orientation,
     margins
@@ -664,18 +710,6 @@ export async function printDocumentStudioVectorDocument(
   );
 
   try {
-    const clone = createDocumentStudioVectorPrintClone(
-      source,
-      false,
-      orientation
-    );
-    const header = clone.querySelector<HTMLElement>(
-      '[data-document-print-section="header"]'
-    );
-    const footer = clone.querySelector<HTMLElement>(
-      '[data-document-print-section="footer"]'
-    );
-
     for (const [section, element] of [
       ["header", header],
       ["footer", footer],
