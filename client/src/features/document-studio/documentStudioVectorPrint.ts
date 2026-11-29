@@ -299,10 +299,10 @@ export function buildDocumentStudioVectorPrintCss(
     .document-studio-vector-root .document-studio-vector-repeat[data-document-print-repeat="header"] {
       position: fixed !important;
       top: -${headerOffsetMm}mm !important;
-      left: 0 !important;
+      left: ${margins.left}mm !important;
       z-index: 1 !important;
-      width: 100% !important;
-      max-width: 100% !important;
+      width: ${pageWidthMm - margins.left - margins.right}mm !important;
+      max-width: ${pageWidthMm - margins.left - margins.right}mm !important;
     }
 
     .document-studio-vector-root .document-studio-vector-repeat {
