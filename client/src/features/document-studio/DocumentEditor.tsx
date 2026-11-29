@@ -60,6 +60,27 @@ function paragraphText(node: Record<string, unknown>): string {
   return collectText(node).replace(/\n+$/g, "");
 }
 
+function supportsFaithfulPrintPreview(content: EditorContentValue): boolean {
+  if (content.type === "legacy-text") {
+    return editablePlainText(content) !== null;
+  }
+  if (content.type !== "doc" || !Array.isArray(content.content)) return false;
+
+  return content.content.every(rawNode => {
+    if (!rawNode || typeof rawNode !== "object") return false;
+    const node = rawNode as Record<string, unknown>;
+    if (node.type !== "paragraph" && node.type !== "heading") return false;
+    if (node.content === undefined) return true;
+    if (!Array.isArray(node.content)) return false;
+
+    return node.content.every(child => {
+      if (!child || typeof child !== "object") return false;
+      const textNode = child as Record<string, unknown>;
+      return textNode.type === "text" && typeof textNode.text === "string";
+    });
+  });
+}
+
 function autoResizeTextarea(textarea: HTMLTextAreaElement | null) {
   if (!textarea) return;
 
@@ -168,6 +189,9 @@ export default function DocumentEditor({
   return (
     <div
       className={`document-plain-editor rounded-xl border border-slate-200 bg-transparent ${containerClassName}`}
+      data-document-editor-print-fidelity={
+        supportsFaithfulPrintPreview(content) ? "structured-text" : "text-only"
+      }
       dir="rtl"
     >
       {editable && !canEditText ? (
