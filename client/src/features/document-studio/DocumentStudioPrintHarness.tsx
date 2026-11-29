@@ -125,7 +125,9 @@ function DocumentStudioPrintHarness() {
   );
 }
 
-export function mountDocumentStudioPrintHarness(container: HTMLElement): () => void {
+export function mountDocumentStudioPrintHarness(
+  container: HTMLElement
+): () => void {
   let root: Root | null = createRoot(container);
   root.render(<DocumentStudioPrintHarness />);
 
