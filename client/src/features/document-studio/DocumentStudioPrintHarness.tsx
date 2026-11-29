@@ -42,7 +42,8 @@ function DocumentStudioPrintHarness() {
   };
 
   const printVectorDocument = async (
-    orientation: "portrait" | "landscape" = "portrait"
+    orientation: "portrait" | "landscape" = "portrait",
+    margins?: { top: number; right: number; bottom: number; left: number }
   ) => {
     const source = pageRef.current;
     if (!source) {
@@ -54,7 +55,7 @@ function DocumentStudioPrintHarness() {
       await printDocumentStudioVectorDocument(
         source,
         "اختبار واجهة استوديو الوثائق",
-        { orientation }
+        { orientation, margins }
       );
       setResult("print-invoked");
     } catch (error) {
@@ -88,6 +89,20 @@ function DocumentStudioPrintHarness() {
             onClick={() => void printVectorDocument("landscape")}
           >
             اختبار الطباعة الأفقية
+          </button>
+          <button
+            type="button"
+            data-testid="print-vector-document-custom-margins"
+            onClick={() =>
+              void printVectorDocument("portrait", {
+                top: 20,
+                right: 15,
+                bottom: 18,
+                left: 25,
+              })
+            }
+          >
+            اختبار الهوامش المخصصة
           </button>
         </div>
       </div>
