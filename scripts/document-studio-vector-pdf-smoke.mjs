@@ -67,6 +67,8 @@ try {
     extracted.push(textContent.items.map(item => item.str).join(" "));
   }
 
+  console.log("Extracted PDF page text:", JSON.stringify(extracted));
+
   assert.ok(
     extracted[0].includes("وثائقي") && extracted[0].includes("المتجهي"),
     "Arabic text was not extractable from page one."
