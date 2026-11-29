@@ -78,12 +78,8 @@ try {
     const source = document.querySelector(".document-a4-preview-page");
     const sourceInput = source?.querySelector(".document-editor-input");
     const printCopy = clone?.querySelector(".document-editor-print-copy");
-    const header = root?.querySelector(
-      ".document-studio-vector-page-header"
-    );
-    const footer = root?.querySelector(
-      ".document-studio-vector-page-footer"
-    );
+    const header = root?.querySelector(".document-studio-vector-page-header");
+    const footer = root?.querySelector(".document-studio-vector-page-footer");
     if (!root || !clone || !(sourceInput instanceof HTMLElement)) {
       throw new Error("The production print clone was not attached correctly.");
     }
