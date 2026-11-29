@@ -232,24 +232,32 @@ describe("Document Studio vector print DOM clone", () => {
   });
 
   it("detaches repeating headers and footers from the page flow", () => {
-    const clone = document.createElement("div");
-    const header = document.createElement("header");
-    header.dataset.documentPrintSection = "header";
-    const footer = document.createElement("footer");
-    footer.dataset.documentPrintSection = "footer";
-    clone.append(header, footer);
+    const header = {
+      classList: { add: vi.fn() },
+      remove: vi.fn(),
+    };
+    const footer = {
+      classList: { add: vi.fn() },
+      remove: vi.fn(),
+    };
+    const clone = {
+      querySelector: vi
+        .fn()
+        .mockReturnValueOnce(header)
+        .mockReturnValueOnce(footer),
+    } as unknown as HTMLElement;
 
     const furniture = extractDocumentStudioVectorPrintFurniture(clone);
 
-    expect(furniture.header).toBe(header);
-    expect(furniture.footer).toBe(footer);
-    expect(header.classList.contains("document-studio-vector-page-header")).toBe(
-      true
+    expect(furniture).toEqual({ header, footer });
+    expect(header.classList.add).toHaveBeenCalledWith(
+      "document-studio-vector-page-header"
     );
-    expect(footer.classList.contains("document-studio-vector-page-footer")).toBe(
-      true
+    expect(footer.classList.add).toHaveBeenCalledWith(
+      "document-studio-vector-page-footer"
     );
-    expect(clone.children).toHaveLength(0);
+    expect(header.remove).toHaveBeenCalledOnce();
+    expect(footer.remove).toHaveBeenCalledOnce();
   });
 
   it("rejects lossy text-only preview content before cloning", () => {
