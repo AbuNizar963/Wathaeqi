@@ -343,8 +343,7 @@ try {
       }
       const style = getComputedStyle(element);
       const rect = element.getBoundingClientRect();
-      const groupElement =
-        element.closest("thead") ?? element.closest("tfoot");
+      const groupElement = element.closest("thead") ?? element.closest("tfoot");
       const group = element.closest("thead")
         ? "thead"
         : element.closest("tfoot")
