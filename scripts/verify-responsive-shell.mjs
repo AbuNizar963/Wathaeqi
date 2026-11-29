@@ -43,6 +43,7 @@ const [
   pwaInstallContext,
   serviceWorker,
   ownerUserManagement,
+  liveDomSmoke,
 ] = await Promise.all(
   [
     "client/index.html",
@@ -70,6 +71,7 @@ const [
     "client/src/contexts/PwaInstallContext.tsx",
     "client/public/sw.js",
     "client/src/features/users/OwnerUserManagement.tsx",
+    "scripts/document-studio-live-dom-smoke.mjs",
   ].map(readProjectFile)
 );
 
@@ -332,6 +334,14 @@ assert(
     appRoutes.includes(`path="${path}"`)
   ),
   "Every restored workspace navigation item must resolve to a registered route."
+);
+
+assert(
+  !appRoutes.includes("__preview/document-studio-vector-print") &&
+    liveDomSmoke.includes(
+      'import("/src/features/document-studio/DocumentStudioPrintHarness.tsx")'
+    ),
+  "The vector print harness must remain directly importable by its browser test without exposing a public application route."
 );
 
 assert(
