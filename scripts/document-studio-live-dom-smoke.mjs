@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 const baseUrl = process.env.DOCUMENT_STUDIO_TEST_URL ?? "http://127.0.0.1:4174";
 const browser = await chromium.launch({ headless: true });
@@ -276,6 +276,7 @@ try {
       "The live landscape document did not paginate."
     );
     const landscapePages = [];
+    const landscapePageGeometry = [];
     for (
       let pageNumber = 1;
       pageNumber <= landscapePdf.numPages;
@@ -289,13 +290,53 @@ try {
         `Page ${pageNumber} is not A4 landscape: ${viewport.width} x ${viewport.height} pt.`
       );
       const textContent = await pdfPage.getTextContent();
+      const textItems = textContent.items.filter(
+        item => "str" in item && item.str.trim().length > 0
+      );
+      const outOfBoundsText = textItems
+        .map(item => {
+          const x = item.transform[4];
+          const y = item.transform[5];
+          return {
+            text: item.str,
+            left: Math.min(x, x + item.width),
+            right: Math.max(x, x + item.width),
+            bottom: y - item.height * 0.2,
+            top: y + item.height * 0.85,
+          };
+        })
+        .filter(
+          item =>
+            item.left < -6 ||
+            item.right > viewport.width + 6 ||
+            item.bottom < -6 ||
+            item.top > viewport.height + 6
+        );
+      assert.deepEqual(
+        outOfBoundsText,
+        [],
+        `Landscape page ${pageNumber} contains text outside its A4 page bounds.`
+      );
+
+      const operatorList = await pdfPage.getOperatorList();
+      const hasVectorFramePath =
+        operatorList.fnArray.includes(OPS.constructPath) ||
+        operatorList.fnArray.includes(OPS.stroke);
+      assert.equal(
+        hasVectorFramePath,
+        true,
+        `Landscape page ${pageNumber} is missing vector frame drawing operations.`
+      );
+
+      landscapePageGeometry.push({
+        pageNumber,
+        widthPt: viewport.width,
+        heightPt: viewport.height,
+        textItems: textItems.length,
+        hasVectorFramePath,
+      });
       landscapePages.push(
-        normalizeArabicPdfText(
-          textContent.items
-            .filter(item => "str" in item && item.str.trim().length > 0)
-            .map(item => item.str)
-            .join(" ")
-        )
+        normalizeArabicPdfText(textItems.map(item => item.str).join(" "))
       );
     }
     const landscapeText = landscapePages.join(" ");
@@ -307,6 +348,7 @@ try {
           landscapePages: landscapePdf.numPages,
           pageWidthPt: 841.89,
           pageHeightPt: 595.28,
+          pageGeometry: landscapePageGeometry,
           frameViewBox: landscapeState.frameViewBox,
           frameTransform: landscapeState.frameTransform,
           extractedTextCharacters: landscapeText.length,
