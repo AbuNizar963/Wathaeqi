@@ -221,7 +221,9 @@ try {
       secondWatermarkDisplay: getComputedStyle(secondWatermark).display,
       framePosition: getComputedStyle(frame).position,
       frameHeight: getComputedStyle(frame).height,
+      rootBoxSizing: getComputedStyle(root).boxSizing,
       rootWidth: getComputedStyle(root).width,
+      rootClientWidth: root.clientWidth,
       rootScrollWidth: root.scrollWidth,
       firstSection: root
         .querySelector(".document-page")
@@ -234,6 +236,23 @@ try {
     };
   });
   assert.equal(printLayout.rootPosition, "relative");
+  assert.equal(
+    printLayout.rootBoxSizing,
+    "border-box",
+    "The A4 root must include its padding within the physical page width."
+  );
+  assert.ok(
+    printLayout.rootScrollWidth <= printLayout.rootClientWidth + 1,
+    "The vector print root overflows horizontally beyond the A4 sheet."
+  );
+  assert.ok(
+    printLayout.firstSection.right <= 794 + 1,
+    "The first page content extends beyond the A4 sheet."
+  );
+  assert.ok(
+    printLayout.secondSection.right <= 794 + 1,
+    "The second page content extends beyond the A4 sheet."
+  );
   assert.equal(printLayout.layerPosition, "fixed");
   assert.equal(printLayout.secondWatermarkDisplay, "none");
   assert.equal(printLayout.framePosition, "fixed");
