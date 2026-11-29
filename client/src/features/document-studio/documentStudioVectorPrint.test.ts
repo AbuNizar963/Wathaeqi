@@ -56,6 +56,18 @@ describe("Document Studio vector print CSS", () => {
     expect(css).not.toContain("height: 297mm !important");
   });
 
+  it("keeps repeating decorations aligned to the physical sheet with custom margins", () => {
+    const css = buildDocumentStudioVectorPrintCss({
+      orientation: "landscape",
+      margins: { top: 12, right: 8, bottom: 10, left: 15 },
+    });
+
+    expect(css.match(/top: -12mm !important;/g)).toHaveLength(2);
+    expect(css.match(/left: -15mm !important;/g)).toHaveLength(2);
+    expect(css.match(/width: 297mm !important;/g)).toHaveLength(2);
+    expect(css.match(/height: 210mm !important;/g)).toHaveLength(2);
+  });
+
   it("clamps invalid and out-of-range margins", () => {
     const css = buildDocumentStudioVectorPrintCss({
       margins: {
