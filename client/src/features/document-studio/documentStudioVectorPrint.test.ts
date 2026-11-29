@@ -209,12 +209,8 @@ describe("Document Studio vector print DOM clone", () => {
       "translate(1123 0) rotate(90)"
     );
     expect(group?.querySelector("defs")).not.toBeNull();
-    expect(group?.querySelector("rect")?.getAttribute("width")).toBe(
-      "794"
-    );
-    expect(group?.querySelector("rect")?.getAttribute("height")).toBe(
-      "1123"
-    );
+    expect(group?.querySelector("rect")?.getAttribute("width")).toBe("794");
+    expect(group?.querySelector("rect")?.getAttribute("height")).toBe("1123");
   });
 
   it("cleans controls and clones synchronized print layers", () => {
