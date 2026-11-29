@@ -234,6 +234,7 @@ try {
     const paginationTable = clone.querySelector(
       ".document-studio-vector-pagination-table"
     );
+    const headerGroup = repeatedHeader?.closest("thead");
     const footerGroup = repeatedFooter?.closest("tfoot");
     return {
       printCalls: window.__wathaeqiPrintCalls,
@@ -248,10 +249,9 @@ try {
       hasFooter: Boolean(
         root.querySelector('[data-testid="document-studio-live-footer"]')
       ),
-      repeatingSectionsUseExpectedFlow:
+      repeatingSectionsUseTableGroups:
         paginationTable instanceof HTMLTableElement &&
-        repeatedHeader?.parentElement === clone &&
-        !repeatedHeader.closest("table") &&
+        headerGroup?.parentElement === paginationTable &&
         footerGroup?.parentElement === paginationTable,
       hasWatermark: Boolean(
         clone.querySelector(".document-watermark-layer .page-watermark")
@@ -271,7 +271,7 @@ try {
   assert.equal(printState.hasLetterhead, true);
   assert.equal(printState.hasSignature, true);
   assert.equal(printState.hasFooter, true);
-  assert.equal(printState.repeatingSectionsUseExpectedFlow, true);
+  assert.equal(printState.repeatingSectionsUseTableGroups, true);
   assert.match(printState.cloneText, /REPEATING_HEADER_MARKER/);
   assert.match(printState.cloneText, /FOOTER_TEXT_MARKER/);
   assert.equal(printState.hasWatermark, true);
@@ -301,14 +301,14 @@ try {
       throw new Error("Unable to measure the final repeating-header fixture.");
     }
     const printHeader = document.querySelector(
-      '#wathaeqi-print-root [data-document-print-repeat="header"]'
+      '#wathaeqi-print-root thead [data-document-print-repeat="header"]'
     );
     const printFooter = document.querySelector(
       '#wathaeqi-print-root tfoot [data-document-print-repeat="footer"]'
     );
     if (!printHeader || !printFooter) {
       throw new Error(
-        "The repeated letterhead/footer sections were not created."
+        "The repeated table header/footer groups were not created."
       );
     }
     return {
@@ -419,37 +419,27 @@ try {
     );
     assert.equal(
       section.position,
-      section.section === "header" ? "fixed" : "static",
-      section.section === "header"
-        ? "Repeated header must be fixed to the page margin"
-        : "Repeated footer must remain in table flow"
+      "static",
+      `Repeated ${section.section} must remain in table flow`
     );
-    if (section.section === "header") {
-      assert.ok(
-        Number.parseFloat(section.top ?? "-1") >= 0,
-        "Repeated header must remain inside the reserved top page margin"
-      );
-    }
-    assert.equal(
+     assert.equal(
       section.group,
-      section.section === "header" ? null : "tfoot",
-      section.section === "header"
-        ? "Repeated header must stay outside table flow"
-        : "Repeated footer must use the table footer group"
+      section.section === "header" ? "thead" : "tfoot",
+      `Repeated ${section.section} must use the matching table group`
     );
     assert.equal(
       section.groupDisplay,
-      section.section === "header" ? null : "table-footer-group"
+      section.section === "header" ? "table-header-group" : "table-footer-group"
     );
     assert.equal(
       section.groupBreakInside,
-      section.section === "header" ? null : "avoid",
-      `Repeated ${section.section} group must retain its expected break behavior.`
+      "avoid",
+      `Repeated ${section.section} group must remain unbroken for Chromium pagination.`
     );
     assert.equal(
       section.groupRowBreakInside,
-      section.section === "header" ? null : "avoid",
-      `Repeated ${section.section} row must retain its expected break behavior.`
+      "avoid",
+      `Repeated ${section.section} row must remain eligible for repeated pagination.`
     );
     assert.equal(
       section.direction,
