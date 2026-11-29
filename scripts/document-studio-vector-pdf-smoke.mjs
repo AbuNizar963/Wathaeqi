@@ -194,6 +194,27 @@ try {
   await page.setContent(vectorFixture);
   await page.addStyleTag({ content: appRasterPrintCss });
   await page.addStyleTag({ content: vectorPrintCss });
+  await page.emulateMedia({ media: "print" });
+  const printLayout = await page.evaluate(() => {
+    const root = document.querySelector(".document-studio-vector-root");
+    const layer = root?.querySelector(".document-watermark-layer");
+    const secondWatermark = layer?.querySelector(".page-watermark:nth-child(2)");
+    if (!root || !layer || !secondWatermark) {
+      throw new Error("The vector print fixture is missing its page layers.");
+    }
+    return {
+      rootPosition: getComputedStyle(root).position,
+      rootMinHeight: getComputedStyle(root).minHeight,
+      layerPosition: getComputedStyle(layer).position,
+      layerHeight: getComputedStyle(layer).height,
+      secondWatermarkDisplay: getComputedStyle(secondWatermark).display,
+    };
+  });
+  assert.equal(printLayout.rootPosition, "relative");
+  assert.equal(printLayout.layerPosition, "absolute");
+  assert.equal(printLayout.secondWatermarkDisplay, "block");
+  console.log("Vector print CSS overrides:", JSON.stringify(printLayout));
+
   const vectorPdf = await page.pdf({
     format: "A4",
     printBackground: true,
