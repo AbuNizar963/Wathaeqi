@@ -272,8 +272,13 @@ export function buildDocumentStudioVectorPrintCss(
     }
 
     .document-studio-vector-root .document-studio-vector-pagination-table > tbody > tr {
-      break-inside: auto !important;
-      page-break-inside: auto !important;
+      /*
+       * Each semantic paragraph is already emitted as its own row. Keep that
+       * row intact so Chromium can repeat the header group at page boundaries.
+       * Oversized rows may still fragment when the page algorithm requires it.
+       */
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
     }
 
     .document-studio-vector-root .document-studio-vector-pagination-table > tbody > tr > td {
