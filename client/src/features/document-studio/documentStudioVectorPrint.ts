@@ -68,7 +68,7 @@ export function buildDocumentStudioVectorPrintCss(
       display: block !important;
       position: relative !important;
       inset: auto !important;
-      width: 210mm !important;
+      width: 100% !important;
       min-width: 0 !important;
       max-width: none !important;
       min-height: 0 !important;
@@ -129,7 +129,7 @@ export function buildDocumentStudioVectorPrintCss(
     }
 
     @media screen {
-      .document-studio-vector-root { width: 210mm !important; }
+      .document-studio-vector-root { width: 100% !important; }
     }
   `;
 }
@@ -144,7 +144,7 @@ export function createDocumentStudioVectorPrintClone(
   clone.classList.add("document-studio-vector-root");
   clone.removeAttribute("aria-hidden");
   Object.assign(clone.style, {
-    width: "210mm",
+    width: "100%",
     minWidth: "0",
     maxWidth: "none",
     minHeight: "0",
@@ -205,7 +205,7 @@ export async function printDocumentStudioVectorDocument(
 
   try {
     const clone = createDocumentStudioVectorPrintClone(source);
-    if (orientation === "landscape") clone.style.width = "297mm";
+    
     session.root.append(clone);
     await invokePagePrint(session.root, operation);
   } catch (error) {
