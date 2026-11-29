@@ -135,14 +135,60 @@ try {
   try {
     assert.ok(pdf.numPages >= 2, "The live document did not paginate.");
     const extractedPages = [];
+    const pageGeometry = [];
     for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
       const pdfPage = await pdf.getPage(pageNumber);
+      const viewport = pdfPage.getViewport({ scale: 1 });
       const textContent = await pdfPage.getTextContent();
+      const textItems = textContent.items.filter(
+        item => "str" in item && item.str.trim().length > 0
+      );
+
+      assert.ok(
+        Math.abs(viewport.width - 595.28) < 1.5 &&
+          Math.abs(viewport.height - 841.89) < 1.5,
+        `Page ${pageNumber} is not A4 portrait: ${viewport.width} x ${viewport.height} pt.`
+      );
+
+      const outOfBoundsText = textItems
+        .map(item => {
+          const x = item.transform[4];
+          const y = item.transform[5];
+          const left = Math.min(x, x + item.width);
+          const right = Math.max(x, x + item.width);
+          const bottom = y - item.height;
+          const top = y + item.height * 0.25;
+          return {
+            text: item.str,
+            left,
+            right,
+            bottom,
+            top,
+          };
+        })
+        .filter(
+          item =>
+            item.left < -2 ||
+            item.right > viewport.width + 2 ||
+            item.bottom < -2 ||
+            item.top > viewport.height + 2
+        );
+
+      assert.deepEqual(
+        outOfBoundsText,
+        [],
+        `Page ${pageNumber} contains text positioned outside its A4 page bounds.`
+      );
+
+      pageGeometry.push({
+        pageNumber,
+        widthPt: viewport.width,
+        heightPt: viewport.height,
+        textItems: textItems.length,
+      });
       extractedPages.push(
         normalizeArabicPdfText(
-          textContent.items
-            .map(item => ("str" in item ? item.str : ""))
-            .join(" ")
+          textItems.map(item => item.str).join(" ")
         )
       );
     }
@@ -163,6 +209,7 @@ try {
       JSON.stringify(
         {
           pages: pdf.numPages,
+          pageGeometry,
           printCalls: printState.printCalls,
           hasLetterhead: printState.hasLetterhead,
           hasSignature: printState.hasSignature,
