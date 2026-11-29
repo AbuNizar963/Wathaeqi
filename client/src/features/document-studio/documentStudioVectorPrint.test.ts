@@ -1,4 +1,10 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import DocumentFrameDecoration from "./DocumentFrameDecoration";
+import DocumentLetterhead from "./DocumentLetterhead";
+import DocumentSignatureBlock from "./DocumentSignatureBlock";
+import DocumentWatermark from "./DocumentWatermark";
 import {
   createDocumentStudioVectorPrintClone,
   buildDocumentStudioVectorPrintCss,
@@ -204,3 +210,81 @@ describe("Document Studio vector print DOM clone", () => {
     });
   });
 });
+
+describe("Document Studio vector print against live component markup", () => {
+  it("retains the real letterhead, watermark, frame, signature, and page footer", () => {
+    const markup = renderToStaticMarkup(
+      createElement(
+        "div",
+        {
+          className: "document-a4-page",
+          dir: "rtl",
+          style: { padding: "10mm" },
+        },
+        createElement(DocumentWatermark, {
+          logoUrl: null,
+          watermarkText: "علامة مائية اختبارية",
+          opacityPercent: 12,
+          scalePercent: 100,
+          showMinistryText: true,
+        }),
+        createElement(DocumentFrameDecoration, {
+          frameStyle: "box",
+          frameColor: "#123456",
+          frameWidthPt: 1,
+        }),
+        createElement(DocumentLetterhead, {
+          logoUrl: null,
+          dividerColor: "#b49a55",
+        }),
+        createElement(
+          "main",
+          null,
+          createElement("p", null, "LIVE_DOCUMENT_BODY_MARKER")
+        ),
+        createElement(DocumentSignatureBlock, {
+          organizationName: "جهة اختبارية",
+          unitName: "وحدة اختبارية",
+          chiefRank: "رئيس قسم",
+          chiefName: "اسم تجريبي",
+        }),
+        createElement(
+          "footer",
+          {
+            className: "document-page-footer",
+            "data-document-print-section": "footer",
+          },
+          createElement("p", null, "LIVE_PAGE_FOOTER_MARKER")
+        )
+      )
+    );
+    const host = document.createElement("div");
+    host.innerHTML = markup;
+    const source = host.firstElementChild as HTMLElement;
+    document.body.append(source);
+
+    vi.stubGlobal("window", {
+      getComputedStyle: vi.fn(() => ({ padding: "10mm" })),
+    });
+
+    const clone = createDocumentStudioVectorPrintClone(source);
+
+    expect(
+      clone.querySelector('header.document-letterhead[data-document-print-section="header"]')
+    ).not.toBeNull();
+    expect(
+      clone.querySelector(".document-watermark-layer .page-watermark")
+    ).not.toBeNull();
+    expect(clone.querySelector("svg[data-document-frame]")).not.toBeNull();
+    expect(
+      clone.querySelector(".document-signature-block[data-document-print-section='footer']")
+    ).not.toBeNull();
+    expect(
+      clone.querySelector('[data-document-print-section="footer"]')
+        ?.textContent
+    ).toContain("LIVE_PAGE_FOOTER_MARKER");
+    expect(clone.textContent).toContain("LIVE_DOCUMENT_BODY_MARKER");
+    expect(clone.textContent).toContain("LIVE_HEADER_MARKER");
+  });
+});
+
