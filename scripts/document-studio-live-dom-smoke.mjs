@@ -200,9 +200,18 @@ try {
       const bodyItem = textItems.find(item =>
         item.str.includes("LIVE_BODY_MARKER")
       );
-      assert.ok(headerItem, `Portrait page ${pageNumber} is missing its repeated header.`);
-      assert.ok(footerItem, `Portrait page ${pageNumber} is missing its repeated footer.`);
-      assert.ok(bodyItem, `Portrait page ${pageNumber} is missing document content.`);
+      assert.ok(
+        headerItem,
+        `Portrait page ${pageNumber} is missing its repeated header.`
+      );
+      assert.ok(
+        footerItem,
+        `Portrait page ${pageNumber} is missing its repeated footer.`
+      );
+      assert.ok(
+        bodyItem,
+        `Portrait page ${pageNumber} is missing document content.`
+      );
       assert.ok(
         headerItem.transform[5] > bodyItem.transform[5] + 12,
         `Portrait page ${pageNumber} body overlaps or precedes the header.`
@@ -233,7 +242,7 @@ try {
         /SIGNATURE_NAME_MARKER|SIGNATURE_ROLE_MARKER/.test(text)
       ).length,
       1,
-      "The signature must remain in document flow and must not repeat on every page."
+      "The signature must remain in document flow and appear only once."
     );
 
     console.log("Live Document Studio DOM print smoke test passed.");
@@ -374,9 +383,18 @@ try {
       const bodyItem = textItems.find(item =>
         item.str.includes("LIVE_BODY_MARKER")
       );
-      assert.ok(headerItem, `Landscape page ${pageNumber} is missing its repeated header.`);
-      assert.ok(footerItem, `Landscape page ${pageNumber} is missing its repeated footer.`);
-      assert.ok(bodyItem, `Landscape page ${pageNumber} is missing document content.`);
+      assert.ok(
+        headerItem,
+        `Landscape page ${pageNumber} is missing its repeated header.`
+      );
+      assert.ok(
+        footerItem,
+        `Landscape page ${pageNumber} is missing its repeated footer.`
+      );
+      assert.ok(
+        bodyItem,
+        `Landscape page ${pageNumber} is missing document content.`
+      );
       assert.ok(
         headerItem.transform[5] > bodyItem.transform[5] + 12,
         `Landscape page ${pageNumber} body overlaps or precedes the header.`
@@ -470,11 +488,17 @@ try {
   );
   assert.ok(customPageMargins, "Custom page margins were not emitted.");
   assert.ok(
-    Math.abs(Number(customPageMargins[1]) - (20 + customMarginState.repeatingHeaderHeightMm)) < 0.01
+    Math.abs(
+      Number(customPageMargins[1]) -
+        (20 + customMarginState.repeatingHeaderHeightMm)
+    ) < 0.01
   );
   assert.equal(Number(customPageMargins[2]), 15);
   assert.ok(
-    Math.abs(Number(customPageMargins[3]) - (18 + customMarginState.repeatingFooterHeightMm)) < 0.01
+    Math.abs(
+      Number(customPageMargins[3]) -
+        (18 + customMarginState.repeatingFooterHeightMm)
+    ) < 0.01
   );
   assert.equal(Number(customPageMargins[4]), 25);
 
@@ -529,9 +553,18 @@ try {
       const bodyItem = items.find(item =>
         item.str.includes("LIVE_BODY_MARKER")
       );
-      assert.ok(headerItem, `Custom-margin page ${pageNumber} is missing its repeated header.`);
-      assert.ok(footerItem, `Custom-margin page ${pageNumber} is missing its repeated footer.`);
-      assert.ok(bodyItem, `Custom-margin page ${pageNumber} is missing document content.`);
+      assert.ok(
+        headerItem,
+        `Custom-margin page ${pageNumber} is missing its repeated header.`
+      );
+      assert.ok(
+        footerItem,
+        `Custom-margin page ${pageNumber} is missing its repeated footer.`
+      );
+      assert.ok(
+        bodyItem,
+        `Custom-margin page ${pageNumber} is missing document content.`
+      );
       assert.ok(
         headerItem.transform[5] > bodyItem.transform[5] + 12,
         `Custom-margin page ${pageNumber} body overlaps its header.`
@@ -546,10 +579,11 @@ try {
       assert.ok(
         bodyMarkers.every(
           item =>
-            item.transform[5] <= viewport.height - marginPoints.top + tolerance &&
+            item.transform[5] <=
+              viewport.height - marginPoints.top + tolerance &&
             item.transform[5] >= marginPoints.bottom - tolerance
         ),
-        `Custom-margin page ${pageNumber} body text entered the reserved header or footer area.`
+        `Custom-margin page ${pageNumber} body entered a reserved page margin.`
       );
       customPageTexts.push(pageText);
 
@@ -581,12 +615,12 @@ try {
       assert.deepEqual(
         outsidePage,
         [],
-        `Custom-margin page ${pageNumber} contains text outside the physical A4 sheet.`
+        `Custom-margin page ${pageNumber} contains text outside A4 bounds.`
       );
       assert.deepEqual(
         outsideMargins,
         [],
-        `Custom-margin page ${pageNumber} contains text outside its configured printable area.`
+        `Custom-margin page ${pageNumber} body exceeds its printable area.`
       );
       geometry.push({
         pageNumber,
