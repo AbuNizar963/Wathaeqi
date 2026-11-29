@@ -56,6 +56,7 @@ export default function DocumentStudioPrintHarness() {
       return;
     }
 
+    setResult(`preparing:${orientation}`);
     try {
       await printDocumentStudioVectorDocument(
         source,
