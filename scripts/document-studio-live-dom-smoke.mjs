@@ -161,13 +161,19 @@ try {
   const sourceBefore = await page.evaluate(() => {
     const source = document.querySelector(".document-a4-preview-page");
     const input = source?.querySelector(".document-editor-input");
-    if (!(input instanceof HTMLElement)) {
-      throw new Error("The live editor input was not rendered.");
+    const header = source?.querySelector(
+      '[data-document-print-section="header"]'
+    );
+    if (!(input instanceof HTMLElement) || !(header instanceof HTMLElement)) {
+      throw new Error("The live editor input or document header was not rendered.");
     }
+    const headerStyle = getComputedStyle(header);
     return {
       inputDisplay: input.style.display,
       inputVisibility: input.style.visibility,
       pageDirection: getComputedStyle(source).direction,
+      headerPaddingTop: headerStyle.paddingTop,
+      headerPaddingBottom: headerStyle.paddingBottom,
     };
   });
 
@@ -221,6 +227,9 @@ try {
     const clone = root?.querySelector(".document-studio-vector-root");
     const source = document.querySelector(".document-a4-preview-page");
     const sourceInput = source?.querySelector(".document-editor-input");
+    const sourceHeader = source?.querySelector(
+      '[data-document-print-section="header"]'
+    );
     const printCopy = clone?.querySelector(".document-editor-print-copy");
     const repeatedHeader = root?.querySelector(
       '[data-document-print-repeat="header"]'
@@ -264,6 +273,12 @@ try {
       sourceInputDisplay: sourceInput.style.display,
       sourceInputVisibility: sourceInput.style.visibility,
       sourcePageDirection: getComputedStyle(source).direction,
+      sourceHeaderPaddingTop: sourceHeader
+        ? getComputedStyle(sourceHeader).paddingTop
+        : null,
+      sourceHeaderPaddingBottom: sourceHeader
+        ? getComputedStyle(sourceHeader).paddingBottom
+        : null,
     };
   });
 
@@ -280,6 +295,8 @@ try {
   assert.equal(printState.sourceInputDisplay, sourceBefore.inputDisplay);
   assert.equal(printState.sourceInputVisibility, sourceBefore.inputVisibility);
   assert.equal(printState.sourcePageDirection, sourceBefore.pageDirection);
+  assert.equal(printState.sourceHeaderPaddingTop, sourceBefore.headerPaddingTop);
+  assert.equal(printState.sourceHeaderPaddingBottom, sourceBefore.headerPaddingBottom);
   assert.match(printState.cloneText, /اختبار واجهة استوديو الوثائق/);
   assert.match(printState.cloneText, /TEST-2026-001/);
 
@@ -336,8 +353,10 @@ try {
     repeatedHeaderHeightMm < printablePageHeightMm / 4,
     `The repeating header must fit within one quarter of the printable page: ${JSON.stringify(measuredHeader)}`
   );
+  assert.ok(measuredHeader.paginationHeaderHeightPx > 0);
   assert.ok(
-    measuredHeader.paginationHeaderHeightPx >= measuredHeader.headerHeightPx
+    measuredHeader.paginationHeaderHeightPx < measuredHeader.headerHeightPx,
+    "The print-only header padding adjustment must not mutate the source header."
   );
   assert.ok(measuredHeader.paginationFooterHeightPx > 0);
 
