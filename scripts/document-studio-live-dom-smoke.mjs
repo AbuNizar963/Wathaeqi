@@ -708,8 +708,16 @@ try {
     const group = frame?.querySelector(
       ":scope > g[data-document-frame-landscape]"
     );
+    const logoCell = clone?.querySelector<HTMLElement>(
+      ".document-letterhead__logo-cell"
+    );
+    const logoRow = clone?.querySelector<HTMLElement>(
+      ".document-letterhead__row"
+    );
     return {
       printCalls: window.__wathaeqiPrintCalls,
+      logoCellWidth: logoCell ? getComputedStyle(logoCell).width : null,
+      logoRowHeight: logoRow ? getComputedStyle(logoRow).minHeight : null,
       result: document.querySelector('[data-testid="vector-print-result"]')
         ?.textContent,
       hasFrame: Boolean(frame),
@@ -724,6 +732,8 @@ try {
   );
   assert.equal(landscapeState.printCalls, 2);
   assert.equal(landscapeState.hasFrame, true);
+  assert.equal(landscapeState.logoCellWidth, "48px");
+  assert.equal(landscapeState.logoRowHeight, "48px");
   assert.equal(landscapeState.frameViewBox, "0 0 1123 794");
   assert.equal(landscapeState.frameTransform, "translate(1123 0) rotate(90)");
 
