@@ -1,9 +1,9 @@
-// A4 at 600 DPI (6.25 CSS pixels per CSS pixel at 96 CSS DPI) is about
-// 35 MP. Keep a small budget margin for canvas implementations and page
-// splitting while avoiding the multi-hundred-megabyte allocations of 1200 DPI.
-export const DEFAULT_PRINT_PIXEL_RATIO = 6.25;
-export const MAX_RASTER_PIXELS = 36_000_000;
-export const MAX_RASTER_EDGE = 16_000;
+// 300 DPI keeps A4 output print-sharp while avoiding 35 MP canvases that can
+// exhaust mobile browser/Android print memory and produce striped or partial PDFs.
+// The 12 MP ceiling also bounds unusually large/custom page dimensions.
+export const DEFAULT_PRINT_PIXEL_RATIO = 3.125;
+export const MAX_RASTER_PIXELS = 12_000_000;
+export const MAX_RASTER_EDGE = 10_000;
 
 /**
  * Return the highest requested raster ratio that stays within practical browser

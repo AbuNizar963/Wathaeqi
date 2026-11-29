@@ -63,8 +63,10 @@ try {
     ].join(";");
     fixture.innerHTML = [
       '<h1 style="margin:0 0 32px">RASTER_PRINT_CAPTURE_MARKER</h1>',
-      '<div data-testid="capture-color-probe" style="width:180px;height:120px;background:#e11d48"></div>',
-      '<p style="margin-top:24px">Arabic print capture اختبار الطباعة</p>',
+      '<div data-testid="capture-color-probe" style="position:absolute;left:80px;top:160px;width:180px;height:120px;background:#e11d48"></div>',
+      '<div data-testid="capture-color-probe" style="position:absolute;left:80px;top:500px;width:180px;height:120px;background:#16a34a"></div>',
+      '<div data-testid="capture-color-probe" style="position:absolute;left:80px;top:900px;width:180px;height:120px;background:#2563eb"></div>',
+      '<p style="position:absolute;left:300px;top:520px">Arabic print capture اختبار الطباعة</p>',
     ].join("");
     document.body.append(fixture);
 
@@ -81,26 +83,30 @@ try {
       const context = canvas.getContext("2d");
       if (!context) throw new Error("Unable to inspect raster output.");
       context.drawImage(bitmap, 0, 0);
-      const probe = fixture.querySelector(
-        '[data-testid="capture-color-probe"]'
+      const probes = Array.from(
+        fixture.querySelectorAll<HTMLElement>('[data-testid="capture-color-probe"]')
       );
-      if (!(probe instanceof HTMLElement)) {
-        throw new Error("Capture color probe is missing.");
-      }
-      const rect = probe.getBoundingClientRect();
-      const fixtureRect = fixture.getBoundingClientRect();
-      const x = Math.round(
-        ((rect.left - fixtureRect.left + rect.width / 2) / 794) * bitmap.width
-      );
-      const y = Math.round(
-        ((rect.top - fixtureRect.top + rect.height / 2) / 1123) * bitmap.height
-      );
-      const pixel = Array.from(context.getImageData(x, y, 1, 1).data);
+      const expected = [
+        (pixel) => pixel[0] > 180 && pixel[1] < 80 && pixel[2] < 120,
+        (pixel) => pixel[0] < 80 && pixel[1] > 130 && pixel[2] < 100,
+        (pixel) => pixel[0] < 80 && pixel[1] < 120 && pixel[2] > 150,
+      ];
+      const probePixels = probes.map(probe => {
+        const rect = probe.getBoundingClientRect();
+        const fixtureRect = fixture.getBoundingClientRect();
+        const x = Math.round(
+          ((rect.left - fixtureRect.left + rect.width / 2) / 794) * bitmap.width
+        );
+        const y = Math.round(
+          ((rect.top - fixtureRect.top + rect.height / 2) / 1123) * bitmap.height
+        );
+        return Array.from(context.getImageData(x, y, 1, 1).data);
+      });
       return {
         pageCount: pages.length,
         width: bitmap.width,
         height: bitmap.height,
-        probePixel: pixel,
+        probePixels,
       };
     } finally {
       pages.forEach(page => URL.revokeObjectURL(page.src));
@@ -110,17 +116,25 @@ try {
 
   assert.equal(result.pageCount, 1, "The A4 fixture must produce one page.");
   assert.ok(
-    result.width > 0 && result.height > 0,
-    "Raster page has no dimensions."
+    result.width <= 3_100 &&
+      result.height <= 4_400 &&
+      result.width * result.height <= 12_000_000,
+    `Raster page exceeds the mobile-safe print budget: ${JSON.stringify(result)}`
   );
-  assert.ok(
-    result.probePixel[0] > 180 &&
-      result.probePixel[1] < 80 &&
-      result.probePixel[2] < 120,
-    `Raster capture returned a blank or misplaced page: ${JSON.stringify(result)}`
-  );
+  assert.equal(result.probePixels.length, 3);
+  for (const [index, pixel] of result.probePixels.entries()) {
+    const valid = [
+      pixel[0] > 180 && pixel[1] < 80 && pixel[2] < 120,
+      pixel[0] < 80 && pixel[1] > 130 && pixel[2] < 100,
+      pixel[0] < 80 && pixel[1] < 120 && pixel[2] > 150,
+    ][index];
+    assert.ok(
+      valid,
+      `Raster capture has a blank/corrupted region at probe ${index}: ${JSON.stringify(result)}`
+    );
+  }
   console.log(
-    "Live Document Studio raster print capture passed:",
+    "Live Document Studio mobile-safe raster print capture passed:",
     JSON.stringify(result)
   );
 } finally {
