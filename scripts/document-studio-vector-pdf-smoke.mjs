@@ -105,6 +105,12 @@ try {
     import.meta.url
   );
   const vectorPrintCss = buildDocumentStudioVectorPrintCss();
+  const scopedVectorPrintCss = vectorPrintCss
+    .replace("html, body {", "#wathaeqi-print-root {")
+    .replaceAll(
+      ".document-studio-vector-root",
+      "#wathaeqi-print-root .document-studio-vector-root"
+    );
   const appRasterPrintCss = `
     @page { size: A4 portrait; margin: 0; }
     html, body { margin: 0; padding: 0; }
@@ -193,7 +199,7 @@ try {
 
   await page.setContent(vectorFixture);
   await page.addStyleTag({ content: appRasterPrintCss });
-  await page.addStyleTag({ content: vectorPrintCss });
+  await page.addStyleTag({ content: scopedVectorPrintCss });
   await page.emulateMedia({ media: "print" });
   const printLayout = await page.evaluate(() => {
     const root = document.querySelector(".document-studio-vector-root");
