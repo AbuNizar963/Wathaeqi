@@ -256,7 +256,7 @@ export function buildDocumentStudioVectorPrintCss(
 
     .document-studio-vector-root [data-document-print-section="header"] {
       position: fixed !important;
-      top: calc(-1 * var(--document-studio-vector-header-height, 0mm)) !important;
+      top: -${layout.repeatingHeaderHeightMm}mm !important;
       left: var(--document-studio-vector-padding-left, 0mm) !important;
       right: var(--document-studio-vector-padding-right, 0mm) !important;
       width: auto !important;
@@ -268,7 +268,7 @@ export function buildDocumentStudioVectorPrintCss(
 
     .document-studio-vector-root [data-document-print-section="footer"] {
       position: fixed !important;
-      bottom: calc(-1 * var(--document-studio-vector-footer-height, 0mm)) !important;
+      bottom: -${layout.repeatingFooterHeightMm}mm !important;
       left: var(--document-studio-vector-padding-left, 0mm) !important;
       right: var(--document-studio-vector-padding-right, 0mm) !important;
       width: auto !important;
@@ -377,14 +377,6 @@ export function createDocumentStudioVectorPrintClone(
     clone.style.setProperty(
       "--document-studio-vector-padding-right",
       formatMillimeters(padding.right)
-    );
-    clone.style.setProperty(
-      "--document-studio-vector-header-height",
-      formatMillimeters(layout.repeatingHeaderHeightMm)
-    );
-    clone.style.setProperty(
-      "--document-studio-vector-footer-height",
-      formatMillimeters(layout.repeatingFooterHeightMm)
     );
     clone.dataset.documentStudioPrintHeaderHeightMm = String(
       layout.repeatingHeaderHeightMm
