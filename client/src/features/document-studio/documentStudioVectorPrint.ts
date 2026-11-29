@@ -225,6 +225,27 @@ export function buildDocumentStudioVectorPrintCss(
       overflow: visible !important;
     }
 
+    #wathaeqi-print-root > .document-studio-vector-repeat {
+      direction: rtl;
+      font-family: "Amiri", "IBM Plex Sans Arabic", "Cairo", serif;
+      color: #0f172a;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    #wathaeqi-print-root > .document-studio-vector-repeat *,
+    #wathaeqi-print-root > .document-studio-vector-repeat *::before,
+    #wathaeqi-print-root > .document-studio-vector-repeat *::after {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    #wathaeqi-print-root > .document-studio-vector-repeat img,
+    #wathaeqi-print-root > .document-studio-vector-repeat svg {
+      max-width: 100%;
+    }
+
     #wathaeqi-print-root > [data-document-print-repeat="header"] {
       box-sizing: border-box !important;
       position: fixed !important;
@@ -484,7 +505,7 @@ export async function printDocumentStudioVectorDocument(
       );
       if (!original) continue;
       const repeated = original.cloneNode(true) as HTMLElement;
-      repeated.classList.add("document-studio-vector-root");
+      repeated.classList.add("document-studio-vector-repeat");
       repeated.dataset.documentPrintRepeat = repeatType;
       original.remove();
       // Keep repeating page furniture outside the transformed/editor preview
