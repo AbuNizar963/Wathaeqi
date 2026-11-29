@@ -211,15 +211,26 @@ export default function PlatformDocumentSettings() {
             <div className="rounded-xl border p-4">
               <h3 className="font-bold">هوامش الصفحة</h3>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                طبّق هوامش جاهزة على الصفحات الأربع، وتظهر مباشرة في معاينة A4\n                والطباعة.
+                طبّق هوامش جاهزة على الصفحات الأربع، وتظهر مباشرة في معاينة A4
+                والطباعة.
               </p>
               <label className="mt-3 block space-y-1 text-sm">
                 <span className="font-medium">نوع الهامش</span>
                 <select
                   value={
-                    [\n                      values.pageMarginTopMm,\n                      values.pageMarginRightMm,\n                      values.pageMarginBottomMm,\n                      values.pageMarginLeftMm,\n                    ].every(value => value === 12.7)
+                    [
+                      values.pageMarginTopMm,
+                      values.pageMarginRightMm,
+                      values.pageMarginBottomMm,
+                      values.pageMarginLeftMm,
+                    ].every(value => value === 12.7)
                       ? "narrow"
-                      : [\n                        values.pageMarginTopMm,\n                        values.pageMarginRightMm,\n                        values.pageMarginBottomMm,\n                        values.pageMarginLeftMm,\n                      ].every(value => value === 25.4)
+                      : [
+                        values.pageMarginTopMm,
+                        values.pageMarginRightMm,
+                        values.pageMarginBottomMm,
+                        values.pageMarginLeftMm,
+                      ].every(value => value === 25.4)
                         ? "normal"
                         : "custom"
                   }
@@ -235,7 +246,9 @@ export default function PlatformDocumentSettings() {
                 >
                   <option value="narrow">ضيق — 1.27 سم (نصف بوصة)</option>
                   <option value="normal">عادي — 2.54 سم (بوصة واحدة)</option>
-                  <option value="custom" disabled>\n                    مخصص — ضبط الهوامش من إعدادات الجهة\n                  </option>
+                  <option value="custom" disabled>
+                    مخصص — ضبط الهوامش من إعدادات الجهة
+                  </option>
                 </select>
               </label>
               <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
@@ -253,7 +266,12 @@ export default function PlatformDocumentSettings() {
                       max={35}
                       step={0.1}
                       value={values[key]}
-                      onChange={event =>\n                        updateValue(\n                          key,\n                          Math.max(0, Math.min(35, Number(event.target.value) || 0))\n                        )\n                      }
+                      onChange={event =>
+                        updateValue(
+                          key,
+                          Math.max(0, Math.min(35, Number(event.target.value) || 0))
+                        )
+                      }
                       className="w-full rounded-lg border bg-background px-3 py-2"
                     />
                   </label>
