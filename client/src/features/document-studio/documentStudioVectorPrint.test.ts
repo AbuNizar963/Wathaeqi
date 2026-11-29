@@ -12,6 +12,7 @@ import {
   buildDocumentStudioVectorPrintCss,
   DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS,
   getDocumentStudioPrintPageContentWidthMm,
+  resolveDocumentStudioPrintMargins,
 } from "./documentStudioVectorPrint";
 
 describe("Document Studio vector print CSS", () => {
@@ -68,6 +69,24 @@ describe("Document Studio vector print CSS", () => {
     expect(css.match(/height: 210mm !important;/g)).toHaveLength(2);
   });
 
+
+  it("repeats measured headers and footers without overlapping body margins", () => {
+    const css = buildDocumentStudioVectorPrintCss({
+      margins: { top: 24, right: 10, bottom: 18, left: 10 },
+    });
+
+    expect(css).toContain(
+      '.document-studio-vector-root [data-document-print-repeat="header"]'
+    );
+    expect(css).toContain(
+      '.document-studio-vector-root [data-document-print-repeat="footer"]'
+    );
+    expect(css).toContain("top: -24mm !important");
+    expect(css).toContain("bottom: -18mm !important");
+    expect(css).toContain("padding: 0 !important");
+    expect(css).toContain("max-width: none !important");
+  });
+
   it("clamps invalid and out-of-range margins", () => {
     const css = buildDocumentStudioVectorPrintCss({
       margins: {
@@ -122,6 +141,40 @@ describe("Document Studio vector print page geometry", () => {
         right: 80,
       })
     ).toBe(175);
+  });
+
+
+  it("reserves measured header and footer heights in preview and explicit margins", () => {
+    vi.stubGlobal("window", {
+      getComputedStyle: vi.fn(() => ({
+        paddingTop: "10mm",
+        paddingRight: "10mm",
+        paddingBottom: "10mm",
+        paddingLeft: "10mm",
+      })),
+    });
+    const header = { offsetHeight: 48, scrollHeight: 48 };
+    const footer = { offsetHeight: 24, scrollHeight: 24 };
+    const source = {
+      querySelector: vi.fn(selector =>
+        selector.includes('"header"') ? header : footer
+      ),
+    } as unknown as HTMLElement;
+
+    expect(resolveDocumentStudioPrintMargins(source)).toEqual({
+      top: expect.closeTo(22.7, 1),
+      right: 10,
+      bottom: expect.closeTo(16.35, 1),
+      left: 10,
+    });
+    expect(
+      resolveDocumentStudioPrintMargins(source, {
+        top: 20,
+        right: 15,
+        bottom: 18,
+        left: 25,
+      })
+    ).toEqual({ top: 20, right: 15, bottom: 18, left: 25 });
   });
 
   it("keeps full page width when margins are omitted", () => {
