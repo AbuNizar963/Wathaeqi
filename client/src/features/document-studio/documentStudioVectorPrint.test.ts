@@ -86,7 +86,7 @@ describe("Document Studio vector print CSS", () => {
       '.document-studio-vector-root .document-studio-vector-repeat[data-document-print-repeat="header"]'
     );
     expect(css).toContain("position: fixed !important");
-    expect(css).toContain("top: -72mm !important");
+    expect(css).toContain("top: 20mm !important");
     expect(css).toContain("left: 10mm !important");
     expect(css).toContain("width: 190mm !important");
     expect(css).toContain("max-width: 190mm !important");
