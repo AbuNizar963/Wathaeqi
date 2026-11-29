@@ -148,6 +148,8 @@ export function buildDocumentStudioVectorPrintCss(
     bottom: normalizeMargin(options.margins?.bottom, 0, maxVerticalMarginMm),
     left: normalizeMargin(options.margins?.left, 0),
   };
+  const pageContentWidthMm =
+    pageWidthMm - margins.left - margins.right;
   if (margins.top + margins.bottom > maxVerticalMarginMm) {
     throw new Error(
       "هوامش الطباعة والترويسة والتذييل لا تترك مساحة كافية لمحتوى الوثيقة على صفحة A4."
@@ -225,24 +227,28 @@ export function buildDocumentStudioVectorPrintCss(
     }
 
     #wathaeqi-print-root > [data-document-print-repeat="header"] {
+      box-sizing: border-box !important;
       position: fixed !important;
       top: 0 !important;
       transform: translateY(calc(-100% + 1mm)) !important;
       left: 0 !important;
-      right: 0 !important;
-      width: 100% !important;
+      right: auto !important;
+      width: ${pageContentWidthMm}mm !important;
+      max-width: ${pageContentWidthMm}mm !important;
       z-index: 4 !important;
       break-inside: avoid;
       page-break-inside: avoid;
     }
 
     #wathaeqi-print-root > [data-document-print-repeat="footer"] {
+      box-sizing: border-box !important;
       position: fixed !important;
       bottom: 0 !important;
       transform: translateY(calc(100% - 1mm)) !important;
       left: 0 !important;
-      right: 0 !important;
-      width: 100% !important;
+      right: auto !important;
+      width: ${pageContentWidthMm}mm !important;
+      max-width: ${pageContentWidthMm}mm !important;
       z-index: 4 !important;
       break-inside: avoid;
       page-break-inside: avoid;
@@ -479,6 +485,7 @@ export async function printDocumentStudioVectorDocument(
       );
       if (!original) continue;
       const repeated = original.cloneNode(true) as HTMLElement;
+      repeated.classList.add("document-studio-vector-root");
       repeated.dataset.documentPrintRepeat = repeatType;
       original.remove();
       // Keep repeating page furniture outside the transformed/editor preview
