@@ -75,10 +75,10 @@ describe("Document Studio vector print CSS", () => {
     });
 
     expect(css).toContain(
-      '.document-studio-vector-root [data-document-print-repeat="header"]'
+      '#wathaeqi-print-root > [data-document-print-repeat="header"]'
     );
     expect(css).toContain(
-      '.document-studio-vector-root [data-document-print-repeat="footer"]'
+      '#wathaeqi-print-root > [data-document-print-repeat="footer"]'
     );
     expect(css).toContain("top: -24mm !important");
     expect(css).toContain("bottom: -18mm !important");
