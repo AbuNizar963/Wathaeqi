@@ -334,6 +334,10 @@ try {
   await page.emulateMedia({ media: "print" });
   const repeatedLayout = await page.evaluate(() => {
     const root = document.getElementById("wathaeqi-print-root");
+    const table = root?.querySelector(
+      ".document-studio-vector-pagination-table"
+    );
+    const firstBodyRow = table?.querySelector(":scope > tbody > tr");
     return ["header", "footer"].map(section => {
       const element = root?.querySelector(
         `[data-document-print-repeat="${section}"]`
@@ -373,6 +377,10 @@ try {
         left: style.left,
         width: style.width,
         height: style.height,
+        firstBodyRowHeight:
+          firstBodyRow?.getBoundingClientRect().height ?? 0,
+        bodyRowCount:
+          table?.querySelectorAll(":scope > tbody > tr").length ?? 0,
         rect: {
           top: rect.top,
           bottom: rect.bottom,
@@ -388,31 +396,14 @@ try {
       ".document-studio-vector-pagination-table"
     );
     const bodyRow = table?.querySelector(":scope > tbody > tr");
-    const headerGroup = table?.querySelector(":scope > thead");
-    const headerRow = headerGroup?.querySelector(":scope > tr");
-    const parent = table?.parentElement;
-    const parentStyle = parent ? getComputedStyle(parent) : null;
     return {
       rootWidth: printRoot?.getBoundingClientRect().width ?? 0,
       tableDisplay: table ? getComputedStyle(table).display : null,
-      tableBreakInside: table ? getComputedStyle(table).breakInside : null,
       bodyRowBreakInside: bodyRow
         ? getComputedStyle(bodyRow).breakInside
         : null,
-      bodyRowCount: table?.querySelectorAll(":scope > tbody > tr").length ?? 0,
-      headerHeight: headerGroup?.getBoundingClientRect().height ?? 0,
-      headerRowHeight: headerRow?.getBoundingClientRect().height ?? 0,
-      firstBodyRowHeight: bodyRow?.getBoundingClientRect().height ?? 0,
-      parentDisplay: parentStyle?.display ?? null,
-      parentPosition: parentStyle?.position ?? null,
-      parentOverflow: parentStyle?.overflow ?? null,
-      parentHeight: parentStyle?.height ?? null,
     };
   });
-  console.log(
-    "Live pagination row geometry:",
-    JSON.stringify(printLayout)
-  );
   const printRootWidth = printLayout.rootWidth;
   assert.ok(printRootWidth > 0, "Print root must have a measurable page width");
   assert.equal(printLayout.tableDisplay, "table");
