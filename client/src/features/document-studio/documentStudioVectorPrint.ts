@@ -258,7 +258,7 @@ export function createDocumentStudioVectorPrintClone(
         const viewBox = frame
           .getAttribute("viewBox")
           ?.trim()
-          .split(/\\s+/)
+          .split(/\s+/)
           .map(Number);
         const width =
           viewBox?.length === 4 && Number.isFinite(viewBox[2])
