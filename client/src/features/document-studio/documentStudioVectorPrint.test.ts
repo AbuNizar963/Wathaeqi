@@ -12,6 +12,7 @@ import {
   buildDocumentStudioVectorPrintCss,
   DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS,
   getDocumentStudioPrintPageContentWidthMm,
+  extractDocumentStudioVectorPrintFurniture,
   measureDocumentStudioVectorPrintLayout,
   type DocumentStudioVectorPrintLayout,
 } from "./documentStudioVectorPrint";
@@ -94,8 +95,8 @@ describe("Document Studio vector print CSS", () => {
     expect(css).toContain("break-inside: avoid");
     expect(css).toContain("break-after: avoid");
     expect(css).toContain("display: block !important");
-    expect(css).toContain('[data-document-print-section="header"]');
-    expect(css).toContain('[data-document-print-section="footer"]');
+    expect(css).toContain(".document-studio-vector-page-header");
+    expect(css).toContain(".document-studio-vector-page-footer");
     expect(css).not.toContain("canvas");
     expect(css).not.toContain("toDataURL");
   });
@@ -108,10 +109,8 @@ describe("Document Studio vector print CSS", () => {
     };
     const previewCss = buildDocumentStudioVectorPrintCss({}, layout);
     expect(previewCss).toContain("margin: 34.5mm 0mm 17.25mm 0mm");
-    expect(previewCss).toContain("top: 0 !important");
-    expect(previewCss).toContain("bottom: 0 !important");
-    expect(previewCss).not.toContain("translateY(-100%)");
-    expect(previewCss).not.toContain("translateY(100%)");
+    expect(previewCss).toContain("top: -24.5mm !important");
+    expect(previewCss).toContain("bottom: -9.25mm !important");
 
     const customCss = buildDocumentStudioVectorPrintCss(
       {
@@ -230,6 +229,27 @@ describe("Document Studio vector print page geometry", () => {
 describe("Document Studio vector print DOM clone", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("detaches repeating headers and footers from the page flow", () => {
+    const clone = document.createElement("div");
+    const header = document.createElement("header");
+    header.dataset.documentPrintSection = "header";
+    const footer = document.createElement("footer");
+    footer.dataset.documentPrintSection = "footer";
+    clone.append(header, footer);
+
+    const furniture = extractDocumentStudioVectorPrintFurniture(clone);
+
+    expect(furniture.header).toBe(header);
+    expect(furniture.footer).toBe(footer);
+    expect(header.classList.contains("document-studio-vector-page-header")).toBe(
+      true
+    );
+    expect(footer.classList.contains("document-studio-vector-page-footer")).toBe(
+      true
+    );
+    expect(clone.children).toHaveLength(0);
   });
 
   it("rejects lossy text-only preview content before cloning", () => {
