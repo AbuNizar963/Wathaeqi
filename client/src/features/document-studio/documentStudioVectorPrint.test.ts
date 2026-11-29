@@ -77,10 +77,9 @@ describe("Document Studio vector print CSS", () => {
       headerOffsetMm: 72,
     });
 
-    expect(css).toContain(".document-studio-vector-pagination-table > thead");
     expect(css).toContain(".document-studio-vector-pagination-table > tfoot");
     expect(css).toContain(".document-studio-vector-repeat");
-    expect(css).toContain("display: table-header-group !important");
+    expect(css).not.toContain("display: table-header-group !important");
     expect(css).toContain("display: table-footer-group !important");
     expect(css).toContain(
       '.document-studio-vector-root .document-studio-vector-repeat[data-document-print-repeat="header"]'
@@ -131,7 +130,6 @@ describe("Document Studio vector print CSS", () => {
       'font-family: "Amiri", "IBM Plex Sans Arabic", "Cairo", serif'
     );
     expect(css).toContain("break-inside: avoid");
-    expect(css).toContain(".document-studio-vector-pagination-table > thead");
     expect(css).toContain(".document-studio-vector-pagination-table > tfoot");
     expect(css).toContain(".document-studio-vector-repeat");
     expect(css).not.toMatch(
