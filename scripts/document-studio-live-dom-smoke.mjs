@@ -441,6 +441,10 @@ try {
   const pdf = await loadingTask.promise;
   try {
     assert.ok(pdf.numPages >= 2, "The live document did not paginate.");
+    assert.ok(
+      pdf.numPages <= 20,
+      `The 52-paragraph acceptance fixture expanded to an unreasonable ${pdf.numPages} pages; check split paragraph sizing.`
+    );
     const extractedPages = [];
     const pageGeometry = [];
     for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
