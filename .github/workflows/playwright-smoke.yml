@@ -44,6 +44,13 @@ jobs:
       - name: Install Chromium and system dependencies
         run: pnpm exec playwright-core install --with-deps chromium
 
+      - name: Run real DOCX-to-PDF Arabic extraction test
+        shell: bash
+        run: |
+          set -euo pipefail
+          chromium_path="$(node --input-type=module -e 'import { chromium } from "playwright-core"; process.stdout.write(chromium.executablePath())')"
+          CHROMIUM_PATH="$chromium_path" pnpm exec vitest run server/features/document-studio/docxPdfRenderer.test.ts
+
       - name: Start Vite preview server
         shell: bash
         run: |
