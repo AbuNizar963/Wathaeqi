@@ -62,36 +62,37 @@ describe("Document Studio vector print CSS", () => {
   it(
     "keeps repeating decorations aligned to the physical sheet with custom margins",
     () => {
-    const css = buildDocumentStudioVectorPrintCss({
-      orientation: "landscape",
-      margins: { top: 12, right: 8, bottom: 10, left: 15 },
-    });
+      const css = buildDocumentStudioVectorPrintCss({
+        orientation: "landscape",
+        margins: { top: 12, right: 8, bottom: 10, left: 15 },
+      });
 
-    expect(css.match(/top: -12mm !important;/g)).toHaveLength(2);
-    expect(css.match(/left: -15mm !important;/g)).toHaveLength(2);
-    expect(css.match(/width: 297mm !important;/g)).toHaveLength(2);
-    expect(css.match(/height: 210mm !important;/g)).toHaveLength(2);
-  });
-
+      expect(css.match(/top: -12mm !important;/g)).toHaveLength(2);
+      expect(css.match(/left: -15mm !important;/g)).toHaveLength(2);
+      expect(css.match(/width: 297mm !important;/g)).toHaveLength(2);
+      expect(css.match(/height: 210mm !important;/g)).toHaveLength(2);
+    }
+  );
 
   it(
     "repeats measured headers and footers without overlapping body margins",
     () => {
-    const css = buildDocumentStudioVectorPrintCss({
-      margins: { top: 24, right: 10, bottom: 18, left: 10 },
-    });
+      const css = buildDocumentStudioVectorPrintCss({
+        margins: { top: 24, right: 10, bottom: 18, left: 10 },
+      });
 
-    expect(css).toContain(
-      '.document-studio-vector-root [data-document-print-repeat="header"]'
-    );
-    expect(css).toContain(
-      '.document-studio-vector-root [data-document-print-repeat="footer"]'
-    );
-    expect(css).toContain("top: -24mm !important");
-    expect(css).toContain("bottom: -18mm !important");
-    expect(css).toContain("padding: 0 !important");
-    expect(css).toContain("max-width: none !important");
-  });
+      expect(css).toContain(
+        '.document-studio-vector-root [data-document-print-repeat="header"]'
+      );
+      expect(css).toContain(
+        '.document-studio-vector-root [data-document-print-repeat="footer"]'
+      );
+      expect(css).toContain("top: -24mm !important");
+      expect(css).toContain("bottom: -18mm !important");
+      expect(css).toContain("padding: 0 !important");
+      expect(css).toContain("max-width: none !important");
+    }
+  );
 
   it("clamps invalid and out-of-range margins", () => {
     const css = buildDocumentStudioVectorPrintCss({
