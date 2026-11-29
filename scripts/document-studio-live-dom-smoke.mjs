@@ -58,7 +58,7 @@ try {
       probePdf.numPages >= 3,
       "The table pagination probe must span at least three pages."
     );
-    for (let pageNumber = 1; pageNumber <= probePdf.numPages; pageNumber += 1) {
+    for (let pageNumber = 1; pageNumber <= probePdf.numPages; pageNumber++) {
       const pdfPage = await probePdf.getPage(pageNumber);
       const textContent = await pdfPage.getTextContent();
       const pageText = textContent.items
