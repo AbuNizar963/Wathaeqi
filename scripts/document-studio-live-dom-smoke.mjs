@@ -91,6 +91,7 @@ try {
   const page = await context.newPage();
   await page.addInitScript(() => {
     window.__wathaeqiPrintCalls = 0;
+    window.__wathaeqiPrintRequests = 0;
     window.print = () => {
       window.__wathaeqiPrintCalls += 1;
     };
@@ -201,6 +202,11 @@ try {
     image.src = "/slow-document-logo.svg";
   });
   await page.getByTestId("print-vector-document").click();
+  await page.waitForFunction(
+    () => window.__wathaeqiPrintRequests === 1,
+    null,
+    { timeout: 5_000 }
+  );
   await delayedImageRequest;
   assert.equal(
     await page.locator("#wathaeqi-print-root").count(),
@@ -664,23 +670,25 @@ try {
 
   await page.emulateMedia({ media: "screen" });
   await page.getByTestId("print-vector-document-landscape").click();
+  await page.waitForFunction(
+    () => window.__wathaeqiPrintRequests === 2,
+    null,
+    { timeout: 5_000 }
+  );
   try {
     await page.waitForFunction(
-      () => {
-        const result = document.querySelector(
-          '[data-testid="vector-print-result"]'
-        )?.textContent;
-        return (
-          (window.__wathaeqiPrintCalls === 2 && result === "print-invoked") ||
-          result?.startsWith("error:")
-        );
-      },
+      () =>
+        window.__wathaeqiPrintCalls === 2 ||
+        document
+          .querySelector('[data-testid="vector-print-result"]')
+          ?.textContent?.startsWith("error:"),
       null,
       { timeout: 20_000 }
     );
   } catch (error) {
     const diagnostic = await page.evaluate(() => ({
       printCalls: window.__wathaeqiPrintCalls,
+      printRequests: window.__wathaeqiPrintRequests,
       result: document.querySelector('[data-testid="vector-print-result"]')
         ?.textContent,
       printRootPresent: Boolean(document.getElementById("wathaeqi-print-root")),
