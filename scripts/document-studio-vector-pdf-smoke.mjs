@@ -219,6 +219,10 @@ try {
       secondWatermarkDisplay: getComputedStyle(secondWatermark).display,
       framePosition: getComputedStyle(frame).position,
       frameHeight: getComputedStyle(frame).height,
+      rootWidth: getComputedStyle(root).width,
+      rootScrollWidth: root.scrollWidth,
+      firstSection: root.querySelector(".document-page")?.getBoundingClientRect().toJSON(),
+      secondSection: root.querySelectorAll(".document-page")[1]?.getBoundingClientRect().toJSON(),
     };
   });
   assert.equal(printLayout.rootPosition, "relative");
@@ -260,6 +264,28 @@ try {
       vectorText.push(textContent.items.map(item => item.str).join(" "));
     }
     console.log("Vector PDF page text:", JSON.stringify(vectorText));
+    const vectorTextDiagnostics = [];
+    for (
+      let pageNumber = 1;
+      pageNumber <= vectorDocument.numPages;
+      pageNumber += 1
+    ) {
+      const pdfPage = await vectorDocument.getPage(pageNumber);
+      const textContent = await pdfPage.getTextContent();
+      vectorTextDiagnostics.push(
+        textContent.items.map(item => ({
+          text: item.str,
+          length: item.str.length,
+          transform: item.transform,
+          width: item.width,
+          height: item.height,
+        }))
+      );
+    }
+    console.log(
+      "Vector PDF text item diagnostics:",
+      JSON.stringify(vectorTextDiagnostics)
+    );
     assert.ok(
       vectorText[0].includes("WATERMARK_FIRST_PAGE"),
       "The first-page watermark is missing."
