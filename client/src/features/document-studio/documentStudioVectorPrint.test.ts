@@ -108,6 +108,8 @@ describe("Document Studio vector print CSS", () => {
     };
     const previewCss = buildDocumentStudioVectorPrintCss({}, layout);
     expect(previewCss).toContain("margin: 34.5mm 0mm 17.25mm 0mm");
+    expect(previewCss).toContain("top: -24.5mm !important");
+    expect(previewCss).toContain("bottom: -9.25mm !important");
 
     const customCss = buildDocumentStudioVectorPrintCss(
       {
@@ -483,14 +485,8 @@ describe("Document Studio vector print DOM clone", () => {
       "--document-studio-vector-padding-right",
       "12mm"
     );
-    expect(clone.style.setProperty).toHaveBeenCalledWith(
-      "--document-studio-vector-header-height",
-      "24mm"
-    );
-    expect(clone.style.setProperty).toHaveBeenCalledWith(
-      "--document-studio-vector-footer-height",
-      "9mm"
-    );
+    expect(clone.dataset.documentStudioPrintHeaderHeightMm).toBe("24");
+    expect(clone.dataset.documentStudioPrintFooterHeightMm).toBe("9");
     expect(remove).toHaveBeenCalledOnce();
     expect(removeLaterWatermark).toHaveBeenCalledOnce();
     expect(frame.setAttribute).toHaveBeenCalledWith("viewBox", "0 0 794 1123");
