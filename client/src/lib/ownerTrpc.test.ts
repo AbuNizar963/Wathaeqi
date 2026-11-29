@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { trpc } from "./trpc";
 import { ownerTrpc } from "./ownerTrpc";
 
