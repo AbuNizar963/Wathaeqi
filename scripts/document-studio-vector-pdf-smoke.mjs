@@ -4,6 +4,19 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 const browser = await chromium.launch({ headless: true });
 
+function normalizeExtractedPdfText(value) {
+  const words = value
+    .normalize("NFKC")
+    .split(/\\s{2,}/)
+    .map(word => {
+      const compact = word.replace(/\\s+/g, "");
+      return /[\\u0600-\\u06ff]/.test(compact)
+        ? Array.from(compact).reverse().join("")
+        : compact;
+    });
+  return words.reverse().join(" ");
+}
+
 try {
   const page = await browser.newPage();
   await page.setContent(`
@@ -74,7 +87,7 @@ try {
     "Arabic text was not extractable from page one."
   );
   assert.ok(
-    extracted[1].includes("الثانية"),
+    normalizedText[1].includes("الثانية"),
     "Page-two Arabic text was not extractable."
   );
 
@@ -83,7 +96,7 @@ try {
     JSON.stringify({
       bytes: pdf.length,
       pages: document.numPages,
-      extractedText: extracted,
+      extractedText: normalizedText,
     })
   );
 } finally {
