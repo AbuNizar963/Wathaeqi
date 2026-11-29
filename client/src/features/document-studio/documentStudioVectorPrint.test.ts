@@ -122,8 +122,11 @@ describe("Document Studio vector print CSS", () => {
       'font-family: "Amiri", "IBM Plex Sans Arabic", "Cairo", serif'
     );
     expect(css).toContain("break-inside: avoid");
-    expect(css).toContain('[data-document-print-section="header"],');
-    expect(css).toContain('[data-document-print-section="footer"] {');
+    expect(css).toContain(".document-studio-vector-pagination-table > thead");
+    expect(css).toContain(".document-studio-vector-pagination-table > tfoot");
+    expect(css).toContain(".document-studio-vector-repeat");
+    expect(css).not.toContain('[data-document-print-section="header"],');
+    expect(css).not.toContain('[data-document-print-section="footer"] {');
     expect(css).toContain("break-after: avoid");
     expect(css).toContain("display: block !important");
     expect(css).not.toContain("canvas");
