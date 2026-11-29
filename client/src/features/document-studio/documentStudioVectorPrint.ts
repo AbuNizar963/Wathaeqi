@@ -254,11 +254,17 @@ export function buildDocumentStudioVectorPrintCss(
       overflow: hidden !important;
     }
 
-    .document-studio-vector-root [data-document-print-section="header"] {
+    /*
+     * Keep repeating furniture as direct print-root children. The document
+     * preview page establishes its own stacking/positioning context, which
+     * can prevent Chromium from repeating nested fixed elements reliably.
+     * Negative offsets place these siblings into the reserved @page margins.
+     */
+    .document-studio-vector-page-header {
       position: fixed !important;
-      top: 0 !important;
-      left: var(--document-studio-vector-padding-left, 0mm) !important;
-      right: var(--document-studio-vector-padding-right, 0mm) !important;
+      top: -${layout.repeatingHeaderHeightMm}mm !important;
+      left: ${previewPadding.left}mm !important;
+      right: ${previewPadding.right}mm !important;
       width: auto !important;
       margin: 0 !important;
       z-index: 2;
@@ -266,11 +272,11 @@ export function buildDocumentStudioVectorPrintCss(
       page-break-inside: avoid;
     }
 
-    .document-studio-vector-root [data-document-print-section="footer"] {
+    .document-studio-vector-page-footer {
       position: fixed !important;
-      bottom: 0 !important;
-      left: var(--document-studio-vector-padding-left, 0mm) !important;
-      right: var(--document-studio-vector-padding-right, 0mm) !important;
+      bottom: -${layout.repeatingFooterHeightMm}mm !important;
+      left: ${previewPadding.left}mm !important;
+      right: ${previewPadding.right}mm !important;
       width: auto !important;
       margin: 0 !important;
       z-index: 2;
@@ -319,6 +325,36 @@ export function buildDocumentStudioVectorPrintCss(
       .document-studio-vector-root { width: 100% !important; }
     }
   `;
+}
+
+/**
+ * Detach repeating page furniture from the preview page's positioning context.
+ * Chromium repeats fixed direct children of the print root more consistently
+ * than fixed descendants of the transformed A4 preview tree.
+ */
+export function extractDocumentStudioVectorPrintFurniture(
+  clone: HTMLElement
+): {
+  header: HTMLElement | null;
+  footer: HTMLElement | null;
+} {
+  const header = clone.querySelector<HTMLElement>(
+    '[data-document-print-section="header"]'
+  );
+  const footer = clone.querySelector<HTMLElement>(
+    '[data-document-print-section="footer"]'
+  );
+
+  if (header) {
+    header.classList.add("document-studio-vector-page-header");
+    header.remove();
+  }
+  if (footer) {
+    footer.classList.add("document-studio-vector-page-footer");
+    footer.remove();
+  }
+
+  return { header, footer };
 }
 
 /** Clone the live preview; the editor and its temporary styles stay untouched. */
@@ -490,7 +526,10 @@ export async function printDocumentStudioVectorDocument(
       orientation,
       layout
     );
+    const pageFurniture = extractDocumentStudioVectorPrintFurniture(clone);
     session.root.append(clone);
+    if (pageFurniture.header) session.root.append(pageFurniture.header);
+    if (pageFurniture.footer) session.root.append(pageFurniture.footer);
     await invokePagePrint(session.root, operation);
   } catch (error) {
     session.cleanup();
