@@ -38,7 +38,7 @@ import {
 } from "../document-library/renderQuality";
 import { getDocumentExportStyle } from "./documentExportLayout";
 
-async function renderA4Pages(
+export async function renderA4Pages(
   element: HTMLElement,
   options: DocumentOperationOptions = {}
 ): Promise<SourcePage[]> {
@@ -118,14 +118,15 @@ async function renderA4Pages(
       const viewport = document.createElement("div");
       viewport.style.cssText = [
         "position:fixed",
-        "left:-100000px",
+        "left:0",
+        "opacity:0",
         "top:0",
         `width:${width}px`,
         `height:${pageHeight}px`,
         "overflow:hidden",
         "background:#ffffff",
         "pointer-events:none",
-        "z-index:-1",
+        "z-index:2147483647",
       ].join(";");
 
       const pageClone = element.cloneNode(true) as HTMLElement;
@@ -159,6 +160,8 @@ async function renderA4Pages(
             height: `${pageHeight}px`,
             overflow: "hidden",
             backgroundColor: "#ffffff",
+            // Keep the live capture host transparent; reveal only its clone.
+            opacity: "1",
           },
         });
         pages.push({
