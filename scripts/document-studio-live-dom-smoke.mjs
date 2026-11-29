@@ -152,7 +152,9 @@ try {
     assert.match(allText, /FOOTER_TEXT_MARKER/);
     assert.match(allText, /LIVE_BODY_MARKER/);
     assert.ok(
-      extractedPages.some(text => /SIGNATURE_NAME_MARKER|SIGNATURE_ROLE_MARKER/.test(text)),
+      extractedPages.some(text =>
+        /SIGNATURE_NAME_MARKER|SIGNATURE_ROLE_MARKER/.test(text)
+      ),
       "The signature text was not preserved in PDF text extraction."
     );
 
