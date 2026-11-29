@@ -383,6 +383,98 @@ try {
   } finally {
     await vectorLoadingTask.destroy();
   }
+
+  // Validate Chromium page geometry and fixed decorations in landscape.
+  const landscapePage = await browser.newPage({
+    viewport: { width: 1122, height: 794 },
+  });
+  try {
+    const landscapeCss = buildDocumentStudioVectorPrintCss({
+      orientation: "landscape",
+    });
+    const scopedLandscapeCss = landscapeCss
+      .replace("html, body {", "#wathaeqi-print-root {")
+      .replaceAll(
+        ".document-studio-vector-root",
+        "#wathaeqi-print-root .document-studio-vector-root"
+      );
+    await landscapePage.setContent([
+      "<!doctype html>",
+      '<html lang="ar" dir="rtl">',
+      '<head><meta charset="utf-8"></head>',
+      "<body>",
+      '<div id="wathaeqi-print-root">',
+      '<div class="document-studio-vector-root document-a4-page" style="padding:10mm">',
+      '<div class="document-watermark-layer"><div class="page-watermark"><span>LANDSCAPE_WATERMARK</span></div></div>',
+      '<svg data-document-frame viewBox="0 0 794 1123" preserveAspectRatio="none"><rect x="20" y="20" width="754" height="1083" fill="none" stroke="#111827" stroke-width="2"/></svg>',
+      "<main><h1>LANDSCAPE_VECTOR_PAGE</h1><p>اختبار أبعاد الصفحة الأفقية.</p></main>",
+      "</div>",
+      "</div>",
+      "</body>",
+      "</html>",
+    ].join("\\n"));
+    await landscapePage.addStyleTag({ content: appRasterPrintCss });
+    await landscapePage.addStyleTag({ content: scopedLandscapeCss });
+    await landscapePage.emulateMedia({ media: "print" });
+
+    const landscapeLayout = await landscapePage.evaluate(() => {
+      const root = document.querySelector(".document-studio-vector-root");
+      const watermark = root?.querySelector(".document-watermark-layer");
+      const frame = root?.querySelector("svg[data-document-frame]");
+      if (!root || !watermark || !frame) {
+        throw new Error("Landscape fixture is missing a page decoration.");
+      }
+      return {
+        watermarkHeight: getComputedStyle(watermark).height,
+        frameHeight: getComputedStyle(frame).height,
+      };
+    });
+    const expectedLandscapeHeightPx = (210 / 25.4) * 96;
+    assert.ok(
+      Math.abs(Number.parseFloat(landscapeLayout.watermarkHeight) - expectedLandscapeHeightPx) < 1,
+      "Landscape watermark height must match the 210 mm A4 page height."
+    );
+    assert.ok(
+      Math.abs(Number.parseFloat(landscapeLayout.frameHeight) - expectedLandscapeHeightPx) < 1,
+      "Landscape frame height must match the 210 mm A4 page height."
+    );
+
+    const landscapePdf = await landscapePage.pdf({
+      format: "A4",
+      landscape: true,
+      printBackground: true,
+      preferCSSPageSize: true,
+    });
+    const landscapeLoadingTask = getDocument({
+      data: new Uint8Array(landscapePdf),
+      useSystemFonts: true,
+    });
+    const landscapeDocument = await landscapeLoadingTask.promise;
+    try {
+      assert.equal(landscapeDocument.numPages, 1);
+      const landscapePdfPage = await landscapeDocument.getPage(1);
+      const [left, bottom, right, top] = landscapePdfPage.view;
+      const widthPt = right - left;
+      const heightPt = top - bottom;
+      assert.ok(widthPt > heightPt, "Landscape PDF page is not wider than tall.");
+      assert.ok(Math.abs(widthPt - 841.89) < 1, "Landscape A4 width is incorrect.");
+      assert.ok(Math.abs(heightPt - 595.28) < 1, "Landscape A4 height is incorrect.");
+      console.log(
+        "Landscape vector PDF geometry passed:",
+        JSON.stringify({
+          ...landscapeLayout,
+          pages: landscapeDocument.numPages,
+          widthPt,
+          heightPt,
+        })
+      );
+    } finally {
+      await landscapeLoadingTask.destroy();
+    }
+  } finally {
+    await landscapePage.close();
+  }
+
 } finally {
   await browser.close();
 }
