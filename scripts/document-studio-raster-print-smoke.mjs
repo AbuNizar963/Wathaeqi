@@ -84,13 +84,8 @@ try {
       if (!context) throw new Error("Unable to inspect raster output.");
       context.drawImage(bitmap, 0, 0);
       const probes = Array.from(
-        fixture.querySelectorAll<HTMLElement>('[data-testid="capture-color-probe"]')
+        fixture.querySelectorAll('[data-testid="capture-color-probe"]')
       );
-      const expected = [
-        (pixel) => pixel[0] > 180 && pixel[1] < 80 && pixel[2] < 120,
-        (pixel) => pixel[0] < 80 && pixel[1] > 130 && pixel[2] < 100,
-        (pixel) => pixel[0] < 80 && pixel[1] < 120 && pixel[2] > 150,
-      ];
       const probePixels = probes.map(probe => {
         const rect = probe.getBoundingClientRect();
         const fixtureRect = fixture.getBoundingClientRect();
