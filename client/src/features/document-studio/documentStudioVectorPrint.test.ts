@@ -63,8 +63,10 @@ describe("Document Studio vector print CSS", () => {
       margins: { top: 12, right: 8, bottom: 10, left: 15 },
     });
 
-    expect(css).toContain("top: calc(-12mm + 1mm) !important");
-    expect(css).toContain("bottom: calc(-10mm + 1mm) !important");
+    expect(css).toContain("top: 0 !important");
+    expect(css).toContain("transform: translateY(calc(-100% + 1mm)) !important");
+    expect(css).toContain("bottom: 0 !important");
+    expect(css).toContain("transform: translateY(calc(100% - 1mm)) !important");
     expect(css.match(/left: -15mm !important;/g)).toHaveLength(2);
     expect(css.match(/width: 297mm !important;/g)).toHaveLength(2);
     expect(css.match(/height: 210mm !important;/g)).toHaveLength(2);
@@ -81,8 +83,10 @@ describe("Document Studio vector print CSS", () => {
     expect(css).toContain(
       '#wathaeqi-print-root > [data-document-print-repeat="footer"]'
     );
-    expect(css).toContain("top: calc(-24mm + 1mm) !important");
-    expect(css).toContain("bottom: calc(-18mm + 1mm) !important");
+    expect(css).toContain("top: 0 !important");
+    expect(css).toContain("transform: translateY(calc(-100% + 1mm)) !important");
+    expect(css).toContain("bottom: 0 !important");
+    expect(css).toContain("transform: translateY(calc(100% - 1mm)) !important");
     expect(css).toContain("padding: 0 !important");
     expect(css).toContain("max-width: none !important");
   });
