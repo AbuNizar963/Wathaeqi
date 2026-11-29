@@ -20,7 +20,9 @@ describe("Document Studio vector print CSS", () => {
     expect(css).toContain("margin: 0mm 0mm 0mm 0mm");
     expect(css).toContain("width: 100% !important");
     expect(css).toContain(".document-studio-vector-root.document-a4-page");
-    expect(css).toContain(".document-watermark-layer .page-watermark:not(:first-child)");
+    expect(css).toContain(
+      ".document-watermark-layer .page-watermark:not(:first-child)"
+    );
     expect(css).toContain(
       "height: var(--document-studio-vector-content-height, 297mm) !important"
     );
