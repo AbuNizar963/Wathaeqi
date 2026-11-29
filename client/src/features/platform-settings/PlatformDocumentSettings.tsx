@@ -226,11 +226,11 @@ export default function PlatformDocumentSettings() {
                     ].every(value => value === 12.7)
                       ? "narrow"
                       : [
-                        values.pageMarginTopMm,
-                        values.pageMarginRightMm,
-                        values.pageMarginBottomMm,
-                        values.pageMarginLeftMm,
-                      ].every(value => value === 25.4)
+                          values.pageMarginTopMm,
+                          values.pageMarginRightMm,
+                          values.pageMarginBottomMm,
+                          values.pageMarginLeftMm,
+                        ].every(value => value === 25.4)
                         ? "normal"
                         : "custom"
                   }
@@ -269,7 +269,10 @@ export default function PlatformDocumentSettings() {
                       onChange={event =>
                         updateValue(
                           key,
-                          Math.max(0, Math.min(35, Number(event.target.value) || 0))
+                          Math.max(
+                            0,
+                            Math.min(35, Number(event.target.value) || 0)
+                          )
                         )
                       }
                       className="w-full rounded-lg border bg-background px-3 py-2"
