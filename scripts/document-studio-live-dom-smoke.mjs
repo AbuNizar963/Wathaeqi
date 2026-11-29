@@ -229,6 +229,11 @@ try {
     if (!root || !clone || !(sourceInput instanceof HTMLElement)) {
       throw new Error("The production print clone was not attached correctly.");
     }
+    const paginationTable = clone.querySelector<HTMLTableElement>(
+      ".document-studio-vector-pagination-table"
+    );
+    const headerGroup = repeatedHeader?.closest("thead");
+    const footerGroup = repeatedFooter?.closest("tfoot");
     return {
       printCalls: window.__wathaeqiPrintCalls,
       title: document.title,
@@ -243,10 +248,9 @@ try {
         root.querySelector('[data-testid="document-studio-live-footer"]')
       ),
       repeatingSectionsUseTableGroups:
-        repeatedHeader?.closest("thead")?.parentElement ===
-          clone.querySelector(".document-studio-vector-pagination-table") &&
-        repeatedFooter?.closest("tfoot")?.parentElement ===
-          clone.querySelector(".document-studio-vector-pagination-table"),
+        paginationTable instanceof HTMLTableElement &&
+        headerGroup?.parentElement === paginationTable &&
+        footerGroup?.parentElement === paginationTable,
       hasWatermark: Boolean(
         clone.querySelector(".document-watermark-layer .page-watermark")
       ),
@@ -301,7 +305,9 @@ try {
       '#wathaeqi-print-root tfoot [data-document-print-repeat="footer"]'
     );
     if (!printHeader || !printFooter) {
-      throw new Error("The repeated table header/footer groups were not created.");
+      throw new Error(
+        "The repeated table header/footer groups were not created."
+      );
     }
     return {
       headerHeightPx: header.offsetHeight,
@@ -316,7 +322,7 @@ try {
   assert.ok(measuredHeader.imageNaturalHeight > 0);
   assert.ok(
     measuredHeader.topMarginMm + 0.5 >= measuredHeader.previewPaddingTopMm,
-    `The PDF top margin must preserve the preview's outer padding: ${JSON.stringify(measuredHeader)}`
+    `Invalid outer page margin: ${JSON.stringify(measuredHeader)}`
   );
   assert.ok(
     measuredHeader.paginationHeaderHeightPx >= measuredHeader.headerHeightPx
@@ -335,16 +341,17 @@ try {
       }
       const style = getComputedStyle(element);
       const rect = element.getBoundingClientRect();
+      const group = element.closest("thead")
+        ? "thead"
+        : element.closest("tfoot")
+          ? "tfoot"
+          : null;
       return {
         section,
         position: style.position,
         direction: style.direction,
         fontFamily: style.fontFamily,
-        group: element.closest("thead")
-          ? "thead"
-          : element.closest("tfoot")
-            ? "tfoot"
-            : null,
+        group,
         top: style.top,
         bottom: style.bottom,
         left: style.left,
