@@ -343,6 +343,8 @@ try {
       }
       const style = getComputedStyle(element);
       const rect = element.getBoundingClientRect();
+      const groupElement =
+        element.closest("thead") ?? element.closest("tfoot");
       const group = element.closest("thead")
         ? "thead"
         : element.closest("tfoot")
@@ -351,6 +353,10 @@ try {
       return {
         section,
         position: style.position,
+        breakInside: style.breakInside,
+        groupDisplay: groupElement
+          ? getComputedStyle(groupElement).display
+          : null,
         direction: style.direction,
         fontFamily: style.fontFamily,
         group,
@@ -368,11 +374,24 @@ try {
       };
     });
   });
-  const printRootWidth = await page.evaluate(() => {
+  const printLayout = await page.evaluate(() => {
     const printRoot = document.getElementById("wathaeqi-print-root");
-    return printRoot?.getBoundingClientRect().width ?? 0;
+    const table = printRoot?.querySelector(
+      ".document-studio-vector-pagination-table"
+    );
+    const bodyRow = table?.querySelector(":scope > tbody > tr");
+    return {
+      rootWidth: printRoot?.getBoundingClientRect().width ?? 0,
+      tableDisplay: table ? getComputedStyle(table).display : null,
+      bodyRowBreakInside: bodyRow
+        ? getComputedStyle(bodyRow).breakInside
+        : null,
+    };
   });
+  const printRootWidth = printLayout.rootWidth;
   assert.ok(printRootWidth > 0, "Print root must have a measurable page width");
+  assert.equal(printLayout.tableDisplay, "table");
+  assert.equal(printLayout.bodyRowBreakInside, "auto");
   for (const section of repeatedLayout) {
     assert.equal(
       section.missing,
@@ -388,6 +407,10 @@ try {
       section.group,
       section.section === "header" ? "thead" : "tfoot",
       `Repeated ${section.section} must use the matching table group`
+    );
+    assert.equal(
+      section.groupDisplay,
+      section.section === "header" ? "table-header-group" : "table-footer-group"
     );
     assert.equal(
       section.direction,
