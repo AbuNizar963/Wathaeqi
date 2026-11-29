@@ -6,7 +6,7 @@ An experimental browser-native print path now exists in `documentStudioVectorPri
 
 The production print action is still the original raster capture path. The experimental function is deliberately not connected to the print dialog and must not be treated as a finished replacement. A separate Chromium smoke fixture creates a real two-page A4 PDF and uses PDF.js to recover Arabic text after Unicode normalization and RTL glyph-order reconstruction.
 
-The imported-DOCX converter is a separate server-side Chromium pipeline. Its CI integration fixture renders an actual DOCX containing Arabic paragraphs, a table, an embedded PNG, related header/footer parts, and an explicit page break. PDF.js verifies Arabic/table text, image presence in the generated PDF, and header/footer text on both pages. This is a focused fixture, not coverage of every image format, section configuration, or complex multi-section document.
+The imported-DOCX converter is a separate server-side Chromium pipeline. Its CI integration fixture renders an actual DOCX containing Arabic paragraphs, a table, an embedded PNG, and two consecutive sections with distinct default header/footer parts. PDF.js verifies Arabic/table text, image presence in the generated PDF, and that each section's own header/footer appears on its page without leaking the other section's markers. This is a focused two-section fixture, not coverage of every image format, first/even-page header variants, section orientation changes, or complex multi-section pagination.
 
 ## Rendering contract
 
@@ -41,4 +41,4 @@ Do not enable the vector renderer or remove the raster path until Chromium brows
 - long paragraphs, headings, structured tables, embedded images, watermark, and every supported frame style;
 - cleanup, cancellation, and deterministic fallback on asset/render failures.
 
-The imported-DOCX pipeline has a real Chromium/PDF.js CI check for Arabic paragraphs and table-cell text. Extend that separate coverage to embedded images, section headers/footers, and multi-page pagination before declaring DOCX fidelity complete.
+The imported-DOCX pipeline has a real Chromium/PDF.js CI check for Arabic paragraphs, table-cell text, an embedded PNG, and distinct default headers/footers across two sections. Extend that separate coverage to additional embedded image formats, first/even-page header variants, section orientation changes, and complex multi-section pagination before declaring DOCX fidelity complete.
