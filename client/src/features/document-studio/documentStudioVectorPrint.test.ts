@@ -215,6 +215,34 @@ describe("Document Studio vector print page geometry", () => {
     expect(margins.top).toBeGreaterThan(35);
   });
 
+  it("does not double-count section heights already reserved in page margins", () => {
+    vi.stubGlobal("window", {
+      getComputedStyle: vi.fn(() => ({
+        paddingTop: "0mm",
+        paddingRight: "0mm",
+        paddingBottom: "0mm",
+        paddingLeft: "0mm",
+      })),
+    });
+    const header = { offsetHeight: 400, scrollHeight: 400 };
+    const footer = { offsetHeight: 200, scrollHeight: 200 };
+    const source = {
+      querySelector: vi.fn(selector =>
+        selector.includes('"header"') ? header : footer
+      ),
+    } as unknown as HTMLElement;
+
+    const margins = resolveDocumentStudioPrintMargins(
+      source,
+      undefined,
+      "landscape"
+    );
+
+    expect(margins.top).toBeCloseTo((400 * 25.4) / 96);
+    expect(margins.bottom).toBeCloseTo((200 * 25.4) / 96);
+    expect(margins.top + margins.bottom).toBeLessThan(190);
+  });
+
   it("rejects repeating sections that leave less than the minimum A4 body area", () => {
     vi.stubGlobal("window", {
       getComputedStyle: vi.fn(() => ({
