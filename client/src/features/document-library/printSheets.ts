@@ -7,7 +7,11 @@ import type {
   PrintOrientation,
   SourcePage,
 } from "./types";
-import { getPrintGridDimensions, normalizeCutMarginMm } from "./types";
+import {
+  getPrintGridDimensions,
+  normalizeCutMarginMm,
+  normalizePrintMarginMm,
+} from "./types";
 
 export function groupPages(
   pages: SourcePage[],
@@ -190,11 +194,7 @@ export function buildPrintHtml(
     options.orientation ?? (count === 2 ? "landscape" : "portrait");
   const isLandscape = orientation === "landscape";
   const sheets = buildPrintSheets(pages, mode, count);
-  // Word's Narrow (12.7 mm) and Normal (25.4 mm) presets must fit.
-  const margin = Math.min(
-    35,
-    Math.max(0, Number.isFinite(options.marginMm) ? options.marginMm : 0)
-  );
+  const margin = normalizePrintMarginMm(options.marginMm);
   const cutMarginMm = normalizeCutMarginMm(options.cutMarginMm);
   const header = options.headerText.trim();
   const footer = options.footerText.trim();

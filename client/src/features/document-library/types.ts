@@ -14,6 +14,15 @@ export function getPrintMarginMm(preset: PrintMarginPreset): number {
   return PRINT_MARGIN_PRESETS[preset];
 }
 
+/** Normalize physical sheet margins while preserving Word presets and custom 0–35 mm values. */
+export const MAX_PRINT_MARGIN_MM = 35;
+
+export function normalizePrintMarginMm(value?: number): number {
+  const numericValue =
+    typeof value === "number" && Number.isFinite(value) ? value : 0;
+  return Math.min(MAX_PRINT_MARGIN_MM, Math.max(0, numericValue));
+}
+
 export const DEFAULT_CUT_MARGIN_MM = 3;
 export const MAX_CUT_MARGIN_MM = 20;
 export const DEFAULT_SHOW_CUT_MARKS = true;

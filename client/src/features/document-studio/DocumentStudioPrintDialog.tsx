@@ -20,7 +20,6 @@ import {
 import PrintSettingsPanel from "../document-library/PrintSettingsPanel";
 import { countA4Pages, measureA4Page } from "./a4PrintLayout";
 import { applyDocumentPrintVisibility } from "./documentPrintSections";
-import { getA4PagePixelBounds } from "./documentPageLayout";
 import { showDocumentEditorPrintCopies } from "./documentEditorPrintLayout";
 import type {
   PagesPerSheet,
@@ -71,13 +70,12 @@ async function renderA4Pages(
 
   let width = 0;
   let height = 0;
-  let canvas: HTMLCanvasElement | null = null;
+  const pages: SourcePage[] = [];
 
   try {
     // Measure after switching to the exact textarea copy used for print.
-    // The editor and print copy share wrapping and the helper synchronizes
-    // their heights before this measurement.
-    // Allow the print twin to complete its synchronized layout before measuring.
+    // Render one physical A4 page at a time: a single tall foreignObject canvas
+    // can exceed browser raster limits and produce horizontal corruption.
     await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
     throwIfAborted(options.signal);
     element.getBoundingClientRect();
@@ -98,84 +96,82 @@ async function renderA4Pages(
       throw new Error("تعذر تحديد أبعاد صفحة الوثيقة للطباعة");
     }
 
-    options.onProgress?.({
-      phase: "render",
-      message: "جارٍ رسم محتوى الوثيقة؛ نسبة الرسم غير قابلة للقياس",
-    });
-    canvas = await toCanvas(element, {
-      pixelRatio: getBoundedPixelRatio(
-        width,
-        height,
-        DEFAULT_PRINT_PIXEL_RATIO
-      ),
-      cacheBust: true,
+    const pageCount = countA4Pages(height, width);
+    const pageHeight = (width * 297) / 210;
+    const pixelRatio = getBoundedPixelRatio(
       width,
-      height,
-      style: getDocumentExportStyle(element, { width, height }),
-    });
-  } finally {
-    [...inputs, ...warnings].forEach((node, index) => {
-      node.style.display = previous[index] ?? "";
-    });
-    restorePrintCopies();
-  }
+      pageHeight,
+      DEFAULT_PRINT_PIXEL_RATIO
+    );
 
-  if (!canvas) {
-    throw new Error("تعذر تجهيز صورة الوثيقة للطباعة");
-  }
-
-  const scale = canvas.width / width;
-  const pageCount = countA4Pages(height, width);
-  const pages: SourcePage[] = [];
-
-  try {
     for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
       throwIfAborted(options.signal);
-      const pageBounds = getA4PagePixelBounds(pageIndex, scale);
-      if (pageBounds.top >= canvas.height) break;
-
-      const sourceHeight = Math.min(
-        pageBounds.height,
-        canvas.height - pageBounds.top
+      options.onProgress?.(
+        measuredProgress(
+          "render",
+          "جارٍ تجهيز صفحات A4 بدقة الطباعة…",
+          pageIndex + 1,
+          pageCount
+        )
       );
-      const pageCanvas = document.createElement("canvas");
-      pageCanvas.width = canvas.width;
-      pageCanvas.height = pageBounds.height;
 
-      try {
-        const context = pageCanvas.getContext("2d", { alpha: false });
-        if (!context) {
-          throw new Error("تعذر تجهيز صفحة الوثيقة للطباعة");
+      const viewport = document.createElement("div");
+      viewport.style.cssText = [
+        "position:fixed",
+        "left:-100000px",
+        "top:0",
+        `width:${width}px`,
+        `height:${pageHeight}px`,
+        "overflow:hidden",
+        "background:#ffffff",
+        "pointer-events:none",
+        "z-index:-1",
+      ].join(";");
+
+      const pageClone = element.cloneNode(true) as HTMLElement;
+      Object.assign(
+        pageClone.style,
+        getDocumentExportStyle(element, { width, height }),
+        {
+          position: "absolute",
+          left: "0",
+          top: `-${pageIndex * pageHeight}px`,
+          width: `${width}px`,
+          height: `${height}px`,
+          minHeight: `${height}px`,
+          margin: "0",
+          transform: "none",
+          overflow: "visible",
         }
-        context.fillStyle = "#ffffff";
-        context.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
-        context.drawImage(
-          canvas,
-          0,
-          pageBounds.top,
-          canvas.width,
-          sourceHeight,
-          0,
-          0,
-          canvas.width,
-          sourceHeight
-        );
+      );
+      viewport.appendChild(pageClone);
+      document.body.appendChild(viewport);
+
+      let pageCanvas: HTMLCanvasElement | null = null;
+      try {
+        pageCanvas = await toCanvas(viewport, {
+          pixelRatio,
+          cacheBust: true,
+          width,
+          height: pageHeight,
+          style: {
+            width: `${width}px`,
+            height: `${pageHeight}px`,
+            overflow: "hidden",
+            backgroundColor: "#ffffff",
+          },
+        });
         pages.push({
           src: await canvasToPngObjectUrl(pageCanvas),
           width: pageCanvas.width,
           height: pageCanvas.height,
         });
-        options.onProgress?.(
-          measuredProgress(
-            "render",
-            "جارٍ تجهيز جميع صفحات A4…",
-            pages.length,
-            pageCount
-          )
-        );
       } finally {
-        pageCanvas.width = 0;
-        pageCanvas.height = 0;
+        if (pageCanvas) {
+          pageCanvas.width = 0;
+          pageCanvas.height = 0;
+        }
+        viewport.remove();
       }
     }
 
@@ -187,8 +183,10 @@ async function renderA4Pages(
     pages.forEach(page => URL.revokeObjectURL(page.src));
     throw error;
   } finally {
-    canvas.width = 0;
-    canvas.height = 0;
+    [...inputs, ...warnings].forEach((node, index) => {
+      node.style.display = previous[index] ?? "";
+    });
+    restorePrintCopies();
   }
 }
 

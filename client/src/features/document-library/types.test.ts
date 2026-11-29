@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SHOW_CUT_MARKS, fileKind, getPrintMarginMm } from "./types";
+import {
+  DEFAULT_SHOW_CUT_MARKS,
+  fileKind,
+  getPrintMarginMm,
+  normalizePrintMarginMm,
+} from "./types";
 
 const DOCX_MIME =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -12,6 +17,16 @@ describe("print defaults", () => {
   });
   it("enables cut guides by default", () => {
     expect(DEFAULT_SHOW_CUT_MARKS).toBe(true);
+  });
+  it("normalizes finite print margins without clipping Word or custom presets", () => {
+    expect(normalizePrintMarginMm(12.7)).toBe(12.7);
+    expect(normalizePrintMarginMm(25.4)).toBe(25.4);
+    expect(normalizePrintMarginMm(35)).toBe(35);
+    expect(normalizePrintMarginMm(99)).toBe(35);
+    expect(normalizePrintMarginMm(-4)).toBe(0);
+    expect(normalizePrintMarginMm(Number.NaN)).toBe(0);
+    expect(normalizePrintMarginMm(Number.POSITIVE_INFINITY)).toBe(0);
+    expect(normalizePrintMarginMm(undefined)).toBe(0);
   });
 });
 
