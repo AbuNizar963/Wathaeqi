@@ -225,6 +225,13 @@ export function buildDocumentStudioVectorPrintCss(
     }
 
     .document-studio-vector-root .document-studio-vector-pagination-table {
+      /*
+       * The preview stylesheet positions every direct page child relatively.
+       * Keep the pagination table in normal table flow so Chromium can
+       * fragment its row groups and repeat the header on subsequent pages.
+       */
+      position: static !important;
+      z-index: auto !important;
       width: 100% !important;
       max-width: 100% !important;
       margin: 0 !important;
