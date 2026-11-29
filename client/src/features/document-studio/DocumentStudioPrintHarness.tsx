@@ -25,7 +25,7 @@ const ACCEPTANCE_CONTENT: Record<string, unknown> = {
   })),
 };
 
-function DocumentStudioPrintHarness() {
+export default function DocumentStudioPrintHarness() {
   const pageRef = useRef<HTMLDivElement>(null);
   const [content, setContent] = useState(ACCEPTANCE_CONTENT);
   const [result, setResult] = useState("ready");
