@@ -87,18 +87,32 @@ describe("document settings for export", () => {
 
 describe("platform document settings UI normalization", () => {
   it("preserves Word-standard narrow and normal page margins", () => {
-    expect(normalizePlatformDocumentSettings({
+    expect(
+      normalizePlatformDocumentSettings({
+        pageMarginTopMm: 12.7,
+        pageMarginRightMm: 12.7,
+        pageMarginBottomMm: 12.7,
+        pageMarginLeftMm: 12.7,
+      })
+    ).toMatchObject({
       pageMarginTopMm: 12.7,
       pageMarginRightMm: 12.7,
       pageMarginBottomMm: 12.7,
       pageMarginLeftMm: 12.7,
-    })).toMatchObject({ pageMarginTopMm: 12.7, pageMarginRightMm: 12.7, pageMarginBottomMm: 12.7, pageMarginLeftMm: 12.7 });
-    expect(normalizePlatformDocumentSettings({
+    });
+    expect(
+      normalizePlatformDocumentSettings({
+        pageMarginTopMm: 25.4,
+        pageMarginRightMm: 25.4,
+        pageMarginBottomMm: 25.4,
+        pageMarginLeftMm: 25.4,
+      })
+    ).toMatchObject({
       pageMarginTopMm: 25.4,
       pageMarginRightMm: 25.4,
       pageMarginBottomMm: 25.4,
       pageMarginLeftMm: 25.4,
-    })).toMatchObject({ pageMarginTopMm: 25.4, pageMarginRightMm: 25.4, pageMarginBottomMm: 25.4, pageMarginLeftMm: 25.4 });
+    });
   });
   it("defaults to no frame while preserving an explicitly stored frame", () => {
     expect(DEFAULT_PLATFORM_DOCUMENT_SETTINGS.frameStyle).toBe("none");
