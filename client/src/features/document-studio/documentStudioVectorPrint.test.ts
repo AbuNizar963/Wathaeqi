@@ -220,11 +220,13 @@ describe("Document Studio vector print DOM clone", () => {
         return frame.children.find(child => child.name === "rect") ?? null;
       }
       if (selector === ":scope > g[data-document-frame-landscape]") {
-        return frame.children.find(
-          child =>
-            child.name === "g" &&
-            child.attributes["data-document-frame-landscape"] === "true"
-        ) ?? null;
+        return (
+          frame.children.find(
+            child =>
+              child.name === "g" &&
+              child.attributes["data-document-frame-landscape"] === "true"
+          ) ?? null
+        );
       }
       return null;
     };
