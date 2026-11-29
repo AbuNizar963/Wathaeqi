@@ -277,7 +277,7 @@ try {
       firstPdfPage.getOperatorList(),
       secondPdfPage.getOperatorList(),
     ]);
-    const hasVectorFramePath = (operatorList) =>
+    const hasVectorFramePath = operatorList =>
       operatorList.fnArray.includes(OPS.constructPath) ||
       operatorList.fnArray.includes(OPS.stroke);
     assert.ok(
