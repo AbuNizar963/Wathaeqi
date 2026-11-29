@@ -189,7 +189,12 @@ describe("Document Studio vector print page geometry", () => {
         bottom: 18,
         left: 25,
       })
-    ).toEqual({ top: 20, right: 15, bottom: 18, left: 25 });
+    ).toEqual({
+      top: 20 + (48 * 25.4) / 96,
+      right: 15,
+      bottom: 18 + (24 * 25.4) / 96,
+      left: 25,
+    });
   });
 
   it("allows tall repeating sections when the A4 page keeps usable body space", () => {
