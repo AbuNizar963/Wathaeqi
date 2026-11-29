@@ -119,9 +119,10 @@ function reducePrintHeaderVerticalPadding(
 }
 
 /**
- * Preserve preview padding as the minimum printable margin and add measured
- * repeating section heights to top/bottom. Explicit margins replace preview
- * padding but expand when needed to keep repeated sections clear of body text.
+ * Preserve preview padding or explicit user margins as the outer page
+ * margins, then reserve measured header/footer heights inside those margins.
+ * This keeps the letterhead inside the requested page margin and body text
+ * clear of both repeating sections.
  */
 export function resolveDocumentStudioPrintMargins(
   source: HTMLElement,
@@ -151,17 +152,13 @@ export function resolveDocumentStudioPrintMargins(
     left: normalizeMargin(requested?.left, 0),
   };
   const resolved = {
-    top: Math.max(
-      requestedMargins.top,
-      previewPadding.top + (requested ? 0 : headerHeight),
-      requested ? headerHeight : 0
-    ),
+    top: requested
+      ? requestedMargins.top + headerHeight
+      : previewPadding.top + headerHeight,
     right: Math.max(requestedMargins.right, previewPadding.right),
-    bottom: Math.max(
-      requestedMargins.bottom,
-      previewPadding.bottom + (requested ? 0 : footerHeight),
-      requested ? footerHeight : 0
-    ),
+    bottom: requested
+      ? requestedMargins.bottom + footerHeight
+      : previewPadding.bottom + footerHeight,
     left: Math.max(requestedMargins.left, previewPadding.left),
   };
   const pageHeightMm = orientation === "landscape" ? 210 : 297;
