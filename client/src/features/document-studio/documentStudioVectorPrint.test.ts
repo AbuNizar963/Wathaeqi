@@ -275,20 +275,24 @@ describe("Document Studio vector print against live component markup", () => {
       const clone = createDocumentStudioVectorPrintClone(source);
 
       expect(
-      clone.querySelector('header.document-letterhead[data-document-print-section="header"]')
-    ).not.toBeNull();
-    expect(
-      clone.querySelector(".document-watermark-layer .page-watermark")
-    ).not.toBeNull();
-    expect(clone.querySelector("svg[data-document-frame]")).not.toBeNull();
-    expect(
-      clone.querySelector(".document-signature-block[data-document-print-section='footer']")
-    ).not.toBeNull();
-    expect(
-      clone.querySelector('[data-document-print-section="footer"]')
-        ?.textContent
-    ).toContain("LIVE_PAGE_FOOTER_MARKER");
-    expect(clone.textContent).toContain("LIVE_DOCUMENT_BODY_MARKER");
+        clone.querySelector(
+          'header.document-letterhead[data-document-print-section="header"]'
+        )
+      ).not.toBeNull();
+      expect(
+        clone.querySelector(".document-watermark-layer .page-watermark")
+      ).not.toBeNull();
+      expect(clone.querySelector("svg[data-document-frame]")).not.toBeNull();
+      expect(
+        clone.querySelector(
+          ".document-signature-block[data-document-print-section='footer']"
+        )
+      ).not.toBeNull();
+      expect(
+        clone.querySelector('[data-document-print-section="footer"]')
+          ?.textContent
+      ).toContain("LIVE_PAGE_FOOTER_MARKER");
+      expect(clone.textContent).toContain("LIVE_DOCUMENT_BODY_MARKER");
       expect(clone.textContent).toContain("LIVE_HEADER_MARKER");
     } finally {
       source.remove();
