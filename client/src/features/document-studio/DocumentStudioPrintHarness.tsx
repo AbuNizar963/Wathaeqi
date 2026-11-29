@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { DEFAULT_PLATFORM_DOCUMENT_SETTINGS } from "@shared/features/platform-settings/platformDocumentSettings";
+import {
+  DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+} from "@shared/features/platform-settings/platformDocumentSettings";
 import DocumentEditor from "./DocumentEditor";
 import DocumentLetterhead from "./DocumentLetterhead";
 import DocumentSignatureBlock from "./DocumentSignatureBlock";
@@ -36,7 +38,10 @@ export default function DocumentStudioPrintHarness() {
     headerChiefRank: "مدير الإدارة",
     headerChiefName: "اسم تجريبي",
     pageHeaderRows: [
-      { right: "REPEATING_HEADER_MARKER الجهة اليمنى", left: "Official Office" },
+      {
+        right: "REPEATING_HEADER_MARKER الجهة اليمنى",
+        left: "Official Office",
+      },
     ],
     frameStyle: "box" as const,
     frameColor: "#334155",
@@ -73,9 +78,7 @@ export default function DocumentStudioPrintHarness() {
       className="min-h-screen bg-slate-100 p-4"
       dir="rtl"
     >
-      <div
-        className="mx-auto mb-4 flex max-w-[794px] items-center justify-between gap-3 rounded-lg bg-white p-3"
-      >
+      <div className="mx-auto mb-4 flex max-w-[794px] items-center justify-between gap-3 rounded-lg bg-white p-3">
         <span data-testid="vector-print-result" role="status">
           {result}
         </span>
