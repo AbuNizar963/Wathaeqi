@@ -52,6 +52,7 @@ export function buildDocumentStudioVectorPrintCss(
   options: DocumentStudioVectorPrintOptions = {}
 ): string {
   const orientation = options.orientation ?? "portrait";
+  const pageHeightMm = orientation === "landscape" ? 210 : 297;
   const margins = {
     top: normalizeMargin(options.margins?.top, 0),
     right: normalizeMargin(options.margins?.right, 0),
@@ -132,7 +133,7 @@ export function buildDocumentStudioVectorPrintCss(
       position: fixed !important;
       inset: 0 auto auto 0 !important;
       width: 100% !important;
-      height: 297mm !important;
+      height: ${pageHeightMm}mm !important;
       overflow: hidden !important;
     }
 
@@ -144,7 +145,7 @@ export function buildDocumentStudioVectorPrintCss(
       position: fixed !important;
       inset: 0 auto auto 0 !important;
       width: 100% !important;
-      height: 297mm !important;
+      height: ${pageHeightMm}mm !important;
       overflow: hidden !important;
     }
 
