@@ -97,7 +97,7 @@ export function resolveDocumentStudioPrintMargins(
     ),
     left: Math.max(requestedMargins.left, previewPadding.left),
   };
-  if (resolved.top > 60 || resolved.bottom > 60) {
+  if (resolved.top > MAX_PRINT_MARGIN_MM || resolved.bottom > MAX_PRINT_MARGIN_MM) {
     throw new Error(
       "ارتفاع الترويسة أو التذييل أكبر من المساحة الآمنة للطباعة؛ قلّل صفوف الترويسة أو محتوى التذييل ثم أعد المحاولة."
     );
