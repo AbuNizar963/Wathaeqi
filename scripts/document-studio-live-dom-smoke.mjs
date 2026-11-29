@@ -272,10 +272,7 @@ try {
     const printRoot = document.getElementById("wathaeqi-print-root");
     return printRoot?.getBoundingClientRect().width ?? 0;
   });
-  assert.ok(
-    printRootWidth > 0,
-    "Print root must have a measurable page width"
-  );
+  assert.ok(printRootWidth > 0, "Print root must have a measurable page width");
   for (const section of repeatedLayout) {
     assert.equal(
       section.missing,
