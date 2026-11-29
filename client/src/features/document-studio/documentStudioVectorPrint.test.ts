@@ -57,7 +57,9 @@ describe("Document Studio vector print CSS", () => {
     expect(css).not.toContain("height: 297mm !important");
   });
 
-  it("keeps repeating decorations aligned to the physical sheet with custom margins", () => {
+  it(
+    "keeps repeating decorations aligned to the physical sheet with custom margins",
+    () => {
     const css = buildDocumentStudioVectorPrintCss({
       orientation: "landscape",
       margins: { top: 12, right: 8, bottom: 10, left: 15 },
@@ -70,7 +72,9 @@ describe("Document Studio vector print CSS", () => {
   });
 
 
-  it("repeats measured headers and footers without overlapping body margins", () => {
+  it(
+    "repeats measured headers and footers without overlapping body margins",
+    () => {
     const css = buildDocumentStudioVectorPrintCss({
       margins: { top: 24, right: 10, bottom: 18, left: 10 },
     });
@@ -148,7 +152,9 @@ describe("Document Studio vector print page geometry", () => {
   });
 
 
-  it("reserves measured header and footer heights in preview and explicit margins", () => {
+  it(
+    "reserves measured header and footer heights in preview and explicit margins",
+    () => {
     vi.stubGlobal("window", {
       getComputedStyle: vi.fn(() => ({
         paddingTop: "10mm",
