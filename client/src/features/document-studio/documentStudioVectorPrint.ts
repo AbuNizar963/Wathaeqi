@@ -410,6 +410,12 @@ function createDocumentStudioPaginationTable(
     ) {
       return (node.textContent ?? "").split(/\r?\n/).map(line => {
         const paragraph = node.cloneNode(false) as HTMLElement;
+        // The live print twin inherits the full textarea height so wrapped and
+        // trailing lines are not clipped. A split paragraph must not inherit
+        // that full-document height, or every table row becomes page-sized.
+        paragraph.style.height = "auto";
+        paragraph.style.minHeight = "0";
+        paragraph.style.maxHeight = "none";
         paragraph.textContent = line || "\u00a0";
         return paragraph;
       });
