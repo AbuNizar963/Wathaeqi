@@ -82,13 +82,15 @@ function reducePrintHeaderVerticalPadding(
     (totalPaddingMm - requiredReductionMm) / totalPaddingMm
   );
   printHeader.style.paddingTop = `${topPaddingMm * remainingPaddingRatio}mm`;
-  printHeader.style.paddingBottom = `${bottomPaddingMm * remainingPaddingRatio}mm`;
+  printHeader.style.paddingBottom = `${
+    bottomPaddingMm * remainingPaddingRatio
+  }mm`;
 }
 
 /**
  * Preserve preview padding as the minimum printable margin and add measured
  * repeating section heights to top/bottom. Explicit margins replace preview
- * padding but expand when needed to keep fixed sections clear of body text.
+ * padding but expand when needed to keep repeated sections clear of body text.
  */
 export function resolveDocumentStudioPrintMargins(
   source: HTMLElement,
@@ -254,7 +256,7 @@ export function buildDocumentStudioVectorPrintCss(
       /*
        * The preview stylesheet positions every direct page child relatively.
        * Keep the pagination table in normal flow so Chromium can fragment
-       * body rows while the fixed letterhead stays outside table layout.
+       * body rows while both repeated sections remain in table flow.
        */
       position: static !important;
       z-index: auto !important;
