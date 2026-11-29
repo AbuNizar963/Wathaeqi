@@ -19,6 +19,85 @@ export type DocumentStudioVectorPrintOptions = {
   margins?: Partial<DocumentStudioPrintMargins>;
 };
 
+export type DocumentStudioVectorPrintLayout = {
+  previewPaddingMm: DocumentStudioPrintMargins;
+  repeatingHeaderHeightMm: number;
+  repeatingFooterHeightMm: number;
+};
+
+const ZERO_PRINT_MARGINS: DocumentStudioPrintMargins = {
+  top: 0,
+  right: 0,
+  bottom: 0,
+  left: 0,
+};
+
+function pixelsToMillimeters(value: number): number {
+  return (value * 25.4) / 96;
+}
+
+function cssPixelsToMillimeters(value: string): number {
+  const pixels = Number.parseFloat(value);
+  return Number.isFinite(pixels) ? pixelsToMillimeters(pixels) : 0;
+}
+
+function formatMillimeters(value: number): string {
+  return `${Number(value.toFixed(3))}mm`;
+}
+
+/** Measure semantic page furniture before creating the isolated print clone. */
+export function measureDocumentStudioVectorPrintLayout(
+  source: HTMLElement,
+  usePreviewPadding = true
+): DocumentStudioVectorPrintLayout {
+  const sourceStyle = window.getComputedStyle(source);
+  const previewPaddingMm = usePreviewPadding
+    ? {
+        top: cssPixelsToMillimeters(sourceStyle.paddingTop),
+        right: cssPixelsToMillimeters(sourceStyle.paddingRight),
+        bottom: cssPixelsToMillimeters(sourceStyle.paddingBottom),
+        left: cssPixelsToMillimeters(sourceStyle.paddingLeft),
+      }
+    : { ...ZERO_PRINT_MARGINS };
+
+  const measureSection = (
+    selector: string,
+    requireContent: boolean
+  ): number => {
+    const sections = source.querySelectorAll<HTMLElement>(selector);
+    if (sections.length > 1) {
+      throw new Error("تعذر تجهيز الطباعة: توجد أكثر من ترويسة أو تذييل للصفحة.");
+    }
+    const section = sections.item(0);
+    if (!section) return 0;
+    const style = window.getComputedStyle(section);
+    if (style.display === "none" || style.visibility === "hidden") return 0;
+    if (
+      requireContent &&
+      !section.textContent?.trim() &&
+      !section.querySelector("img, svg")
+    ) {
+      return 0;
+    }
+    const height = section.offsetHeight;
+    return Number.isFinite(height) && height > 0
+      ? pixelsToMillimeters(height)
+      : 0;
+  };
+
+  return {
+    previewPaddingMm,
+    repeatingHeaderHeightMm: measureSection(
+      '[data-document-print-section="header"]',
+      false
+    ),
+    repeatingFooterHeightMm: measureSection(
+      '[data-document-print-section="footer"]',
+      true
+    ),
+  };
+}
+
 export const DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS = {
   top: 0,
   right: 0,
@@ -45,21 +124,40 @@ export function getDocumentStudioPrintPageContentWidthMm(
 
 /**
  * Native Chromium paged media preserves DOM text and vector elements.
- * Existing preview padding supplies the platform's page margins by default.
- * Repeating headers/footers are not yet supported; keep this flow experimental.
+ * Semantic headers and footers repeat in the page margins; their measured
+ * heights are reserved before body pagination so they cannot cover content.
  */
 export function buildDocumentStudioVectorPrintCss(
-  options: DocumentStudioVectorPrintOptions = {}
+  options: DocumentStudioVectorPrintOptions = {},
+  layout: DocumentStudioVectorPrintLayout = {
+    previewPaddingMm: { ...ZERO_PRINT_MARGINS },
+    repeatingHeaderHeightMm: 0,
+    repeatingFooterHeightMm: 0,
+  }
 ): string {
   const orientation = options.orientation ?? "portrait";
   const pageWidthMm = orientation === "landscape" ? 297 : 210;
   const pageHeightMm = orientation === "landscape" ? 210 : 297;
+  const hasExplicitMargins = options.margins !== undefined;
+  const previewPadding = hasExplicitMargins
+    ? { ...ZERO_PRINT_MARGINS }
+    : layout.previewPaddingMm;
   const margins = {
-    top: normalizeMargin(options.margins?.top, 0),
+    top:
+      normalizeMargin(options.margins?.top, previewPadding.top) +
+      layout.repeatingHeaderHeightMm,
     right: normalizeMargin(options.margins?.right, 0),
-    bottom: normalizeMargin(options.margins?.bottom, 0),
+    bottom:
+      normalizeMargin(options.margins?.bottom, previewPadding.bottom) +
+      layout.repeatingFooterHeightMm,
     left: normalizeMargin(options.margins?.left, 0),
   };
+
+  if (margins.top + margins.bottom > pageHeightMm - 25) {
+    throw new Error(
+      "تعذر تجهيز الطباعة: ارتفاع الترويسة والتذييل والهوامش يترك مساحة غير كافية لمحتوى الصفحة."
+    );
+  }
 
   return `
     @page {
@@ -126,7 +224,7 @@ export function buildDocumentStudioVectorPrintCss(
       min-height: 0 !important;
       height: auto !important;
       margin: 0 !important;
-      padding: var(--document-studio-vector-padding, 10mm) !important;
+      padding: 0 var(--document-studio-vector-padding-right, 0mm) 0 var(--document-studio-vector-padding-left, 0mm) !important;
       overflow: visible !important;
     }
 
@@ -150,6 +248,30 @@ export function buildDocumentStudioVectorPrintCss(
       width: ${pageWidthMm}mm !important;
       height: ${pageHeightMm}mm !important;
       overflow: hidden !important;
+    }
+
+    .document-studio-vector-root [data-document-print-section="header"] {
+      position: fixed !important;
+      top: calc(-1 * var(--document-studio-vector-header-height, 0mm)) !important;
+      left: var(--document-studio-vector-padding-left, 0mm) !important;
+      right: var(--document-studio-vector-padding-right, 0mm) !important;
+      width: auto !important;
+      margin: 0 !important;
+      z-index: 2;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .document-studio-vector-root [data-document-print-section="footer"] {
+      position: fixed !important;
+      bottom: calc(-1 * var(--document-studio-vector-footer-height, 0mm)) !important;
+      left: var(--document-studio-vector-padding-left, 0mm) !important;
+      right: var(--document-studio-vector-padding-right, 0mm) !important;
+      width: auto !important;
+      margin: 0 !important;
+      z-index: 2;
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
 
     .document-studio-vector-root img,
@@ -199,7 +321,12 @@ export function buildDocumentStudioVectorPrintCss(
 export function createDocumentStudioVectorPrintClone(
   source: HTMLElement,
   usePreviewPadding = true,
-  orientation: DocumentStudioPrintOrientation = "portrait"
+  orientation: DocumentStudioPrintOrientation = "portrait",
+  layout: DocumentStudioVectorPrintLayout = {
+    previewPaddingMm: { ...ZERO_PRINT_MARGINS },
+    repeatingHeaderHeightMm: 0,
+    repeatingFooterHeightMm: 0,
+  }
 ): HTMLElement {
   const textOnlyPreview = source.querySelector(
     '.document-plain-editor[data-document-editor-print-fidelity="text-only"]'
@@ -232,14 +359,35 @@ export function createDocumentStudioVectorPrintClone(
       transform: "none",
       transformOrigin: "initial",
       margin: "0",
-      padding: usePreviewPadding ? sourceStyle.padding : "0mm",
+      padding: "0",
       overflow: "visible",
       border: "0",
       boxShadow: "none",
     });
+    const padding = usePreviewPadding
+      ? layout.previewPaddingMm
+      : ZERO_PRINT_MARGINS;
     clone.style.setProperty(
-      "--document-studio-vector-padding",
-      usePreviewPadding ? sourceStyle.padding : "0mm"
+      "--document-studio-vector-padding-left",
+      formatMillimeters(padding.left)
+    );
+    clone.style.setProperty(
+      "--document-studio-vector-padding-right",
+      formatMillimeters(padding.right)
+    );
+    clone.style.setProperty(
+      "--document-studio-vector-header-height",
+      formatMillimeters(layout.repeatingHeaderHeightMm)
+    );
+    clone.style.setProperty(
+      "--document-studio-vector-footer-height",
+      formatMillimeters(layout.repeatingFooterHeightMm)
+    );
+    clone.dataset.documentStudioPrintHeaderHeightMm = String(
+      layout.repeatingHeaderHeightMm
+    );
+    clone.dataset.documentStudioPrintFooterHeightMm = String(
+      layout.repeatingFooterHeightMm
     );
 
     clone
@@ -322,13 +470,19 @@ export async function printDocumentStudioVectorDocument(
   }
 
   const orientation = options.orientation ?? "portrait";
+  await document.fonts?.ready;
+  const usePreviewPadding = options.margins === undefined;
+  const layout = measureDocumentStudioVectorPrintLayout(
+    source,
+    usePreviewPadding
+  );
   const pageContentWidthMm = getDocumentStudioPrintPageContentWidthMm(
     orientation,
     options.margins
   );
   const session = createPrintRoot(
     title,
-    buildDocumentStudioVectorPrintCss(options),
+    buildDocumentStudioVectorPrintCss(options, layout),
     pageContentWidthMm
   );
 
@@ -337,8 +491,9 @@ export async function printDocumentStudioVectorDocument(
     // both would silently apply the margin twice on every side.
     const clone = createDocumentStudioVectorPrintClone(
       source,
-      options.margins === undefined,
-      orientation
+      usePreviewPadding,
+      orientation,
+      layout
     );
     session.root.append(clone);
     await invokePagePrint(session.root, operation);
