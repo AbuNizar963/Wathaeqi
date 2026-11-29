@@ -114,7 +114,9 @@ describe("Document Studio vector print DOM clone", () => {
     vi.unstubAllGlobals();
   });
 
-  it("cleans editor controls and clones synchronized multi-page print layers", () => {
+  it(
+    "cleans editor controls and clones synchronized multi-page print layers",
+    () => {
     const remove = vi.fn();
     const removePrintCopyAria = vi.fn();
     const sourcePrintCopy = {
@@ -215,7 +217,9 @@ describe("Document Studio vector print DOM clone", () => {
 });
 
 describe("Document Studio vector print against live component markup", () => {
-  it("retains the real letterhead, watermark, frame, signature, and page footer", () => {
+  it(
+    "retains the real letterhead, watermark, frame, signature, and page footer",
+    () => {
     const markup = renderToStaticMarkup(
       createElement(
         "div",
