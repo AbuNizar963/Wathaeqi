@@ -402,9 +402,7 @@ function createDocumentStudioPaginationTable(
   table.className = "document-studio-vector-pagination-table";
   table.dataset.documentStudioPagination = "true";
 
-  const createFooterGroup = (
-    section: HTMLElement
-  ): HTMLTableSectionElement => {
+  const createFooterGroup = (section: HTMLElement): HTMLTableSectionElement => {
     const group = document.createElement("tfoot");
     const row = document.createElement("tr");
     const cell = document.createElement("td");
