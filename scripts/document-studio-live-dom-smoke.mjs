@@ -149,6 +149,12 @@ try {
     const source = document.querySelector(".document-a4-preview-page");
     const sourceInput = source?.querySelector(".document-editor-input");
     const printCopy = clone?.querySelector(".document-editor-print-copy");
+    const repeatedHeader = root?.querySelector(
+      '[data-document-print-repeat="header"]'
+    );
+    const repeatedFooter = root?.querySelector(
+      '[data-document-print-repeat="footer"]'
+    );
     if (!root || !clone || !(sourceInput instanceof HTMLElement)) {
       throw new Error("The production print clone was not attached correctly.");
     }
@@ -165,10 +171,9 @@ try {
       hasFooter: Boolean(
         root.querySelector('[data-testid="document-studio-live-footer"]')
       ),
-      repeatingSectionsAreRootSiblings: Boolean(
-        root.querySelector(':scope > [data-document-print-repeat="header"]') &&
-          root.querySelector(':scope > [data-document-print-repeat="footer"]')
-      ),
+      repeatingSectionsAreRootSiblings:
+        repeatedHeader?.parentElement === root &&
+        repeatedFooter?.parentElement === root,
       hasWatermark: Boolean(
         clone.querySelector(".document-watermark-layer .page-watermark")
       ),
