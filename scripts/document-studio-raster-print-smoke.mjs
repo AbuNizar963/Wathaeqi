@@ -7,6 +7,39 @@ const browser = await chromium.launch({ headless: true });
 
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await page.route("**/*", async route => {
+    const requestUrl = new URL(route.request().url());
+    if (requestUrl.hostname === "127.0.0.1" && requestUrl.port === "4174") {
+      if (
+        route.request().isNavigationRequest() &&
+        requestUrl.pathname === "/"
+      ) {
+        await route.fulfill({
+          status: 200,
+          contentType: "text/html",
+          body: [
+            "<!doctype html>",
+            '<html lang="ar" dir="rtl">',
+            '<head><meta charset="utf-8">',
+            '<script type="module">',
+            'import RefreshRuntime from "/@react-refresh";',
+            "RefreshRuntime.injectIntoGlobalHook(window);",
+            "window.$RefreshReg$ = () => {};",
+            "window.$RefreshSig$ = () => (type) => type;",
+            "window.__vite_plugin_react_preamble_installed__ = true;",
+            "</script>",
+            '<script type="module" src="/@vite/client"></script>',
+            "</head><body></body></html>",
+          ].join("\\n"),
+        });
+        return;
+      }
+      await route.continue();
+      return;
+    }
+    await route.abort();
+  });
+
   const response = await page.goto(baseUrl, {
     waitUntil: "domcontentloaded",
     timeout: 30_000,
@@ -14,6 +47,7 @@ try {
   assert.equal(response?.status(), 200);
 
   const result = await page.evaluate(async () => {
+    await import("/src/index.css");
     const { renderA4Pages } = await import(
       "/src/features/document-studio/DocumentStudioPrintDialog.tsx"
     );
