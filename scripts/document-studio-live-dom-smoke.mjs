@@ -202,11 +202,9 @@ try {
     image.src = "/slow-document-logo.svg";
   });
   await page.getByTestId("print-vector-document").click();
-  await page.waitForFunction(
-    () => window.__wathaeqiPrintRequests === 1,
-    null,
-    { timeout: 5_000 }
-  );
+  await page.waitForFunction(() => window.__wathaeqiPrintRequests === 1, null, {
+    timeout: 5_000,
+  });
   await delayedImageRequest;
   assert.equal(
     await page.locator("#wathaeqi-print-root").count(),
@@ -670,11 +668,9 @@ try {
 
   await page.emulateMedia({ media: "screen" });
   await page.getByTestId("print-vector-document-landscape").click();
-  await page.waitForFunction(
-    () => window.__wathaeqiPrintRequests === 2,
-    null,
-    { timeout: 5_000 }
-  );
+  await page.waitForFunction(() => window.__wathaeqiPrintRequests === 2, null, {
+    timeout: 5_000,
+  });
   try {
     await page.waitForFunction(
       () =>
