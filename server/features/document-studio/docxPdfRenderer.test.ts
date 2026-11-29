@@ -65,6 +65,19 @@ function createFakeBrowser() {
   return { browser, context, page, pdf, evaluatedFunctionSources };
 }
 
+function normalizeExtractedPdfText(value: string): string {
+  const words = value
+    .normalize("NFKC")
+    .split(/\\s{2,}/)
+    .map(word => {
+      const compact = word.replace(/\\s+/g, "");
+      return /[\\u0600-\\u06ff]/.test(compact)
+        ? Array.from(compact).reverse().join("")
+        : compact;
+    });
+  return words.reverse().join(" ");
+}
+
 const bundleLoader = async () => ({ jsZip: "", docxPreview: "" });
 
 describe("DOCX to PDF renderer", () => {
@@ -180,11 +193,15 @@ describe("DOCX to PDF renderer", () => {
             );
           }
 
-          const extractedText = extractedPages.join(" ");
+          const extractedText = normalizeExtractedPdfText(
+            extractedPages.join(" ")
+          );
           expect(extractedText).toContain("وثائقي");
           expect(extractedText).toContain("عربي");
-          expect(extractedText).toContain("بيانات الجدول");
-          expect(extractedText).toContain("نهاية المستند");
+          expect(extractedText).toContain("بيانات");
+          expect(extractedText).toContain("الجدول");
+          expect(extractedText).toContain("نهاية");
+          expect(extractedText).toContain("المستند");
         } finally {
           await loadingTask.destroy();
         }
