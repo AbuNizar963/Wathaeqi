@@ -226,7 +226,8 @@ export function buildDocumentStudioVectorPrintCss(
 
     #wathaeqi-print-root > [data-document-print-repeat="header"] {
       position: fixed !important;
-      top: calc(-${margins.top}mm + 1mm) !important;
+      top: 0 !important;
+      transform: translateY(calc(-100% + 1mm)) !important;
       left: 0 !important;
       right: 0 !important;
       width: 100% !important;
@@ -237,7 +238,8 @@ export function buildDocumentStudioVectorPrintCss(
 
     #wathaeqi-print-root > [data-document-print-repeat="footer"] {
       position: fixed !important;
-      bottom: calc(-${margins.bottom}mm + 1mm) !important;
+      bottom: 0 !important;
+      transform: translateY(calc(100% - 1mm)) !important;
       left: 0 !important;
       right: 0 !important;
       width: 100% !important;
