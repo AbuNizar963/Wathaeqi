@@ -64,9 +64,13 @@ describe("Document Studio vector print CSS", () => {
     });
 
     expect(css).toContain("top: 0 !important");
-    expect(css).toContain("transform: translateY(calc(-100% + 1mm)) !important");
+    expect(css).toContain(
+      "transform: translateY(calc(-100% + 1mm)) !important"
+    );
     expect(css).toContain("bottom: 0 !important");
-    expect(css).toContain("transform: translateY(calc(100% - 1mm)) !important");
+    expect(css).toContain(
+      "transform: translateY(calc(100% - 1mm)) !important"
+    );
     expect(css.match(/left: -15mm !important;/g)).toHaveLength(2);
     expect(css.match(/width: 297mm !important;/g)).toHaveLength(2);
     expect(css.match(/height: 210mm !important;/g)).toHaveLength(2);
