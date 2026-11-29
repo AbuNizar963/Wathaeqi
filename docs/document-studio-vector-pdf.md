@@ -6,7 +6,7 @@ An experimental browser-native print path now exists in `documentStudioVectorPri
 
 The production print action is still the original raster capture path. The experimental function is deliberately not connected to the print dialog and must not be treated as a finished replacement. A separate Chromium smoke fixture creates a real two-page A4 PDF and uses PDF.js to recover Arabic text after Unicode normalization and RTL glyph-order reconstruction.
 
-The imported-DOCX converter is a separate server-side Chromium pipeline. Its CI integration fixture now renders an actual DOCX containing Arabic paragraphs and a table, then uses PDF.js to verify that the Arabic text and table-cell content survive in the generated PDF. This does not yet cover embedded images, section headers/footers, or multi-page DOCX pagination.
+The imported-DOCX converter is a separate server-side Chromium pipeline. Its CI integration fixture renders an actual DOCX containing Arabic paragraphs, a table, an embedded PNG, related header/footer parts, and an explicit page break. PDF.js verifies Arabic/table text, image presence in the generated PDF, and header/footer text on both pages. This is a focused fixture, not coverage of every image format, section configuration, or complex multi-section document.
 
 ## Rendering contract
 
@@ -23,18 +23,20 @@ The imported-DOCX converter is a separate server-side Chromium pipeline. Its CI 
 
 The current preview is one tall A4-width element with visual page-break markers. It is not a sequence of physical page elements. The experimental renderer relies on Chromium's natural paged-media fragmentation of that clone; it does not yet perform semantic page composition or compare actual PDF page boundaries with the preview.
 
-The watermark and frame are represented as preview layers spanning the long document. The vector clone now restores the full-height watermark/frame layers and keeps later watermark sheets visible, overriding the single-sheet raster print rules. Their actual per-page appearance and alignment still must be checked in a generated PDF. The print dialog can temporarily hide the letterhead and footer, but the signature is itself marked as a footer section. Therefore the current renderer does not yet repeat the letterhead or add a true repeating footer. Repeating those sections requires separating the signature from page-footer semantics and composing dedicated page templates.
+The watermark and frame are represented as preview layers spanning the long document. The vector clone removes preview-generated watermark copies after the first and uses fixed print layers so Chromium repeats the first watermark and frame on each printed sheet; the Chromium/PDF.js smoke test checks both pages for the watermark text and vector frame paths. This does not yet prove exact visual alignment for every frame style or real-world content height. The print dialog can temporarily hide the letterhead and footer, but the signature is itself marked as a footer section. Therefore the current renderer does not yet repeat the letterhead or add a true repeating footer. Repeating those sections requires separating the signature from page-footer semantics and composing dedicated page templates.
+
+A Vitest server-rendered component contract test now exercises the actual Document Studio editor and its print-only textarea twin, letterhead, watermark, frame, signature, and page footer. It checks that the components emit the expected print classes and section markers. It does not mount the full page in Chromium or validate physical page placement.
 
 Legacy rich content may be represented by HTML strings and the editor's current fallback can show only extracted text. Even where the output text remains selectable, that fallback is not proof of full formatting fidelity. The vector pipeline must preserve supported structured content or clearly report unsupported content rather than silently dropping tables, images, or formatting.
 
 ## Acceptance gate
 
 Do not enable the vector renderer or remove the raster path until Chromium browser tests verify:
-- a valid PDF file and expected page count (the isolated Chromium fixture currently passes this check);
-- extracted Arabic text, order, and selectable/searchable content (the isolated fixture passes normalized text recovery; the live Document Studio DOM is not yet under this acceptance test);
-- correct narrow, normal, and custom per-side margins;
-- multi-page header/footer, watermark, and frame placement;
-- long paragraphs, headings, tables, images, and signature blocks;
+- a valid PDF file, expected page count, and extracted Arabic text (the isolated Chromium fixture currently passes normalized text recovery);
+- a full browser test of the running Document Studio page and editor DOM, including physical page placement;
+- correct narrow, normal, and custom per-side margins, plus independent landscape geometry;
+- repeating live letterhead and page-footer placement without repeating the signature block;
+- long paragraphs, headings, structured tables, embedded images, watermark, and every supported frame style;
 - cleanup, cancellation, and deterministic fallback on asset/render failures.
 
 The imported-DOCX pipeline has a real Chromium/PDF.js CI check for Arabic paragraphs and table-cell text. Extend that separate coverage to embedded images, section headers/footers, and multi-page pagination before declaring DOCX fidelity complete.
