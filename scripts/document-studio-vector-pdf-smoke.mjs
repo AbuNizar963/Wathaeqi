@@ -170,7 +170,7 @@ try {
     #wathaeqi-print-root,
     #wathaeqi-print-root * { visibility: visible !important; }
     .document-page {
-      min-height: 260mm;
+      min-height: 240mm;
       break-inside: avoid;
       page-break-inside: avoid;
     }
@@ -189,7 +189,7 @@ try {
     '<svg data-document-frame viewBox="0 0 794 1123" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><rect x="20" y="20" width="754" height="1083" fill="none" stroke="#111827" stroke-width="2"/></svg>',
     "<main>",
     '<section class="document-page"><h1>FIRST_PAGE_CONTENT</h1><p>Long first-page content remains selectable.</p></section>',
-    '<section class="document-page"><h2>SECOND_PAGE_CONTENT</h2><p>Long second-page content remains selectable.</p></section>',
+    '<section class="document-page"><h2>SECOND_PAGE_OK</h2><p>Long second-page content remains selectable.</p></section>',
     "</main>",
     "</div>",
     "</div>",
@@ -287,7 +287,7 @@ try {
       "The vector frame paths were not repeated on both A4 pages."
     );
     assert.ok(
-      vectorText[1].includes("SECOND_PAGE_CONTENT"),
+      vectorText[1].includes("SECOND_PAGE_OK"),
       "The second A4 page content was lost."
     );
     console.log(
@@ -298,7 +298,7 @@ try {
         markers: [
           "WATERMARK_FIRST_PAGE",
           "repeated SVG frame paths",
-          "SECOND_PAGE_CONTENT",
+          "SECOND_PAGE_OK",
         ],
       })
     );
