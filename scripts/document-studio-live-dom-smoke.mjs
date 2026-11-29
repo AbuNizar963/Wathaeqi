@@ -233,6 +233,102 @@ try {
     0,
     "The print root was not cleaned up after printing."
   );
+
+  await page.emulateMedia({ media: "screen" });
+  await page.getByTestId("print-vector-document-landscape").click();
+  await page.waitForFunction(
+    () => window.__wathaeqiPrintCalls === 2,
+    null,
+    { timeout: 20_000 }
+  );
+
+  const landscapeState = await page.evaluate(() => {
+    const root = document.getElementById("wathaeqi-print-root");
+    const clone = root?.querySelector(".document-studio-vector-root");
+    const frame = clone?.querySelector("svg[data-document-frame]");
+    const group = frame?.querySelector(
+      ":scope > g[data-document-frame-landscape]"
+    );
+    return {
+      printCalls: window.__wathaeqiPrintCalls,
+      hasFrame: Boolean(frame),
+      frameViewBox: frame?.getAttribute("viewBox"),
+      frameTransform: group?.getAttribute("transform"),
+    };
+  });
+  assert.equal(landscapeState.printCalls, 2);
+  assert.equal(landscapeState.hasFrame, true);
+  assert.equal(landscapeState.frameViewBox, "0 0 1123 794");
+  assert.equal(landscapeState.frameTransform, "translate(1123 0) rotate(90)");
+
+  await page.emulateMedia({ media: "print" });
+  const landscapePdfBytes = await page.pdf({
+    format: "A4",
+    printBackground: true,
+    preferCSSPageSize: true,
+  });
+  const landscapeLoadingTask = getDocument({
+    data: new Uint8Array(landscapePdfBytes),
+    useSystemFonts: true,
+  });
+  const landscapePdf = await landscapeLoadingTask.promise;
+  try {
+    assert.ok(
+      landscapePdf.numPages >= 2,
+      "The live landscape document did not paginate."
+    );
+    const landscapePages = [];
+    for (
+      let pageNumber = 1;
+      pageNumber <= landscapePdf.numPages;
+      pageNumber += 1
+    ) {
+      const pdfPage = await landscapePdf.getPage(pageNumber);
+      const viewport = pdfPage.getViewport({ scale: 1 });
+      assert.ok(
+        Math.abs(viewport.width - 841.89) < 1.5 &&
+          Math.abs(viewport.height - 595.28) < 1.5,
+        `Page ${pageNumber} is not A4 landscape: ${viewport.width} x ${viewport.height} pt.`
+      );
+      const textContent = await pdfPage.getTextContent();
+      landscapePages.push(
+        normalizeArabicPdfText(
+          textContent.items
+            .filter(item => "str" in item && item.str.trim().length > 0)
+            .map(item => item.str)
+            .join(" ")
+        )
+      );
+    }
+    const landscapeText = landscapePages.join(" ");
+    assert.match(landscapeText, /TEST-2026-001/);
+    assert.match(landscapeText, /LIVE_BODY_MARKER/);
+    console.log(
+      JSON.stringify(
+        {
+          landscapePages: landscapePdf.numPages,
+          pageWidthPt: 841.89,
+          pageHeightPt: 595.28,
+          frameViewBox: landscapeState.frameViewBox,
+          frameTransform: landscapeState.frameTransform,
+          extractedTextCharacters: landscapeText.length,
+        },
+        null,
+        2
+      )
+    );
+  } finally {
+    await landscapeLoadingTask.destroy();
+  }
+
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("afterprint"));
+  });
+  assert.equal(
+    await page.locator("#wathaeqi-print-root").count(),
+    0,
+    "The landscape print root was not cleaned up after printing."
+  );
 } finally {
   await context.close();
   await browser.close();
