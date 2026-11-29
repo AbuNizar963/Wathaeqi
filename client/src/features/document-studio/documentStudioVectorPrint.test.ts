@@ -76,12 +76,8 @@ describe("Document Studio vector print CSS", () => {
       margins: { top: 24, right: 10, bottom: 18, left: 10 },
     });
 
-    expect(css).toContain(
-      ".document-studio-vector-pagination-table > thead"
-    );
-    expect(css).toContain(
-      ".document-studio-vector-pagination-table > tfoot"
-    );
+    expect(css).toContain(".document-studio-vector-pagination-table > thead");
+    expect(css).toContain(".document-studio-vector-pagination-table > tfoot");
     expect(css).toContain(".document-studio-vector-repeat");
     expect(css).toContain("display: table-header-group !important");
     expect(css).toContain("display: table-footer-group !important");
