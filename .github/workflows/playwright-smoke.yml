@@ -4,7 +4,7 @@ on:
   push:
     branches: ["main", "flutter-mobile-app"]
   pull_request:
-    branches: ["main", "flutter-mobile-app"]
+    branches: ["main", "flutter-mobile-app", "feature/professional-print-margins"]
   workflow_dispatch:
 
 permissions:
