@@ -195,6 +195,15 @@ export function buildDocumentStudioVectorPrintCss(
 export function createDocumentStudioVectorPrintClone(
   source: HTMLElement
 ): HTMLElement {
+  const textOnlyPreview = source.querySelector(
+    '.document-plain-editor[data-document-editor-print-fidelity="text-only"]'
+  );
+  if (textOnlyPreview) {
+    throw new Error(
+      "لا يمكن إنشاء PDF متجهي لأن معاينة الوثيقة الحالية تختزل عناصر منسقة إلى نص فقط. استخدم مسار الطباعة الحالي حتى يدعم المحرك هذه العناصر."
+    );
+  }
+
   // Synchronize the print-only text twin before cloning so wrapped and trailing
   // textarea lines keep their measured height in the vector document.
   const restorePrintCopies = showDocumentEditorPrintCopies(source);
