@@ -186,7 +186,7 @@ try {
     '<div class="page-watermark" style="top:0"><span>WATERMARK_FIRST_PAGE</span></div>',
     '<div class="page-watermark" style="top:297mm"><span>WATERMARK_SECOND_PAGE</span></div>',
     "</div>",
-    '<svg data-document-frame viewBox="0 0 794 1123" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><rect x="20" y="20" width="754" height="2206" fill="none" stroke="#111827" stroke-width="2"/><text x="40" y="80">FRAME_VECTOR_MARKER</text></svg>',
+    '<svg data-document-frame viewBox="0 0 794 1123" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><rect x="20" y="20" width="754" height="1083" fill="none" stroke="#111827" stroke-width="2"/></svg>',
     "<main>",
     '<section class="document-page"><h1>FIRST_PAGE_CONTENT</h1><p>Long first-page content remains selectable.</p></section>',
     '<section class="document-page"><h2>SECOND_PAGE_CONTENT</h2><p>Long second-page content remains selectable.</p></section>',
@@ -271,16 +271,19 @@ try {
       !vectorText.join(" ").includes("WATERMARK_SECOND_PAGE"),
       "A later preview watermark was not removed from the print clone."
     );
-    assert.ok(
-      vectorText[0].includes("FRAME_VECTOR_MARKER"),
-      "The first-page vector frame is missing."
-    );
+    const firstPdfPage = await vectorDocument.getPage(1);
     const secondPdfPage = await vectorDocument.getPage(2);
-    const secondPageOperators = await secondPdfPage.getOperatorList();
+    const [firstPageOperators, secondPageOperators] = await Promise.all([
+      firstPdfPage.getOperatorList(),
+      secondPdfPage.getOperatorList(),
+    ]);
+    const hasVectorFramePath = (operatorList) =>
+      operatorList.fnArray.includes(OPS.constructPath) ||
+      operatorList.fnArray.includes(OPS.stroke);
     assert.ok(
-      secondPageOperators.fnArray.includes(OPS.constructPath) ||
-        secondPageOperators.fnArray.includes(OPS.stroke),
-      "The vector frame paths were not repeated on page two."
+      hasVectorFramePath(firstPageOperators) &&
+        hasVectorFramePath(secondPageOperators),
+      "The vector frame paths were not repeated on both A4 pages."
     );
     assert.ok(
       vectorText[1].includes("SECOND_PAGE_CONTENT"),
@@ -293,7 +296,7 @@ try {
         pages: vectorDocument.numPages,
         markers: [
           "WATERMARK_FIRST_PAGE",
-          "FRAME_VECTOR_MARKER",
+          "repeated SVG frame paths",
           "SECOND_PAGE_CONTENT",
         ],
       })
