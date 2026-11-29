@@ -661,9 +661,37 @@ try {
 
   await page.emulateMedia({ media: "screen" });
   await page.getByTestId("print-vector-document-landscape").click();
-  await page.waitForFunction(() => window.__wathaeqiPrintCalls === 2, null, {
-    timeout: 20_000,
-  });
+  try {
+    await page.waitForFunction(
+      () =>
+        window.__wathaeqiPrintCalls === 2 ||
+        document
+          .querySelector('[data-testid="vector-print-result"]')
+          ?.textContent?.startsWith("error:"),
+      null,
+      { timeout: 20_000 }
+    );
+  } catch (error) {
+    const diagnostic = await page.evaluate(() => ({
+      printCalls: window.__wathaeqiPrintCalls,
+      result: document.querySelector(
+        '[data-testid="vector-print-result"]'
+      )?.textContent,
+      printRootPresent: Boolean(
+        document.getElementById("wathaeqi-print-root")
+      ),
+      printRootInvoked: document
+        .getElementById("wathaeqi-print-root")
+        ?.getAttribute("data-print-invoked"),
+      fontStatus: document.fonts.status,
+      pendingImages: Array.from(document.images)
+        .filter(image => !image.complete)
+        .map(image => image.currentSrc || image.src),
+    }));
+    throw new Error(
+      `Landscape print did not reach the browser print call: ${JSON.stringify(diagnostic)}; ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
 
   const landscapeState = await page.evaluate(() => {
     const root = document.getElementById("wathaeqi-print-root");
@@ -674,12 +702,16 @@ try {
     );
     return {
       printCalls: window.__wathaeqiPrintCalls,
+      result: document.querySelector(
+        '[data-testid="vector-print-result"]'
+      )?.textContent,
       hasFrame: Boolean(frame),
       frameViewBox: frame?.getAttribute("viewBox"),
       frameTransform: group?.getAttribute("transform"),
     };
   });
   assert.equal(landscapeState.printCalls, 2);
+  assert.equal(landscapeState.result, "print-invoked");
   assert.equal(landscapeState.hasFrame, true);
   assert.equal(landscapeState.frameViewBox, "0 0 1123 794");
   assert.equal(landscapeState.frameTransform, "translate(1123 0) rotate(90)");
