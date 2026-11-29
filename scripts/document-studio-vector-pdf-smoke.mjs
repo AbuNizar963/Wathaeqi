@@ -134,7 +134,7 @@ try {
       overflow: hidden;
     }
     .document-a4-page .document-watermark-layer .page-watermark:not(:first-child) {
-      display: none !important;
+      display: none;
     }
     .document-a4-page .document-watermark-layer .page-watermark:first-child {
       top: 0 !important;
