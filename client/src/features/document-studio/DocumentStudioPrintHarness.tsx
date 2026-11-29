@@ -11,7 +11,7 @@ import { printDocumentStudioVectorDocument } from "./documentStudioVectorPrint";
 const ACCEPTANCE_CONTENT: Record<string, unknown> = {
   type: "doc",
   content: Array.from({ length: 52 }, (_, index) => ({
-    type: index === 0 ? "heading" : "paragraph",
+    type: "paragraph",
     attrs: index === 0 ? { blockType: "heading", textAlign: "center" } : {},
     content: [
       {
