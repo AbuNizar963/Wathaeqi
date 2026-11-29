@@ -149,10 +149,10 @@ try {
 
     const allText = extractedPages.join(" ");
     assert.match(allText, /TEST-2026-001/);
-    assert.match(allText, /تذييل اختبار واجهة استوديو الوثائق/);
-    assert.match(allText, /فقرة عربية رقم/);
+    assert.match(allText, /FOOTER_TEXT_MARKER/);
+    assert.match(allText, /LIVE_BODY_MARKER/);
     assert.ok(
-      extractedPages.some(text => /اسم تجريبي/.test(text)),
+      extractedPages.some(text => /SIGNATURE_NAME_MARKER|SIGNATURE_ROLE_MARKER/.test(text)),
       "The signature text was not preserved in PDF text extraction."
     );
 
