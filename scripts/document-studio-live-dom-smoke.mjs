@@ -147,6 +147,39 @@ try {
   assert.match(printState.cloneText, /TEST-2026-001/);
 
   await page.emulateMedia({ media: "print" });
+  const printFurnitureGeometry = await page.evaluate(() => {
+    const root = document.getElementById("wathaeqi-print-root");
+    const footer = root?.querySelector(".document-studio-vector-page-footer");
+    const clone = root?.querySelector(".document-studio-vector-root");
+    if (!(footer instanceof HTMLElement) || !(clone instanceof HTMLElement)) {
+      return null;
+    }
+    const rect = footer.getBoundingClientRect();
+    const style = getComputedStyle(footer);
+    return {
+      footerRect: {
+        x: rect.x,
+        y: rect.y,
+        top: rect.top,
+        bottom: rect.bottom,
+        width: rect.width,
+        height: rect.height,
+      },
+      footerStyle: {
+        position: style.position,
+        bottom: style.bottom,
+        display: style.display,
+        visibility: style.visibility,
+        color: style.color,
+        opacity: style.opacity,
+        fontSize: style.fontSize,
+      },
+      pageRect: clone.getBoundingClientRect().toJSON(),
+      rootRect: root.getBoundingClientRect().toJSON(),
+      footerText: footer.textContent,
+    };
+  });
+  console.log("Print footer geometry:", JSON.stringify(printFurnitureGeometry));
   const pdfBytes = await page.pdf({
     format: "A4",
     printBackground: true,
@@ -214,6 +247,21 @@ try {
       const footerItem = textItems.find(item =>
         item.str.includes("FOOTER_TEXT_MARKER")
       );
+      console.log(
+        `PDF page ${pageNumber} footer candidates:`,
+        JSON.stringify(
+          textItems
+            .filter(item => /FOOTER|تذييل/.test(item.str))
+            .map(item => ({
+              text: item.str,
+              x: item.transform[4],
+              y: item.transform[5],
+              width: item.width,
+              height: item.height,
+            }))
+        )
+      );
+
       const bodyItem = textItems.find(item =>
         item.str.includes("LIVE_BODY_MARKER")
       );
