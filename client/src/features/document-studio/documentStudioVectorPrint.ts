@@ -1,7 +1,4 @@
-import {
-  createPrintRoot,
-  invokePagePrint,
-} from "../document-library/printDom";
+import { createPrintRoot, invokePagePrint } from "../document-library/printDom";
 import {
   throwIfAborted,
   type DocumentOperationOptions,
@@ -19,13 +16,13 @@ export type DocumentStudioVectorPrintOptions = {
   margins?: Partial<DocumentStudioPrintMargins>;
 };
 
-export const DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS:
-  DocumentStudioPrintMargins = {
-  top: 0,
-  right: 0,
-  bottom: 0,
-  left: 0,
-};
+export const DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS: DocumentStudioPrintMargins =
+  {
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  };
 
 const MAX_PRINT_MARGIN_MM = 35;
 
@@ -183,14 +180,14 @@ export function createDocumentStudioVectorPrintClone(
     )
     .forEach(node => node.remove());
 
-  clone.querySelectorAll<HTMLElement>(".document-editor-print-copy").forEach(
-    node => {
+  clone
+    .querySelectorAll<HTMLElement>(".document-editor-print-copy")
+    .forEach(node => {
       node.style.display = "block";
       node.style.visibility = "visible";
       node.removeAttribute("aria-hidden");
       node.tabIndex = -1;
-    }
-  );
+    });
 
   return clone;
 }
