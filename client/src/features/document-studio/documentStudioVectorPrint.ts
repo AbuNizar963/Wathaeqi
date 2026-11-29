@@ -107,8 +107,8 @@ export function buildDocumentStudioVectorPrintCss(
 
     /*
      * The application-wide raster print stylesheet positions .document-a4-page
-     * absolutely and pins its watermark to one sheet. Override those rules only
-     * inside this isolated vector clone so Chromium can fragment the long DOM.
+     * absolutely. Restore normal flow for the long DOM, then use page-fixed
+     * watermark and frame layers so Chromium repeats them on every printed sheet.
      */
     .document-studio-vector-root.document-a4-page {
       position: relative !important;
@@ -124,19 +124,23 @@ export function buildDocumentStudioVectorPrintCss(
     }
 
     .document-studio-vector-root.document-a4-page .document-watermark-layer {
-      position: absolute !important;
+      position: fixed !important;
       inset: 0 auto auto 0 !important;
       width: 100% !important;
-      height: var(--document-studio-vector-content-height, 297mm) !important;
-      overflow: visible !important;
+      height: 297mm !important;
+      overflow: hidden !important;
     }
 
     .document-studio-vector-root.document-a4-page .document-watermark-layer .page-watermark:not(:first-child) {
-      display: block !important;
+      display: none !important;
     }
 
     .document-studio-vector-root.document-a4-page svg[data-document-frame] {
-      height: var(--document-studio-vector-content-height, 297mm) !important;
+      position: fixed !important;
+      inset: 0 auto auto 0 !important;
+      width: 100% !important;
+      height: 297mm !important;
+      overflow: hidden !important;
     }
 
     .document-studio-vector-root img,
@@ -242,6 +246,27 @@ export function createDocumentStudioVectorPrintClone(
         node.removeAttribute("aria-hidden");
         node.tabIndex = -1;
       });
+
+    clone
+      .querySelectorAll(
+        ".document-watermark-layer .page-watermark:not(:first-child)"
+      )
+      .forEach(node => node.remove());
+
+    clone.querySelectorAll<SVGSVGElement>("svg[data-document-frame]").forEach(
+      frame => {
+        const viewBox = frame
+          .getAttribute("viewBox")
+          ?.trim()
+          .split(/\\s+/)
+          .map(Number);
+        const width =
+          viewBox?.length === 4 && Number.isFinite(viewBox[2])
+            ? viewBox[2]
+            : 794;
+        frame.setAttribute("viewBox", `0 0 ${width} 1123`);
+      }
+    );
 
     return clone;
   } finally {
