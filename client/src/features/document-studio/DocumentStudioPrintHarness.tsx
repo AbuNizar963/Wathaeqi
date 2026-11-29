@@ -1,0 +1,136 @@
+import { useRef, useState } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { DEFAULT_PLATFORM_DOCUMENT_SETTINGS } from "@shared/features/platform-settings/platformDocumentSettings";
+import DocumentEditor from "./DocumentEditor";
+import DocumentLetterhead from "./DocumentLetterhead";
+import DocumentSignatureBlock from "./DocumentSignatureBlock";
+import DocumentWatermark from "./DocumentWatermark";
+import ResponsiveA4Preview from "./ResponsiveA4Preview";
+import { printDocumentStudioVectorDocument } from "./documentStudioVectorPrint";
+
+const ACCEPTANCE_CONTENT: Record<string, unknown> = {
+  type: "doc",
+  content: Array.from({ length: 52 }, (_, index) => ({
+    type: index === 0 ? "heading" : "paragraph",
+    attrs: index === 0 ? { blockType: "heading", textAlign: "center" } : {},
+    content: [
+      {
+        type: "text",
+        text:
+          index === 0
+            ? "اختبار واجهة استوديو الوثائق الفعلية"
+            : `فقرة عربية رقم ${index + 1}: هذا نص تجريبي طويل للتحقق من التفاف الأسطر وتقسيم المحتوى بين صفحات PDF مع الاحتفاظ بالنص القابل للتحديد والبحث.`,
+      },
+    ],
+  })),
+};
+
+function DocumentStudioPrintHarness() {
+  const pageRef = useRef<HTMLDivElement>(null);
+  const [content, setContent] = useState(ACCEPTANCE_CONTENT);
+  const [result, setResult] = useState("ready");
+  const settings = {
+    ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+    headerTitle: "الجهة الرسمية",
+    headerSubtitle: "إدارة الاختبارات الوثائقية",
+    headerChiefRank: "مدير الإدارة",
+    headerChiefName: "اسم تجريبي",
+    pageHeaderRows: [{ right: "الجهة اليمنى", left: "Official Office" }],
+  };
+
+  const printVectorDocument = async () => {
+    const source = pageRef.current;
+    if (!source) {
+      setResult("missing-source");
+      return;
+    }
+
+    try {
+      await printDocumentStudioVectorDocument(
+        source,
+        "اختبار واجهة استوديو الوثائق",
+        { orientation: "portrait" }
+      );
+      setResult("print-invoked");
+    } catch (error) {
+      setResult(
+        error instanceof Error ? `error:${error.message}` : "unknown-error"
+      );
+    }
+  };
+
+  return (
+    <section
+      data-testid="document-studio-live-print-harness"
+      className="min-h-screen bg-slate-100 p-4"
+      dir="rtl"
+    >
+      <div className="mx-auto mb-4 flex max-w-[794px] items-center justify-between gap-3 rounded-lg bg-white p-3">
+        <span data-testid="vector-print-result" role="status">
+          {result}
+        </span>
+        <button
+          type="button"
+          data-testid="print-vector-document"
+          onClick={() => void printVectorDocument()}
+        >
+          اختبار الطباعة المتجهية
+        </button>
+      </div>
+      <div className="mx-auto max-w-[794px]">
+        <ResponsiveA4Preview pageRef={pageRef} settings={settings}>
+          <DocumentWatermark
+            logoUrl={null}
+            watermarkText="وثائقي"
+            opacityPercent={12}
+            scalePercent={100}
+            showMinistryText
+          />
+          <DocumentLetterhead
+            logoUrl={null}
+            dividerColor="#334155"
+            headerSettings={settings}
+            serial="TEST-2026-001"
+            date="29/11/2026"
+          />
+          <div className="pt-6">
+            <DocumentEditor
+              content={content}
+              onChange={setContent}
+              editable
+              textStyle={{
+                fontFamily: "Cairo, sans-serif",
+                fontSize: "12pt",
+                color: "#0f172a",
+              }}
+            />
+            <DocumentSignatureBlock
+              organizationName="الجهة الرسمية"
+              unitName="إدارة الاختبارات الوثائقية"
+              chiefRank="مدير الإدارة"
+              chiefName="اسم تجريبي"
+              settings={settings}
+            />
+          </div>
+          <footer
+            className="space-y-1 pb-8 pt-4 text-xs text-slate-500"
+            data-document-print-section="footer"
+            data-testid="document-studio-live-footer"
+          >
+            <p>تذييل اختبار واجهة استوديو الوثائق</p>
+          </footer>
+        </ResponsiveA4Preview>
+      </div>
+    </section>
+  );
+}
+
+export function mountDocumentStudioPrintHarness(container: HTMLElement): () => void {
+  let root: Root | null = createRoot(container);
+  root.render(<DocumentStudioPrintHarness />);
+
+  return () => {
+    root?.unmount();
+    root = null;
+  };
+}
