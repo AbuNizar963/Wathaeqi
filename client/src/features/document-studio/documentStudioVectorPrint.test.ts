@@ -61,9 +61,7 @@ describe("Document Studio vector print CSS", () => {
 });
 
 describe("Document Studio vector print page geometry", () => {
-  it(
-    "reserves the requested horizontal page margins in portrait and landscape",
-    () => {
+  it("reserves horizontal margins for portrait and landscape", () => {
       expect(
         getDocumentStudioPrintPageContentWidthMm("portrait", {
           left: 12.7,
@@ -88,9 +86,7 @@ describe("Document Studio vector print page geometry", () => {
     ).toBe(175);
   });
 
-  it(
-    "keeps a full-width content box when no additional margins are requested",
-    () => {
+  it("keeps full page width when no margins are requested", () => {
       expect(getDocumentStudioPrintPageContentWidthMm()).toBe(210);
       expect(getDocumentStudioPrintPageContentWidthMm("landscape")).toBe(297);
     }
@@ -102,9 +98,7 @@ describe("Document Studio vector print DOM clone", () => {
     vi.unstubAllGlobals();
   });
 
-  it(
-    "removes editor controls and restores the print copy without mutating the source",
-    () => {
+  it("cleans editor controls and restores the print copy", () => {
       const remove = vi.fn();
       const removePrintCopyAria = vi.fn();
       const printCopy = {
