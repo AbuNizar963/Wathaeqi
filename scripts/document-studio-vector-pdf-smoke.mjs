@@ -216,7 +216,7 @@ try {
       2,
       "The long A4 vector clone should remain exactly two pages."
     );
-    const vectorText: string[] = [];
+    const vectorText = [];
     for (
       let pageNumber = 1;
       pageNumber <= vectorDocument.numPages;
