@@ -369,6 +369,134 @@ try {
     0,
     "The landscape print root was not cleaned up after printing."
   );
+
+  await page.getByTestId("print-vector-document-custom-margins").click();
+  await page.waitForFunction(() => window.__wathaeqiPrintCalls === 3, null, {
+    timeout: 20_000,
+  });
+
+  const customMarginState = await page.evaluate(() => {
+    const root = document.getElementById("wathaeqi-print-root");
+    const clone = root?.querySelector(".document-studio-vector-root");
+    const style = root?.querySelector("style");
+    return {
+      printCalls: window.__wathaeqiPrintCalls,
+      clonePadding: clone instanceof HTMLElement ? clone.style.padding : null,
+      pageRule: style?.textContent?.match(/@page\\s*\\{[^}]+\\}/)?.[0] ?? "",
+    };
+  });
+  assert.equal(customMarginState.printCalls, 3);
+  assert.equal(customMarginState.clonePadding, "0mm");
+  assert.match(
+    customMarginState.pageRule,
+    /margin:\\s*20mm\\s+15mm\\s+18mm\\s+25mm/
+  );
+
+  await page.emulateMedia({ media: "print" });
+  const customMarginPdfBytes = await page.pdf({
+    format: "A4",
+    printBackground: true,
+    preferCSSPageSize: true,
+  });
+  const customMarginLoadingTask = getDocument({
+    data: new Uint8Array(customMarginPdfBytes),
+    useSystemFonts: true,
+  });
+  const customMarginPdf = await customMarginLoadingTask.promise;
+  try {
+    assert.ok(customMarginPdf.numPages >= 2);
+    const marginPoints = {
+      top: (20 * 72) / 25.4,
+      right: (15 * 72) / 25.4,
+      bottom: (18 * 72) / 25.4,
+      left: (25 * 72) / 25.4,
+    };
+    const geometry = [];
+    for (
+      let pageNumber = 1;
+      pageNumber <= customMarginPdf.numPages;
+      pageNumber += 1
+    ) {
+      const pdfPage = await customMarginPdf.getPage(pageNumber);
+      const viewport = pdfPage.getViewport({ scale: 1 });
+      assert.ok(
+        Math.abs(viewport.width - 595.28) < 1.5 &&
+          Math.abs(viewport.height - 841.89) < 1.5,
+        `Custom-margin page ${pageNumber} is not A4 portrait.`
+      );
+      const textContent = await pdfPage.getTextContent();
+      const items = textContent.items.filter(
+        item => "str" in item && item.str.trim().length > 0
+      );
+      const bounds = items.map(item => {
+        const x = item.transform[4];
+        const y = item.transform[5];
+        return {
+          left: Math.min(x, x + item.width),
+          right: Math.max(x, x + item.width),
+          bottom: y - item.height * 0.2,
+          top: y + item.height * 0.85,
+        };
+      });
+      const tolerance = 8;
+      const outsideMargins = bounds.filter(
+        item =>
+          item.left < marginPoints.left - tolerance ||
+          item.right > viewport.width - marginPoints.right + tolerance ||
+          item.bottom < marginPoints.bottom - tolerance ||
+          item.top > viewport.height - marginPoints.top + tolerance
+      );
+      assert.deepEqual(
+        outsideMargins,
+        [],
+        `Custom-margin page ${pageNumber} contains text outside its configured printable area.`
+      );
+      geometry.push({
+        pageNumber,
+        widthPt: viewport.width,
+        heightPt: viewport.height,
+        textItems: items.length,
+      });
+    }
+    const extracted = [];
+    for (
+      let pageNumber = 1;
+      pageNumber <= customMarginPdf.numPages;
+      pageNumber += 1
+    ) {
+      const pdfPage = await customMarginPdf.getPage(pageNumber);
+      const content = await pdfPage.getTextContent();
+      extracted.push(
+        normalizeArabicPdfText(
+          content.items.filter(item => "str" in item).map(item => item.str).join(" ")
+        )
+      );
+    }
+    const customMarginText = extracted.join(" ");
+    assert.match(customMarginText, /TEST-2026-001/);
+    assert.match(customMarginText, /LIVE_BODY_MARKER/);
+    console.log(
+      "Live custom-margin PDF acceptance passed:",
+      JSON.stringify({
+        marginsMm: { top: 20, right: 15, bottom: 18, left: 25 },
+        previewPadding: customMarginState.clonePadding,
+        pages: customMarginPdf.numPages,
+        geometry,
+        extractedTextCharacters: customMarginText.length,
+      })
+    );
+  } finally {
+    await customMarginLoadingTask.destroy();
+  }
+
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("afterprint"));
+  });
+  assert.equal(
+    await page.locator("#wathaeqi-print-root").count(),
+    0,
+    "The custom-margin print root was not cleaned up after printing."
+  );
 } finally {
   await context.close();
   await browser.close();
