@@ -259,6 +259,7 @@ try {
       const textContent = await pdfPage.getTextContent();
       vectorText.push(textContent.items.map(item => item.str).join(" "));
     }
+    console.log("Vector PDF page text:", JSON.stringify(vectorText));
     assert.ok(
       vectorText[0].includes("WATERMARK_FIRST_PAGE"),
       "The first-page watermark is missing."
