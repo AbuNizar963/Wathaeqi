@@ -81,7 +81,7 @@ describe("Document Studio vector print CSS", () => {
     expect(css).toContain(".document-studio-vector-repeat");
     expect(css).toContain("display: table-header-group !important");
     expect(css).toContain("display: table-footer-group !important");
-    expect(css).toContain("break-inside: auto !important");
+    expect(css).toContain("break-inside: avoid !important");
     expect(css).toContain("padding: 0 !important");
     expect(css).toContain("max-width: none !important");
   });
