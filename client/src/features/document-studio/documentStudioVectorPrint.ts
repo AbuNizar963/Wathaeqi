@@ -66,12 +66,16 @@ export function measureDocumentStudioVectorPrintLayout(
   ): number => {
     const sections = source.querySelectorAll<HTMLElement>(selector);
     if (sections.length > 1) {
-      throw new Error("تعذر تجهيز الطباعة: توجد أكثر من ترويسة أو تذييل للصفحة.");
+      throw new Error(
+        "تعذر تجهيز الطباعة: توجد أكثر من ترويسة أو تذييل للصفحة."
+      );
     }
     const section = sections.item(0);
     if (!section) return 0;
     const style = window.getComputedStyle(section);
-    if (style.display === "none" || style.visibility === "hidden") return 0;
+    if (style.display === "none" || style.visibility === "hidden") {
+      return 0;
+    }
     if (
       requireContent &&
       !section.textContent?.trim() &&
