@@ -1,24 +1,26 @@
-export type DocumentStudioPrintOrientation = "portrait" | "landscape";
+import {
+  createPrintRoot,
+  invokePagePrint,
+} from "../document-library/printDom";
+import {
+  throwIfAborted,
+  type DocumentOperationOptions,
+} from "../document-progress/documentProgress";
 
+export type DocumentStudioPrintOrientation = "portrait" | "landscape";
 export type DocumentStudioPrintMargins = {
   top: number;
   right: number;
   bottom: number;
   left: number;
 };
-
 export type DocumentStudioVectorPrintOptions = {
   orientation?: DocumentStudioPrintOrientation;
   margins?: Partial<DocumentStudioPrintMargins>;
 };
 
 export const DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS: DocumentStudioPrintMargins =
-  {
-    top: 25.4,
-    right: 25.4,
-    bottom: 25.4,
-    left: 25.4,
-  };
+  { top: 0, right: 0, bottom: 0, left: 0 };
 
 const MAX_PRINT_MARGIN_MM = 35;
 
@@ -28,35 +30,19 @@ function normalizeMargin(value: number | undefined, fallback: number): number {
 }
 
 /**
- * Build the page geometry and safe flow rules for Chromium's native paged-media
- * renderer. This keeps text and supported DOM content vector-based; it does
- * not rasterize the document or attempt to split a tall preview screenshot.
- *
- * Header/footer repetition is intentionally handled by dedicated page
- * templates in the renderer, not inferred from arbitrary elements in the
- * current editor DOM.
+ * Native Chromium paged media preserves DOM text and vector elements.
+ * Existing preview padding supplies the platform's page margins by default.
+ * Repeating headers/footers are not yet supported; keep this flow experimental.
  */
 export function buildDocumentStudioVectorPrintCss(
   options: DocumentStudioVectorPrintOptions = {}
 ): string {
   const orientation = options.orientation ?? "portrait";
   const margins = {
-    top: normalizeMargin(
-      options.margins?.top,
-      DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS.top
-    ),
-    right: normalizeMargin(
-      options.margins?.right,
-      DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS.right
-    ),
-    bottom: normalizeMargin(
-      options.margins?.bottom,
-      DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS.bottom
-    ),
-    left: normalizeMargin(
-      options.margins?.left,
-      DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS.left
-    ),
+    top: normalizeMargin(options.margins?.top, 0),
+    right: normalizeMargin(options.margins?.right, 0),
+    bottom: normalizeMargin(options.margins?.bottom, 0),
+    left: normalizeMargin(options.margins?.left, 0),
   };
 
   return `
@@ -65,8 +51,7 @@ export function buildDocumentStudioVectorPrintCss(
       margin: ${margins.top}mm ${margins.right}mm ${margins.bottom}mm ${margins.left}mm;
     }
 
-    html,
-    body {
+    html, body {
       width: auto !important;
       min-width: 0 !important;
       max-width: none !important;
@@ -81,11 +66,14 @@ export function buildDocumentStudioVectorPrintCss(
 
     .document-studio-vector-root {
       display: block !important;
-      width: auto !important;
+      position: relative !important;
+      inset: auto !important;
+      width: 210mm !important;
       min-width: 0 !important;
       max-width: none !important;
+      min-height: 0 !important;
+      height: auto !important;
       margin: 0 !important;
-      padding: 0 !important;
       overflow: visible !important;
       background: #fff !important;
       color: #0f172a !important;
@@ -104,11 +92,13 @@ export function buildDocumentStudioVectorPrintCss(
     }
 
     .document-studio-vector-root img,
-    .document-studio-vector-root svg {
-      max-width: 100%;
-    }
+    .document-studio-vector-root svg { max-width: 100%; }
 
-    .document-studio-vector-root img {
+    .document-studio-vector-root img,
+    .document-studio-vector-root figure,
+    .document-studio-vector-root blockquote,
+    .document-studio-vector-root tr,
+    .document-studio-vector-root .document-signature-block {
       break-inside: avoid;
       page-break-inside: avoid;
     }
@@ -118,14 +108,6 @@ export function buildDocumentStudioVectorPrintCss(
       border-collapse: collapse;
       break-inside: auto;
       page-break-inside: auto;
-    }
-
-    .document-studio-vector-root tr,
-    .document-studio-vector-root figure,
-    .document-studio-vector-root blockquote,
-    .document-studio-vector-root .document-signature-block {
-      break-inside: avoid;
-      page-break-inside: avoid;
     }
 
     .document-studio-vector-root h1,
@@ -141,12 +123,93 @@ export function buildDocumentStudioVectorPrintCss(
       display: none !important;
     }
 
+    .document-studio-vector-root .document-editor-print-copy {
+      display: block !important;
+      visibility: visible !important;
+    }
+
     @media screen {
-      .document-studio-vector-root {
-        width: 210mm;
-        min-height: 297mm;
-        margin-inline: auto;
-      }
+      .document-studio-vector-root { width: 210mm !important; }
     }
   `;
+}
+
+/** Clone the live preview; the editor and its temporary styles stay untouched. */
+export function createDocumentStudioVectorPrintClone(
+  source: HTMLElement
+): HTMLElement {
+  const clone = source.cloneNode(true) as HTMLElement;
+  const sourceStyle = window.getComputedStyle(source);
+
+  clone.classList.add("document-studio-vector-root");
+  clone.removeAttribute("aria-hidden");
+  Object.assign(clone.style, {
+    width: "210mm",
+    minWidth: "0",
+    maxWidth: "none",
+    minHeight: "0",
+    height: "auto",
+    position: "relative",
+    left: "auto",
+    right: "auto",
+    top: "auto",
+    transform: "none",
+    transformOrigin: "initial",
+    margin: "0",
+    padding: sourceStyle.padding,
+    overflow: "visible",
+    border: "0",
+    boxShadow: "none",
+  });
+
+  clone
+    .querySelectorAll(
+      ".document-studio-no-print, .document-editor-input, .document-editor-warning"
+    )
+    .forEach(node => node.remove());
+
+  clone.querySelectorAll<HTMLElement>(".document-editor-print-copy").forEach(
+    node => {
+      node.style.display = "block";
+      node.style.visibility = "visible";
+      node.removeAttribute("aria-hidden");
+      node.tabIndex = -1;
+    }
+  );
+
+  return clone;
+}
+
+/**
+ * Experimental browser-native print. Call from a user gesture; the browser's
+ * print dialog can save the resulting selectable-text/vector PDF.
+ */
+export async function printDocumentStudioVectorDocument(
+  source: HTMLElement,
+  title: string,
+  options: DocumentStudioVectorPrintOptions = {},
+  operation: DocumentOperationOptions = {}
+): Promise<void> {
+  throwIfAborted(operation.signal);
+  if (!source.isConnected) {
+    throw new Error("تعذر العثور على صفحة الوثيقة الحالية");
+  }
+
+  const orientation = options.orientation ?? "portrait";
+  const pageWidthMm = orientation === "landscape" ? 297 : 210;
+  const session = createPrintRoot(
+    title,
+    buildDocumentStudioVectorPrintCss(options),
+    pageWidthMm
+  );
+
+  try {
+    const clone = createDocumentStudioVectorPrintClone(source);
+    if (orientation === "landscape") clone.style.width = "297mm";
+    session.root.append(clone);
+    await invokePagePrint(session.root, operation);
+  } catch (error) {
+    session.cleanup();
+    throw error;
+  }
 }
