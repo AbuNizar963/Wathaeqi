@@ -33,6 +33,16 @@ function normalizeMargin(value: number | undefined, fallback: number): number {
   return Math.min(MAX_PRINT_MARGIN_MM, Math.max(0, value));
 }
 
+export function getDocumentStudioPrintPageContentWidthMm(
+  orientation: DocumentStudioPrintOrientation = "portrait",
+  margins: Partial<DocumentStudioPrintMargins> = {}
+): number {
+  const pageWidthMm = orientation === "landscape" ? 297 : 210;
+  const left = normalizeMargin(margins.left, 0);
+  const right = normalizeMargin(margins.right, 0);
+  return pageWidthMm - left - right;
+}
+
 /**
  * Native Chromium paged media preserves DOM text and vector elements.
  * Existing preview padding supplies the platform's page margins by default.
@@ -200,11 +210,14 @@ export async function printDocumentStudioVectorDocument(
   }
 
   const orientation = options.orientation ?? "portrait";
-  const pageWidthMm = orientation === "landscape" ? 297 : 210;
+  const pageContentWidthMm = getDocumentStudioPrintPageContentWidthMm(
+    orientation,
+    options.margins
+  );
   const session = createPrintRoot(
     title,
     buildDocumentStudioVectorPrintCss(options),
-    pageWidthMm
+    pageContentWidthMm
   );
 
   try {
