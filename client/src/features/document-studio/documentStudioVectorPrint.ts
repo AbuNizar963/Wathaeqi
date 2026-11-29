@@ -1,32 +1,39 @@
-import { createPrintRoot, invokePagePrint } from "../document-library/printDom";
+import {
+  createPrintRoot,
+  invokePagePrint,
+} from "../document-library/printDom";
 import {
   throwIfAborted,
   type DocumentOperationOptions,
 } from "../document-progress/documentProgress";
 
 export type DocumentStudioPrintOrientation = "portrait" | "landscape";
+
 export type DocumentStudioPrintMargins = {
   top: number;
   right: number;
   bottom: number;
   left: number;
 };
+
 export type DocumentStudioVectorPrintOptions = {
   orientation?: DocumentStudioPrintOrientation;
   margins?: Partial<DocumentStudioPrintMargins>;
 };
 
-export const DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS: DocumentStudioPrintMargins =
-  {
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-  };
+export const DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS = {
+  top: 0,
+  right: 0,
+  bottom: 0,
+  left: 0,
+} satisfies DocumentStudioPrintMargins;
 
 const MAX_PRINT_MARGIN_MM = 35;
 
-function normalizeMargin(value: number | undefined, fallback: number): number {
+function normalizeMargin(
+  value: number | undefined,
+  fallback: number
+): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
   return Math.min(MAX_PRINT_MARGIN_MM, Math.max(0, value));
 }
@@ -180,14 +187,14 @@ export function createDocumentStudioVectorPrintClone(
     )
     .forEach(node => node.remove());
 
-  clone
-    .querySelectorAll<HTMLElement>(".document-editor-print-copy")
-    .forEach(node => {
+  clone.querySelectorAll<HTMLElement>(".document-editor-print-copy").forEach(
+    node => {
       node.style.display = "block";
       node.style.visibility = "visible";
       node.removeAttribute("aria-hidden");
       node.tabIndex = -1;
-    });
+    }
+  );
 
   return clone;
 }
