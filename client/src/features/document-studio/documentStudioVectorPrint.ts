@@ -19,8 +19,12 @@ export type DocumentStudioVectorPrintOptions = {
   margins?: Partial<DocumentStudioPrintMargins>;
 };
 
-export const DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS: DocumentStudioPrintMargins =
-  { top: 0, right: 0, bottom: 0, left: 0 };
+export const DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS: DocumentStudioPrintMargins = {
+  top: 0,
+  right: 0,
+  bottom: 0,
+  left: 0,
+};
 
 const MAX_PRINT_MARGIN_MM = 35;
 
@@ -205,7 +209,6 @@ export async function printDocumentStudioVectorDocument(
 
   try {
     const clone = createDocumentStudioVectorPrintClone(source);
-    
     session.root.append(clone);
     await invokePagePrint(session.root, operation);
   } catch (error) {
