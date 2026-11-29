@@ -5,17 +5,18 @@ import {
 } from "./documentStudioVectorPrint";
 
 describe("Document Studio vector print CSS", () => {
-  it("uses Word-like normal A4 margins by default", () => {
+  it("uses the existing preview padding without adding print margins", () => {
     const css = buildDocumentStudioVectorPrintCss();
 
     expect(DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS).toEqual({
-      top: 25.4,
-      right: 25.4,
-      bottom: 25.4,
-      left: 25.4,
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
     });
     expect(css).toContain("size: A4 portrait");
-    expect(css).toContain("margin: 25.4mm 25.4mm 25.4mm 25.4mm");
+    expect(css).toContain("margin: 0mm 0mm 0mm 0mm");
+    expect(css).toContain("width: 210mm !important");
   });
 
   it("supports landscape pages and independent narrow/custom margins", () => {
@@ -38,7 +39,7 @@ describe("Document Studio vector print CSS", () => {
       },
     });
 
-    expect(css).toContain("margin: 25.4mm 25.4mm 0mm 35mm");
+    expect(css).toContain("margin: 0mm 0mm 0mm 35mm");
     expect(css).not.toContain("NaN");
     expect(css).not.toContain("Infinity");
   });
@@ -51,6 +52,7 @@ describe("Document Studio vector print CSS", () => {
     );
     expect(css).toContain("break-inside: avoid");
     expect(css).toContain("break-after: avoid");
+    expect(css).toContain("display: block !important");
     expect(css).not.toContain("canvas");
     expect(css).not.toContain("toDataURL");
   });
