@@ -165,7 +165,9 @@ try {
       '[data-document-print-section="header"]'
     );
     if (!(input instanceof HTMLElement) || !(header instanceof HTMLElement)) {
-      throw new Error("The live editor input or document header was not rendered.");
+      throw new Error(
+        "The live editor input or document header was not rendered."
+      );
     }
     const headerStyle = getComputedStyle(header);
     return {
@@ -356,7 +358,7 @@ try {
   assert.ok(measuredHeader.paginationHeaderHeightPx > 0);
   assert.ok(
     measuredHeader.paginationHeaderHeightPx < measuredHeader.headerHeightPx,
-    "The print-only header padding adjustment must not mutate the source header."
+    "Print-only padding must not mutate the source header."
   );
   assert.ok(measuredHeader.paginationFooterHeightPx > 0);
 
