@@ -248,6 +248,7 @@ describe("Document Studio vector print DOM clone", () => {
     const cloneStyle = { setProperty: vi.fn() };
     const clone = {
       classList: { add: vi.fn() },
+      dataset: {} as Record<string, string>,
       removeAttribute: vi.fn(),
       style: cloneStyle,
       querySelectorAll: vi.fn().mockReturnValue([]),
@@ -351,6 +352,7 @@ describe("Document Studio vector print DOM clone", () => {
     };
     const clone = {
       classList: { add: vi.fn() },
+      dataset: {} as Record<string, string>,
       removeAttribute: vi.fn(),
       style: { setProperty: vi.fn() },
       querySelectorAll: vi
@@ -418,6 +420,7 @@ describe("Document Studio vector print DOM clone", () => {
     const cloneStyle = { setProperty: vi.fn() };
     const clone = {
       classList: { add: vi.fn() },
+      dataset: {} as Record<string, string>,
       removeAttribute: vi.fn(),
       style: cloneStyle,
       querySelectorAll: vi
