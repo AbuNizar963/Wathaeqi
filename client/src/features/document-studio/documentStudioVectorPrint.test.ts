@@ -110,8 +110,8 @@ describe("Document Studio vector print CSS", () => {
     expect(previewCss).toContain("margin: 34.5mm 0mm 17.25mm 0mm");
     expect(previewCss).toContain("top: 0 !important");
     expect(previewCss).toContain("bottom: 0 !important");
-    expect(previewCss).toContain("transform: translateY(-100%) !important");
-    expect(previewCss).toContain("transform: translateY(100%) !important");
+    expect(previewCss).not.toContain("translateY(-100%)");
+    expect(previewCss).not.toContain("translateY(100%)");
 
     const customCss = buildDocumentStudioVectorPrintCss(
       {
