@@ -159,7 +159,9 @@ export function buildDocumentStudioVectorPrintCss(
     .document-studio-vector-root figure,
     .document-studio-vector-root blockquote,
     .document-studio-vector-root tr,
-    .document-studio-vector-root .document-signature-block {
+    .document-studio-vector-root .document-signature-block,
+    .document-studio-vector-root [data-document-print-section="header"],
+    .document-studio-vector-root [data-document-print-section="footer"] {
       break-inside: avoid;
       page-break-inside: avoid;
     }
