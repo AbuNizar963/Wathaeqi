@@ -70,13 +70,36 @@ function supportsFaithfulPrintPreview(content: EditorContentValue): boolean {
     if (!rawNode || typeof rawNode !== "object") return false;
     const node = rawNode as Record<string, unknown>;
     if (node.type !== "paragraph" && node.type !== "heading") return false;
+
+    // The preview currently renders only these paragraph attributes. Treat
+    // unknown attributes as unsupported instead of silently dropping styling.
+    const attrs =
+      node.attrs && typeof node.attrs === "object"
+        ? (node.attrs as Record<string, unknown>)
+        : {};
+    if (
+      Object.keys(attrs).some(
+        key => !["blockType", "textAlign", "lineHeight"].includes(key)
+      )
+    ) {
+      return false;
+    }
+
     if (node.content === undefined) return true;
     if (!Array.isArray(node.content)) return false;
 
     return node.content.every(child => {
       if (!child || typeof child !== "object") return false;
       const textNode = child as Record<string, unknown>;
-      return textNode.type === "text" && typeof textNode.text === "string";
+      // Inline marks (bold, italic, links, etc.) are not represented by the
+      // current plain-text preview, so they must use the existing safe path.
+      return (
+        textNode.type === "text" &&
+        typeof textNode.text === "string" &&
+        (textNode.marks === undefined ||
+          (Array.isArray(textNode.marks) && textNode.marks.length === 0)) &&
+        textNode.attrs === undefined
+      );
     });
   });
 }
