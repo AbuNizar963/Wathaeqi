@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildDocumentStudioVectorPrintCss,
   DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS,
+  getDocumentStudioPrintPageContentWidthMm,
 } from "./documentStudioVectorPrint";
 
 describe("Document Studio vector print CSS", () => {
@@ -55,5 +56,36 @@ describe("Document Studio vector print CSS", () => {
     expect(css).toContain("display: block !important");
     expect(css).not.toContain("canvas");
     expect(css).not.toContain("toDataURL");
+  });
+});
+
+describe("Document Studio vector print page geometry", () => {
+  it("reserves the requested horizontal page margins in portrait and landscape", () => {
+    expect(
+      getDocumentStudioPrintPageContentWidthMm("portrait", {
+        left: 12.7,
+        right: 12.7,
+      })
+    ).toBeCloseTo(184.6);
+    expect(
+      getDocumentStudioPrintPageContentWidthMm("landscape", {
+        left: 10,
+        right: 15,
+      })
+    ).toBe(272);
+  });
+
+  it("clamps margins before calculating the printable page width", () => {
+    expect(
+      getDocumentStudioPrintPageContentWidthMm("portrait", {
+        left: -5,
+        right: 80,
+      })
+    ).toBe(175);
+  });
+
+  it("keeps a full-width content box when no additional margins are requested", () => {
+    expect(getDocumentStudioPrintPageContentWidthMm()).toBe(210);
+    expect(getDocumentStudioPrintPageContentWidthMm("landscape")).toBe(297);
   });
 });
