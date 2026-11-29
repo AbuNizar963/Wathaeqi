@@ -397,21 +397,23 @@ try {
         ".document-studio-vector-root",
         "#wathaeqi-print-root .document-studio-vector-root"
       );
-    await landscapePage.setContent([
-      "<!doctype html>",
-      '<html lang="ar" dir="rtl">',
-      '<head><meta charset="utf-8"></head>',
-      "<body>",
-      '<div id="wathaeqi-print-root">',
-      '<div class="document-studio-vector-root document-a4-page" style="padding:10mm">',
-      '<div class="document-watermark-layer"><div class="page-watermark"><span>LANDSCAPE_WATERMARK</span></div></div>',
-      '<svg data-document-frame viewBox="0 0 794 1123" preserveAspectRatio="none"><rect x="20" y="20" width="754" height="1083" fill="none" stroke="#111827" stroke-width="2"/></svg>',
-      "<main><h1>LANDSCAPE_VECTOR_PAGE</h1><p>اختبار أبعاد الصفحة الأفقية.</p></main>",
-      "</div>",
-      "</div>",
-      "</body>",
-      "</html>",
-    ].join("\n"));
+    await landscapePage.setContent(
+      [
+        "<!doctype html>",
+        '<html lang="ar" dir="rtl">',
+        '<head><meta charset="utf-8"></head>',
+        "<body>",
+        '<div id="wathaeqi-print-root">',
+        '<div class="document-studio-vector-root document-a4-page" style="padding:10mm">',
+        '<div class="document-watermark-layer"><div class="page-watermark"><span>LANDSCAPE_WATERMARK</span></div></div>',
+        '<svg data-document-frame viewBox="0 0 794 1123" preserveAspectRatio="none"><rect x="20" y="20" width="754" height="1083" fill="none" stroke="#111827" stroke-width="2"/></svg>',
+        "<main><h1>LANDSCAPE_VECTOR_PAGE</h1><p>اختبار أبعاد الصفحة الأفقية.</p></main>",
+        "</div>",
+        "</div>",
+        "</body>",
+        "</html>",
+      ].join("\n")
+    );
     await landscapePage.addStyleTag({ content: appRasterPrintCss });
     await landscapePage.addStyleTag({ content: scopedLandscapeCss });
     await landscapePage.emulateMedia({ media: "print" });
@@ -488,7 +490,6 @@ try {
   } finally {
     await landscapePage.close();
   }
-
 } finally {
   await browser.close();
 }
