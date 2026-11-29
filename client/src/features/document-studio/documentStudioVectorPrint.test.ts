@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildDocumentStudioVectorPrintClone,
   buildDocumentStudioVectorPrintCss,
@@ -93,6 +93,9 @@ describe("Document Studio vector print page geometry", () => {
 
 
 describe("Document Studio vector print DOM clone", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
   it("removes editor controls and restores the print copy without mutating the source", () => {
     const remove = vi.fn();
     const removePrintCopyAria = vi.fn();
