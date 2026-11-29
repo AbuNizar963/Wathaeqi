@@ -78,6 +78,8 @@ try {
     const source = document.querySelector(".document-a4-preview-page");
     const sourceInput = source?.querySelector(".document-editor-input");
     const printCopy = clone?.querySelector(".document-editor-print-copy");
+    const header = clone?.querySelector('[data-document-print-section="header"]');
+    const footer = clone?.querySelector('[data-document-print-section="footer"]');
     if (!root || !clone || !(sourceInput instanceof HTMLElement)) {
       throw new Error("The production print clone was not attached correctly.");
     }
@@ -103,6 +105,13 @@ try {
       repeatingFooterHeightMm: Number(
         clone.dataset.documentStudioPrintFooterHeightMm ?? 0
       ),
+      headerPosition: header instanceof HTMLElement ? getComputedStyle(header).position : null,
+      headerTop: header instanceof HTMLElement ? getComputedStyle(header).top : null,
+      headerTransform: header instanceof HTMLElement ? getComputedStyle(header).transform : null,
+      footerPosition: footer instanceof HTMLElement ? getComputedStyle(footer).position : null,
+      footerBottom: footer instanceof HTMLElement ? getComputedStyle(footer).bottom : null,
+      footerTransform: footer instanceof HTMLElement ? getComputedStyle(footer).transform : null,
+      footerHeight: footer instanceof HTMLElement ? footer.offsetHeight : null,
       editorInputRemoved: !clone.querySelector(".document-editor-input"),
       printCopyVisible:
         printCopy instanceof HTMLElement &&
@@ -114,6 +123,7 @@ try {
     };
   });
 
+  console.log("Live print furniture styles:", JSON.stringify(printState));
   assert.equal(printState.printCalls, 1, "The print action was not invoked.");
   assert.equal(printState.hasLetterhead, true);
   assert.equal(printState.hasSignature, true);
