@@ -209,9 +209,12 @@ try {
   );
   await delayedImageResponse;
   await page.waitForFunction(
-    () =>
-      document.querySelector('[data-testid="vector-print-result"]')
-        ?.textContent !== "ready",
+    () => {
+      const result = document.querySelector(
+        '[data-testid="vector-print-result"]'
+      )?.textContent;
+      return result === "print-invoked" || result?.startsWith("error:");
+    },
     null,
     { timeout: 20_000 }
   );
@@ -663,11 +666,15 @@ try {
   await page.getByTestId("print-vector-document-landscape").click();
   try {
     await page.waitForFunction(
-      () =>
-        window.__wathaeqiPrintCalls === 2 ||
-        document
-          .querySelector('[data-testid="vector-print-result"]')
-          ?.textContent?.startsWith("error:"),
+      () => {
+        const result = document.querySelector(
+          '[data-testid="vector-print-result"]'
+        )?.textContent;
+        return (
+          (window.__wathaeqiPrintCalls === 2 && result === "print-invoked") ||
+          result?.startsWith("error:")
+        );
+      },
       null,
       { timeout: 20_000 }
     );
