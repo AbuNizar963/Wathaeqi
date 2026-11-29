@@ -540,16 +540,23 @@ try {
         bodyItem.transform[5] > footerItem.transform[5] + 12,
         `Custom-margin page ${pageNumber} body overlaps its footer.`
       );
+      const bodyMarkers = items.filter(item =>
+        item.str.includes("LIVE_BODY_MARKER")
+      );
+      assert.ok(
+        bodyMarkers.every(
+          item =>
+            item.transform[5] <= viewport.height - marginPoints.top + tolerance &&
+            item.transform[5] >= marginPoints.bottom - tolerance
+        ),
+        `Custom-margin page ${pageNumber} body text entered the reserved header or footer area.`
+      );
       customPageTexts.push(pageText);
 
       const bounds = items
-        .filter(
-          item =>
-            item.width > 0 &&
-            !item.str.includes("TEST-2026-001") &&
-            !item.str.includes("FOOTER_TEXT_MARKER")
-        )
+        .filter(item => item.width > 0)
         .map(item => ({
+          text: item.str,
           left: Math.min(item.transform[4], item.transform[4] + item.width),
           right: Math.max(item.transform[4], item.transform[4] + item.width),
           bottom: item.transform[5] - item.height * 0.2,
@@ -558,10 +565,23 @@ try {
       const tolerance = 8;
       const outsideMargins = bounds.filter(
         item =>
-          item.left < marginPoints.left - tolerance ||
-          item.right > viewport.width - marginPoints.right + tolerance ||
-          item.bottom < marginPoints.bottom - tolerance ||
-          item.top > viewport.height - marginPoints.top + tolerance
+          item.text.includes("LIVE_BODY_MARKER") &&
+          (item.left < marginPoints.left - tolerance ||
+            item.right > viewport.width - marginPoints.right + tolerance ||
+            item.bottom < marginPoints.bottom - tolerance ||
+            item.top > viewport.height - marginPoints.top + tolerance)
+      );
+      const outsidePage = bounds.filter(
+        item =>
+          item.left < -tolerance ||
+          item.right > viewport.width + tolerance ||
+          item.bottom < -tolerance ||
+          item.top > viewport.height + tolerance
+      );
+      assert.deepEqual(
+        outsidePage,
+        [],
+        `Custom-margin page ${pageNumber} contains text outside the physical A4 sheet.`
       );
       assert.deepEqual(
         outsideMargins,
