@@ -269,7 +269,6 @@ export default function PlatformDocumentSettings() {
                   </label>
                 ))}
               </div>
-              </div>
             </div>
 
             <div className="rounded-xl border p-4">
