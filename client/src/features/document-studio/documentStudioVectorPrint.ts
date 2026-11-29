@@ -332,9 +332,7 @@ export function buildDocumentStudioVectorPrintCss(
  * Chromium repeats fixed direct children of the print root more consistently
  * than fixed descendants of the transformed A4 preview tree.
  */
-export function extractDocumentStudioVectorPrintFurniture(
-  clone: HTMLElement
-): {
+export function extractDocumentStudioVectorPrintFurniture(clone: HTMLElement): {
   header: HTMLElement | null;
   footer: HTMLElement | null;
 } {
