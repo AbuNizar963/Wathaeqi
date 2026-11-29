@@ -38,8 +38,8 @@ try {
       <body>
         <table>
           <thead><tr><td>TABLE_REPEAT_HEADER</td></tr></thead>
-          <tfoot><tr><td>TABLE_REPEAT_FOOTER</td></tr></tfoot>
           <tbody><tr><td>${probeParagraphs}</td></tr></tbody>
+          <tfoot><tr><td>TABLE_REPEAT_FOOTER</td></tr></tfoot>
         </table>
       </body>
     </html>
@@ -49,10 +49,11 @@ try {
     printBackground: true,
     preferCSSPageSize: true,
   });
-  const probePdf = await getDocument({
+  const probeLoadingTask = getDocument({
     data: new Uint8Array(probePdfBytes),
     useSystemFonts: true,
-  }).promise;
+  });
+  const probePdf = await probeLoadingTask.promise;
   try {
     assert.ok(
       probePdf.numPages >= 3,
@@ -81,7 +82,7 @@ try {
       JSON.stringify({ pages: probePdf.numPages })
     );
   } finally {
-    await probePdf.destroy();
+    await probeLoadingTask.destroy();
     await paginationProbe.close();
   }
 
@@ -241,9 +242,11 @@ try {
       hasFooter: Boolean(
         root.querySelector('[data-testid="document-studio-live-footer"]')
       ),
-      repeatingSectionsAreRootSiblings:
-        repeatedHeader?.parentElement === root &&
-        repeatedFooter?.parentElement === root,
+      repeatingSectionsUseTableGroups:
+        repeatedHeader?.closest("thead")?.parentElement ===
+          clone.querySelector(".document-studio-vector-pagination-table") &&
+        repeatedFooter?.closest("tfoot")?.parentElement ===
+          clone.querySelector(".document-studio-vector-pagination-table"),
       hasWatermark: Boolean(
         clone.querySelector(".document-watermark-layer .page-watermark")
       ),
@@ -262,7 +265,7 @@ try {
   assert.equal(printState.hasLetterhead, true);
   assert.equal(printState.hasSignature, true);
   assert.equal(printState.hasFooter, true);
-  assert.equal(printState.repeatingSectionsAreRootSiblings, true);
+  assert.equal(printState.repeatingSectionsUseTableGroups, true);
   assert.match(printState.cloneText, /REPEATING_HEADER_MARKER/);
   assert.match(printState.cloneText, /FOOTER_TEXT_MARKER/);
   assert.equal(printState.hasWatermark, true);
@@ -291,8 +294,19 @@ try {
     if (!header || !image || !printStyle || !topMargin) {
       throw new Error("Unable to measure the final repeating-header fixture.");
     }
+    const printHeader = document.querySelector(
+      '#wathaeqi-print-root thead [data-document-print-repeat="header"]'
+    );
+    const printFooter = document.querySelector(
+      '#wathaeqi-print-root tfoot [data-document-print-repeat="footer"]'
+    );
+    if (!printHeader || !printFooter) {
+      throw new Error("The repeated table header/footer groups were not created.");
+    }
     return {
       headerHeightPx: header.offsetHeight,
+      paginationHeaderHeightPx: printHeader.offsetHeight,
+      paginationFooterHeightPx: printFooter.offsetHeight,
       imageNaturalHeight: image.naturalHeight,
       topMarginMm: Number(topMargin[1]),
       previewPaddingTopMm:
@@ -301,11 +315,11 @@ try {
   });
   assert.ok(measuredHeader.imageNaturalHeight > 0);
   assert.ok(
-    measuredHeader.topMarginMm + 0.5 >=
-      measuredHeader.previewPaddingTopMm +
-        (measuredHeader.headerHeightPx * 25.4) / 96,
-    `The PDF top margin must reserve the loaded header's physical height: ${JSON.stringify(measuredHeader)}`
+    measuredHeader.topMarginMm + 0.5 >= measuredHeader.previewPaddingTopMm,
+    `The PDF top margin must preserve the preview's outer padding: ${JSON.stringify(measuredHeader)}`
   );
+  assert.ok(measuredHeader.paginationHeaderHeightPx >= measuredHeader.headerHeightPx);
+  assert.ok(measuredHeader.paginationFooterHeightPx > 0);
 
   await page.emulateMedia({ media: "print" });
   const repeatedLayout = await page.evaluate(() => {
@@ -324,6 +338,11 @@ try {
         position: style.position,
         direction: style.direction,
         fontFamily: style.fontFamily,
+        group: element.closest("thead")
+          ? "thead"
+          : element.closest("tfoot")
+            ? "tfoot"
+            : null,
         top: style.top,
         bottom: style.bottom,
         left: style.left,
@@ -348,6 +367,16 @@ try {
       section.missing,
       undefined,
       `Repeated ${section.section} must exist`
+    );
+    assert.equal(
+      section.position,
+      "static",
+      `Repeated ${section.section} must remain in table flow`
+    );
+    assert.equal(
+      section.group,
+      section.section === "header" ? "thead" : "tfoot",
+      `Repeated ${section.section} must use the matching table group`
     );
     assert.equal(
       section.direction,
