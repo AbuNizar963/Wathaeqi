@@ -394,16 +394,57 @@ function createDocumentStudioPaginationTable(
     )
   );
   const body = document.createElement("tbody");
-  const bodyRow = document.createElement("tr");
-  const bodyCell = document.createElement("td");
+
+  /*
+   * Chromium does not consistently repeat a table header when the entire
+   * document is placed in one table row whose cell is split over pages.
+   * The editor's print twin stores paragraph breaks as newline characters,
+   * so expose those existing semantic breaks as independent table rows.
+   * Clone the ancestor shells for each row to retain the editor's typography,
+   * direction, and surrounding layout without mutating the source preview.
+   */
+  const splitPrintContent = (node: Node): Node[] => {
+    if (
+      node instanceof HTMLElement &&
+      node.classList.contains("document-editor-print-copy")
+    ) {
+      return (node.textContent ?? "").split(/\\r?\\n/).map(line => {
+        const paragraph = node.cloneNode(false) as HTMLElement;
+        paragraph.textContent = line || "\\u00a0";
+        return paragraph;
+      });
+    }
+
+    if (
+      !(node instanceof HTMLElement) ||
+      !node.querySelector(".document-editor-print-copy")
+    ) {
+      return [node];
+    }
+
+    const fragments: Node[] = [];
+    for (const child of Array.from(node.childNodes)) {
+      for (const fragment of splitPrintContent(child)) {
+        const wrapper = node.cloneNode(false) as HTMLElement;
+        wrapper.removeAttribute("id");
+        wrapper.append(fragment);
+        fragments.push(wrapper);
+      }
+    }
+    return fragments;
+  };
 
   for (const child of Array.from(clone.childNodes)) {
     if (child instanceof Element && decorations.has(child)) continue;
-    bodyCell.append(child);
-  }
 
-  bodyRow.append(bodyCell);
-  body.append(bodyRow);
+    for (const fragment of splitPrintContent(child)) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.append(fragment);
+      row.append(cell);
+      body.append(row);
+    }
+  }
 
   if (header) table.append(createSectionGroup("thead", header));
   table.append(body);
