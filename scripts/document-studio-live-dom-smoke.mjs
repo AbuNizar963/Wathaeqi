@@ -187,9 +187,7 @@ try {
         textItems: textItems.length,
       });
       extractedPages.push(
-        normalizeArabicPdfText(
-          textItems.map(item => item.str).join(" ")
-        )
+        normalizeArabicPdfText(textItems.map(item => item.str).join(" "))
       );
     }
 
