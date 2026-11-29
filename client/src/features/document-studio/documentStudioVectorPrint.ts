@@ -647,31 +647,14 @@ export async function printDocumentStudioVectorDocument(
   throwIfAborted(operation.signal);
 
   const orientation = options.orientation ?? "portrait";
-  const margins = resolveDocumentStudioPrintMargins(
+  const preliminaryMargins = resolveDocumentStudioPrintMargins(
     source,
     options.margins,
     orientation
   );
-  const headerHeight = getPrintSectionHeight(
-    source,
-    '[data-document-print-section="header"]'
-  );
-  const footerHeight = getPrintSectionHeight(
-    source,
-    '[data-document-print-section="footer"]'
-  );
-  const pageHeightMm = orientation === "landscape" ? 210 : 297;
-  const pageMargins = {
-    top: Math.max(0, margins.top - headerHeight),
-    right: margins.right,
-    bottom: Math.max(0, margins.bottom - footerHeight),
-    left: margins.left,
-  };
-  const maximumRepeatableHeaderHeightMm =
-    (pageHeightMm - pageMargins.top - pageMargins.bottom - 0.5) / 4;
-  const requiredHeaderReductionMm = Math.max(
-    0,
-    headerHeight - maximumRepeatableHeaderHeightMm
+  const pageContentWidthMm = getDocumentStudioPrintPageContentWidthMm(
+    orientation,
+    preliminaryMargins
   );
   const clone = createDocumentStudioVectorPrintClone(
     source,
@@ -684,49 +667,94 @@ export async function printDocumentStudioVectorDocument(
   const footer = clone.querySelector<HTMLElement>(
     '[data-document-print-section="footer"]'
   );
-  const sourceHeader = source.querySelector<HTMLElement>(
-    '[data-document-print-section="header"]'
-  );
-
-  if (header && sourceHeader) {
-    reducePrintHeaderVerticalPadding(
-      sourceHeader,
-      header,
-      requiredHeaderReductionMm
-    );
-  } else if (requiredHeaderReductionMm > 0) {
-    throw new Error("تعذر ضبط ارتفاع الترويسة لتكرارها في صفحات PDF.");
-  }
-
-  const pageContentWidthMm = getDocumentStudioPrintPageContentWidthMm(
-    orientation,
-    margins
-  );
-  const printOptions = { orientation, margins: pageMargins };
-  const session = createPrintRoot(
-    title,
-    buildDocumentStudioVectorPrintCss(printOptions),
-    pageContentWidthMm
-  );
+  const measurementContainer = document.createElement("div");
+  Object.assign(measurementContainer.style, {
+    position: "absolute",
+    left: "-100000px",
+    top: "0",
+    width: `${pageContentWidthMm}mm`,
+    visibility: "hidden",
+    pointerEvents: "none",
+    overflow: "visible",
+  });
+  document.body.append(measurementContainer);
 
   try {
-    for (const [section, element] of [
-      ["header", header],
-      ["footer", footer],
-    ] as const) {
-      if (!element) continue;
-      element.classList.add("document-studio-vector-repeat");
-      element.dataset.documentPrintRepeat = section;
+    measurementContainer.append(clone);
+    const headerHeight = getPrintSectionHeight(
+      clone,
+      '[data-document-print-section="header"]'
+    );
+    const footerHeight = getPrintSectionHeight(
+      clone,
+      '[data-document-print-section="footer"]'
+    );
+    const margins = resolveDocumentStudioPrintMargins(
+      source,
+      options.margins,
+      orientation,
+      { header: headerHeight, footer: footerHeight }
+    );
+    const pageHeightMm = orientation === "landscape" ? 210 : 297;
+    const pageMargins = {
+      top: Math.max(0, margins.top - headerHeight),
+      right: margins.right,
+      bottom: Math.max(0, margins.bottom - footerHeight),
+      left: margins.left,
+    };
+    const maximumRepeatableHeaderHeightMm =
+      (pageHeightMm - pageMargins.top - pageMargins.bottom - 0.5) / 4;
+    const requiredHeaderReductionMm = Math.max(
+      0,
+      headerHeight - maximumRepeatableHeaderHeightMm
+    );
+
+    if (header) {
+      reducePrintHeaderVerticalPadding(header, requiredHeaderReductionMm);
+    } else if (requiredHeaderReductionMm > 0) {
+      throw new Error("تعذر ضبط ارتفاع الترويسة لتكرارها في صفحات PDF.");
     }
 
-    if (header || footer) {
-      createDocumentStudioPaginationTable(clone, header, footer);
+    const adjustedHeaderHeight = getPrintSectionHeight(
+      clone,
+      '[data-document-print-section="header"]'
+    );
+    if (adjustedHeaderHeight > maximumRepeatableHeaderHeightMm + 0.05) {
+      throw new Error(
+        `تعذر احتواء الترويسة ضمن حد التكرار؛ الارتفاع ${adjustedHeaderHeight.toFixed(2)} مم والحد ${maximumRepeatableHeaderHeightMm.toFixed(2)} مم.`
+      );
     }
 
-    session.root.append(clone);
-    await invokePagePrint(session.root, operation);
-  } catch (error) {
-    session.cleanup();
-    throw error;
-  }
-}
+    throwIfAborted(operation.signal);
+    measurementContainer.remove();
+
+    const printOptions = { orientation, margins: pageMargins };
+    const session = createPrintRoot(
+      title,
+      buildDocumentStudioVectorPrintCss(printOptions),
+      pageContentWidthMm
+    );
+
+    try {
+      for (const [section, element] of [
+        ["header", header],
+        ["footer", footer],
+      ] as const) {
+        if (!element) continue;
+        element.classList.add("document-studio-vector-repeat");
+        element.dataset.documentPrintRepeat = section;
+      }
+
+      if (header || footer) {
+        createDocumentStudioPaginationTable(clone, header, footer);
+      }
+
+      session.root.append(clone);
+      await invokePagePrint(session.root, operation);
+    } catch (error) {
+      session.cleanup();
+      throw error;
+    }
+  } finally {
+    measurementContainer.remove();
+  }}
