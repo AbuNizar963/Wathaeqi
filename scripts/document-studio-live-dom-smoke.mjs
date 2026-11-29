@@ -234,7 +234,6 @@ try {
     const paginationTable = clone.querySelector(
       ".document-studio-vector-pagination-table"
     );
-    const headerGroup = repeatedHeader?.closest("thead");
     const footerGroup = repeatedFooter?.closest("tfoot");
     return {
       printCalls: window.__wathaeqiPrintCalls,
@@ -309,7 +308,7 @@ try {
     );
     if (!printHeader || !printFooter) {
       throw new Error(
-        "The repeated table header/footer groups were not created."
+        "The repeated letterhead/footer sections were not created."
       );
     }
     return {
