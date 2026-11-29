@@ -33,6 +33,78 @@ function normalizeMargin(value: number | undefined, fallback: number): number {
   return Math.min(MAX_PRINT_MARGIN_MM, Math.max(0, value));
 }
 
+
+function pixelsToMillimeters(value: number): number {
+  return (value * 25.4) / 96;
+}
+
+function readCssMillimeters(value: string): number {
+  const parsed = Number.parseFloat(value);
+  if (!Number.isFinite(parsed)) return 0;
+  return value.trim().endsWith("mm") ? parsed : pixelsToMillimeters(parsed);
+}
+
+function getPrintSectionHeight(source: HTMLElement, selector: string): number {
+  const section = source.querySelector<HTMLElement>(selector);
+  if (!section) return 0;
+  const height = Math.max(section.offsetHeight, section.scrollHeight);
+  return height > 0 ? pixelsToMillimeters(height) : 0;
+}
+
+/**
+ * Preserve preview padding as the minimum printable margin and add measured
+ * repeating section heights to top/bottom. Explicit margins replace preview
+ * padding but expand when needed to keep fixed sections clear of body text.
+ */
+export function resolveDocumentStudioPrintMargins(
+  source: HTMLElement,
+  requested?: Partial<DocumentStudioPrintMargins>
+): DocumentStudioPrintMargins {
+  const style = window.getComputedStyle(source);
+  const headerHeight = getPrintSectionHeight(
+    source,
+    '[data-document-print-section="header"]'
+  );
+  const footerHeight = getPrintSectionHeight(
+    source,
+    '[data-document-print-section="footer"]'
+  );
+  const previewPadding = requested
+    ? { top: 0, right: 0, bottom: 0, left: 0 }
+    : {
+        top: readCssMillimeters(style.paddingTop),
+        right: readCssMillimeters(style.paddingRight),
+        bottom: readCssMillimeters(style.paddingBottom),
+        left: readCssMillimeters(style.paddingLeft),
+      };
+  const requestedMargins = {
+    top: normalizeMargin(requested?.top, 0),
+    right: normalizeMargin(requested?.right, 0),
+    bottom: normalizeMargin(requested?.bottom, 0),
+    left: normalizeMargin(requested?.left, 0),
+  };
+  const resolved = {
+    top: Math.max(
+      requestedMargins.top,
+      previewPadding.top + (requested ? 0 : headerHeight),
+      requested ? headerHeight : 0
+    ),
+    right: Math.max(requestedMargins.right, previewPadding.right),
+    bottom: Math.max(
+      requestedMargins.bottom,
+      previewPadding.bottom + (requested ? 0 : footerHeight),
+      requested ? footerHeight : 0
+    ),
+    left: Math.max(requestedMargins.left, previewPadding.left),
+  };
+  if (resolved.top > 60 || resolved.bottom > 60) {
+    throw new Error(
+      "ارتفاع الترويسة أو التذييل أكبر من المساحة الآمنة للطباعة؛ قلّل صفوف الترويسة أو محتوى التذييل ثم أعد المحاولة."
+    );
+  }
+  return resolved;
+}
+
 export function getDocumentStudioPrintPageContentWidthMm(
   orientation: DocumentStudioPrintOrientation = "portrait",
   margins: Partial<DocumentStudioPrintMargins> = {}
@@ -45,8 +117,8 @@ export function getDocumentStudioPrintPageContentWidthMm(
 
 /**
  * Native Chromium paged media preserves DOM text and vector elements.
- * Existing preview padding supplies the platform's page margins by default.
- * Repeating headers/footers are not yet supported; keep this flow experimental.
+ * Header and page-footer clones are fixed to the physical sheet; their measured
+ * heights are reserved in @page margins so they never cover document content.
  */
 export function buildDocumentStudioVectorPrintCss(
   options: DocumentStudioVectorPrintOptions = {}
@@ -114,8 +186,9 @@ export function buildDocumentStudioVectorPrintCss(
      */
     .document-studio-vector-root.document-a4-page {
       /*
-       * The print root is exactly one physical sheet wide. Include its preview
-       * padding inside that width so the content cannot overflow the A4 page.
+       * Physical page margins are reserved by @page, including measured
+       * repeating header/footer heights. The cloned page therefore has no
+       * additional padding that could double the margins.
        */
       box-sizing: border-box !important;
       position: relative !important;
@@ -126,8 +199,30 @@ export function buildDocumentStudioVectorPrintCss(
       min-height: 0 !important;
       height: auto !important;
       margin: 0 !important;
-      padding: var(--document-studio-vector-padding, 10mm) !important;
+      padding: 0 !important;
       overflow: visible !important;
+    }
+
+    .document-studio-vector-root [data-document-print-repeat="header"] {
+      position: fixed !important;
+      top: -${margins.top}mm !important;
+      left: 0 !important;
+      right: 0 !important;
+      width: 100% !important;
+      z-index: 4 !important;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .document-studio-vector-root [data-document-print-repeat="footer"] {
+      position: fixed !important;
+      bottom: -${margins.bottom}mm !important;
+      left: 0 !important;
+      right: 0 !important;
+      width: 100% !important;
+      z-index: 4 !important;
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
 
     .document-studio-vector-root.document-a4-page .document-watermark-layer {
@@ -324,24 +419,33 @@ export async function printDocumentStudioVectorDocument(
   }
 
   const orientation = options.orientation ?? "portrait";
+  const margins = resolveDocumentStudioPrintMargins(source, options.margins);
   const pageContentWidthMm = getDocumentStudioPrintPageContentWidthMm(
     orientation,
-    options.margins
+    margins
   );
+  const printOptions = { orientation, margins };
   const session = createPrintRoot(
     title,
-    buildDocumentStudioVectorPrintCss(options),
+    buildDocumentStudioVectorPrintCss(printOptions),
     pageContentWidthMm
   );
 
   try {
-    // Explicit @page margins replace the preview's built-in padding; keeping
-    // both would silently apply the margin twice on every side.
-    const clone = createDocumentStudioVectorPrintClone(
-      source,
-      options.margins === undefined,
-      orientation
-    );
+    const clone = createDocumentStudioVectorPrintClone(source, false, orientation);
+    for (const [section, repeatType] of [
+      ["header", "header"],
+      ["footer", "footer"],
+    ] as const) {
+      const original = clone.querySelector<HTMLElement>(
+        `[data-document-print-section="${section}"]`
+      );
+      if (!original) continue;
+      const repeated = original.cloneNode(true) as HTMLElement;
+      repeated.dataset.documentPrintRepeat = repeatType;
+      original.remove();
+      clone.append(repeated);
+    }
     session.root.append(clone);
     await invokePagePrint(session.root, operation);
   } catch (error) {
