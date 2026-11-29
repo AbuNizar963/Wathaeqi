@@ -297,8 +297,14 @@ try {
   assert.equal(printState.sourceInputDisplay, sourceBefore.inputDisplay);
   assert.equal(printState.sourceInputVisibility, sourceBefore.inputVisibility);
   assert.equal(printState.sourcePageDirection, sourceBefore.pageDirection);
-  assert.equal(printState.sourceHeaderPaddingTop, sourceBefore.headerPaddingTop);
-  assert.equal(printState.sourceHeaderPaddingBottom, sourceBefore.headerPaddingBottom);
+  assert.equal(
+    printState.sourceHeaderPaddingTop,
+    sourceBefore.headerPaddingTop
+  );
+  assert.equal(
+    printState.sourceHeaderPaddingBottom,
+    sourceBefore.headerPaddingBottom
+  );
   assert.match(printState.cloneText, /اختبار واجهة استوديو الوثائق/);
   assert.match(printState.cloneText, /TEST-2026-001/);
 
