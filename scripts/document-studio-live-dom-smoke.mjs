@@ -238,6 +238,28 @@ try {
   );
 
   await page.emulateMedia({ media: "print" });
+  const repeatedLayout = await page.evaluate(() => {
+    const root = document.getElementById("wathaeqi-print-root");
+    return ["header", "footer"].map(section => {
+      const element = root?.querySelector(
+        `[data-document-print-repeat="${section}"]`
+      );
+      if (!(element instanceof HTMLElement)) return { section, missing: true };
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      return {
+        section,
+        position: style.position,
+        top: style.top,
+        bottom: style.bottom,
+        left: style.left,
+        width: style.width,
+        height: style.height,
+        rect: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right },
+      };
+    });
+  });
+  console.log("Live repeated section computed print layout:", JSON.stringify(repeatedLayout));
   const pdfBytes = await page.pdf({
     format: "A4",
     printBackground: true,
