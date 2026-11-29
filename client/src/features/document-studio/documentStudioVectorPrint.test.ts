@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  buildDocumentStudioVectorPrintClone,
+  createDocumentStudioVectorPrintClone,
   buildDocumentStudioVectorPrintCss,
   DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS,
   getDocumentStudioPrintPageContentWidthMm,
@@ -121,7 +121,7 @@ describe("Document Studio vector print DOM clone", () => {
       getComputedStyle: vi.fn(() => ({ padding: "12px 16px" })),
     });
 
-    const result = buildDocumentStudioVectorPrintClone(source);
+    const result = createDocumentStudioVectorPrintClone(source);
 
     expect(result).toBe(clone);
     expect(source.cloneNode).toHaveBeenCalledWith(true);
