@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 
-const baseUrl = process.env.DOCUMENT_STUDIO_TEST_URL ?? "http://127.0.0.1:4174";
+const baseUrl =
+  process.env.DOCUMENT_STUDIO_TEST_URL ?? "http://127.0.0.1:4174";
 const browser = await chromium.launch({ headless: true });
 
 try {
-  const page = await browser.newPage({
-    viewport: { width: 1280, height: 900 },
-  });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await page.route("**/*", async route => {
     const requestUrl = new URL(route.request().url());
     if (requestUrl.hostname === "127.0.0.1" && requestUrl.port === "4174") {
@@ -31,7 +30,7 @@ try {
             "</script>",
             '<script type="module" src="/@vite/client"></script>',
             "</head><body></body></html>",
-          ].join("\n"),
+          ].join("\\n"),
         });
         return;
       }
@@ -49,8 +48,9 @@ try {
 
   const result = await page.evaluate(async () => {
     await import("/src/index.css");
-    const { renderA4Pages } =
-      await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
+    const { renderA4Pages } = await import(
+      "/src/features/document-studio/DocumentStudioPrintDialog.tsx"
+    );
     const fixture = document.createElement("main");
     fixture.style.cssText = [
       "position:relative",
@@ -82,10 +82,10 @@ try {
       const context = canvas.getContext("2d");
       if (!context) throw new Error("Unable to inspect raster output.");
       context.drawImage(bitmap, 0, 0);
-      const probe = fixture.querySelector('[data-testid="capture-color-probe"]');
-      if (!(probe instanceof HTMLElement)) {
-        throw new Error("Capture color probe is missing.");
-      }
+      const probe = fixture.querySelector<HTMLElement>(
+        '[data-testid="capture-color-probe"]'
+      );
+      if (!probe) throw new Error("Capture color probe is missing.");
       const rect = probe.getBoundingClientRect();
       const fixtureRect = fixture.getBoundingClientRect();
       const x = Math.round(
