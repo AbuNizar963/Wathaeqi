@@ -12,7 +12,8 @@ describe("applyDocumentPrintVisibility", () => {
     const pageFooter = createElement("");
     const querySelectorAll = vi.fn((selector: string) => {
       if (selector.includes('="header"')) return [header];
-      if (selector.includes('="footer"')) return [signature, pageFooter];
+      if (selector.includes('="footer"')) return [pageFooter];
+      if (selector.includes('="signature"')) return [signature];
       return [];
     });
     const root = { querySelectorAll } as unknown as ParentNode;
@@ -56,7 +57,9 @@ describe("applyDocumentPrintVisibility", () => {
     const header = createElement("grid");
     const footer = createElement("block");
     const querySelectorAll = vi.fn((selector: string) =>
-      selector.includes('="footer"') ? [footer] : [header]
+      selector.includes('="footer"') || selector.includes('="signature"')
+        ? [footer]
+        : [header]
     );
     const root = { querySelectorAll } as unknown as ParentNode;
 
