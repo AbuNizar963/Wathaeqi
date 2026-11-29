@@ -392,7 +392,7 @@ try {
     const headerRow = headerGroup?.querySelector(":scope > tr");
     const headerCell = headerRow?.querySelector(":scope > td, :scope > th");
     const bodyCell = bodyRow?.querySelector(":scope > td, :scope > th");
-    const rect = (element) => {
+    const rect = element => {
       if (!element) return null;
       const bounds = element.getBoundingClientRect();
       return {
@@ -403,7 +403,11 @@ try {
       };
     };
     const ancestors = [];
-    for (let element = table?.parentElement; element && ancestors.length < 8; element = element.parentElement) {
+    for (
+      let element = table?.parentElement;
+      element && ancestors.length < 8;
+      element = element.parentElement
+    ) {
       const style = getComputedStyle(element);
       ancestors.push({
         tag: element.tagName,
@@ -421,20 +425,23 @@ try {
       });
     }
     const bodyChildren = bodyCell
-      ? Array.from(bodyCell.children).slice(0, 8).map(element => {
-          const style = getComputedStyle(element);
-          return {
-            tag: element.tagName,
-            className: typeof element.className === "string" ? element.className : "",
-            display: style.display,
-            position: style.position,
-            breakInside: style.breakInside,
-            height: style.height,
-            minHeight: style.minHeight,
-            maxHeight: style.maxHeight,
-            rect: rect(element),
-          };
-        })
+      ? Array.from(bodyCell.children)
+          .slice(0, 8)
+          .map(element => {
+            const style = getComputedStyle(element);
+            return {
+              tag: element.tagName,
+              className:
+                typeof element.className === "string" ? element.className : "",
+              display: style.display,
+              position: style.position,
+              breakInside: style.breakInside,
+              height: style.height,
+              minHeight: style.minHeight,
+              maxHeight: style.maxHeight,
+              rect: rect(element),
+            };
+          })
       : [];
     return {
       rootWidth: printRoot?.getBoundingClientRect().width ?? 0,
