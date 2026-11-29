@@ -154,6 +154,7 @@ export function buildDocumentStudioVectorPrintCss(
     bottom: normalizeMargin(options.margins?.bottom, 0, maxVerticalMarginMm),
     left: normalizeMargin(options.margins?.left, 0),
   };
+  const headerTopOffsetMm = Math.max(0, margins.top - headerOffsetMm);
   if (margins.top + margins.bottom > maxVerticalMarginMm) {
     throw new Error(
       "هوامش الطباعة والترويسة والتذييل لا تترك مساحة كافية لمحتوى الوثيقة على صفحة A4."
@@ -298,7 +299,7 @@ export function buildDocumentStudioVectorPrintCss(
 
     .document-studio-vector-root .document-studio-vector-repeat[data-document-print-repeat="header"] {
       position: fixed !important;
-      top: -${headerOffsetMm}mm !important;
+      top: ${headerTopOffsetMm}mm !important;
       left: ${margins.left}mm !important;
       z-index: 1 !important;
       width: ${pageWidthMm - margins.left - margins.right}mm !important;
