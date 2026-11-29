@@ -5,6 +5,7 @@ import DocumentFrameDecoration from "./DocumentFrameDecoration";
 import DocumentLetterhead from "./DocumentLetterhead";
 import DocumentSignatureBlock from "./DocumentSignatureBlock";
 import DocumentWatermark from "./DocumentWatermark";
+import { normalizePlatformDocumentSettings } from "../platform-settings/normalizePlatformDocumentSettings";
 import {
   createDocumentStudioVectorPrintClone,
   buildDocumentStudioVectorPrintCss,
@@ -236,6 +237,9 @@ describe("Document Studio vector print against live component markup", () => {
         createElement(DocumentLetterhead, {
           logoUrl: null,
           dividerColor: "#b49a55",
+          headerSettings: normalizePlatformDocumentSettings({
+            pageHeaderRows: [{ right: "LIVE_HEADER_MARKER", left: "" }],
+          }),
         }),
         createElement(
           "main",
@@ -267,9 +271,10 @@ describe("Document Studio vector print against live component markup", () => {
       getComputedStyle: vi.fn(() => ({ padding: "10mm" })),
     });
 
-    const clone = createDocumentStudioVectorPrintClone(source);
+    try {
+      const clone = createDocumentStudioVectorPrintClone(source);
 
-    expect(
+      expect(
       clone.querySelector('header.document-letterhead[data-document-print-section="header"]')
     ).not.toBeNull();
     expect(
@@ -284,7 +289,10 @@ describe("Document Studio vector print against live component markup", () => {
         ?.textContent
     ).toContain("LIVE_PAGE_FOOTER_MARKER");
     expect(clone.textContent).toContain("LIVE_DOCUMENT_BODY_MARKER");
-    expect(clone.textContent).toContain("LIVE_HEADER_MARKER");
+      expect(clone.textContent).toContain("LIVE_HEADER_MARKER");
+    } finally {
+      source.remove();
+    }
   });
 });
 
