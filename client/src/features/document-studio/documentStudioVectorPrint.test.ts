@@ -90,6 +90,12 @@ describe("Document Studio vector print CSS", () => {
       'font-family: "Amiri", "IBM Plex Sans Arabic", "Cairo", serif'
     );
     expect(css).toContain("break-inside: avoid");
+    expect(css).toContain(
+      '[data-document-print-section="header"],'
+    );
+    expect(css).toContain(
+      '[data-document-print-section="footer"] {'
+    );
     expect(css).toContain("break-after: avoid");
     expect(css).toContain("display: block !important");
     expect(css).not.toContain("canvas");
