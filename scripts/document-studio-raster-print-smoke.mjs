@@ -48,9 +48,8 @@ try {
 
   const result = await page.evaluate(async () => {
     await import("/src/index.css");
-    const { renderA4Pages } = await import(
-      "/src/features/document-studio/DocumentStudioPrintDialog.tsx"
-    );
+    const { renderA4Pages } =
+      await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
     const fixture = document.createElement("main");
     fixture.style.cssText = [
       "position:relative",
@@ -91,8 +90,7 @@ try {
         const rect = probe.getBoundingClientRect();
         const fixtureRect = fixture.getBoundingClientRect();
         const x = Math.round(
-          ((rect.left - fixtureRect.left + rect.width / 2) / 794) *
-            bitmap.width
+          ((rect.left - fixtureRect.left + rect.width / 2) / 794) * bitmap.width
         );
         const y = Math.round(
           ((rect.top - fixtureRect.top + rect.height / 2) / 1123) *
