@@ -51,9 +51,8 @@ export function getBoundedDocumentPrintPixelRatio(
     return DEFAULT_DOCUMENT_PRINT_PIXEL_RATIO;
   }
 
-  const areaRatio = Math.sqrt(
-    MAX_DOCUMENT_PRINT_PIXELS / (width * height)
-  ) * (1 - 1e-12);
+  const areaRatio =
+    Math.sqrt(MAX_DOCUMENT_PRINT_PIXELS / (width * height)) * (1 - 1e-12);
   const edgeRatio =
     (MAX_DOCUMENT_PRINT_EDGE / Math.max(width, height)) * (1 - 1e-12);
   return Math.min(targetRatio, areaRatio, edgeRatio);
