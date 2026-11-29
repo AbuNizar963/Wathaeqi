@@ -44,7 +44,10 @@ function readCssMillimeters(value: string): number {
   return value.trim().endsWith("mm") ? parsed : pixelsToMillimeters(parsed);
 }
 
-function getPrintSectionHeight(source: HTMLElement, selector: string): number {
+function getPrintSectionHeight(
+  source: HTMLElement,
+  selector: string
+): number {
   const section = source.querySelector<HTMLElement>(selector);
   if (!section) return 0;
   const height = Math.max(section.offsetHeight, section.scrollHeight);
@@ -97,7 +100,10 @@ export function resolveDocumentStudioPrintMargins(
     ),
     left: Math.max(requestedMargins.left, previewPadding.left),
   };
-  if (resolved.top > MAX_PRINT_MARGIN_MM || resolved.bottom > MAX_PRINT_MARGIN_MM) {
+  if (
+    resolved.top > MAX_PRINT_MARGIN_MM ||
+    resolved.bottom > MAX_PRINT_MARGIN_MM
+  ) {
     throw new Error(
       "ارتفاع الترويسة أو التذييل أكبر من المساحة الآمنة للطباعة؛ قلّل صفوف الترويسة أو محتوى التذييل ثم أعد المحاولة."
     );
@@ -433,7 +439,11 @@ export async function printDocumentStudioVectorDocument(
   );
 
   try {
-    const clone = createDocumentStudioVectorPrintClone(source, false, orientation);
+    const clone = createDocumentStudioVectorPrintClone(
+      source,
+      false,
+      orientation
+    );
     for (const [section, repeatType] of [
       ["header", "header"],
       ["footer", "footer"],
