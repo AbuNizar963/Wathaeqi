@@ -544,9 +544,7 @@ try {
       const pageText = normalizeArabicPdfText(
         items.map(item => item.str).join(" ")
       );
-      const headerItem = items.find(item =>
-        item.str.includes("TEST-2026-001")
-      );
+      const headerItem = items.find(item => item.str.includes("TEST-2026-001"));
       const footerItem = items.find(item =>
         item.str.includes("FOOTER_TEXT_MARKER")
       );
