@@ -63,10 +63,9 @@ describe("Document Studio vector print CSS", () => {
       margins: { top: 12, right: 8, bottom: 10, left: 15 },
     });
 
-    expect(css).toContain("top: calc(-12mm + 1mm) !important");
-    expect(css).toContain("bottom: calc(-10mm + 1mm) !important");
-    expect(css).toContain("width: 274mm !important");
-    expect(css).toContain("max-width: 274mm !important");
+    expect(css).toContain("margin: 12mm 8mm 10mm 15mm");
+    expect(css).toContain(".document-studio-vector-pagination-table");
+    expect(css).toContain("width: 100% !important");
     expect(css.match(/left: -15mm !important;/g)).toHaveLength(2);
     expect(css.match(/width: 297mm !important;/g)).toHaveLength(2);
     expect(css.match(/height: 210mm !important;/g)).toHaveLength(2);
@@ -78,15 +77,14 @@ describe("Document Studio vector print CSS", () => {
     });
 
     expect(css).toContain(
-      '#wathaeqi-print-root > [data-document-print-repeat="header"]'
+      ".document-studio-vector-pagination-table > thead"
     );
     expect(css).toContain(
-      '#wathaeqi-print-root > [data-document-print-repeat="footer"]'
+      ".document-studio-vector-pagination-table > tfoot"
     );
     expect(css).toContain(".document-studio-vector-repeat");
-    expect(css).toContain("top: calc(-24mm + 1mm) !important");
-    expect(css).toContain("bottom: calc(-18mm + 1mm) !important");
-    expect(css).toContain("width: 190mm !important");
+    expect(css).toContain("display: table-header-group !important");
+    expect(css).toContain("display: table-footer-group !important");
     expect(css).toContain("padding: 0 !important");
     expect(css).toContain("max-width: none !important");
   });
