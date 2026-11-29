@@ -121,7 +121,7 @@ export function buildDocumentStudioVectorPrintCss(
       top: auto !important;
       left: auto !important;
       width: 100% !important;
-      min-height: var(--document-studio-vector-content-height, 297mm) !important;
+      min-height: 0 !important;
       height: auto !important;
       margin: 0 !important;
       padding: var(--document-studio-vector-padding, 10mm) !important;
@@ -202,12 +202,6 @@ export function createDocumentStudioVectorPrintClone(
   try {
     const clone = source.cloneNode(true) as HTMLElement;
     const sourceStyle = window.getComputedStyle(source);
-    const contentHeight = Math.max(
-      source.scrollHeight,
-      source.offsetHeight,
-      Math.ceil(source.getBoundingClientRect().height)
-    );
-
     clone.classList.add("document-studio-vector-root");
     clone.removeAttribute("aria-hidden");
     Object.assign(clone.style, {
@@ -228,10 +222,6 @@ export function createDocumentStudioVectorPrintClone(
       border: "0",
       boxShadow: "none",
     });
-    clone.style.setProperty(
-      "--document-studio-vector-content-height",
-      `${contentHeight}px`
-    );
     clone.style.setProperty(
       "--document-studio-vector-padding",
       sourceStyle.padding
