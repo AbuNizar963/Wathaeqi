@@ -240,7 +240,8 @@ describe("Document Studio vector print DOM clone", () => {
       classList: { add: vi.fn() },
       removeAttribute: vi.fn(),
       style: { setProperty: vi.fn() },
-      querySelectorAll: vi.fn()
+      querySelectorAll: vi
+        .fn()
         .mockReturnValueOnce([])
         .mockReturnValueOnce([])
         .mockReturnValueOnce([])
