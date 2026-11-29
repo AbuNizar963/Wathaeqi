@@ -296,7 +296,7 @@ export function buildDocumentStudioVectorPrintCss(
       page-break-inside: avoid !important;
     }
 
-    .document-studio-vector-root [data-document-print-repeat="header"] {
+    .document-studio-vector-root .document-studio-vector-repeat[data-document-print-repeat="header"] {
       position: fixed !important;
       top: -${headerOffsetMm}mm !important;
       left: 0 !important;
