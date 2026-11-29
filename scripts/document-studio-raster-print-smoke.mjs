@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 
-const baseUrl = process.env.DOCUMENT_STUDIO_TEST_URL ?? "http://127.0.0.1:4174";
+const baseUrl =
+  process.env.DOCUMENT_STUDIO_TEST_URL ?? "http://127.0.0.1:4174";
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ serviceWorkers: "block" });
 
@@ -9,7 +10,10 @@ try {
   const page = await context.newPage();
   await page.route("**/*", async route => {
     const requestUrl = new URL(route.request().url());
-    if (requestUrl.hostname === "127.0.0.1" && requestUrl.port === "4174") {
+    if (
+      requestUrl.hostname === "127.0.0.1" &&
+      requestUrl.port === "4174"
+    ) {
       if (
         route.request().isNavigationRequest() &&
         requestUrl.pathname === "/"
@@ -92,10 +96,12 @@ try {
         const rect = probe.getBoundingClientRect();
         const fixtureRect = fixture.getBoundingClientRect();
         const x = Math.round(
-          ((rect.left - fixtureRect.left + rect.width / 2) / 794) * bitmap.width
+          ((rect.left - fixtureRect.left + rect.width / 2) / 794) *
+          bitmap.width
         );
         const y = Math.round(
-          ((rect.top - fixtureRect.top + rect.height / 2) / 1123) * bitmap.height
+          ((rect.top - fixtureRect.top + rect.height / 2) / 1123) *
+          bitmap.height
         );
         return Array.from(context.getImageData(x, y, 1, 1).data);
       });
