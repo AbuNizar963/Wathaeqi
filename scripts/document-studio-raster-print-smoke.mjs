@@ -97,11 +97,11 @@ try {
         const fixtureRect = fixture.getBoundingClientRect();
         const x = Math.round(
           ((rect.left - fixtureRect.left + rect.width / 2) / 794) *
-          bitmap.width
+            bitmap.width
         );
         const y = Math.round(
           ((rect.top - fixtureRect.top + rect.height / 2) / 1123) *
-          bitmap.height
+            bitmap.height
         );
         return Array.from(context.getImageData(x, y, 1, 1).data);
       });
