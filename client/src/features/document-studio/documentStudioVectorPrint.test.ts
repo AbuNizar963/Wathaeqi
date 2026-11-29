@@ -5,9 +5,7 @@ import DocumentFrameDecoration from "./DocumentFrameDecoration";
 import DocumentLetterhead from "./DocumentLetterhead";
 import DocumentSignatureBlock from "./DocumentSignatureBlock";
 import DocumentWatermark from "./DocumentWatermark";
-import {
-  normalizePlatformDocumentSettings,
-} from "../platform-settings/normalizePlatformDocumentSettings";
+import { normalizePlatformDocumentSettings } from "../platform-settings/normalizePlatformDocumentSettings";
 import {
   createDocumentStudioVectorPrintClone,
   buildDocumentStudioVectorPrintCss,
