@@ -23,13 +23,26 @@ const realChromiumPath =
 const realDocxFixture = Buffer.from(
   zipSync({
     "[Content_Types].xml": Buffer.from(
-      `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`
+      `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>`
     ),
     "_rels/.rels": Buffer.from(
       `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`
     ),
+    "word/_rels/document.xml.rels": Buffer.from(
+      `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/><Relationship Id="rIdImage" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.png"/></Relationships>`
+    ),
+    "word/header1.xml": Buffer.from(
+      `<?xml version="1.0" encoding="UTF-8"?><w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>DOCX_HEADER_REPEAT</w:t></w:r></w:p></w:hdr>`
+    ),
+    "word/footer1.xml": Buffer.from(
+      `<?xml version="1.0" encoding="UTF-8"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>DOCX_FOOTER_REPEAT</w:t></w:r></w:p></w:ftr>`
+    ),
+    "word/media/image1.png": Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAYAAABWdVznAAAAFklEQVR4nGO4I2LznxTMMKphVAN2DAB1njhAtrOjCQAAAABJRU5ErkJggg==",
+      "base64"
+    ),
     "word/document.xml": Buffer.from(
-      `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t>وثائقي نص عربي قابل للبحث</w:t></w:r></w:p><w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/></w:tblPr><w:tblGrid><w:gridCol w:w="6000"/></w:tblGrid><w:tr><w:tc><w:tcPr/><w:p><w:r><w:t>DOCX_TABLE_CELL</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p><w:r><w:t>نهاية المستند</w:t></w:r></w:p><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/></w:sectPr></w:body></w:document>`
+      `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body><w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t>وثائقي نص عربي قابل للبحث</w:t></w:r></w:p><w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/></w:tblPr><w:tblGrid><w:gridCol w:w="6000"/></w:tblGrid><w:tr><w:tc><w:tcPr/><w:p><w:r><w:t>DOCX_TABLE_CELL</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0"><wp:extent cx="114300" cy="114300"/><wp:docPr id="1" name="DOCX_IMAGE_MARKER"/><wp:cNvGraphicFramePr/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="DOCX_IMAGE_MARKER"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImage"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="114300" cy="114300"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p><w:p><w:r><w:br w:type="page"/></w:r></w:p><w:p><w:r><w:t>DOCX_SECOND_PAGE_MARKER</w:t></w:r></w:p><w:p><w:r><w:t>نهاية المستند</w:t></w:r></w:p><w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/><w:footerReference w:type="default" r:id="rIdFooter"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/></w:sectPr></w:body></w:document>`
     ),
   })
 );
@@ -177,7 +190,7 @@ describe("DOCX to PDF renderer", () => {
         });
         const document = await loadingTask.promise;
         try {
-          expect(document.numPages).toBeGreaterThanOrEqual(1);
+          expect(document.numPages).toBeGreaterThanOrEqual(2);
           const extractedPages: string[] = [];
           for (
             let pageNumber = 1;
@@ -187,20 +200,25 @@ describe("DOCX to PDF renderer", () => {
             const pdfPage = await document.getPage(pageNumber);
             const textContent = await pdfPage.getTextContent();
             extractedPages.push(
-              textContent.items
-                .map(item => ("str" in item ? item.str : ""))
-                .join(" ")
+              normalizeExtractedPdfText(
+                textContent.items
+                  .map(item => ("str" in item ? item.str : ""))
+                  .join(" ")
+              )
             );
           }
 
-          const extractedText = normalizeExtractedPdfText(
-            extractedPages.join(" ")
-          );
-          expect(extractedText).toContain("وثائقي");
-          expect(extractedText).toContain("عربي");
-          expect(extractedText).toContain("DOCX_TABLE_CELL");
-          expect(extractedText).toContain("نهاية");
-          expect(extractedText).toContain("المستند");
+          expect(extractedPages[0]).toContain("وثائقي");
+          expect(extractedPages[0]).toContain("عربي");
+          expect(extractedPages[0]).toContain("DOCX_TABLE_CELL");
+          expect(extractedPages[0]).toContain("DOCX_HEADER_REPEAT");
+          expect(extractedPages[0]).toContain("DOCX_FOOTER_REPEAT");
+          expect(extractedPages[1]).toContain("DOCX_SECOND_PAGE_MARKER");
+          expect(extractedPages[1]).toContain("DOCX_HEADER_REPEAT");
+          expect(extractedPages[1]).toContain("DOCX_FOOTER_REPEAT");
+          expect(extractedPages.join(" ")).toContain("نهاية");
+          expect(extractedPages.join(" ")).toContain("المستند");
+          expect(pdf.toString("latin1")).toContain("/Subtype /Image");
         } finally {
           await loadingTask.destroy();
         }
