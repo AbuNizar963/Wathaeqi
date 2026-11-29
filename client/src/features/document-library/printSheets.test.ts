@@ -29,8 +29,12 @@ const baseOptions: PrintOptions = {
 
 describe("document print sheet layout", () => {
   it("supports Word narrow and normal sheet margin presets without clipping", () => {
-    expect(buildPrintHtml(pages, { ...baseOptions, marginMm: 12.7 })).toContain(\n      "padding: 12.7mm"\n    );
-    expect(buildPrintHtml(pages, { ...baseOptions, marginMm: 25.4 })).toContain(\n      "padding: 25.4mm"\n    );
+    expect(buildPrintHtml(pages, { ...baseOptions, marginMm: 12.7 })).toContain(
+      "padding: 12.7mm"
+    );
+    expect(buildPrintHtml(pages, { ...baseOptions, marginMm: 25.4 })).toContain(
+      "padding: 25.4mm"
+    );
   });
   it("builds a printable document without a second manual-print screen", () => {
     const html = buildPrintHtml(pages, baseOptions);
