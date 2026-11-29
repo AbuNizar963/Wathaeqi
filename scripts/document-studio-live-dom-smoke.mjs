@@ -15,6 +15,80 @@ function normalizeArabicPdfText(value) {
 }
 
 try {
+  const paginationProbe = await context.newPage();
+  const probeParagraphs = Array.from({ length: 60 }, (_, index) =>
+    `<p>TABLE_BODY_MARKER paragraph ${index + 1}: Arabic pagination fixture with enough text to exercise row fragmentation across A4 pages.</p>`
+  ).join("");
+  await paginationProbe.setContent(`
+    <!doctype html>
+    <html lang="en">
+      <head>
+        <meta charset="utf-8" />
+        <style>
+          @page { size: A4 portrait; margin: 15mm 12mm; }
+          html, body { margin: 0; padding: 0; }
+          table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+          thead { display: table-header-group; }
+          tfoot { display: table-footer-group; }
+          th, td { padding: 0; border: 0; }
+          tbody td { vertical-align: top; }
+          p { margin: 0 0 8mm; line-height: 1.5; }
+        </style>
+      </head>
+      <body>
+        <table>
+          <thead><tr><td>TABLE_REPEAT_HEADER</td></tr></thead>
+          <tfoot><tr><td>TABLE_REPEAT_FOOTER</td></tr></tfoot>
+          <tbody><tr><td>${probeParagraphs}</td></tr></tbody>
+        </table>
+      </body>
+    </html>
+  `);
+  const probePdfBytes = await paginationProbe.pdf({
+    format: "A4",
+    printBackground: true,
+    preferCSSPageSize: true,
+  });
+  const probePdf = await getDocument({
+    data: new Uint8Array(probePdfBytes),
+    useSystemFonts: true,
+  }).promise;
+  try {
+    assert.ok(
+      probePdf.numPages >= 3,
+      "The table pagination probe must span at least three pages."
+    );
+    for (
+      let pageNumber = 1;
+      pageNumber <= probePdf.numPages;
+      pageNumber += 1
+    ) {
+      const pdfPage = await probePdf.getPage(pageNumber);
+      const textContent = await pdfPage.getTextContent();
+      const pageText = textContent.items
+        .filter(item => "str" in item)
+        .map(item => item.str)
+        .join(" ");
+      assert.match(
+        pageText,
+        /TABLE_REPEAT_HEADER/,
+        `The table header group is missing from page ${pageNumber}.`
+      );
+      assert.match(
+        pageText,
+        /TABLE_REPEAT_FOOTER/,
+        `The table footer group is missing from page ${pageNumber}.`
+      );
+    }
+    console.log(
+      "Table header/footer pagination probe passed:",
+      JSON.stringify({ pages: probePdf.numPages })
+    );
+  } finally {
+    await probePdf.destroy();
+    await paginationProbe.close();
+  }
+
   const page = await context.newPage();
   await page.addInitScript(() => {
     window.__wathaeqiPrintCalls = 0;
