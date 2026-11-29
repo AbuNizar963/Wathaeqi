@@ -231,16 +231,15 @@ export default function PrintSettingsPanel({
                 </select>
               </label>
               <label className="space-y-1.5 text-sm">
-                <span className="block font-medium">هامش الطباعة</span>
+                <span className="block font-medium">نوع الهامش</span>
                 <select
                   value={marginMm}
                   onChange={event => onMarginChange(Number(event.target.value))}
                   className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                 >
-                  <option value={0}>بلا هامش إضافي</option>
-                  <option value={5}>ضيق — 5 مم</option>
-                  <option value={10}>عادي — 10 مم</option>
-                  <option value={15}>واسع — 15 مم</option>
+                  <option value={0}>مطابقة لهوامش المستند</option>
+                  <option value={12.7}>ضيق — 1.27 سم</option>
+                  <option value={25.4}>عادي — 2.54 سم</option>
                 </select>
               </label>
             </div>
