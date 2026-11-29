@@ -132,8 +132,8 @@ export function getDocumentStudioPrintPageContentWidthMm(
 
 /**
  * Native Chromium paged media preserves DOM text and vector elements.
- * A fixed letterhead repeats in the page margin while the semantic table footer
- * remains in table flow, avoiding Chromium's header-group height threshold.
+ * Keep the measured letterhead in a semantic table header group and ensure
+ * its height fits Chromium's repeat threshold on each page.
  */
 export function buildDocumentStudioVectorPrintCss(
   options: DocumentStudioVectorPrintOptions = {}
@@ -650,10 +650,7 @@ export async function printDocumentStudioVectorDocument(
   }
   pageMargins.top = Math.min(
     pageMargins.top,
-    Math.max(
-      0,
-      pageHeightMm - pageMargins.bottom - headerHeight * 4 - 0.5
-    )
+    Math.max(0, pageHeightMm - pageMargins.bottom - headerHeight * 4 - 0.5)
   );
   const pageContentWidthMm = getDocumentStudioPrintPageContentWidthMm(
     orientation,
