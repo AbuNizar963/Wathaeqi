@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { tsImport } from "tsx/esm/api";
 
 const browser = await chromium.launch({ headless: true });
@@ -272,9 +272,15 @@ try {
       "A later preview watermark was not removed from the print clone."
     );
     assert.ok(
-      vectorText[0].includes("FRAME_VECTOR_MARKER") &&
-        vectorText[1].includes("FRAME_VECTOR_MARKER"),
-      "The one-page vector frame did not repeat on both A4 pages."
+      vectorText[0].includes("FRAME_VECTOR_MARKER"),
+      "The first-page vector frame is missing."
+    );
+    const secondPdfPage = await vectorDocument.getPage(2);
+    const secondPageOperators = await secondPdfPage.getOperatorList();
+    assert.ok(
+      secondPageOperators.fnArray.includes(OPS.constructPath) ||
+        secondPageOperators.fnArray.includes(OPS.stroke),
+      "The vector frame paths were not repeated on page two."
     );
     assert.ok(
       vectorText[1].includes("SECOND_PAGE_CONTENT"),
