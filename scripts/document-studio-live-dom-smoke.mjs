@@ -404,6 +404,10 @@ try {
   });
   console.log("Live first body row height:", firstBodyRowHeight);
   const printRootWidth = printLayout.rootWidth;
+  console.log(
+    "Live repeated section computed print layout:",
+    JSON.stringify({ printRootWidth, repeatedLayout })
+  );
   assert.ok(printRootWidth > 0, "Print root must have a measurable page width");
   assert.equal(printLayout.tableDisplay, "table");
   assert.equal(printLayout.bodyRowBreakInside, "avoid");
@@ -453,10 +457,6 @@ try {
       `Repeated ${section.section} must not exceed the physical page width`
     );
   }
-  console.log(
-    "Live repeated section computed print layout:",
-    JSON.stringify({ printRootWidth, repeatedLayout })
-  );
   const pdfBytes = await page.pdf({
     format: "A4",
     printBackground: true,
