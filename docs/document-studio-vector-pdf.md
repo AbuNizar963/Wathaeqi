@@ -4,7 +4,9 @@
 
 An experimental browser-native print path now exists in `documentStudioVectorPrint.ts`. It clones the live A4 preview into the shared print root, removes editor-only controls, restores the print-copy text, waits for fonts and images, and invokes Chromium's native print dialog. The browser can save that output as a vector PDF with selectable DOM text.
 
-The production print action is still the original raster capture path. The experimental function is deliberately not connected to the print dialog and must not be treated as a finished replacement. A separate Chromium smoke fixture now creates a real two-page A4 PDF and uses PDF.js to recover Arabic text after Unicode normalization and RTL glyph-order reconstruction.
+The production print action is still the original raster capture path. The experimental function is deliberately not connected to the print dialog and must not be treated as a finished replacement. A separate Chromium smoke fixture creates a real two-page A4 PDF and uses PDF.js to recover Arabic text after Unicode normalization and RTL glyph-order reconstruction.
+
+The imported-DOCX converter is a separate server-side Chromium pipeline. Its CI integration fixture now renders an actual DOCX containing Arabic paragraphs and a table, then uses PDF.js to verify that the Arabic text and table-cell content survive in the generated PDF. This does not yet cover embedded images, section headers/footers, or multi-page DOCX pagination.
 
 ## Rendering contract
 
@@ -34,3 +36,5 @@ Do not enable the vector renderer or remove the raster path until Chromium brows
 - multi-page header/footer, watermark, and frame placement;
 - long paragraphs, headings, tables, images, and signature blocks;
 - cleanup, cancellation, and deterministic fallback on asset/render failures.
+
+The imported-DOCX pipeline has a real Chromium/PDF.js CI check for Arabic paragraphs and table-cell text. Extend that separate coverage to embedded images, section headers/footers, and multi-page pagination before declaring DOCX fidelity complete.
