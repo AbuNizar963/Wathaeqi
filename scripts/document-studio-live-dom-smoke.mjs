@@ -344,6 +344,10 @@ try {
       const style = getComputedStyle(element);
       const rect = element.getBoundingClientRect();
       const groupElement = element.closest("thead") ?? element.closest("tfoot");
+      const groupRow = groupElement?.querySelector(":scope > tr");
+      const groupRowBreakInside = groupRow
+        ? getComputedStyle(groupRow).breakInside
+        : null;
       const group = element.closest("thead")
         ? "thead"
         : element.closest("tfoot")
@@ -356,6 +360,7 @@ try {
         groupDisplay: groupElement
           ? getComputedStyle(groupElement).display
           : null,
+        groupRowBreakInside,
         direction: style.direction,
         fontFamily: style.fontFamily,
         group,
@@ -411,6 +416,13 @@ try {
       section.groupDisplay,
       section.section === "header" ? "table-header-group" : "table-footer-group"
     );
+    if (section.section === "header") {
+      assert.equal(
+        section.groupRowBreakInside,
+        "auto",
+        "The repeated header row must not inherit the preview's break-inside avoidance."
+      );
+    }
     assert.equal(
       section.direction,
       "rtl",
