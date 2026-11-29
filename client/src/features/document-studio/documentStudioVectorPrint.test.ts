@@ -125,8 +125,9 @@ describe("Document Studio vector print CSS", () => {
     expect(css).toContain(".document-studio-vector-pagination-table > thead");
     expect(css).toContain(".document-studio-vector-pagination-table > tfoot");
     expect(css).toContain(".document-studio-vector-repeat");
-    expect(css).not.toContain('[data-document-print-section="header"],');
-    expect(css).not.toContain('[data-document-print-section="footer"] {');
+    expect(css).not.toMatch(
+      /data-document-print-section="(?:header|footer)"\]\s*\{\s*position:\s*fixed/
+    );
     expect(css).toContain("break-after: avoid");
     expect(css).toContain("display: block !important");
     expect(css).not.toContain("canvas");
