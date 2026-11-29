@@ -21,6 +21,7 @@ describe("Document Studio vector print CSS", () => {
     expect(css).toContain("width: 100% !important");
     expect(css).toContain(".document-studio-vector-root.document-a4-page");
     expect(css).toContain("box-sizing: border-box !important");
+    expect(css).toContain("min-height: 0 !important");
     expect(css).toContain(
       ".document-watermark-layer .page-watermark:not(:first-child)"
     );
@@ -173,9 +174,9 @@ describe("Document Studio vector print DOM clone", () => {
       "document-studio-vector-root"
     );
     expect(clone.removeAttribute).toHaveBeenCalledWith("aria-hidden");
-    expect(clone.style.setProperty).toHaveBeenCalledWith(
+    expect(clone.style.setProperty).not.toHaveBeenCalledWith(
       "--document-studio-vector-content-height",
-      "1200px"
+      expect.any(String)
     );
     expect(clone.style.setProperty).toHaveBeenCalledWith(
       "--document-studio-vector-padding",
