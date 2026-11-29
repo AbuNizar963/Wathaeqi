@@ -78,11 +78,11 @@ try {
     const source = document.querySelector(".document-a4-preview-page");
     const sourceInput = source?.querySelector(".document-editor-input");
     const printCopy = clone?.querySelector(".document-editor-print-copy");
-    const header = clone?.querySelector(
-      '[data-document-print-section="header"]'
+    const header = root?.querySelector(
+      ".document-studio-vector-page-header"
     );
-    const footer = clone?.querySelector(
-      '[data-document-print-section="footer"]'
+    const footer = root?.querySelector(
+      ".document-studio-vector-page-footer"
     );
     if (!root || !clone || !(sourceInput instanceof HTMLElement)) {
       throw new Error("The production print clone was not attached correctly.");
@@ -94,15 +94,15 @@ try {
     return {
       printCalls: window.__wathaeqiPrintCalls,
       title: document.title,
-      cloneText: clone.textContent ?? "",
+      cloneText: root.textContent ?? "",
       hasLetterhead: Boolean(
-        clone.querySelector('[data-testid="document-letterhead-row"]')
+        header?.querySelector('[data-testid="document-letterhead-row"]')
       ),
       hasSignature: Boolean(
         clone.querySelector('[data-testid="document-signature-block"]')
       ),
       hasFooter: Boolean(
-        clone.querySelector('[data-testid="document-studio-live-footer"]')
+        footer?.querySelector('[data-testid="document-studio-live-footer"]')
       ),
       hasWatermark: Boolean(
         clone.querySelector(".document-watermark-layer .page-watermark")
@@ -120,6 +120,9 @@ try {
       footerBottom: footerStyle?.bottom ?? null,
       footerTransform: footerStyle?.transform ?? null,
       footerHeight: footer instanceof HTMLElement ? footer.offsetHeight : null,
+      furnitureDetached:
+        !clone.querySelector('[data-document-print-section="header"]') &&
+        !clone.querySelector('[data-document-print-section="footer"]'),
       editorInputRemoved: !clone.querySelector(".document-editor-input"),
       printCopyVisible:
         printCopy instanceof HTMLElement &&
@@ -136,6 +139,7 @@ try {
   assert.equal(printState.hasLetterhead, true);
   assert.equal(printState.hasSignature, true);
   assert.equal(printState.hasFooter, true);
+  assert.equal(printState.furnitureDetached, true);
   assert.equal(printState.hasWatermark, true);
   assert.ok(printState.repeatingHeaderHeightMm > 0);
   assert.ok(printState.repeatingFooterHeightMm > 0);
