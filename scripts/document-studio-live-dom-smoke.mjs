@@ -10,7 +10,7 @@ function normalizeArabicPdfText(value) {
   return value
     .normalize("NFKC")
     .replace(/[\u200e\u200f\u202a-\u202e]/g, "")
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
