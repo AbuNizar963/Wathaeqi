@@ -50,6 +50,11 @@ export default function DocumentStudioPrintHarness() {
     orientation: "portrait" | "landscape" = "portrait",
     margins?: { top: number; right: number; bottom: number; left: number }
   ) => {
+    const printWindow = window as Window & {
+      __wathaeqiPrintRequests?: number;
+    };
+    printWindow.__wathaeqiPrintRequests =
+      (printWindow.__wathaeqiPrintRequests ?? 0) + 1;
     const source = pageRef.current;
     if (!source) {
       setResult("missing-source");
