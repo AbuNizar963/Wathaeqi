@@ -221,8 +221,14 @@ try {
       frameHeight: getComputedStyle(frame).height,
       rootWidth: getComputedStyle(root).width,
       rootScrollWidth: root.scrollWidth,
-      firstSection: root.querySelector(".document-page")?.getBoundingClientRect().toJSON(),
-      secondSection: root.querySelectorAll(".document-page")[1]?.getBoundingClientRect().toJSON(),
+      firstSection: root
+        .querySelector(".document-page")
+        ?.getBoundingClientRect()
+        .toJSON(),
+      secondSection: root
+        .querySelectorAll(".document-page")[1]
+        ?.getBoundingClientRect()
+        .toJSON(),
     };
   });
   assert.equal(printLayout.rootPosition, "relative");
