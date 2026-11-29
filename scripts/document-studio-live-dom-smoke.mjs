@@ -171,12 +171,18 @@ try {
       );
     }
     const headerStyle = getComputedStyle(header);
+    const logoCell = header.querySelector(".document-letterhead__logo-cell");
+    if (!logoCell) {
+      throw new Error("The production logo cell is missing.");
+    }
     return {
       inputDisplay: input.style.display,
       inputVisibility: input.style.visibility,
       pageDirection: getComputedStyle(source).direction,
       headerPaddingTop: headerStyle.paddingTop,
       headerPaddingBottom: headerStyle.paddingBottom,
+      headerHeightPx: header.offsetHeight,
+      logoCellHeightPx: logoCell.offsetHeight,
     };
   });
 
@@ -185,12 +191,14 @@ try {
       '[data-document-print-section="header"]'
     );
     if (!header) throw new Error("The repeating header fixture is missing.");
+    const logoCell = header.querySelector(".document-letterhead__logo-cell");
+    if (!logoCell) throw new Error("The production logo cell is missing.");
     const image = document.createElement("img");
     image.dataset.testid = "delayed-document-logo";
     image.alt = "Delayed logo fixture";
     image.style.width = "120px";
-    image.style.height = "auto";
-    header.append(image);
+    image.style.height = "120px";
+    logoCell.append(image);
   });
   const delayedImageRequest = page.waitForRequest(request =>
     request.url().endsWith("/slow-document-logo.svg")
@@ -212,6 +220,42 @@ try {
     "The print root must not be created before header images finish loading."
   );
   await delayedImageResponse;
+  const delayedLogoGeometry = await page.evaluate(() => {
+    const header = document.querySelector(
+      '[data-document-print-section="header"]'
+    );
+    const image = document.querySelector(
+      '[data-testid="delayed-document-logo"]'
+    );
+    const logoCell = image?.closest(".document-letterhead__logo-cell");
+    if (!header || !image || !logoCell) {
+      throw new Error(
+        "The delayed logo was not mounted in the production slot."
+      );
+    }
+    return {
+      headerHeightPx: header.offsetHeight,
+      logoCellHeightPx: logoCell.offsetHeight,
+      imageHeightPx: image.getBoundingClientRect().height,
+      naturalHeightPx: image.naturalHeight,
+      parentClassName: logoCell.className,
+    };
+  });
+  assert.equal(delayedLogoGeometry.naturalHeightPx, 72);
+  assert.equal(
+    delayedLogoGeometry.parentClassName,
+    "document-letterhead__cell document-letterhead__logo-cell"
+  );
+  assert.ok(
+    Math.abs(
+      delayedLogoGeometry.headerHeightPx - sourceBefore.headerHeightPx
+    ) <= 1,
+    `The production logo slot must not add a header row: before=${sourceBefore.headerHeightPx}px after=${delayedLogoGeometry.headerHeightPx}px.`
+  );
+  assert.equal(
+    delayedLogoGeometry.logoCellHeightPx,
+    sourceBefore.logoCellHeightPx
+  );
   await page.waitForFunction(
     () => {
       const result = document.querySelector(
@@ -370,10 +414,30 @@ try {
   );
   assert.ok(measuredHeader.paginationHeaderHeightPx > 0);
   assert.ok(
-    measuredHeader.paginationHeaderHeightPx < measuredHeader.headerHeightPx,
-    "Print-only padding must not mutate the source header."
+    Math.abs(measuredHeader.headerHeightPx - sourceBefore.headerHeightPx) <= 1,
+    `Preparing the repeated header must not mutate the source header height: ${JSON.stringify({ sourceBefore, measuredHeader })}`
   );
   assert.ok(measuredHeader.paginationFooterHeightPx > 0);
+  console.log(
+    "Live header measurements:",
+    JSON.stringify(
+      {
+        sourceHeaderBeforeLogoPx: sourceBefore.headerHeightPx,
+        sourceHeaderAfterLogoPx: delayedLogoGeometry.headerHeightPx,
+        sourceLogoCellPx: delayedLogoGeometry.logoCellHeightPx,
+        loadedLogoNaturalPx: delayedLogoGeometry.naturalHeightPx,
+        repeatedHeaderPx: measuredHeader.paginationHeaderHeightPx,
+        repeatedHeaderMm: repeatedHeaderHeightMm,
+        repeatLimitMm: printablePageHeightMm / 4,
+        pageMarginsMm: {
+          top: measuredHeader.topMarginMm,
+          bottom: measuredHeader.bottomMarginMm,
+        },
+      },
+      null,
+      2
+    )
+  );
 
   await page.emulateMedia({ media: "print" });
   const repeatedLayout = await page.evaluate(() => {
@@ -714,10 +778,18 @@ try {
     );
     const logoCell = clone?.querySelector(".document-letterhead__logo-cell");
     const logoRow = clone?.querySelector(".document-letterhead__row");
+    const repeatedHeader = root?.querySelector(
+      '[data-document-print-repeat="header"]'
+    );
+    const printStyle = document.querySelector(
+      'style[data-wathaeqi-print="true"]'
+    );
     return {
       printCalls: window.__wathaeqiPrintCalls,
       logoCellWidth: logoCell ? getComputedStyle(logoCell).width : null,
       logoRowHeight: logoRow ? getComputedStyle(logoRow).minHeight : null,
+      repeatedHeaderHeightPx: repeatedHeader?.offsetHeight ?? null,
+      pageRule: printStyle?.textContent?.match(/@page\s*\{[^}]+\}/)?.[0] ?? "",
       result: document.querySelector('[data-testid="vector-print-result"]')
         ?.textContent,
       hasFrame: Boolean(frame),
@@ -732,8 +804,31 @@ try {
   );
   assert.equal(landscapeState.printCalls, 2);
   assert.equal(landscapeState.hasFrame, true);
-  assert.equal(landscapeState.logoCellWidth, "48px");
-  assert.equal(landscapeState.logoRowHeight, "48px");
+  assert.equal(
+    landscapeState.logoCellWidth,
+    "120px",
+    "A repeatable landscape header must keep its configured logo size when padding reduction is sufficient."
+  );
+  assert.equal(landscapeState.logoRowHeight, "120px");
+  const landscapePageMargins = landscapeState.pageRule.match(
+    /margin:\s*([\d.]+)mm\s+[\d.]+mm\s+([\d.]+)mm/
+  );
+  assert.ok(
+    landscapePageMargins,
+    `The landscape @page margin rule was not generated: ${landscapeState.pageRule}`
+  );
+  const landscapeRepeatLimitMm =
+    (210 -
+      Number(landscapePageMargins[1]) -
+      Number(landscapePageMargins[2]) -
+      0.5) /
+    4;
+  const landscapeRepeatedHeaderMm =
+    (landscapeState.repeatedHeaderHeightPx * 25.4) / 96;
+  assert.ok(
+    landscapeRepeatedHeaderMm <= landscapeRepeatLimitMm,
+    `The landscape repeated header exceeds its quarter-page limit: ${JSON.stringify({ landscapeState, landscapeRepeatLimitMm, landscapeRepeatedHeaderMm })}`
+  );
   assert.equal(landscapeState.frameViewBox, "0 0 1123 794");
   assert.equal(landscapeState.frameTransform, "translate(1123 0) rotate(90)");
 
@@ -899,7 +994,7 @@ try {
   assert.equal(
     customMarginState.result,
     "print-invoked",
-    `Custom-margin print failed: ${customMarginState.result}`
+    `Custom-margin vector print failed before invoking print: ${customMarginState.result}`
   );
   assert.equal(customMarginState.printCalls, 3);
   assert.equal(customMarginState.clonePadding, "0mm");
@@ -909,7 +1004,7 @@ try {
   assert.ok(marginValues, "The custom @page margin rule was not generated.");
   assert.ok(
     Number(marginValues[1]) >= 20,
-    "Top margin must reserve the header."
+    `Top margin must reserve the requested 20 mm plus the repeated header; actual rule: ${customMarginState.pageRule}`
   );
   assert.equal(Number(marginValues[2]), 15);
   assert.ok(
