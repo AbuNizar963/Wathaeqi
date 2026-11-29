@@ -382,14 +382,14 @@ try {
     return {
       printCalls: window.__wathaeqiPrintCalls,
       clonePadding: clone instanceof HTMLElement ? clone.style.padding : null,
-      pageRule: style?.textContent?.match(/@page\\s*\\{[^}]+\\}/)?.[0] ?? "",
+      pageRule: style?.textContent?.match(/@page\s*\{[^}]+\}/)?.[0] ?? "",
     };
   });
   assert.equal(customMarginState.printCalls, 3);
   assert.equal(customMarginState.clonePadding, "0mm");
   assert.match(
     customMarginState.pageRule,
-    /margin:\\s*20mm\\s+15mm\\s+18mm\\s+25mm/
+    /margin:\s*20mm\s+15mm\s+18mm\s+25mm/
   );
 
   await page.emulateMedia({ media: "print" });
@@ -468,7 +468,10 @@ try {
       const content = await pdfPage.getTextContent();
       extracted.push(
         normalizeArabicPdfText(
-          content.items.filter(item => "str" in item).map(item => item.str).join(" ")
+          content.items
+            .filter(item => "str" in item)
+            .map(item => item.str)
+            .join(" ")
         )
       );
     }
