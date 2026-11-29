@@ -17,7 +17,7 @@ function normalizeArabicPdfText(value) {
 try {
   const paginationProbe = await context.newPage();
   const probeParagraphs = Array.from({ length: 60 }, (_, index) =>
-    `<p>TABLE_BODY_MARKER paragraph ${index + 1}: Arabic pagination fixture with enough text to exercise row fragmentation across A4 pages.</p>`
+    `<p>TABLE_BODY_MARKER ${index + 1}: فقرة اختبار عربية للطباعة.</p>`
   ).join("");
   await paginationProbe.setContent(`
     <!doctype html>
