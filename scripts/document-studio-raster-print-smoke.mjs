@@ -39,7 +39,9 @@ try {
     try {
       const first = pages[0];
       if (!first) throw new Error("Raster renderer returned no page.");
-      const bitmap = await createImageBitmap(await (await fetch(first.src)).blob());
+      const bitmap = await createImageBitmap(
+        await (await fetch(first.src)).blob()
+      );
       const canvas = document.createElement("canvas");
       canvas.width = bitmap.width;
       canvas.height = bitmap.height;
@@ -53,10 +55,10 @@ try {
       const rect = probe.getBoundingClientRect();
       const fixtureRect = fixture.getBoundingClientRect();
       const x = Math.round(
-        (rect.left - fixtureRect.left + rect.width / 2) / 794 * bitmap.width
+        ((rect.left - fixtureRect.left + rect.width / 2) / 794) * bitmap.width
       );
       const y = Math.round(
-        (rect.top - fixtureRect.top + rect.height / 2) / 1123 * bitmap.height
+        ((rect.top - fixtureRect.top + rect.height / 2) / 1123) * bitmap.height
       );
       const pixel = Array.from(context.getImageData(x, y, 1, 1).data);
       return {
@@ -72,14 +74,20 @@ try {
   });
 
   assert.equal(result.pageCount, 1, "The A4 fixture must produce one page.");
-  assert.ok(result.width > 0 && result.height > 0, "Raster page has no dimensions.");
+  assert.ok(
+    result.width > 0 && result.height > 0,
+    "Raster page has no dimensions."
+  );
   assert.ok(
     result.probePixel[0] > 180 &&
       result.probePixel[1] < 80 &&
       result.probePixel[2] < 120,
     `Raster capture returned a blank or misplaced page: ${JSON.stringify(result)}`
   );
-  console.log("Live Document Studio raster print capture passed:", JSON.stringify(result));
+  console.log(
+    "Live Document Studio raster print capture passed:",
+    JSON.stringify(result)
+  );
 } finally {
   await browser.close();
 }
