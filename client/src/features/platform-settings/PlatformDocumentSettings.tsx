@@ -253,12 +253,14 @@ export default function PlatformDocumentSettings() {
                 </select>
               </label>
               <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
-                {([
-                  ["pageMarginTopMm", "علوي"],
-                  ["pageMarginRightMm", "أيمن"],
-                  ["pageMarginBottomMm", "سفلي"],
-                  ["pageMarginLeftMm", "أيسر"],
-                ] as const).map(([key, label]) => (
+                {(
+                  [
+                    ["pageMarginTopMm", "علوي"],
+                    ["pageMarginRightMm", "أيمن"],
+                    ["pageMarginBottomMm", "سفلي"],
+                    ["pageMarginLeftMm", "أيسر"],
+                  ] as const
+                ).map(([key, label]) => (
                   <label key={key} className="space-y-1">
                     <span className="block font-medium">{label} (مم)</span>
                     <input
