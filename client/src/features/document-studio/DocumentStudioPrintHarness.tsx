@@ -35,7 +35,9 @@ export default function DocumentStudioPrintHarness() {
     headerSubtitle: "SIGNATURE_ROLE_MARKER",
     headerChiefRank: "مدير الإدارة",
     headerChiefName: "اسم تجريبي",
-    pageHeaderRows: [{ right: "REPEATING_HEADER_MARKER الجهة اليمنى", left: "Official Office" }],
+    pageHeaderRows: [
+      { right: "REPEATING_HEADER_MARKER الجهة اليمنى", left: "Official Office" },
+    ],
     frameStyle: "box" as const,
     frameColor: "#334155",
     frameWidthPt: 1,
@@ -71,7 +73,9 @@ export default function DocumentStudioPrintHarness() {
       className="min-h-screen bg-slate-100 p-4"
       dir="rtl"
     >
-      <div className="mx-auto mb-4 flex max-w-[794px] items-center justify-between gap-3 rounded-lg bg-white p-3">
+      <div
+        className="mx-auto mb-4 flex max-w-[794px] items-center justify-between gap-3 rounded-lg bg-white p-3"
+      >
         <span data-testid="vector-print-result" role="status">
           {result}
         </span>
