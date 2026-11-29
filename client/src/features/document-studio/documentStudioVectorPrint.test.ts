@@ -137,6 +137,82 @@ describe("Document Studio vector print DOM clone", () => {
     expect(cloneNode).not.toHaveBeenCalled();
   });
 
+  it("removes preview padding when explicit page margins replace it", () => {
+    const cloneStyle = { setProperty: vi.fn() };
+    const clone = {
+      classList: { add: vi.fn() },
+      removeAttribute: vi.fn(),
+      style: cloneStyle,
+      querySelectorAll: vi.fn().mockReturnValue([]),
+    };
+    const source = {
+      cloneNode: vi.fn(() => clone),
+      querySelector: vi.fn(() => null),
+      querySelectorAll: vi.fn().mockReturnValue([]),
+    } as unknown as HTMLElement;
+
+    vi.stubGlobal("window", {
+      getComputedStyle: vi.fn(() => ({ padding: "12px 16px" })),
+    });
+
+    createDocumentStudioVectorPrintClone(source, false);
+
+    expect(clone.style.padding).toBe("0mm");
+    expect(clone.style.setProperty).toHaveBeenCalledWith(
+      "--document-studio-vector-padding",
+      "0mm"
+    );
+  });
+
+  it("rotates the page frame instead of stretching it in landscape", () => {
+    const frame = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "svg"
+    );
+    frame.setAttribute("viewBox", "0 0 794 2246");
+    frame.setAttribute("data-document-frame", "box");
+    const defs = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "defs"
+    );
+    const pageRect = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "rect"
+    );
+    pageRect.setAttribute("width", "100%");
+    pageRect.setAttribute("height", "100%");
+    frame.append(defs, pageRect);
+
+    const clone = {
+      classList: { add: vi.fn() },
+      removeAttribute: vi.fn(),
+      style: { setProperty: vi.fn() },
+      querySelectorAll: vi.fn().mockReturnValue([frame]),
+    };
+    const source = {
+      cloneNode: vi.fn(() => clone),
+      querySelector: vi.fn(() => null),
+      querySelectorAll: vi.fn().mockReturnValue([]),
+    } as unknown as HTMLElement;
+
+    vi.stubGlobal("window", {
+      getComputedStyle: vi.fn(() => ({ padding: "10mm" })),
+    });
+
+    createDocumentStudioVectorPrintClone(source, true, "landscape");
+
+    const group = frame.querySelector(
+      ":scope > g[data-document-frame-landscape]"
+    );
+    expect(frame.getAttribute("viewBox")).toBe("0 0 1123 794");
+    expect(group?.getAttribute("transform")).toBe(
+      "translate(1123 0) rotate(90)"
+    );
+    expect(group?.querySelector("defs")).not.toBeNull();
+    expect(group?.querySelector("rect")?.getAttribute("width")).toBe("794");
+    expect(group?.querySelector("rect")?.getAttribute("height")).toBe("1123");
+  });
+
   it("cleans controls and clones synchronized print layers", () => {
     const remove = vi.fn();
     const removePrintCopyAria = vi.fn();
