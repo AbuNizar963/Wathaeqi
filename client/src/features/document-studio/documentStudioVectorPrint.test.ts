@@ -84,8 +84,9 @@ describe("Document Studio vector print CSS", () => {
       '#wathaeqi-print-root > [data-document-print-repeat="footer"]'
     );
     expect(css).toContain(".document-studio-vector-repeat");
-    expect(css).toContain("top: calc(-12mm + 1mm) !important");
-    expect(css).toContain("bottom: calc(-10mm + 1mm) !important");
+    expect(css).toContain("top: calc(-24mm + 1mm) !important");
+    expect(css).toContain("bottom: calc(-18mm + 1mm) !important");
+    expect(css).toContain("width: 190mm !important");
     expect(css).toContain("padding: 0 !important");
     expect(css).toContain("max-width: none !important");
   });
