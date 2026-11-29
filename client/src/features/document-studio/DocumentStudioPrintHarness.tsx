@@ -78,7 +78,9 @@ export default function DocumentStudioPrintHarness() {
       className="min-h-screen bg-slate-100 p-4"
       dir="rtl"
     >
-      <div className="mx-auto mb-4 flex max-w-[794px] items-center justify-between gap-3 rounded-lg bg-white p-3">
+      <div
+        className="mx-auto mb-4 flex max-w-[794px] items-center justify-between gap-3 rounded-lg bg-white p-3"
+      >
         <span data-testid="vector-print-result" role="status">
           {result}
         </span>
