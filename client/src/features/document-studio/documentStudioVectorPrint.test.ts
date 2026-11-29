@@ -123,6 +123,76 @@ describe("Document Studio vector print CSS", () => {
 });
 
 describe("Document Studio vector print page geometry", () => {
+  it("measures preview padding and only non-empty repeating footers", () => {
+    const header = {
+      offsetHeight: 96,
+      textContent: "HEADER",
+      querySelector: vi.fn(() => null),
+    };
+    const footer = {
+      offsetHeight: 48,
+      textContent: "FOOTER",
+      querySelector: vi.fn(() => null),
+    };
+    const emptyFooter = {
+      offsetHeight: 48,
+      textContent: " ",
+      querySelector: vi.fn(() => null),
+    };
+    const source = {
+      querySelectorAll: vi.fn((selector: string) => {
+        const items = selector.includes('"header"')
+          ? [header]
+          : selector.includes('"footer"')
+            ? [footer]
+            : [];
+        return Object.assign(items, {
+          item: (index: number) => items[index] ?? null,
+        });
+      }),
+    } as unknown as HTMLElement;
+    vi.stubGlobal("window", {
+      getComputedStyle: vi.fn(element =>
+        element === source
+          ? {
+              paddingTop: "37.795px",
+              paddingRight: "45.354px",
+              paddingBottom: "30.236px",
+              paddingLeft: "52.913px",
+            }
+          : { display: "block", visibility: "visible" }
+      ),
+    });
+
+    const layout = measureDocumentStudioVectorPrintLayout(source);
+    expect(layout.previewPaddingMm.top).toBeCloseTo(10, 1);
+    expect(layout.previewPaddingMm.right).toBeCloseTo(12, 1);
+    expect(layout.previewPaddingMm.bottom).toBeCloseTo(8, 1);
+    expect(layout.previewPaddingMm.left).toBeCloseTo(14, 1);
+    expect(layout.repeatingHeaderHeightMm).toBeCloseTo(25.4, 1);
+    expect(layout.repeatingFooterHeightMm).toBeCloseTo(12.7, 1);
+
+    const emptySource = {
+      querySelectorAll: vi.fn((selector: string) => {
+        const items = selector.includes('"header"') ? [header] : [emptyFooter];
+        return Object.assign(items, {
+          item: (index: number) => items[index] ?? null,
+        });
+      }),
+    } as unknown as HTMLElement;
+    const emptyLayout = measureDocumentStudioVectorPrintLayout(
+      emptySource,
+      false
+    );
+    expect(emptyLayout.repeatingFooterHeightMm).toBe(0);
+    expect(emptyLayout.previewPaddingMm).toEqual({
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    });
+  });
+
   it("reserves horizontal margins for portrait and landscape", () => {
     expect(
       getDocumentStudioPrintPageContentWidthMm("portrait", {
