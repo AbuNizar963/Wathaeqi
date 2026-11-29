@@ -236,11 +236,9 @@ try {
 
   await page.emulateMedia({ media: "screen" });
   await page.getByTestId("print-vector-document-landscape").click();
-  await page.waitForFunction(
-    () => window.__wathaeqiPrintCalls === 2,
-    null,
-    { timeout: 20_000 }
-  );
+  await page.waitForFunction(() => window.__wathaeqiPrintCalls === 2, null, {
+    timeout: 20_000,
+  });
 
   const landscapeState = await page.evaluate(() => {
     const root = document.getElementById("wathaeqi-print-root");
