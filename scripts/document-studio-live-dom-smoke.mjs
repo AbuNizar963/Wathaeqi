@@ -97,9 +97,8 @@ try {
       hasSignature: Boolean(
         clone.querySelector('[data-testid="document-signature-block"]')
       ),
-      hasFooter: Boolean(
-        footer?.querySelector('[data-testid="document-studio-live-footer"]')
-      ),
+      hasFooter:
+        footer?.getAttribute("data-testid") === "document-studio-live-footer",
       hasWatermark: Boolean(
         clone.querySelector(".document-watermark-layer .page-watermark")
       ),
