@@ -318,7 +318,9 @@ try {
     measuredHeader.topMarginMm + 0.5 >= measuredHeader.previewPaddingTopMm,
     `The PDF top margin must preserve the preview's outer padding: ${JSON.stringify(measuredHeader)}`
   );
-  assert.ok(measuredHeader.paginationHeaderHeightPx >= measuredHeader.headerHeightPx);
+  assert.ok(
+    measuredHeader.paginationHeaderHeightPx >= measuredHeader.headerHeightPx
+  );
   assert.ok(measuredHeader.paginationFooterHeightPx > 0);
 
   await page.emulateMedia({ media: "print" });
