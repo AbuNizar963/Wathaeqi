@@ -172,7 +172,7 @@ try {
   const vectorFixture = [
     "<!doctype html>",
     '<html lang="en" dir="ltr">',
-    "<head><meta charset=\"utf-8\"></head>",
+    '<head><meta charset="utf-8"></head>',
     "<body>",
     '<div id="wathaeqi-print-root" dir="ltr">',
     '<div class="document-studio-vector-root document-a4-page" style="--document-studio-vector-content-height:594mm;--document-studio-vector-padding:10mm;min-height:594mm;padding:10mm">',
