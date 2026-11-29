@@ -253,6 +253,11 @@ export function buildDocumentStudioVectorPrintCss(
       background: transparent !important;
     }
 
+    .document-studio-vector-root .document-studio-vector-pagination-table > tbody > tr {
+      break-inside: auto !important;
+      page-break-inside: auto !important;
+    }
+
     .document-studio-vector-root .document-studio-vector-pagination-table > tbody > tr > td {
       vertical-align: top !important;
     }
