@@ -2,6 +2,18 @@ export type PagesPerSheet = 1 | 2 | 4 | 6 | 8;
 export type PrintLayoutMode = "sequential" | "repeat";
 export type PrintOrientation = "portrait" | "landscape";
 
+/** Physical sheet margins modelled on Microsoft Word's standard presets. */
+export const PRINT_MARGIN_PRESETS = {
+  none: 0,
+  narrow: 12.7,
+  normal: 25.4,
+} as const;
+export type PrintMarginPreset = keyof typeof PRINT_MARGIN_PRESETS;
+
+export function getPrintMarginMm(preset: PrintMarginPreset): number {
+  return PRINT_MARGIN_PRESETS[preset];
+}
+
 export const DEFAULT_CUT_MARGIN_MM = 3;
 export const MAX_CUT_MARGIN_MM = 20;
 export const DEFAULT_SHOW_CUT_MARKS = true;
