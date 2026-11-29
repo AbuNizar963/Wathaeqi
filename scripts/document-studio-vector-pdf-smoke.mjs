@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { tsImport } from "tsx/esm/api";
 
 const browser = await chromium.launch({ headless: true });
 
@@ -55,41 +56,204 @@ try {
   });
 
   assert.equal(pdf.subarray(0, 5).toString("ascii"), "%PDF-");
-  const document = await getDocument({
+  const loadingTask = getDocument({
     data: new Uint8Array(pdf),
     useSystemFonts: true,
-  }).promise;
+  });
+  const document = await loadingTask.promise;
 
-  assert.equal(document.numPages, 2, "Expected exactly two A4 pages.");
+  let normalizedText;
+  try {
+    assert.equal(document.numPages, 2, "Expected exactly two A4 pages.");
 
-  const extracted = [];
-  for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
-    const pdfPage = await document.getPage(pageNumber);
-    const textContent = await pdfPage.getTextContent();
-    extracted.push(textContent.items.map(item => item.str).join(" "));
+    const extracted = [];
+    for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
+      const pdfPage = await document.getPage(pageNumber);
+      const textContent = await pdfPage.getTextContent();
+      extracted.push(textContent.items.map(item => item.str).join(" "));
+    }
+
+    normalizedText = extracted.map(normalizeExtractedPdfText);
+    console.log("Normalized PDF page text:", JSON.stringify(normalizedText));
+
+    assert.ok(
+      normalizedText[0].includes("وثائقي") &&
+        normalizedText[0].includes("المتجهي"),
+      "Arabic text was not recoverable from page one."
+    );
+    assert.ok(
+      normalizedText[1].includes("الثانية"),
+      "Page-two Arabic text was not recoverable."
+    );
+
+    console.log(
+      "Vector PDF smoke test passed:",
+      JSON.stringify({
+        bytes: pdf.length,
+        pages: document.numPages,
+        extractedText: normalizedText,
+      })
+    );
+  } finally {
+    await loadingTask.destroy();
   }
 
-  const normalizedText = extracted.map(normalizeExtractedPdfText);
-  console.log("Normalized PDF page text:", JSON.stringify(normalizedText));
+  // Exercise the production vector-print CSS against the app's raster print
+  // rules. Those legacy rules force one A4 sheet and hide later watermarks.
+  const { buildDocumentStudioVectorPrintCss } = await tsImport(
+    "../client/src/features/document-studio/documentStudioVectorPrint.ts",
+    import.meta.url
+  );
+  const vectorPrintCss = buildDocumentStudioVectorPrintCss();
+  const appRasterPrintCss = `
+    @page { size: A4 portrait; margin: 0; }
+    html, body { margin: 0; padding: 0; }
+    body:has(.document-a4-page) * { visibility: hidden; }
+    body:has(.document-a4-page) *:has(.document-a4-page) {
+      position: static !important;
+      overflow: visible !important;
+      transform: none !important;
+    }
+    body:has(.document-a4-page) .document-a4-page {
+      position: absolute !important;
+      top: 0;
+      left: 0;
+      width: 210mm;
+      max-width: none;
+      min-height: 297mm;
+      margin: 0;
+      padding: 10mm;
+      overflow: visible;
+    }
+    .document-a4-page .document-watermark-layer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 210mm;
+      height: 297mm;
+      overflow: hidden;
+    }
+    .document-a4-page .document-watermark-layer .page-watermark:not(:first-child) {
+      display: none !important;
+    }
+    .document-a4-page .document-watermark-layer .page-watermark:first-child {
+      top: 0 !important;
+      width: 210mm !important;
+      height: 297mm !important;
+    }
+    .document-a4-page > :not(style):not(.document-watermark-layer) {
+      min-width: 0;
+      position: relative;
+      z-index: 2;
+    }
+    .document-watermark-layer {
+      position: absolute;
+      inset: 0 auto auto 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    .page-watermark {
+      position: absolute;
+      inset: 0;
+      width: 210mm;
+      height: 297mm;
+      overflow: hidden;
+    }
+    .page-watermark span { font: 18pt Arial, sans-serif; }
+    #wathaeqi-print-root,
+    #wathaeqi-print-root * { visibility: visible !important; }
+    .document-page {
+      min-height: 260mm;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+  `;
+  const vectorFixture = [
+    "<!doctype html>",
+    '<html lang="en" dir="ltr">',
+    "<head><meta charset=\"utf-8\"></head>",
+    "<body>",
+    '<div id="wathaeqi-print-root" dir="ltr">',
+    '<div class="document-studio-vector-root document-a4-page" style="--document-studio-vector-content-height:594mm;--document-studio-vector-padding:10mm;min-height:594mm;padding:10mm">',
+    '<div class="document-watermark-layer">',
+    '<div class="page-watermark" style="top:0"><span>WATERMARK_FIRST_PAGE</span></div>',
+    '<div class="page-watermark" style="top:297mm"><span>WATERMARK_SECOND_PAGE</span></div>',
+    "</div>",
+    '<svg data-document-frame viewBox="0 0 794 2246" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><rect x="20" y="20" width="754" height="2206" fill="none" stroke="#111827" stroke-width="2"/><text x="40" y="80">FRAME_VECTOR_MARKER</text></svg>',
+    "<main>",
+    '<section class="document-page"><h1>FIRST_PAGE_CONTENT</h1><p>Long first-page content remains selectable.</p></section>',
+    '<section class="document-page"><h2>SECOND_PAGE_CONTENT</h2><p>Long second-page content remains selectable.</p></section>',
+    "</main>",
+    "</div>",
+    "</div>",
+    "</body>",
+    "</html>",
+  ].join("\\n");
 
-  assert.ok(
-    normalizedText[0].includes("وثائقي") &&
-      normalizedText[0].includes("المتجهي"),
-    "Arabic text was not recoverable from page one."
-  );
-  assert.ok(
-    normalizedText[1].includes("الثانية"),
-    "Page-two Arabic text was not recoverable."
+  await page.setContent(vectorFixture);
+  await page.addStyleTag({ content: appRasterPrintCss });
+  await page.addStyleTag({ content: vectorPrintCss });
+  const vectorPdf = await page.pdf({
+    format: "A4",
+    printBackground: true,
+    preferCSSPageSize: true,
+  });
+  assert.equal(
+    vectorPdf.subarray(0, 5).toString("ascii"),
+    "%PDF-",
+    "The A4 vector fixture did not produce a PDF."
   );
 
-  console.log(
-    "Vector PDF smoke test passed:",
-    JSON.stringify({
-      bytes: pdf.length,
-      pages: document.numPages,
-      extractedText: normalizedText,
-    })
-  );
+  const vectorLoadingTask = getDocument({
+    data: new Uint8Array(vectorPdf),
+    useSystemFonts: true,
+  });
+  const vectorDocument = await vectorLoadingTask.promise;
+  try {
+    assert.equal(
+      vectorDocument.numPages,
+      2,
+      "The long A4 vector clone should remain exactly two pages."
+    );
+    const vectorText: string[] = [];
+    for (
+      let pageNumber = 1;
+      pageNumber <= vectorDocument.numPages;
+      pageNumber += 1
+    ) {
+      const pdfPage = await vectorDocument.getPage(pageNumber);
+      const textContent = await pdfPage.getTextContent();
+      vectorText.push(textContent.items.map(item => item.str).join(" "));
+    }
+    const allVectorText = vectorText.join(" ");
+    assert.ok(
+      allVectorText.includes("WATERMARK_SECOND_PAGE"),
+      "The second watermark sheet was hidden by the raster print CSS."
+    );
+    assert.ok(
+      allVectorText.includes("FRAME_VECTOR_MARKER"),
+      "The vector page frame did not survive print composition."
+    );
+    assert.ok(
+      allVectorText.includes("SECOND_PAGE_CONTENT"),
+      "The second A4 page content was lost."
+    );
+    console.log(
+      "A4 vector/raster-CSS conflict smoke test passed:",
+      JSON.stringify({
+        bytes: vectorPdf.length,
+        pages: vectorDocument.numPages,
+        markers: [
+          "WATERMARK_SECOND_PAGE",
+          "FRAME_VECTOR_MARKER",
+          "SECOND_PAGE_CONTENT",
+        ],
+      })
+    );
+  } finally {
+    await vectorLoadingTask.destroy();
+  }
 } finally {
   await browser.close();
 }
