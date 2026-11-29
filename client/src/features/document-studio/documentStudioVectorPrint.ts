@@ -145,8 +145,9 @@ export function buildDocumentStudioVectorPrintCss(
 
     .document-studio-vector-root.document-a4-page svg[data-document-frame] {
       position: fixed !important;
-      inset: 0 auto auto 0 !important;
-      width: 100% !important;
+      top: -${margins.top}mm !important;
+      left: -${margins.left}mm !important;
+      width: ${pageWidthMm}mm !important;
       height: ${pageHeightMm}mm !important;
       overflow: hidden !important;
     }
