@@ -52,6 +52,7 @@ export function buildDocumentStudioVectorPrintCss(
   options: DocumentStudioVectorPrintOptions = {}
 ): string {
   const orientation = options.orientation ?? "portrait";
+  const pageWidthMm = orientation === "landscape" ? 297 : 210;
   const pageHeightMm = orientation === "landscape" ? 210 : 297;
   const margins = {
     top: normalizeMargin(options.margins?.top, 0),
@@ -131,8 +132,9 @@ export function buildDocumentStudioVectorPrintCss(
 
     .document-studio-vector-root.document-a4-page .document-watermark-layer {
       position: fixed !important;
-      inset: 0 auto auto 0 !important;
-      width: 100% !important;
+      top: -${margins.top}mm !important;
+      left: -${margins.left}mm !important;
+      width: ${pageWidthMm}mm !important;
       height: ${pageHeightMm}mm !important;
       overflow: hidden !important;
     }
