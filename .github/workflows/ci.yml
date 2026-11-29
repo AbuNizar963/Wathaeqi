@@ -48,6 +48,9 @@ jobs:
         run: |
           pnpm exec prettier --check client/src/features/document-studio/DocumentStudioPage.tsx client/src/features/document-studio/ResponsiveA4Preview.tsx client/src/features/document-library/DocumentLibraryPage.tsx client/src/features/document-library/PrintDialog.tsx client/src/features/platform-settings/PlatformDocumentSettingsPage.tsx server/app.ts
 
+      - name: Print formatted vector print source and tests
+        run: pnpm exec prettier client/src/features/document-studio/documentStudioVectorPrint.ts client/src/features/document-studio/documentStudioVectorPrint.test.ts
+
       - name: Check formatting
         run: pnpm lint
 
