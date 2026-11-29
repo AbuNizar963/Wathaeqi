@@ -70,5 +70,8 @@ jobs:
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:4173
 
+      - name: Run vector PDF generation and text extraction smoke test
+        run: node scripts/document-studio-vector-pdf-smoke.mjs
+
       # API integration smoke tests target the Appwrite Functions API after
       # the owner-authentication endpoint is deployed.
