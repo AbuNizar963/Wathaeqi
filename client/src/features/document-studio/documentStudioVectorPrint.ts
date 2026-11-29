@@ -111,6 +111,11 @@ export function buildDocumentStudioVectorPrintCss(
      * watermark and frame layers so Chromium repeats them on every printed sheet.
      */
     .document-studio-vector-root.document-a4-page {
+      /*
+       * The print root is exactly one physical sheet wide. Include its preview
+       * padding inside that width so the content cannot overflow the A4 page.
+       */
+      box-sizing: border-box !important;
       position: relative !important;
       inset: auto !important;
       top: auto !important;
