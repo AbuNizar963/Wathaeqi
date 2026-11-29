@@ -59,9 +59,10 @@ function getPrintSectionHeight(source: HTMLElement, selector: string): number {
   return height > 0 ? pixelsToMillimeters(height) : 0;
 }
 
-const LANDSCAPE_PRINT_LOGO_SIZE_PX = 48;
+const COMPACT_PRINT_LOGO_SIZE_PX = 48;
 
-function compactPrintHeaderForLandscape(printHeader: HTMLElement): void {
+/** Shrink only the cloned logo when the header exceeds Chromium's repeat limit. */
+function compactPrintHeaderForPagination(printHeader: HTMLElement): void {
   const row = printHeader.querySelector<HTMLElement>(
     ".document-letterhead__row"
   );
@@ -76,7 +77,7 @@ function compactPrintHeaderForLandscape(printHeader: HTMLElement): void {
     return;
   }
 
-  const logoSize = LANDSCAPE_PRINT_LOGO_SIZE_PX;
+  const logoSize = COMPACT_PRINT_LOGO_SIZE_PX;
   row.style.setProperty(
     "grid-template-columns",
     `minmax(0, 1fr) ${logoSize}px minmax(0, 1fr)`,
@@ -89,6 +90,16 @@ function compactPrintHeaderForLandscape(printHeader: HTMLElement): void {
   const logo = logoCell.querySelector<HTMLElement>("img");
   logo?.style.setProperty("width", `${logoSize}px`, "important");
   logo?.style.setProperty("height", `${logoSize}px`, "important");
+}
+
+function getPrintHeaderVerticalPaddingMm(
+  printHeader: HTMLElement
+): number {
+  const style = window.getComputedStyle(printHeader);
+  return (
+    readCssMillimeters(style.paddingTop) +
+    readCssMillimeters(style.paddingBottom)
+  );
 }
 
 function reducePrintHeaderVerticalPadding(
@@ -696,9 +707,6 @@ export async function printDocumentStudioVectorDocument(
   const footer = clone.querySelector<HTMLElement>(
     '[data-document-print-section="footer"]'
   );
-  if (orientation === "landscape" && header) {
-    compactPrintHeaderForLandscape(header);
-  }
   const measurementContainer = document.createElement("div");
   Object.assign(measurementContainer.style, {
     position: "absolute",
@@ -713,7 +721,7 @@ export async function printDocumentStudioVectorDocument(
 
   try {
     measurementContainer.append(clone);
-    const headerHeight = getPrintSectionHeight(
+    let headerHeight = getPrintSectionHeight(
       clone,
       '[data-document-print-section="header"]'
     );
@@ -721,26 +729,51 @@ export async function printDocumentStudioVectorDocument(
       clone,
       '[data-document-print-section="footer"]'
     );
-    const margins = resolveDocumentStudioPrintMargins(
-      source,
-      options.margins,
-      orientation,
-      { header: headerHeight, footer: footerHeight }
-    );
     const pageHeightMm = orientation === "landscape" ? 210 : 297;
-    const pageMargins = {
-      top: Math.max(0, margins.top - headerHeight),
-      right: margins.right,
-      bottom: Math.max(0, margins.bottom - footerHeight),
-      left: margins.left,
+    const measurePaginationLayout = (measuredHeaderHeight: number) => {
+      const margins = resolveDocumentStudioPrintMargins(
+        source,
+        options.margins,
+        orientation,
+        { header: measuredHeaderHeight, footer: footerHeight }
+      );
+      const pageMargins = {
+        top: Math.max(0, margins.top - measuredHeaderHeight),
+        right: margins.right,
+        bottom: Math.max(0, margins.bottom - footerHeight),
+        left: margins.left,
+      };
+      const maximumRepeatableHeaderHeightMm =
+        (pageHeightMm - pageMargins.top - pageMargins.bottom - 0.5) / 4;
+      return {
+        pageMargins,
+        maximumRepeatableHeaderHeightMm,
+        requiredHeaderReductionMm: Math.max(
+          0,
+          measuredHeaderHeight - maximumRepeatableHeaderHeightMm
+        ),
+      };
     };
-    const maximumRepeatableHeaderHeightMm =
-      (pageHeightMm - pageMargins.top - pageMargins.bottom - 0.5) / 4;
-    const requiredHeaderReductionMm = Math.max(
-      0,
-      headerHeight - maximumRepeatableHeaderHeightMm
-    );
 
+    let paginationLayout = measurePaginationLayout(headerHeight);
+    if (
+      header &&
+      paginationLayout.requiredHeaderReductionMm >
+        getPrintHeaderVerticalPaddingMm(header) + 0.01
+    ) {
+      compactPrintHeaderForPagination(header);
+      headerHeight = getPrintSectionHeight(
+        clone,
+        '[data-document-print-section="header"]'
+      );
+      paginationLayout = measurePaginationLayout(headerHeight);
+    }
+
+    const {
+      pageMargins,
+      maximumRepeatableHeaderHeightMm,
+      requiredHeaderReductionMm,
+    } = paginationLayout;
     if (header) {
       reducePrintHeaderVerticalPadding(header, requiredHeaderReductionMm);
     } else if (requiredHeaderReductionMm > 0) {
