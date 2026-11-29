@@ -158,10 +158,11 @@ describe("DOCX to PDF renderer", () => {
         expect(pdf.subarray(0, 5).toString("ascii")).toBe("%PDF-");
         expect(pdf.byteLength).toBeGreaterThan(100);
 
-        const document = await getDocument({
+        const loadingTask = getDocument({
           data: new Uint8Array(pdf),
           useSystemFonts: true,
-        }).promise;
+        });
+        const document = await loadingTask.promise;
         try {
           expect(document.numPages).toBeGreaterThanOrEqual(1);
           const extractedPages: string[] = [];
@@ -185,7 +186,7 @@ describe("DOCX to PDF renderer", () => {
           expect(extractedText).toContain("بيانات الجدول");
           expect(extractedText).toContain("نهاية المستند");
         } finally {
-          await document.destroy();
+          await loadingTask.destroy();
         }
       } finally {
         if (previousChromiumPath === undefined) {
