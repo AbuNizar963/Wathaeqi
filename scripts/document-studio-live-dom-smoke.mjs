@@ -406,7 +406,7 @@ try {
   const printRootWidth = printLayout.rootWidth;
   assert.ok(printRootWidth > 0, "Print root must have a measurable page width");
   assert.equal(printLayout.tableDisplay, "table");
-  assert.equal(printLayout.bodyRowBreakInside, "auto");
+  assert.equal(printLayout.bodyRowBreakInside, "avoid");
   for (const section of repeatedLayout) {
     assert.equal(
       section.missing,
