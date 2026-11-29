@@ -60,6 +60,64 @@ function paragraphText(node: Record<string, unknown>): string {
   return collectText(node).replace(/\n+$/g, "");
 }
 
+function supportsFaithfulPrintPreview(content: EditorContentValue): boolean {
+  if (content.type === "legacy-text") {
+    return editablePlainText(content) !== null;
+  }
+  if (content.type !== "doc" || !Array.isArray(content.content)) return false;
+
+  return content.content.every(rawNode => {
+    if (!rawNode || typeof rawNode !== "object") return false;
+    const node = rawNode as Record<string, unknown>;
+    if (node.type !== "paragraph" && node.type !== "heading") return false;
+
+    // The preview currently renders only these paragraph attributes. Treat
+    // unknown attributes as unsupported instead of silently dropping styling.
+    if (
+      node.attrs !== undefined &&
+      (node.attrs === null ||
+        typeof node.attrs !== "object" ||
+        Array.isArray(node.attrs))
+    ) {
+      return false;
+    }
+    const attrs = (node.attrs ?? {}) as Record<string, unknown>;
+    if (
+      Object.keys(attrs).some(
+        key => !["blockType", "textAlign", "lineHeight"].includes(key)
+      ) ||
+      (attrs.blockType !== undefined &&
+        attrs.blockType !== "paragraph" &&
+        attrs.blockType !== "heading") ||
+      (attrs.textAlign !== undefined &&
+        !["right", "center", "left", "justify"].includes(
+          String(attrs.textAlign)
+        )) ||
+      (attrs.lineHeight !== undefined &&
+        !["normal", "relaxed", "loose"].includes(String(attrs.lineHeight)))
+    ) {
+      return false;
+    }
+
+    if (node.content === undefined) return true;
+    if (!Array.isArray(node.content)) return false;
+
+    return node.content.every(child => {
+      if (!child || typeof child !== "object") return false;
+      const textNode = child as Record<string, unknown>;
+      // Inline marks (bold, italic, links, etc.) are not represented by the
+      // current plain-text preview, so they must use the existing safe path.
+      return (
+        textNode.type === "text" &&
+        typeof textNode.text === "string" &&
+        (textNode.marks === undefined ||
+          (Array.isArray(textNode.marks) && textNode.marks.length === 0)) &&
+        textNode.attrs === undefined
+      );
+    });
+  });
+}
+
 function autoResizeTextarea(textarea: HTMLTextAreaElement | null) {
   if (!textarea) return;
 
@@ -168,6 +226,9 @@ export default function DocumentEditor({
   return (
     <div
       className={`document-plain-editor rounded-xl border border-slate-200 bg-transparent ${containerClassName}`}
+      data-document-editor-print-fidelity={
+        supportsFaithfulPrintPreview(content) ? "structured-text" : "text-only"
+      }
       dir="rtl"
     >
       {editable && !canEditText ? (
