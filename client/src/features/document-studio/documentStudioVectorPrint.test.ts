@@ -113,6 +113,22 @@ describe("Document Studio vector print DOM clone", () => {
     vi.unstubAllGlobals();
   });
 
+  it("rejects lossy text-only preview content before cloning", () => {
+    const cloneNode = vi.fn();
+    const source = {
+      querySelector: vi.fn(() => ({})),
+      cloneNode,
+    } as unknown as HTMLElement;
+
+    expect(() => createDocumentStudioVectorPrintClone(source)).toThrow(
+      "لا يمكن إنشاء PDF متجهي"
+    );
+    expect(source.querySelector).toHaveBeenCalledWith(
+      '.document-plain-editor[data-document-editor-print-fidelity="text-only"]'
+    );
+    expect(cloneNode).not.toHaveBeenCalled();
+  });
+
   it("cleans controls and clones synchronized print layers", () => {
     const remove = vi.fn();
     const removePrintCopyAria = vi.fn();
@@ -161,6 +177,7 @@ describe("Document Studio vector print DOM clone", () => {
         Object.assign(printCopy.style, sourcePrintCopy.style);
         return clone;
       }),
+      querySelector: vi.fn(() => null),
       querySelectorAll: vi
         .fn()
         .mockReturnValueOnce([input])
@@ -274,7 +291,24 @@ describe("Document Studio vector print against live component markup", () => {
     expect(markup).toContain("document-signature-block");
     expect(markup).toContain("document-editor-input");
     expect(markup).toContain("document-editor-print-copy");
+    expect(markup).toContain(
+      'data-document-editor-print-fidelity="structured-text"'
+    );
     expect(markup).toContain("LIVE_DOCUMENT_BODY_MARKER");
+
+    const fallbackMarkup = renderToStaticMarkup(
+      createElement(DocumentEditor, {
+        content: {
+          type: "legacy-html",
+          html: "<table><tr><td>UNSUPPORTED_TABLE</td></tr></table>",
+        },
+        onChange: vi.fn(),
+        editable: false,
+      })
+    );
+    expect(fallbackMarkup).toContain(
+      'data-document-editor-print-fidelity="text-only"'
+    );
     expect(markup).toContain("LIVE_HEADER_MARKER");
     expect(markup).toContain("LIVE_PAGE_FOOTER_MARKER");
   });
