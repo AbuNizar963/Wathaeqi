@@ -432,7 +432,7 @@ try {
       "static",
       `Repeated ${section.section} must remain in table flow`
     );
-     assert.equal(
+    assert.equal(
       section.group,
       section.section === "header" ? "thead" : "tfoot",
       `Repeated ${section.section} must use the matching table group`
