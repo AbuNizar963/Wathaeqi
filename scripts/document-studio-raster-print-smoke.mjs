@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright-core";
+
+const baseUrl =
+  process.env.DOCUMENT_STUDIO_TEST_URL ?? "http://127.0.0.1:4174";
+const browser = await chromium.launch({ headless: true });
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const response = await page.goto(baseUrl, {
+    waitUntil: "domcontentloaded",
+    timeout: 30_000,
+  });
+  assert.equal(response?.status(), 200);
+
+  const result = await page.evaluate(async () => {
+    const { renderA4Pages } = await import(
+      "/src/features/document-studio/DocumentStudioPrintDialog.tsx"
+    );
+    const fixture = document.createElement("main");
+    fixture.style.cssText = [
+      "position:relative",
+      "width:794px",
+      "height:1123px",
+      "box-sizing:border-box",
+      "padding:80px",
+      "background:#ffffff",
+      "color:#111111",
+      "font:24px sans-serif",
+    ].join(";");
+    fixture.innerHTML = [
+      '<h1 style="margin:0 0 32px">RASTER_PRINT_CAPTURE_MARKER</h1>',
+      '<div data-testid="capture-color-probe" style="width:180px;height:120px;background:#e11d48"></div>',
+      '<p style="margin-top:24px">Arabic print capture اختبار الطباعة</p>',
+    ].join("");
+    document.body.append(fixture);
+
+    const pages = await renderA4Pages(fixture);
+    try {
+      const first = pages[0];
+      if (!first) throw new Error("Raster renderer returned no page.");
+      const bitmap = await createImageBitmap(await (await fetch(first.src)).blob());
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Unable to inspect raster output.");
+      context.drawImage(bitmap, 0, 0);
+      const probe = fixture.querySelector<HTMLElement>(
+        '[data-testid="capture-color-probe"]'
+      );
+      if (!probe) throw new Error("Capture color probe is missing.");
+      const rect = probe.getBoundingClientRect();
+      const fixtureRect = fixture.getBoundingClientRect();
+      const x = Math.round(
+        (rect.left - fixtureRect.left + rect.width / 2) / 794 * bitmap.width
+      );
+      const y = Math.round(
+        (rect.top - fixtureRect.top + rect.height / 2) / 1123 * bitmap.height
+      );
+      const pixel = Array.from(context.getImageData(x, y, 1, 1).data);
+      return {
+        pageCount: pages.length,
+        width: bitmap.width,
+        height: bitmap.height,
+        probePixel: pixel,
+      };
+    } finally {
+      pages.forEach(page => URL.revokeObjectURL(page.src));
+      fixture.remove();
+    }
+  });
+
+  assert.equal(result.pageCount, 1, "The A4 fixture must produce one page.");
+  assert.ok(result.width > 0 && result.height > 0, "Raster page has no dimensions.");
+  assert.ok(
+    result.probePixel[0] > 180 &&
+      result.probePixel[1] < 80 &&
+      result.probePixel[2] < 120,
+    `Raster capture returned a blank or misplaced page: ${JSON.stringify(result)}`
+  );
+  console.log("Live Document Studio raster print capture passed:", JSON.stringify(result));
+} finally {
+  await browser.close();
+}
