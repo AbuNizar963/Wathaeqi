@@ -1,6 +1,6 @@
 import { DEFAULT_SHOW_CUT_MARKS, fileKind } from "./types";
 import type { PagesPerSheet, PrintLayoutMode, PrintOrientation } from "./types";
-import { normalizeCutMarginMm } from "./types";
+import { normalizeCutMarginMm, normalizePrintMarginMm } from "./types";
 import {
   createCutMarksMarkup,
   openPrintWindow,
@@ -265,7 +265,7 @@ export async function openOriginalPrintWindow(
       options.orientation ?? (layoutCount === 2 ? "landscape" : "portrait");
     const sheetWidth = orientation === "landscape" ? 297 : 210;
     const sheetHeight = orientation === "landscape" ? 210 : 297;
-    const margin = Math.min(20, Math.max(0, options.marginMm ?? 0));
+    const margin = normalizePrintMarginMm(options.marginMm);
     const wordStyle = document.createElement("style");
     wordStyle.textContent = `
       @page{size:A4 ${orientation};margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff}
