@@ -415,8 +415,10 @@ try {
     );
     assert.equal(
       section.position,
-      "static",
-      `Repeated ${section.section} must remain in table flow`
+      section.section === "header" ? "fixed" : "static",
+      section.section === "header"
+        ? "Repeated header must be fixed to the page margin"
+        : "Repeated footer must remain in table flow"
     );
     assert.equal(
       section.group,
