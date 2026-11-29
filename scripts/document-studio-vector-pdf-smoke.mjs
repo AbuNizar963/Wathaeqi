@@ -385,9 +385,8 @@ try {
   }
 
   // Validate Chromium page geometry and fixed decorations in landscape.
-  const landscapePage = await browser.newPage({
-    viewport: { width: 1122, height: 794 },
-  });
+  const landscapePage = await browser.newPage();
+  await landscapePage.setViewportSize({ width: 1122, height: 794 });
   try {
     const landscapeCss = buildDocumentStudioVectorPrintCss({
       orientation: "landscape",
