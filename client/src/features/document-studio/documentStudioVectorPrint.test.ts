@@ -87,6 +87,7 @@ describe("Document Studio vector print CSS", () => {
     expect(css).toContain(
       '#wathaeqi-print-root > [data-document-print-repeat="footer"]'
     );
+    expect(css).toContain(".document-studio-vector-repeat");
     expect(css).toContain("top: 0 !important");
     expect(css).toContain(
       "transform: translateY(calc(-100% + 1mm)) !important"
