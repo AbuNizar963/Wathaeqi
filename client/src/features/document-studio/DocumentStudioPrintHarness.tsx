@@ -19,7 +19,7 @@ const ACCEPTANCE_CONTENT: Record<string, unknown> = {
         text:
           index === 0
             ? "اختبار واجهة استوديو الوثائق الفعلية"
-            : `فقرة عربية رقم ${index + 1}: هذا نص تجريبي طويل للتحقق من التفاف الأسطر وتقسيم المحتوى بين صفحات PDF مع الاحتفاظ بالنص القابل للتحديد والبحث.`,
+            : `LIVE_BODY_MARKER فقرة عربية رقم ${index + 1}: هذا نص تجريبي طويل للتحقق من التفاف الأسطر وتقسيم المحتوى بين صفحات PDF مع الاحتفاظ بالنص القابل للتحديد والبحث.`,
       },
     ],
   })),
@@ -31,8 +31,8 @@ function DocumentStudioPrintHarness() {
   const [result, setResult] = useState("ready");
   const settings = {
     ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
-    headerTitle: "الجهة الرسمية",
-    headerSubtitle: "إدارة الاختبارات الوثائقية",
+    headerTitle: "SIGNATURE_NAME_MARKER",
+    headerSubtitle: "SIGNATURE_ROLE_MARKER",
     headerChiefRank: "مدير الإدارة",
     headerChiefName: "اسم تجريبي",
     pageHeaderRows: [{ right: "الجهة اليمنى", left: "Official Office" }],
@@ -117,7 +117,7 @@ function DocumentStudioPrintHarness() {
             data-document-print-section="footer"
             data-testid="document-studio-live-footer"
           >
-            <p>تذييل اختبار واجهة استوديو الوثائق</p>
+            <p>FOOTER_TEXT_MARKER تذييل اختبار واجهة استوديو الوثائق</p>
           </footer>
         </ResponsiveA4Preview>
       </div>
