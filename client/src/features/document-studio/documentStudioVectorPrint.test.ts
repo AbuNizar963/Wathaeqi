@@ -73,7 +73,8 @@ describe("Document Studio vector print CSS", () => {
 
   it("repeats measured headers and footers without overlapping body margins", () => {
     const css = buildDocumentStudioVectorPrintCss({
-      margins: { top: 24, right: 10, bottom: 18, left: 10 },
+      margins: { top: 92, right: 10, bottom: 18, left: 10 },
+      headerOffsetMm: 72,
     });
 
     expect(css).toContain(".document-studio-vector-pagination-table > thead");
@@ -81,6 +82,11 @@ describe("Document Studio vector print CSS", () => {
     expect(css).toContain(".document-studio-vector-repeat");
     expect(css).toContain("display: table-header-group !important");
     expect(css).toContain("display: table-footer-group !important");
+    expect(css).toContain(
+      '.document-studio-vector-root [data-document-print-repeat="header"]'
+    );
+    expect(css).toContain("position: fixed !important");
+    expect(css).toContain("top: -72mm !important");
     expect(css).toContain("break-inside: avoid !important");
     expect(css).toContain("padding: 0 !important");
     expect(css).toContain("max-width: none !important");
