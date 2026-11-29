@@ -197,6 +197,8 @@ try {
     "</html>",
   ].join("\\n");
 
+  // Match the live A4 preview width instead of Chromium's default desktop viewport.
+  await page.setViewportSize({ width: 794, height: 1123 });
   await page.setContent(vectorFixture);
   await page.addStyleTag({ content: appRasterPrintCss });
   await page.addStyleTag({ content: scopedVectorPrintCss });
