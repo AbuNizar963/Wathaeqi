@@ -92,9 +92,7 @@ function compactPrintHeaderForPagination(printHeader: HTMLElement): void {
   logo?.style.setProperty("height", `${logoSize}px`, "important");
 }
 
-function getPrintHeaderVerticalPaddingMm(
-  printHeader: HTMLElement
-): number {
+function getPrintHeaderVerticalPaddingMm(printHeader: HTMLElement): number {
   const style = window.getComputedStyle(printHeader);
   return (
     readCssMillimeters(style.paddingTop) +
