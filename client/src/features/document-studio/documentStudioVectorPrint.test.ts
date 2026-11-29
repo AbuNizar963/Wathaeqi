@@ -48,6 +48,14 @@ describe("Document Studio vector print CSS", () => {
     expect(css).toContain("margin: 12.7mm 10mm 14mm 8mm");
   });
 
+  it("sizes fixed page decorations to landscape A4 height", () => {
+    const css = buildDocumentStudioVectorPrintCss({ orientation: "landscape" });
+
+    expect(css).toContain("size: A4 landscape");
+    expect(css.match(/height: 210mm !important;/g)).toHaveLength(2);
+    expect(css).not.toContain("height: 297mm !important");
+  });
+
   it("clamps invalid and out-of-range margins", () => {
     const css = buildDocumentStudioVectorPrintCss({
       margins: {
