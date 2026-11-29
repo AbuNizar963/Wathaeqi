@@ -645,7 +645,7 @@ export async function printDocumentStudioVectorDocument(
     (pageHeightMm - pageMargins.bottom - 0.5) / 4;
   if (headerHeight > maximumRepeatableHeaderHeightMm) {
     throw new Error(
-      "ارتفاع الترويسة يتجاوز الحد الذي يسمح بتكرارها على صفحات PDF؛ قلّل ارتفاع الترويسة ثم أعد المحاولة."
+      `ارتفاع الترويسة (${headerHeight.toFixed(2)} مم) يتجاوز حد التكرار (${maximumRepeatableHeaderHeightMm.toFixed(2)} مم) في صفحات PDF؛ قلّل ارتفاع الترويسة ثم أعد المحاولة.`
     );
   }
   pageMargins.top = Math.min(
