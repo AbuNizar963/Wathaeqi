@@ -233,8 +233,11 @@ export default function PlatformDocumentSettings() {
                   value={pageMarginPreset}
                   onChange={event => {
                     if (event.target.value === "custom") return;
-                    const margin = event.target.value === "narrow" ? 12.7 : 25.4;
-                    pageMarginFields.forEach(([key]) => updateValue(key, margin));
+                    const margin =
+                      event.target.value === "narrow" ? 12.7 : 25.4;
+                    pageMarginFields.forEach(([key]) =>
+                      updateValue(key, margin)
+                    );
                   }}
                   className="w-full rounded-lg border bg-background px-3 py-2"
                 >
