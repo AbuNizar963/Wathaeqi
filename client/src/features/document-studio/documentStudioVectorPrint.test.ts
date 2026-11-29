@@ -165,23 +165,69 @@ describe("Document Studio vector print DOM clone", () => {
   });
 
   it("rotates the page frame instead of stretching it in landscape", () => {
-    const frame = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    frame.setAttribute("viewBox", "0 0 794 2246");
-    frame.setAttribute("data-document-frame", "box");
-    const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
-    const pageRect = document.createElementNS(
-      "http://www.w3.org/2000/svg",
-      "rect"
-    );
-    pageRect.setAttribute("width", "100%");
-    pageRect.setAttribute("height", "100%");
-    frame.append(defs, pageRect);
-
+    const createNode = (name: string, initial: Record<string, string> = {}) => {
+      const attributes = { ...initial };
+      const children: ReturnType<typeof createNode>[] = [];
+      return {
+        name,
+        children,
+        attributes,
+        setAttribute: (key: string, value: string) => {
+          attributes[key] = value;
+        },
+        getAttribute: (key: string) => attributes[key] ?? null,
+        append: (child: ReturnType<typeof createNode>) => {
+          children.push(child);
+        },
+        querySelector: (selector: string) => {
+          if (selector === "defs" || selector === "rect") {
+            return children.find(child => child.name === selector) ?? null;
+          }
+          return null;
+        },
+      };
+    };
+    const defs = createNode("defs");
+    const pageRect = createNode("rect", {
+      width: "100%",
+      height: "100%",
+    });
+    const group = createNode("g");
+    const frame = createNode("svg", {
+      viewBox: "0 0 794 2246",
+      "data-document-frame": "box",
+    }) as ReturnType<typeof createNode> & {
+      ownerDocument: { createElementNS: ReturnType<typeof vi.fn> };
+      firstChild: ReturnType<typeof createNode> | null;
+    };
+    frame.children.push(defs, pageRect);
+    Object.defineProperty(frame, "firstChild", {
+      get: () => frame.children[0] ?? null,
+    });
+    frame.ownerDocument = {
+      createElementNS: vi.fn(() => group),
+    };
+    frame.querySelector = (selector: string) => {
+      if (selector === ":scope > rect") {
+        return frame.children.find(child => child.name === "rect") ?? null;
+      }
+      if (selector === ":scope > g[data-document-frame-landscape]") {
+        return frame.children.find(
+          child => child.name === "g" &&
+            child.attributes["data-document-frame-landscape"] === "true"
+        ) ?? null;
+      }
+      return null;
+    };
     const clone = {
       classList: { add: vi.fn() },
       removeAttribute: vi.fn(),
       style: { setProperty: vi.fn() },
-      querySelectorAll: vi.fn().mockReturnValue([frame]),
+      querySelectorAll: vi.fn()
+        .mockReturnValueOnce([])
+        .mockReturnValueOnce([])
+        .mockReturnValueOnce([])
+        .mockReturnValueOnce([frame]),
     };
     const source = {
       cloneNode: vi.fn(() => clone),
@@ -193,18 +239,26 @@ describe("Document Studio vector print DOM clone", () => {
       getComputedStyle: vi.fn(() => ({ padding: "10mm" })),
     });
 
-    createDocumentStudioVectorPrintClone(source, true, "landscape");
+    createDocumentStudioVectorPrintClone(
+      source,
+      true,
+      "landscape"
+    );
 
-    const group = frame.querySelector(
+    const landscapeGroup = frame.querySelector(
       ":scope > g[data-document-frame-landscape]"
     );
     expect(frame.getAttribute("viewBox")).toBe("0 0 1123 794");
-    expect(group?.getAttribute("transform")).toBe(
+    expect(landscapeGroup?.getAttribute("transform")).toBe(
       "translate(1123 0) rotate(90)"
     );
-    expect(group?.querySelector("defs")).not.toBeNull();
-    expect(group?.querySelector("rect")?.getAttribute("width")).toBe("794");
-    expect(group?.querySelector("rect")?.getAttribute("height")).toBe("1123");
+    expect(landscapeGroup?.querySelector("defs")).not.toBeNull();
+    expect(landscapeGroup?.querySelector("rect")?.getAttribute("width")).toBe(
+      "794"
+    );
+    expect(landscapeGroup?.querySelector("rect")?.getAttribute("height")).toBe(
+      "1123"
+    );
   });
 
   it("cleans controls and clones synchronized print layers", () => {
