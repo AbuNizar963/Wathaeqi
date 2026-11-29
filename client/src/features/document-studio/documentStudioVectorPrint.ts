@@ -148,8 +148,7 @@ export function buildDocumentStudioVectorPrintCss(
     bottom: normalizeMargin(options.margins?.bottom, 0, maxVerticalMarginMm),
     left: normalizeMargin(options.margins?.left, 0),
   };
-  const pageContentWidthMm =
-    pageWidthMm - margins.left - margins.right;
+  const pageContentWidthMm = pageWidthMm - margins.left - margins.right;
   if (margins.top + margins.bottom > maxVerticalMarginMm) {
     throw new Error(
       "هوامش الطباعة والترويسة والتذييل لا تترك مساحة كافية لمحتوى الوثيقة على صفحة A4."
