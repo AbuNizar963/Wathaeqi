@@ -262,7 +262,7 @@ export function buildDocumentStudioVectorPrintCss(
      */
     .document-studio-vector-page-header {
       position: fixed !important;
-      top: -${layout.repeatingHeaderHeightMm}mm !important;
+      top: 0 !important;
       left: ${previewPadding.left}mm !important;
       right: ${previewPadding.right}mm !important;
       width: auto !important;
@@ -274,7 +274,7 @@ export function buildDocumentStudioVectorPrintCss(
 
     .document-studio-vector-page-footer {
       position: fixed !important;
-      bottom: -${layout.repeatingFooterHeightMm}mm !important;
+      bottom: 0 !important;
       left: ${previewPadding.left}mm !important;
       right: ${previewPadding.right}mm !important;
       width: auto !important;
