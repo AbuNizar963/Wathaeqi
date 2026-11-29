@@ -850,11 +850,9 @@ try {
 
   await page.emulateMedia({ media: "screen" });
   await page.getByTestId("print-vector-document-custom-margins").click();
-  await page.waitForFunction(
-    () => window.__wathaeqiPrintRequests === 3,
-    null,
-    { timeout: 5_000 }
-  );
+  await page.waitForFunction(() => window.__wathaeqiPrintRequests === 3, null, {
+    timeout: 5_000,
+  });
   try {
     await page.waitForFunction(
       () =>
