@@ -12,8 +12,13 @@ describe("applyDocumentPrintVisibility", () => {
     const pageFooter = createElement("");
     const querySelectorAll = vi.fn((selector: string) => {
       if (selector.includes('="header"')) return [header];
+      if (
+        selector.includes('="footer"') &&
+        selector.includes('="signature"')
+      ) {
+        return [signature, pageFooter];
+      }
       if (selector.includes('="footer"')) return [pageFooter];
-      if (selector.includes('="signature"')) return [signature];
       return [];
     });
     const root = { querySelectorAll } as unknown as ParentNode;
