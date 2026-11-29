@@ -1,0 +1,192 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright-core";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+
+const baseUrl =
+  process.env.DOCUMENT_STUDIO_TEST_URL ?? "http://127.0.0.1:4174";
+const browser = await chromium.launch({ headless: true });
+
+function normalizeArabicPdfText(value) {
+  return value
+    .normalize("NFKC")
+    .replace(/[\\u200e\\u200f\\u202a-\\u202e]/g, "")
+    .replace(/\\s+/g, " ")
+    .trim();
+}
+
+try {
+  const page = await browser.newPage();
+  await page.addInitScript(() => {
+    window.__wathaeqiPrintCalls = 0;
+    window.print = () => {
+      window.__wathaeqiPrintCalls += 1;
+    };
+  });
+
+  await page.route("**/*", async route => {
+    const requestUrl = new URL(route.request().url());
+    if (
+      requestUrl.hostname === "127.0.0.1" &&
+      requestUrl.port === "4174"
+    ) {
+      await route.continue();
+      return;
+    }
+    await route.abort();
+  });
+
+  const response = await page.goto(baseUrl, {
+    waitUntil: "domcontentloaded",
+    timeout: 30_000,
+  });
+  assert.equal(response?.status(), 200);
+
+  await page.evaluate(async () => {
+    const harness = await import(
+      "/src/features/document-studio/DocumentStudioPrintHarness.tsx"
+    );
+    const container = document.createElement("div");
+    container.id = "document-studio-live-print-test";
+    document.body.append(container);
+    harness.mountDocumentStudioPrintHarness(container);
+  });
+
+  await page.getByTestId("document-studio-live-print-harness").waitFor();
+  await page.locator(".document-a4-preview-page").waitFor();
+  await page.evaluate(() => document.fonts.ready);
+
+  const sourceBefore = await page.evaluate(() => {
+    const source = document.querySelector(".document-a4-preview-page");
+    const input = source?.querySelector(".document-editor-input");
+    if (!(input instanceof HTMLElement)) {
+      throw new Error("The live editor input was not rendered.");
+    }
+    return {
+      inputDisplay: input.style.display,
+      inputVisibility: input.style.visibility,
+      pageDirection: getComputedStyle(source).direction,
+    };
+  });
+
+  await page.getByTestId("print-vector-document").click();
+  await page.getByTestId("vector-print-result").filter({
+    hasText: "print-invoked",
+  }).waitFor({ timeout: 20_000 });
+
+  const printState = await page.evaluate(() => {
+    const root = document.getElementById("wathaeqi-print-root");
+    const clone = root?.querySelector(".document-studio-vector-root");
+    const source = document.querySelector(".document-a4-preview-page");
+    const sourceInput = source?.querySelector(".document-editor-input");
+    const printCopy = clone?.querySelector(".document-editor-print-copy");
+    if (!root || !clone || !(sourceInput instanceof HTMLElement)) {
+      throw new Error("The production print clone was not attached correctly.");
+    }
+    return {
+      printCalls: window.__wathaeqiPrintCalls,
+      title: document.title,
+      cloneText: clone.textContent ?? "",
+      hasLetterhead: Boolean(
+        clone.querySelector('[data-testid="document-letterhead-row"]')
+      ),
+      hasSignature: Boolean(
+        clone.querySelector('[data-testid="document-signature-block"]')
+      ),
+      hasFooter: Boolean(
+        clone.querySelector('[data-testid="document-studio-live-footer"]')
+      ),
+      hasWatermark: Boolean(
+        clone.querySelector(".document-watermark-layer .page-watermark")
+      ),
+      editorInputRemoved: !clone.querySelector(".document-editor-input"),
+      printCopyVisible:
+        printCopy instanceof HTMLElement &&
+        getComputedStyle(printCopy).display !== "none" &&
+        getComputedStyle(printCopy).visibility !== "hidden",
+      sourceInputDisplay: sourceInput.style.display,
+      sourceInputVisibility: sourceInput.style.visibility,
+      sourcePageDirection: getComputedStyle(source).direction,
+    };
+  });
+
+  assert.equal(printState.printCalls, 1, "The print action was not invoked.");
+  assert.equal(printState.hasLetterhead, true);
+  assert.equal(printState.hasSignature, true);
+  assert.equal(printState.hasFooter, true);
+  assert.equal(printState.hasWatermark, true);
+  assert.equal(printState.editorInputRemoved, true);
+  assert.equal(printState.printCopyVisible, true);
+  assert.equal(printState.sourceInputDisplay, sourceBefore.inputDisplay);
+  assert.equal(printState.sourceInputVisibility, sourceBefore.inputVisibility);
+  assert.equal(printState.sourcePageDirection, sourceBefore.pageDirection);
+  assert.match(printState.cloneText, /اختبار واجهة استوديو الوثائق/);
+  assert.match(printState.cloneText, /TEST-2026-001/);
+
+  await page.emulateMedia({ media: "print" });
+  const pdfBytes = await page.pdf({
+    format: "A4",
+    printBackground: true,
+    preferCSSPageSize: true,
+  });
+  const loadingTask = getDocument({
+    data: new Uint8Array(pdfBytes),
+    useSystemFonts: true,
+  });
+  const pdf = await loadingTask.promise;
+  try {
+    assert.ok(pdf.numPages >= 2, "The live document did not paginate.");
+    const extractedPages = [];
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+      const pdfPage = await pdf.getPage(pageNumber);
+      const textContent = await pdfPage.getTextContent();
+      extractedPages.push(
+        normalizeArabicPdfText(
+          textContent.items
+            .map(item => ("str" in item ? item.str : ""))
+            .join(" ")
+        )
+      );
+    }
+
+    const allText = extractedPages.join(" ");
+    assert.match(allText, /TEST-2026-001/);
+    assert.match(allText, /تذييل اختبار واجهة استوديو الوثائق/);
+    assert.match(allText, /فقرة عربية رقم/);
+    assert.ok(
+      extractedPages.some(text => /اسم تجريبي/.test(text)),
+      "The signature text was not preserved in PDF text extraction."
+    );
+
+    console.log("Live Document Studio DOM print smoke test passed.");
+    console.log(
+      JSON.stringify(
+        {
+          pages: pdf.numPages,
+          printCalls: printState.printCalls,
+          hasLetterhead: printState.hasLetterhead,
+          hasSignature: printState.hasSignature,
+          hasFooter: printState.hasFooter,
+          hasWatermark: printState.hasWatermark,
+          editorInputRemoved: printState.editorInputRemoved,
+          printCopyVisible: printState.printCopyVisible,
+          extractedTextCharacters: allText.length,
+        },
+        null,
+        2
+      )
+    );
+  } finally {
+    await loadingTask.destroy();
+  }
+
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("afterprint"));
+  });
+  assert.equal(
+    await page.locator("#wathaeqi-print-root").count(),
+    0,
+    "The print root was not cleaned up after printing."
+  );
+} finally {
+  await browser.close();
+}
