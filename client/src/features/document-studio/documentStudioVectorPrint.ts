@@ -446,6 +446,17 @@ function createDocumentStudioPaginationTable(
     }
   }
 
+  /*
+   * Recursive splitting creates fresh ancestor shells around each paragraph.
+   * Remove the original shells after their fragments have been transferred;
+   * otherwise the untouched long-form preview remains before the table and
+   * pushes the actual repeated header group onto a later printed page.
+   */
+  for (const child of Array.from(clone.childNodes)) {
+    if (child instanceof Element && decorations.has(child)) continue;
+    child.remove();
+  }
+
   if (header) table.append(createSectionGroup("thead", header));
   table.append(body);
   if (footer) table.append(createSectionGroup("tfoot", footer));
