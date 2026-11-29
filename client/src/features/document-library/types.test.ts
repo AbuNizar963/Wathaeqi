@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SHOW_CUT_MARKS, fileKind } from "./types";
+import { DEFAULT_SHOW_CUT_MARKS, fileKind, getPrintMarginMm } from "./types";
 
 const DOCX_MIME =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 describe("print defaults", () => {
+  it("matches Word narrow and normal margin presets in millimetres", () => {
+    expect(getPrintMarginMm("narrow")).toBe(12.7);
+    expect(getPrintMarginMm("normal")).toBe(25.4);
+    expect(getPrintMarginMm("none")).toBe(0);
+  });
   it("enables cut guides by default", () => {
     expect(DEFAULT_SHOW_CUT_MARKS).toBe(true);
   });
