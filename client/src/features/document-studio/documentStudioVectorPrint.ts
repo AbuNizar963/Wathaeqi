@@ -68,7 +68,11 @@ function compactPrintHeaderForLandscape(printHeader: HTMLElement): void {
   const logoCell = printHeader.querySelector<HTMLElement>(
     ".document-letterhead__logo-cell"
   );
-  if (!row || !logoCell || window.getComputedStyle(logoCell).display === "none") {
+  if (
+    !row ||
+    !logoCell ||
+    window.getComputedStyle(logoCell).display === "none"
+  ) {
     return;
   }
 
