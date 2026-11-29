@@ -343,7 +343,6 @@ export function createDocumentStudioVectorPrintClone(
 
   try {
     const clone = source.cloneNode(true) as HTMLElement;
-    const sourceStyle = window.getComputedStyle(source);
     clone.classList.add("document-studio-vector-root");
     clone.removeAttribute("aria-hidden");
     Object.assign(clone.style, {
