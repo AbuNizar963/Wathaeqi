@@ -246,6 +246,18 @@ export function buildDocumentStudioVectorPrintCss(
       display: table-header-group !important;
     }
 
+    /*
+     * The shared preview rules mark every row as break-inside: avoid. That
+     * constraint is useful for content rows but can prevent Chromium from
+     * fragmenting/repeating the pagination header group in the live document.
+     * Keep the header row fragmentable; the header group itself remains the
+     * browser-managed table-header-group.
+     */
+    .document-studio-vector-root .document-studio-vector-pagination-table > thead > tr {
+      break-inside: auto !important;
+      page-break-inside: auto !important;
+    }
+
     .document-studio-vector-root .document-studio-vector-pagination-table > tbody {
       display: table-row-group !important;
     }
