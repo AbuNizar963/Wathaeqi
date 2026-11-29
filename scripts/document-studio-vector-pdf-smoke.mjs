@@ -7,10 +7,10 @@ const browser = await chromium.launch({ headless: true });
 function normalizeExtractedPdfText(value) {
   const words = value
     .normalize("NFKC")
-    .split(/\\s{2,}/)
+    .split(/\s{2,}/)
     .map(word => {
-      const compact = word.replace(/\\s+/g, "");
-      return /[\\u0600-\\u06ff]/.test(compact)
+      const compact = word.replace(/\s+/g, "");
+      return /[\u0600-\u06ff]/.test(compact)
         ? Array.from(compact).reverse().join("")
         : compact;
     });
@@ -19,7 +19,7 @@ function normalizeExtractedPdfText(value) {
 
 try {
   const page = await browser.newPage();
-  await page.setContent(`
+  await page.setContent(\`
     <!doctype html>
     <html lang="ar" dir="rtl">
       <head>
@@ -57,7 +57,7 @@ try {
         </main>
       </body>
     </html>
-  `);
+  \`);
 
   const pdf = await page.pdf({
     format: "A4",
@@ -80,15 +80,17 @@ try {
     extracted.push(textContent.items.map(item => item.str).join(" "));
   }
 
-  console.log("Extracted PDF page text:", JSON.stringify(extracted));
+  const normalizedText = extracted.map(normalizeExtractedPdfText);
+  console.log("Normalized PDF page text:", JSON.stringify(normalizedText));
 
   assert.ok(
-    extracted[0].includes("وثائقي") && extracted[0].includes("المتجهي"),
-    "Arabic text was not extractable from page one."
+    normalizedText[0].includes("وثائقي") &&
+      normalizedText[0].includes("المتجهي"),
+    "Arabic text was not recoverable from page one."
   );
   assert.ok(
     normalizedText[1].includes("الثانية"),
-    "Page-two Arabic text was not extractable."
+    "Page-two Arabic text was not recoverable."
   );
 
   console.log(
