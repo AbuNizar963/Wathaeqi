@@ -186,7 +186,7 @@ try {
     '<div class="page-watermark" style="top:0"><span>WATERMARK_FIRST_PAGE</span></div>',
     '<div class="page-watermark" style="top:297mm"><span>WATERMARK_SECOND_PAGE</span></div>',
     "</div>",
-    '<svg data-document-frame viewBox="0 0 794 2246" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><rect x="20" y="20" width="754" height="2206" fill="none" stroke="#111827" stroke-width="2"/><text x="40" y="80">FRAME_VECTOR_MARKER</text></svg>',
+    '<svg data-document-frame viewBox="0 0 794 1123" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><rect x="20" y="20" width="754" height="2206" fill="none" stroke="#111827" stroke-width="2"/><text x="40" y="80">FRAME_VECTOR_MARKER</text></svg>',
     "<main>",
     '<section class="document-page"><h1>FIRST_PAGE_CONTENT</h1><p>Long first-page content remains selectable.</p></section>',
     '<section class="document-page"><h2>SECOND_PAGE_CONTENT</h2><p>Long second-page content remains selectable.</p></section>',
@@ -255,17 +255,25 @@ try {
       const textContent = await pdfPage.getTextContent();
       vectorText.push(textContent.items.map(item => item.str).join(" "));
     }
-    const allVectorText = vectorText.join(" ");
     assert.ok(
-      allVectorText.includes("WATERMARK_SECOND_PAGE"),
-      "The second watermark sheet was hidden by the raster print CSS."
+      vectorText[0].includes("WATERMARK_FIRST_PAGE"),
+      "The first-page watermark is missing."
     );
     assert.ok(
-      allVectorText.includes("FRAME_VECTOR_MARKER"),
-      "The vector page frame did not survive print composition."
+      vectorText[1].includes("WATERMARK_FIRST_PAGE"),
+      "The fixed watermark did not repeat on page two."
     );
     assert.ok(
-      allVectorText.includes("SECOND_PAGE_CONTENT"),
+      !vectorText.join(" ").includes("WATERMARK_SECOND_PAGE"),
+      "A later preview watermark was not removed from the print clone."
+    );
+    assert.ok(
+      vectorText[0].includes("FRAME_VECTOR_MARKER") &&
+        vectorText[1].includes("FRAME_VECTOR_MARKER"),
+      "The one-page vector frame did not repeat on both A4 pages."
+    );
+    assert.ok(
+      vectorText[1].includes("SECOND_PAGE_CONTENT"),
       "The second A4 page content was lost."
     );
     console.log(
@@ -274,7 +282,7 @@ try {
         bytes: vectorPdf.length,
         pages: vectorDocument.numPages,
         markers: [
-          "WATERMARK_SECOND_PAGE",
+          "WATERMARK_FIRST_PAGE",
           "FRAME_VECTOR_MARKER",
           "SECOND_PAGE_CONTENT",
         ],
