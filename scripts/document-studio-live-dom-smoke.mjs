@@ -334,10 +334,6 @@ try {
   await page.emulateMedia({ media: "print" });
   const repeatedLayout = await page.evaluate(() => {
     const root = document.getElementById("wathaeqi-print-root");
-    const table = root?.querySelector(
-      ".document-studio-vector-pagination-table"
-    );
-    const firstBodyRow = table?.querySelector(":scope > tbody > tr");
     return ["header", "footer"].map(section => {
       const element = root?.querySelector(
         `[data-document-print-repeat="${section}"]`
@@ -377,10 +373,6 @@ try {
         left: style.left,
         width: style.width,
         height: style.height,
-        firstBodyRowHeight:
-          firstBodyRow?.getBoundingClientRect().height ?? 0,
-        bodyRowCount:
-          table?.querySelectorAll(":scope > tbody > tr").length ?? 0,
         rect: {
           top: rect.top,
           bottom: rect.bottom,
@@ -404,6 +396,13 @@ try {
         : null,
     };
   });
+  const firstBodyRowHeight = await page.evaluate(() => {
+    const row = document.querySelector(
+      ".document-studio-vector-pagination-table > tbody > tr"
+    );
+    return row?.getBoundingClientRect().height ?? 0;
+  });
+  console.log("Live first body row height:", firstBodyRowHeight);
   const printRootWidth = printLayout.rootWidth;
   assert.ok(printRootWidth > 0, "Print root must have a measurable page width");
   assert.equal(printLayout.tableDisplay, "table");
