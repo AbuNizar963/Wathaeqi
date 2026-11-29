@@ -244,7 +244,9 @@ try {
       const element = root?.querySelector(
         `[data-document-print-repeat="${section}"]`
       );
-      if (!(element instanceof HTMLElement)) return { section, missing: true };
+      if (!(element instanceof HTMLElement)) {
+        return { section, missing: true };
+      }
       const style = getComputedStyle(element);
       const rect = element.getBoundingClientRect();
       return {
@@ -255,7 +257,12 @@ try {
         left: style.left,
         width: style.width,
         height: style.height,
-        rect: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right },
+        rect: {
+          top: rect.top,
+          bottom: rect.bottom,
+          left: rect.left,
+          right: rect.right,
+        },
       };
     });
   });
