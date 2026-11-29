@@ -305,6 +305,51 @@ describe("Document Studio vector print against live component markup", () => {
     );
     expect(markup).toContain("LIVE_DOCUMENT_BODY_MARKER");
 
+    const markedTextMarkup = renderToStaticMarkup(
+      createElement(DocumentEditor, {
+        content: {
+          type: "doc",
+          content: [
+            {
+              type: "paragraph",
+              content: [
+                {
+                  type: "text",
+                  text: "BOLD_TEXT_MUST_NOT_BE_SILENTLY_FLATTENED",
+                  marks: [{ type: "bold" }],
+                },
+              ],
+            },
+          ],
+        },
+        onChange: vi.fn(),
+        editable: false,
+      })
+    );
+    expect(markedTextMarkup).toContain(
+      'data-document-editor-print-fidelity="text-only"'
+    );
+
+    const attributedMarkup = renderToStaticMarkup(
+      createElement(DocumentEditor, {
+        content: {
+          type: "doc",
+          content: [
+            {
+              type: "paragraph",
+              attrs: { textAlign: "right", indent: 2 },
+              content: [{ type: "text", text: "UNSUPPORTED_PARAGRAPH_STYLE" }],
+            },
+          ],
+        },
+        onChange: vi.fn(),
+        editable: false,
+      })
+    );
+    expect(attributedMarkup).toContain(
+      'data-document-editor-print-fidelity="text-only"'
+    );
+
     const fallbackMarkup = renderToStaticMarkup(
       createElement(DocumentEditor, {
         content: {
