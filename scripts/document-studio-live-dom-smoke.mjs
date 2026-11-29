@@ -2,14 +2,13 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
-const baseUrl =
-  process.env.DOCUMENT_STUDIO_TEST_URL ?? "http://127.0.0.1:4174";
+const baseUrl = process.env.DOCUMENT_STUDIO_TEST_URL ?? "http://127.0.0.1:4174";
 const browser = await chromium.launch({ headless: true });
 
 function normalizeArabicPdfText(value) {
   return value
     .normalize("NFKC")
-    .replace(/[\\u200e\\u200f\\u202a-\\u202e]/g, "")
+    .replace(/[\u200e\u200f\u202a-\u202e]/g, "")
     .replace(/\\s+/g, " ")
     .trim();
 }
@@ -25,10 +24,7 @@ try {
 
   await page.route("**/*", async route => {
     const requestUrl = new URL(route.request().url());
-    if (
-      requestUrl.hostname === "127.0.0.1" &&
-      requestUrl.port === "4174"
-    ) {
+    if (requestUrl.hostname === "127.0.0.1" && requestUrl.port === "4174") {
       await route.continue();
       return;
     }
@@ -42,9 +38,8 @@ try {
   assert.equal(response?.status(), 200);
 
   await page.evaluate(async () => {
-    const harness = await import(
-      "/src/features/document-studio/DocumentStudioPrintHarness.tsx"
-    );
+    const harness =
+      await import("/src/features/document-studio/DocumentStudioPrintHarness.tsx");
     const container = document.createElement("div");
     container.id = "document-studio-live-print-test";
     document.body.append(container);
@@ -69,9 +64,12 @@ try {
   });
 
   await page.getByTestId("print-vector-document").click();
-  await page.getByTestId("vector-print-result").filter({
-    hasText: "print-invoked",
-  }).waitFor({ timeout: 20_000 });
+  await page
+    .getByTestId("vector-print-result")
+    .filter({
+      hasText: "print-invoked",
+    })
+    .waitFor({ timeout: 20_000 });
 
   const printState = await page.evaluate(() => {
     const root = document.getElementById("wathaeqi-print-root");
