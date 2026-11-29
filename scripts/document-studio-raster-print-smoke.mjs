@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 
-const baseUrl =
-  process.env.DOCUMENT_STUDIO_TEST_URL ?? "http://127.0.0.1:4174";
+const baseUrl = process.env.DOCUMENT_STUDIO_TEST_URL ?? "http://127.0.0.1:4174";
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ serviceWorkers: "block" });
 
@@ -10,10 +9,7 @@ try {
   const page = await context.newPage();
   await page.route("**/*", async route => {
     const requestUrl = new URL(route.request().url());
-    if (
-      requestUrl.hostname === "127.0.0.1" &&
-      requestUrl.port === "4174"
-    ) {
+    if (requestUrl.hostname === "127.0.0.1" && requestUrl.port === "4174") {
       if (
         route.request().isNavigationRequest() &&
         requestUrl.pathname === "/"
@@ -52,10 +48,9 @@ try {
 
   const result = await page.evaluate(async () => {
     await import("/src/index.css");
-    const { renderA4Pages } =
-      await import(
-        "/src/features/document-studio/DocumentStudioPrintDialog.tsx"
-      );
+    const { renderA4Pages } = await import(
+      "/src/features/document-studio/DocumentStudioPrintDialog.tsx"
+    );
     const fixture = document.createElement("main");
     fixture.style.cssText = [
       "position:relative",
