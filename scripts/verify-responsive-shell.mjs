@@ -469,7 +469,8 @@ assert(
     documentPrintSections.includes('[data-document-print-section="header"]') &&
     documentPrintSections.includes('[data-document-print-section="footer"]') &&
     documentLetterhead.includes('data-document-print-section="header"') &&
-    documentSignatureBlock.includes('data-document-print-section="footer"') &&
+    documentSignatureBlock.includes('data-document-print-section="signature"') &&
+    documentPrintSections.includes('[data-document-print-section="signature"]') &&
     documentStudio.includes('data-document-print-section="footer"'),
   "Header and footer visibility controls must update the A4 preview and the exact sections used by print/PDF output."
 );
