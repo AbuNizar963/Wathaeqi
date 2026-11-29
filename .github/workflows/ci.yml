@@ -48,6 +48,10 @@ jobs:
         run: |
           pnpm exec prettier --check client/src/features/document-studio/DocumentStudioPage.tsx client/src/features/document-studio/ResponsiveA4Preview.tsx client/src/features/document-library/DocumentLibraryPage.tsx client/src/features/document-library/PrintDialog.tsx client/src/features/platform-settings/PlatformDocumentSettingsPage.tsx server/app.ts
 
+      - name: Diagnose live DOM smoke formatting
+        run: |
+          pnpm exec prettier --write scripts/document-studio-live-dom-smoke.mjs
+          git diff -- scripts/document-studio-live-dom-smoke.mjs
       - name: Check formatting
         run: pnpm lint
 
