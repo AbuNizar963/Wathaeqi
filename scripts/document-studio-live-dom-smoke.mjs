@@ -97,6 +97,12 @@ try {
       hasWatermark: Boolean(
         clone.querySelector(".document-watermark-layer .page-watermark")
       ),
+      repeatingHeaderHeightMm: Number(
+        clone.dataset.documentStudioPrintHeaderHeightMm ?? 0
+      ),
+      repeatingFooterHeightMm: Number(
+        clone.dataset.documentStudioPrintFooterHeightMm ?? 0
+      ),
       editorInputRemoved: !clone.querySelector(".document-editor-input"),
       printCopyVisible:
         printCopy instanceof HTMLElement &&
@@ -113,6 +119,8 @@ try {
   assert.equal(printState.hasSignature, true);
   assert.equal(printState.hasFooter, true);
   assert.equal(printState.hasWatermark, true);
+  assert.ok(printState.repeatingHeaderHeightMm > 0);
+  assert.ok(printState.repeatingFooterHeightMm > 0);
   assert.equal(printState.editorInputRemoved, true);
   assert.equal(printState.printCopyVisible, true);
   assert.equal(printState.sourceInputDisplay, sourceBefore.inputDisplay);
@@ -180,26 +188,52 @@ try {
         `Page ${pageNumber} contains text positioned outside its A4 page bounds.`
       );
 
+      const pageText = normalizeArabicPdfText(
+        textItems.map(item => item.str).join(" ")
+      );
+      const headerItem = textItems.find(item =>
+        item.str.includes("TEST-2026-001")
+      );
+      const footerItem = textItems.find(item =>
+        item.str.includes("FOOTER_TEXT_MARKER")
+      );
+      const bodyItem = textItems.find(item =>
+        item.str.includes("LIVE_BODY_MARKER")
+      );
+      assert.ok(headerItem, `Portrait page ${pageNumber} is missing its repeated header.`);
+      assert.ok(footerItem, `Portrait page ${pageNumber} is missing its repeated footer.`);
+      assert.ok(bodyItem, `Portrait page ${pageNumber} is missing document content.`);
+      assert.ok(
+        headerItem.transform[5] > bodyItem.transform[5] + 12,
+        `Portrait page ${pageNumber} body overlaps or precedes the header.`
+      );
+      assert.ok(
+        bodyItem.transform[5] > footerItem.transform[5] + 12,
+        `Portrait page ${pageNumber} body overlaps or follows the footer.`
+      );
+
       pageGeometry.push({
         pageNumber,
         widthPt: viewport.width,
         heightPt: viewport.height,
         textItems: textItems.length,
+        headerY: headerItem.transform[5],
+        bodyY: bodyItem.transform[5],
+        footerY: footerItem.transform[5],
       });
-      extractedPages.push(
-        normalizeArabicPdfText(textItems.map(item => item.str).join(" "))
-      );
+      extractedPages.push(pageText);
     }
 
     const allText = extractedPages.join(" ");
     assert.match(allText, /TEST-2026-001/);
     assert.match(allText, /FOOTER_TEXT_MARKER/);
     assert.match(allText, /LIVE_BODY_MARKER/);
-    assert.ok(
-      extractedPages.some(text =>
+    assert.equal(
+      extractedPages.filter(text =>
         /SIGNATURE_NAME_MARKER|SIGNATURE_ROLE_MARKER/.test(text)
-      ),
-      "The signature text was not preserved in PDF text extraction."
+      ).length,
+      1,
+      "The signature must remain in document flow and must not repeat on every page."
     );
 
     console.log("Live Document Studio DOM print smoke test passed.");
@@ -328,20 +362,53 @@ try {
         `Landscape page ${pageNumber} is missing vector frame drawing operations.`
       );
 
+      const pageText = normalizeArabicPdfText(
+        textItems.map(item => item.str).join(" ")
+      );
+      const headerItem = textItems.find(item =>
+        item.str.includes("TEST-2026-001")
+      );
+      const footerItem = textItems.find(item =>
+        item.str.includes("FOOTER_TEXT_MARKER")
+      );
+      const bodyItem = textItems.find(item =>
+        item.str.includes("LIVE_BODY_MARKER")
+      );
+      assert.ok(headerItem, `Landscape page ${pageNumber} is missing its repeated header.`);
+      assert.ok(footerItem, `Landscape page ${pageNumber} is missing its repeated footer.`);
+      assert.ok(bodyItem, `Landscape page ${pageNumber} is missing document content.`);
+      assert.ok(
+        headerItem.transform[5] > bodyItem.transform[5] + 12,
+        `Landscape page ${pageNumber} body overlaps or precedes the header.`
+      );
+      assert.ok(
+        bodyItem.transform[5] > footerItem.transform[5] + 12,
+        `Landscape page ${pageNumber} body overlaps or follows the footer.`
+      );
+
       landscapePageGeometry.push({
         pageNumber,
         widthPt: viewport.width,
         heightPt: viewport.height,
         textItems: textItems.length,
         hasVectorFramePath,
+        headerY: headerItem.transform[5],
+        bodyY: bodyItem.transform[5],
+        footerY: footerItem.transform[5],
       });
-      landscapePages.push(
-        normalizeArabicPdfText(textItems.map(item => item.str).join(" "))
-      );
+      landscapePages.push(pageText);
     }
     const landscapeText = landscapePages.join(" ");
     assert.match(landscapeText, /TEST-2026-001/);
+    assert.match(landscapeText, /FOOTER_TEXT_MARKER/);
     assert.match(landscapeText, /LIVE_BODY_MARKER/);
+    assert.equal(
+      landscapePages.filter(text =>
+        /SIGNATURE_NAME_MARKER|SIGNATURE_ROLE_MARKER/.test(text)
+      ).length,
+      1,
+      "The signature must not repeat across landscape pages."
+    );
     console.log(
       JSON.stringify(
         {
@@ -387,15 +454,29 @@ try {
     return {
       printCalls: window.__wathaeqiPrintCalls,
       clonePadding: clone instanceof HTMLElement ? clone.style.padding : null,
+      repeatingHeaderHeightMm: Number(
+        clone?.dataset.documentStudioPrintHeaderHeightMm ?? 0
+      ),
+      repeatingFooterHeightMm: Number(
+        clone?.dataset.documentStudioPrintFooterHeightMm ?? 0
+      ),
       pageRule: style?.textContent?.match(/@page\s*\{[^}]+\}/)?.[0] ?? "",
     };
   });
   assert.equal(customMarginState.printCalls, 3);
-  assert.equal(customMarginState.clonePadding, "0mm");
-  assert.match(
-    customMarginState.pageRule,
-    /margin:\s*20mm\s+15mm\s+18mm\s+25mm/
+  assert.equal(customMarginState.clonePadding, "0");
+  const customPageMargins = customMarginState.pageRule.match(
+    /margin:\s*([\d.]+)mm\s+([\d.]+)mm\s+([\d.]+)mm\s+([\d.]+)mm/
   );
+  assert.ok(customPageMargins, "Custom page margins were not emitted.");
+  assert.ok(
+    Math.abs(Number(customPageMargins[1]) - (20 + customMarginState.repeatingHeaderHeightMm)) < 0.01
+  );
+  assert.equal(Number(customPageMargins[2]), 15);
+  assert.ok(
+    Math.abs(Number(customPageMargins[3]) - (18 + customMarginState.repeatingFooterHeightMm)) < 0.01
+  );
+  assert.equal(Number(customPageMargins[4]), 25);
 
   await page.emulateMedia({ media: "print" });
   const customMarginPdfBytes = await page.pdf({
@@ -411,11 +492,12 @@ try {
   try {
     assert.ok(customMarginPdf.numPages >= 2);
     const marginPoints = {
-      top: (20 * 72) / 25.4,
+      top: (Number(customPageMargins[1]) * 72) / 25.4,
       right: (15 * 72) / 25.4,
-      bottom: (18 * 72) / 25.4,
+      bottom: (Number(customPageMargins[3]) * 72) / 25.4,
       left: (25 * 72) / 25.4,
     };
+    const customPageTexts = [];
     const geometry = [];
     for (
       let pageNumber = 1;
@@ -435,8 +517,38 @@ try {
       );
       // PDF.js exposes zero-width bidi/control markers as text items too;
       // they have no painted extent and must not count as visible page overflow.
+      const pageText = normalizeArabicPdfText(
+        items.map(item => item.str).join(" ")
+      );
+      const headerItem = items.find(item =>
+        item.str.includes("TEST-2026-001")
+      );
+      const footerItem = items.find(item =>
+        item.str.includes("FOOTER_TEXT_MARKER")
+      );
+      const bodyItem = items.find(item =>
+        item.str.includes("LIVE_BODY_MARKER")
+      );
+      assert.ok(headerItem, `Custom-margin page ${pageNumber} is missing its repeated header.`);
+      assert.ok(footerItem, `Custom-margin page ${pageNumber} is missing its repeated footer.`);
+      assert.ok(bodyItem, `Custom-margin page ${pageNumber} is missing document content.`);
+      assert.ok(
+        headerItem.transform[5] > bodyItem.transform[5] + 12,
+        `Custom-margin page ${pageNumber} body overlaps its header.`
+      );
+      assert.ok(
+        bodyItem.transform[5] > footerItem.transform[5] + 12,
+        `Custom-margin page ${pageNumber} body overlaps its footer.`
+      );
+      customPageTexts.push(pageText);
+
       const bounds = items
-        .filter(item => item.width > 0)
+        .filter(
+          item =>
+            item.width > 0 &&
+            !item.str.includes("TEST-2026-001") &&
+            !item.str.includes("FOOTER_TEXT_MARKER")
+        )
         .map(item => ({
           left: Math.min(item.transform[4], item.transform[4] + item.width),
           right: Math.max(item.transform[4], item.transform[4] + item.width),
@@ -463,30 +575,27 @@ try {
         textItems: items.length,
       });
     }
-    const extracted = [];
-    for (
-      let pageNumber = 1;
-      pageNumber <= customMarginPdf.numPages;
-      pageNumber += 1
-    ) {
-      const pdfPage = await customMarginPdf.getPage(pageNumber);
-      const content = await pdfPage.getTextContent();
-      extracted.push(
-        normalizeArabicPdfText(
-          content.items
-            .filter(item => "str" in item)
-            .map(item => item.str)
-            .join(" ")
-        )
-      );
-    }
-    const customMarginText = extracted.join(" ");
+    const customMarginText = customPageTexts.join(" ");
+    assert.equal(
+      customPageTexts.filter(text =>
+        /SIGNATURE_NAME_MARKER|SIGNATURE_ROLE_MARKER/.test(text)
+      ).length,
+      1,
+      "The signature must not repeat across custom-margin pages."
+    );
     assert.match(customMarginText, /TEST-2026-001/);
     assert.match(customMarginText, /LIVE_BODY_MARKER/);
     console.log(
       "Live custom-margin PDF acceptance passed:",
       JSON.stringify({
-        marginsMm: { top: 20, right: 15, bottom: 18, left: 25 },
+        marginsMm: {
+          top: Number(customPageMargins[1]),
+          right: 15,
+          bottom: Number(customPageMargins[3]),
+          left: 25,
+        },
+        repeatingHeaderHeightMm: customMarginState.repeatingHeaderHeightMm,
+        repeatingFooterHeightMm: customMarginState.repeatingFooterHeightMm,
         previewPadding: customMarginState.clonePadding,
         pages: customMarginPdf.numPages,
         geometry,
