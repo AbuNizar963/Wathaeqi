@@ -19,8 +19,8 @@ export type DocumentStudioVectorPrintOptions = {
   margins?: Partial<DocumentStudioPrintMargins>;
 };
 
-export const DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS: DocumentStudioPrintMargins =
-  {
+export const DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS:
+  DocumentStudioPrintMargins = {
   top: 0,
   right: 0,
   bottom: 0,
