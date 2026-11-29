@@ -294,10 +294,10 @@ try {
     const printStyle = document.querySelector(
       'style[data-wathaeqi-print="true"]'
     );
-    const topMargin = printStyle?.textContent?.match(
-      /@page\s*\{[^}]*margin:\s*([\d.]+)mm/
+    const pageMargins = printStyle?.textContent?.match(
+      /@page\s*\{[^}]*margin:\s*([\d.]+)mm\s+[\d.]+mm\s+([\d.]+)mm/
     );
-    if (!header || !image || !printStyle || !topMargin) {
+    if (!header || !image || !printStyle || !pageMargins) {
       throw new Error("Unable to measure the final repeating-header fixture.");
     }
     const printHeader = document.querySelector(
@@ -316,15 +316,25 @@ try {
       paginationHeaderHeightPx: printHeader.offsetHeight,
       paginationFooterHeightPx: printFooter.offsetHeight,
       imageNaturalHeight: image.naturalHeight,
-      topMarginMm: Number(topMargin[1]),
+      topMarginMm: Number(pageMargins[1]),
+      bottomMarginMm: Number(pageMargins[2]),
       previewPaddingTopMm:
         (Number.parseFloat(getComputedStyle(source).paddingTop) * 25.4) / 96,
     };
   });
   assert.ok(measuredHeader.imageNaturalHeight > 0);
   assert.ok(
-    measuredHeader.topMarginMm + 0.5 >= measuredHeader.previewPaddingTopMm,
-    `Invalid outer page margin: ${JSON.stringify(measuredHeader)}`
+    measuredHeader.topMarginMm >= 0 &&
+      measuredHeader.topMarginMm <= measuredHeader.previewPaddingTopMm + 0.5,
+    `Invalid repeating-header page margin: ${JSON.stringify(measuredHeader)}`
+  );
+  const printablePageHeightMm =
+    297 - measuredHeader.topMarginMm - measuredHeader.bottomMarginMm;
+  const repeatedHeaderHeightMm =
+    (measuredHeader.paginationHeaderHeightPx * 25.4) / 96;
+  assert.ok(
+    repeatedHeaderHeightMm < printablePageHeightMm / 4,
+    `The repeating header must fit within one quarter of the printable page: ${JSON.stringify(measuredHeader)}`
   );
   assert.ok(
     measuredHeader.paginationHeaderHeightPx >= measuredHeader.headerHeightPx
