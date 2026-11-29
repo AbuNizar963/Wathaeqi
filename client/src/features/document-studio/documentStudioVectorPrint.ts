@@ -249,16 +249,6 @@ export function buildDocumentStudioVectorPrintCss(
       background: transparent !important;
     }
 
-    .document-studio-vector-root .document-studio-vector-pagination-table > thead {
-      display: table-header-group !important;
-    }
-
-    /*
-     * Chromium repeats table header/footer groups only when they are kept
-     * together at fragmentation boundaries. Preserve the required avoidance
-     * rule explicitly instead of overriding the browser's print default.
-     */
-    .document-studio-vector-root .document-studio-vector-pagination-table > thead,
     .document-studio-vector-root .document-studio-vector-pagination-table > tfoot {
       break-inside: avoid !important;
       page-break-inside: avoid !important;
@@ -412,11 +402,10 @@ function createDocumentStudioPaginationTable(
   table.className = "document-studio-vector-pagination-table";
   table.dataset.documentStudioPagination = "true";
 
-  const createSectionGroup = (
-    tagName: "thead" | "tfoot",
+  const createFooterGroup = (
     section: HTMLElement
   ): HTMLTableSectionElement => {
-    const group = document.createElement(tagName);
+    const group = document.createElement("tfoot");
     const row = document.createElement("tr");
     const cell = document.createElement("td");
     cell.append(section);
@@ -495,16 +484,16 @@ function createDocumentStudioPaginationTable(
    * Recursive splitting creates fresh ancestor shells around each paragraph.
    * Remove the original shells after their fragments have been transferred;
    * otherwise the untouched long-form preview remains before the table and
-   * pushes the actual repeated header group onto a later printed page.
+   * shifts the first content row away from the reserved page margins.
    */
   for (const child of Array.from(clone.childNodes)) {
     if (child instanceof Element && decorations.has(child)) continue;
     child.remove();
   }
 
-  if (header) table.append(createSectionGroup("thead", header));
+  if (header) clone.append(header);
   table.append(body);
-  if (footer) table.append(createSectionGroup("tfoot", footer));
+  if (footer) table.append(createFooterGroup(footer));
 
   clone.append(table);
   return table;
