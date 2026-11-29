@@ -35,7 +35,7 @@ export default function DocumentStudioPrintHarness() {
     headerSubtitle: "SIGNATURE_ROLE_MARKER",
     headerChiefRank: "مدير الإدارة",
     headerChiefName: "اسم تجريبي",
-    pageHeaderRows: [{ right: "الجهة اليمنى", left: "Official Office" }],
+    pageHeaderRows: [{ right: "REPEATING_HEADER_MARKER الجهة اليمنى", left: "Official Office" }],
     frameStyle: "box" as const,
     frameColor: "#334155",
     frameWidthPt: 1,
