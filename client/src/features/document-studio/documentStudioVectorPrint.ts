@@ -408,9 +408,9 @@ function createDocumentStudioPaginationTable(
       node instanceof HTMLElement &&
       node.classList.contains("document-editor-print-copy")
     ) {
-      return (node.textContent ?? "").split(/\\r?\\n/).map(line => {
+      return (node.textContent ?? "").split(/\r?\n/).map(line => {
         const paragraph = node.cloneNode(false) as HTMLElement;
-        paragraph.textContent = line || "\\u00a0";
+        paragraph.textContent = line || "\u00a0";
         return paragraph;
       });
     }
