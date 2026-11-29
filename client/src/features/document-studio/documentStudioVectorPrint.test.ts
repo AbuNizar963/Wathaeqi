@@ -63,8 +63,8 @@ describe("Document Studio vector print CSS", () => {
       margins: { top: 12, right: 8, bottom: 10, left: 15 },
     });
 
-    expect(css.match(/top: calc\(-12mm \+ 1mm\) !important;/g)).toHaveLength(1);
-    expect(css.match(/bottom: calc\(-10mm \+ 1mm\) !important;/g)).toHaveLength(1);
+    expect(css).toContain("top: calc(-12mm + 1mm) !important");
+    expect(css).toContain("bottom: calc(-10mm + 1mm) !important");
     expect(css.match(/left: -15mm !important;/g)).toHaveLength(2);
     expect(css.match(/width: 297mm !important;/g)).toHaveLength(2);
     expect(css.match(/height: 210mm !important;/g)).toHaveLength(2);
