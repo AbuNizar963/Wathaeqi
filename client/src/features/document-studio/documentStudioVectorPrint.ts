@@ -107,8 +107,10 @@ export function resolveDocumentStudioPrintMargins(
     left: Math.max(requestedMargins.left, previewPadding.left),
   };
   const pageHeightMm = orientation === "landscape" ? 210 : 297;
+  // The resolved margins already include the measured repeating sections.
+  // Do not add their heights a second time when checking the remaining body area.
   if (
-    resolved.top + resolved.bottom + headerHeight + footerHeight >
+    resolved.top + resolved.bottom >
     pageHeightMm - MIN_PRINTABLE_CONTENT_HEIGHT_MM
   ) {
     throw new Error(
