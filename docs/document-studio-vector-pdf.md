@@ -2,23 +2,28 @@
 
 ## Current state
 
-The production print action still uses the existing raster capture path. The vector CSS module is an isolated foundation and is not wired into the user interface.
+An experimental browser-native print path now exists in `documentStudioVectorPrint.ts`. It clones the live A4 preview into the shared print root, removes editor-only controls, restores the print-copy text, waits for fonts and images, and invokes Chromium's native print dialog. The browser can save that output as a vector PDF with selectable DOM text.
+
+The production print action is still the original raster capture path. The experimental function is deliberately not connected to the print dialog and must not be treated as a finished replacement.
 
 ## Rendering contract
 
-- Use Chromium's paged-media engine and `page.pdf()` or the browser's native print pipeline; do not capture each page as a canvas.
-- Preserve live DOM text nodes so Arabic shaping, selectable text, and search remain available in the PDF.
-- Apply A4 page size, orientation, and four independent margins through `@page`.
+- Use Chromium's paged-media engine and native print pipeline; do not capture each page as a canvas.
+- Preserve live DOM text nodes so Arabic shaping, selectable text, and search remain available.
+- Apply A4 page size, orientation, and four independent additional print margins through `@page`.
+- Existing platform page padding is retained from the preview clone by default.
 - Keep RTL on the document content while the physical page/root coordinate system remains LTR.
-- Wait for `document.fonts.ready` and decode every image before PDF generation.
+- Wait for `document.fonts.ready` and decode every image before invoking print.
 - Keep a strict allowlist for any HTML that enters a server-side renderer; never load arbitrary remote resources.
 - Keep the existing raster renderer as fallback until the browser-generated PDF passes the acceptance matrix.
 
 ## Known layout constraints
 
-The current preview is one tall A4-width element with visual page-break markers. It is not a sequence of physical page elements. The watermark and frame are also currently represented as continuous preview layers. The print dialog can temporarily hide the letterhead and footer, but the signature is itself marked as a footer section. Therefore these elements cannot simply be cloned into fixed repeating page headers/footers without first separating their semantics.
+The current preview is one tall A4-width element with visual page-break markers. It is not a sequence of physical page elements. The experimental renderer relies on Chromium's natural paged-media fragmentation of that clone; it does not yet perform semantic page composition or compare actual PDF page boundaries with the preview.
 
-Legacy rich content may be represented by HTML strings and the editor's current fallback can show only extracted text. The vector pipeline must preserve supported structured content or clearly report unsupported content rather than silently dropping tables, images, or formatting.
+The watermark and frame are represented as preview layers spanning the long document. Their per-page appearance must be checked in a generated PDF. The print dialog can temporarily hide the letterhead and footer, but the signature is itself marked as a footer section. Therefore the current renderer does not yet repeat the letterhead or add a true repeating footer. Repeating those sections requires separating the signature from page-footer semantics and composing dedicated page templates.
+
+Legacy rich content may be represented by HTML strings and the editor's current fallback can show only extracted text. Even where the output text remains selectable, that fallback is not proof of full formatting fidelity. The vector pipeline must preserve supported structured content or clearly report unsupported content rather than silently dropping tables, images, or formatting.
 
 ## Acceptance gate
 
