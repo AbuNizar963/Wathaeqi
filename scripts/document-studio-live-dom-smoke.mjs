@@ -915,6 +915,33 @@ try {
     const landscapeText = landscapePages.join(" ");
     assert.match(landscapeText, /TEST-2026-001/);
     assert.match(landscapeText, /LIVE_BODY_MARKER/);
+
+    const landscapePageMarkers = landscapePages.map((pageText, index) => ({
+      page: index + 1,
+      header: /REPEATING_HEADER_MARKER/.test(pageText),
+      footer: /FOOTER_TEXT_MARKER/.test(pageText),
+    }));
+    for (const markers of landscapePageMarkers) {
+      assert.ok(
+        markers.header,
+        `Repeating header is missing from landscape PDF page ${markers.page}; extracted page markers: ${JSON.stringify(landscapePageMarkers)}`
+      );
+      assert.ok(
+        markers.footer,
+        `Repeating footer is missing from landscape PDF page ${markers.page}; extracted page markers: ${JSON.stringify(landscapePageMarkers)}`
+      );
+    }
+    const landscapeSignatureOccurrences = landscapePages.reduce(
+      (count, pageText) =>
+        count + (pageText.match(/SIGNATURE_NAME_MARKER/g) ?? []).length,
+      0
+    );
+    assert.equal(
+      landscapeSignatureOccurrences,
+      1,
+      "The landscape signatory block must appear exactly once."
+    );
+
     console.log(
       JSON.stringify(
         {
