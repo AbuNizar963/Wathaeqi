@@ -198,7 +198,9 @@ try {
   const printLayout = await page.evaluate(() => {
     const root = document.querySelector(".document-studio-vector-root");
     const layer = root?.querySelector(".document-watermark-layer");
-    const secondWatermark = layer?.querySelector(".page-watermark:nth-child(2)");
+    const secondWatermark = layer?.querySelector(
+      ".page-watermark:nth-child(2)"
+    );
     if (!root || !layer || !secondWatermark) {
       throw new Error("The vector print fixture is missing its page layers.");
     }
