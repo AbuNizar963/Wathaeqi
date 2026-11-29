@@ -268,13 +268,29 @@ try {
       };
     });
   });
-  const printRootWidth = await page.evaluate(() =>
-    document.getElementById("wathaeqi-print-root")?.getBoundingClientRect().width ?? 0
+  const printRootWidth = await page.evaluate(() => {
+    const printRoot = document.getElementById("wathaeqi-print-root");
+    return printRoot?.getBoundingClientRect().width ?? 0;
+  });
+  assert.ok(
+    printRootWidth > 0,
+    "Print root must have a measurable page width"
   );
-  assert.ok(printRootWidth > 0, "Print root must have a measurable page width");
   for (const section of repeatedLayout) {
-    assert.equal(section.missing, undefined, `Repeated ${section.section} must exist`);
-    assert.equal(section.direction, "rtl", `Repeated ${section.section} must preserve RTL direction`);
+    assert.equal(
+      section.missing,
+      undefined,
+      `Repeated ${section.section} must exist`
+    );
+    assert.equal(
+      section.direction,
+      "rtl",
+      `Repeated ${section.section} must preserve RTL direction`
+    );
+    assert.ok(
+      section.fontFamily?.includes("Amiri"),
+      `Repeated ${section.section} must preserve the document font family`
+    );
     assert.ok(
       Number.parseFloat(section.width ?? "0") <= printRootWidth + 1,
       `Repeated ${section.section} must not exceed the physical page width`
