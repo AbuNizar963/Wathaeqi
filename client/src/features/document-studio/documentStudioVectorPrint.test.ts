@@ -119,6 +119,10 @@ describe("Document Studio vector print CSS", () => {
 });
 
 describe("Document Studio vector print page geometry", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("reserves horizontal margins for portrait and landscape", () => {
     expect(
       getDocumentStudioPrintPageContentWidthMm("portrait", {
@@ -161,12 +165,11 @@ describe("Document Studio vector print page geometry", () => {
       ),
     } as unknown as HTMLElement;
 
-    expect(resolveDocumentStudioPrintMargins(source)).toEqual({
-      top: expect.closeTo(22.7, 1),
-      right: 10,
-      bottom: expect.closeTo(16.35, 1),
-      left: 10,
-    });
+    const previewMargins = resolveDocumentStudioPrintMargins(source);
+    expect(previewMargins.top).toBeCloseTo(22.7, 1);
+    expect(previewMargins.right).toBe(10);
+    expect(previewMargins.bottom).toBeCloseTo(16.35, 1);
+    expect(previewMargins.left).toBe(10);
     expect(
       resolveDocumentStudioPrintMargins(source, {
         top: 20,
