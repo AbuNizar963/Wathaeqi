@@ -345,6 +345,9 @@ try {
       const rect = element.getBoundingClientRect();
       const groupElement = element.closest("thead") ?? element.closest("tfoot");
       const groupRow = groupElement?.querySelector(":scope > tr");
+      const groupBreakInside = groupElement
+        ? getComputedStyle(groupElement).breakInside
+        : null;
       const groupRowBreakInside = groupRow
         ? getComputedStyle(groupRow).breakInside
         : null;
@@ -360,6 +363,7 @@ try {
         groupDisplay: groupElement
           ? getComputedStyle(groupElement).display
           : null,
+        groupBreakInside,
         groupRowBreakInside,
         direction: style.direction,
         fontFamily: style.fontFamily,
@@ -416,13 +420,16 @@ try {
       section.groupDisplay,
       section.section === "header" ? "table-header-group" : "table-footer-group"
     );
-    if (section.section === "header") {
-      assert.equal(
-        section.groupRowBreakInside,
-        "auto",
-        "The repeated header row must not inherit the preview's break-inside avoidance."
-      );
-    }
+    assert.equal(
+      section.groupBreakInside,
+      "avoid",
+      `Repeated ${section.section} group must remain unbroken for Chromium pagination.`
+    );
+    assert.equal(
+      section.groupRowBreakInside,
+      "avoid",
+      `Repeated ${section.section} row must remain eligible for repeated pagination.`
+    );
     assert.equal(
       section.direction,
       "rtl",
