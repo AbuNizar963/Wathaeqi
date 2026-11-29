@@ -3,6 +3,16 @@ export type PrintLayoutMode = "sequential" | "repeat";
 export type PrintOrientation = "portrait" | "landscape";
 
 export const DEFAULT_CUT_MARGIN_MM = 3;
+export const MAX_PRINT_MARGIN_MM = 30;
+export const WORD_NARROW_MARGIN_MM = 12.7;
+export const WORD_NORMAL_MARGIN_MM = 25.4;
+
+/** Clamp sheet margins to a safe, physically meaningful range in millimetres. */
+export function normalizePrintMarginMm(value?: number): number {
+  const numericValue =
+    typeof value === "number" && Number.isFinite(value) ? value : 0;
+  return Math.min(MAX_PRINT_MARGIN_MM, Math.max(0, numericValue));
+}
 export const MAX_CUT_MARGIN_MM = 20;
 export const DEFAULT_SHOW_CUT_MARKS = true;
 
