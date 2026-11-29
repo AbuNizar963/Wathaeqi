@@ -33,7 +33,6 @@ function normalizeMargin(value: number | undefined, fallback: number): number {
   return Math.min(MAX_PRINT_MARGIN_MM, Math.max(0, value));
 }
 
-
 function pixelsToMillimeters(value: number): number {
   return (value * 25.4) / 96;
 }
@@ -44,10 +43,7 @@ function readCssMillimeters(value: string): number {
   return value.trim().endsWith("mm") ? parsed : pixelsToMillimeters(parsed);
 }
 
-function getPrintSectionHeight(
-  source: HTMLElement,
-  selector: string
-): number {
+function getPrintSectionHeight(source: HTMLElement, selector: string): number {
   const section = source.querySelector<HTMLElement>(selector);
   if (!section) return 0;
   const height = Math.max(section.offsetHeight, section.scrollHeight);
