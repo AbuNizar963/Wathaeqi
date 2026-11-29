@@ -1,5 +1,10 @@
 import { Copy, FileStack, LayoutGrid } from "lucide-react";
-import { getPrintGridDimensions, MAX_CUT_MARGIN_MM } from "./types";
+import {
+  getPrintGridDimensions,
+  MAX_CUT_MARGIN_MM,
+  WORD_NARROW_MARGIN_MM,
+  WORD_NORMAL_MARGIN_MM,
+} from "./types";
 import type { PagesPerSheet, PrintLayoutMode, PrintOrientation } from "./types";
 
 const COUNTS: PagesPerSheet[] = [1, 2, 4, 6, 8];
@@ -238,9 +243,9 @@ export default function PrintSettingsPanel({
                   className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                 >
                   <option value={0}>بلا هامش إضافي</option>
-                  <option value={5}>ضيق — 5 مم</option>
-                  <option value={10}>عادي — 10 مم</option>
-                  <option value={15}>واسع — 15 مم</option>
+                  <option value={WORD_NARROW_MARGIN_MM}>ضيق — 12.7 مم (مثل Word)</option>
+                  <option value={WORD_NORMAL_MARGIN_MM}>عادي — 25.4 مم (مثل Word)</option>
+                  <option value={15}>متوسط — 15 مم</option>
                 </select>
               </label>
             </div>
