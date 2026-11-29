@@ -379,7 +379,9 @@ try {
   const customMarginState = await page.evaluate(() => {
     const root = document.getElementById("wathaeqi-print-root");
     const clone = root?.querySelector(".document-studio-vector-root");
-    const style = root?.querySelector("style");
+    const style = Array.from(document.querySelectorAll("style")).find(node =>
+      node.textContent?.includes("@page")
+    );
     return {
       printCalls: window.__wathaeqiPrintCalls,
       clonePadding: clone instanceof HTMLElement ? clone.style.padding : null,
