@@ -78,11 +78,19 @@ try {
     const source = document.querySelector(".document-a4-preview-page");
     const sourceInput = source?.querySelector(".document-editor-input");
     const printCopy = clone?.querySelector(".document-editor-print-copy");
-    const header = clone?.querySelector('[data-document-print-section="header"]');
-    const footer = clone?.querySelector('[data-document-print-section="footer"]');
+    const header = clone?.querySelector(
+      '[data-document-print-section="header"]'
+    );
+    const footer = clone?.querySelector(
+      '[data-document-print-section="footer"]'
+    );
     if (!root || !clone || !(sourceInput instanceof HTMLElement)) {
       throw new Error("The production print clone was not attached correctly.");
     }
+    const headerStyle =
+      header instanceof HTMLElement ? getComputedStyle(header) : null;
+    const footerStyle =
+      footer instanceof HTMLElement ? getComputedStyle(footer) : null;
     return {
       printCalls: window.__wathaeqiPrintCalls,
       title: document.title,
@@ -105,12 +113,12 @@ try {
       repeatingFooterHeightMm: Number(
         clone.dataset.documentStudioPrintFooterHeightMm ?? 0
       ),
-      headerPosition: header instanceof HTMLElement ? getComputedStyle(header).position : null,
-      headerTop: header instanceof HTMLElement ? getComputedStyle(header).top : null,
-      headerTransform: header instanceof HTMLElement ? getComputedStyle(header).transform : null,
-      footerPosition: footer instanceof HTMLElement ? getComputedStyle(footer).position : null,
-      footerBottom: footer instanceof HTMLElement ? getComputedStyle(footer).bottom : null,
-      footerTransform: footer instanceof HTMLElement ? getComputedStyle(footer).transform : null,
+      headerPosition: headerStyle?.position ?? null,
+      headerTop: headerStyle?.top ?? null,
+      headerTransform: headerStyle?.transform ?? null,
+      footerPosition: footerStyle?.position ?? null,
+      footerBottom: footerStyle?.bottom ?? null,
+      footerTransform: footerStyle?.transform ?? null,
       footerHeight: footer instanceof HTMLElement ? footer.offsetHeight : null,
       editorInputRemoved: !clone.querySelector(".document-editor-input"),
       printCopyVisible:
