@@ -19,46 +19,35 @@ function normalizeExtractedPdfText(value) {
 
 try {
   const page = await browser.newPage();
-  await page.setContent(\`
-    <!doctype html>
-    <html lang="ar" dir="rtl">
-      <head>
-        <meta charset="utf-8" />
-        <style>
-          @page { size: A4; margin: 12.7mm; }
-          html, body { margin: 0; padding: 0; }
-          body {
-            color: #111827;
-            font-family: Arial, sans-serif;
-            direction: rtl;
-            font-size: 16pt;
-          }
-          .document-page {
-            min-height: 250mm;
-            break-after: page;
-            page-break-after: always;
-          }
-          .document-page:last-child {
-            break-after: auto;
-            page-break-after: auto;
-          }
-        </style>
-      </head>
-      <body>
-        <main>
-          <section class="document-page">
-            <h1>وثائقي اختبار PDF المتجهي</h1>
-            <p>هذا نص عربي قابل للتحديد والبحث داخل ملف PDF.</p>
-          </section>
-          <section class="document-page">
-            <h2>الصفحة الثانية</h2>
-            <p>اختبار فواصل الصفحات وتدفق المستند.</p>
-          </section>
-        </main>
-      </body>
-    </html>
-  \`);
+  const html = [
+    "<!doctype html>",
+    '<html lang="ar" dir="rtl">',
+    "<head>",
+    '<meta charset="utf-8" />',
+    "<style>",
+    "@page { size: A4; margin: 12.7mm; }",
+    "html, body { margin: 0; padding: 0; }",
+    "body { color: #111827; font-family: Arial, sans-serif; direction: rtl; font-size: 16pt; }",
+    ".document-page { min-height: 250mm; break-after: page; page-break-after: always; }",
+    ".document-page:last-child { break-after: auto; page-break-after: auto; }",
+    "</style>",
+    "</head>",
+    "<body>",
+    "<main>",
+    '<section class="document-page">',
+    "<h1>وثائقي اختبار PDF المتجهي</h1>",
+    "<p>هذا نص عربي قابل للتحديد والبحث داخل ملف PDF.</p>",
+    "</section>",
+    '<section class="document-page">',
+    "<h2>الصفحة الثانية</h2>",
+    "<p>اختبار فواصل الصفحات وتدفق المستند.</p>",
+    "</section>",
+    "</main>",
+    "</body>",
+    "</html>",
+  ].join("\n");
 
+  await page.setContent(html);
   const pdf = await page.pdf({
     format: "A4",
     printBackground: true,
