@@ -1,9 +1,13 @@
-// A4 at 600 DPI (6.25 CSS pixels per CSS pixel at 96 CSS DPI) is about
-// 35 MP. Keep a small budget margin for canvas implementations and page
-// splitting while avoiding the multi-hundred-megabyte allocations of 1200 DPI.
+// 600 DPI is retained for general PNG/document exports.
 export const DEFAULT_PRINT_PIXEL_RATIO = 6.25;
 export const MAX_RASTER_PIXELS = 36_000_000;
 export const MAX_RASTER_EDGE = 16_000;
+
+// The Android print preview path uses a lower 300 DPI budget. A4 remains
+// print-sharp while avoiding 35 MP canvases that can exhaust mobile memory.
+export const DEFAULT_DOCUMENT_PRINT_PIXEL_RATIO = 3.125;
+export const MAX_DOCUMENT_PRINT_PIXELS = 12_000_000;
+export const MAX_DOCUMENT_PRINT_EDGE = 10_000;
 
 /**
  * Return the highest requested raster ratio that stays within practical browser
@@ -28,6 +32,29 @@ export function getBoundedPixelRatio(
 
   const areaRatio = Math.sqrt(MAX_RASTER_PIXELS / (width * height));
   const edgeRatio = MAX_RASTER_EDGE / Math.max(width, height);
+  return Math.min(targetRatio, areaRatio, edgeRatio);
+}
+
+export function getBoundedDocumentPrintPixelRatio(
+  width: number,
+  height: number,
+  targetRatio = DEFAULT_DOCUMENT_PRINT_PIXEL_RATIO
+): number {
+  if (
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    width <= 0 ||
+    height <= 0 ||
+    !Number.isFinite(targetRatio) ||
+    targetRatio <= 0
+  ) {
+    return DEFAULT_DOCUMENT_PRINT_PIXEL_RATIO;
+  }
+
+  const areaRatio =
+    Math.sqrt(MAX_DOCUMENT_PRINT_PIXELS / (width * height)) * (1 - 1e-12);
+  const edgeRatio =
+    (MAX_DOCUMENT_PRINT_EDGE / Math.max(width, height)) * (1 - 1e-12);
   return Math.min(targetRatio, areaRatio, edgeRatio);
 }
 
