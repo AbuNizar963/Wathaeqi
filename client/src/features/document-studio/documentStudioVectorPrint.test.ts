@@ -16,7 +16,7 @@ describe("Document Studio vector print CSS", () => {
     });
     expect(css).toContain("size: A4 portrait");
     expect(css).toContain("margin: 0mm 0mm 0mm 0mm");
-    expect(css).toContain("width: 210mm !important");
+    expect(css).toContain("width: 100% !important");
   });
 
   it("supports landscape pages and independent narrow/custom margins", () => {
