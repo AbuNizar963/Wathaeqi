@@ -234,8 +234,8 @@ export function buildDocumentStudioVectorPrintCss(
     .document-studio-vector-root .document-studio-vector-pagination-table {
       /*
        * The preview stylesheet positions every direct page child relatively.
-       * Keep the pagination table in normal table flow so Chromium can
-       * fragment its row groups and repeat the header on subsequent pages.
+       * Keep the pagination table in normal flow so Chromium can fragment
+       * body rows while the fixed letterhead stays outside table layout.
        */
       position: static !important;
       z-index: auto !important;
