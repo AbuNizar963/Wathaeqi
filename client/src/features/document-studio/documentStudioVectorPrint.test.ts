@@ -6,9 +6,7 @@ import DocumentFrameDecoration from "./DocumentFrameDecoration";
 import DocumentLetterhead from "./DocumentLetterhead";
 import DocumentSignatureBlock from "./DocumentSignatureBlock";
 import DocumentWatermark from "./DocumentWatermark";
-import {
-  normalizePlatformDocumentSettings,
-} from "../platform-settings/normalizePlatformDocumentSettings";
+import { normalizePlatformDocumentSettings } from "../platform-settings/normalizePlatformDocumentSettings";
 import {
   createDocumentStudioVectorPrintClone,
   buildDocumentStudioVectorPrintCss,
@@ -59,40 +57,48 @@ describe("Document Studio vector print CSS", () => {
     expect(css).not.toContain("height: 297mm !important");
   });
 
-  it(
-    "keeps repeating decorations aligned to the physical sheet with custom margins",
-    () => {
-      const css = buildDocumentStudioVectorPrintCss({
+  it("keeps repeating decorations aligned to the physical sheet with custom margins", () => {
+    const css = buildDocumentStudioVectorPrintCss({
+      orientation: "landscape",
+      margins: { top: 12, right: 8, bottom: 10, left: 15 },
+    });
+
+    expect(css.match(/top: -12mm !important;/g)).toHaveLength(3);
+    expect(css.match(/left: -15mm !important;/g)).toHaveLength(2);
+    expect(css.match(/width: 297mm !important;/g)).toHaveLength(2);
+    expect(css.match(/height: 210mm !important;/g)).toHaveLength(2);
+  });
+
+  it("repeats measured headers and footers without overlapping body margins", () => {
+    const css = buildDocumentStudioVectorPrintCss({
+      margins: { top: 24, right: 10, bottom: 18, left: 10 },
+    });
+
+    expect(css).toContain(
+      '.document-studio-vector-root [data-document-print-repeat="header"]'
+    );
+    expect(css).toContain(
+      '.document-studio-vector-root [data-document-print-repeat="footer"]'
+    );
+    expect(css).toContain("top: -24mm !important");
+    expect(css).toContain("bottom: -18mm !important");
+    expect(css).toContain("padding: 0 !important");
+    expect(css).toContain("max-width: none !important");
+  });
+
+  it("preserves measured vertical reservations beyond the user margin limit", () => {
+    const css = buildDocumentStudioVectorPrintCss({
+      margins: { top: 82, right: 10, bottom: 15, left: 10 },
+    });
+
+    expect(css).toContain("margin: 82mm 10mm 15mm 10mm");
+    expect(() =>
+      buildDocumentStudioVectorPrintCss({
         orientation: "landscape",
-        margins: { top: 12, right: 8, bottom: 10, left: 15 },
-      });
-
-      expect(css.match(/top: -12mm !important;/g)).toHaveLength(2);
-      expect(css.match(/left: -15mm !important;/g)).toHaveLength(2);
-      expect(css.match(/width: 297mm !important;/g)).toHaveLength(2);
-      expect(css.match(/height: 210mm !important;/g)).toHaveLength(2);
-    }
-  );
-
-  it(
-    "repeats measured headers and footers without overlapping body margins",
-    () => {
-      const css = buildDocumentStudioVectorPrintCss({
-        margins: { top: 24, right: 10, bottom: 18, left: 10 },
-      });
-
-      expect(css).toContain(
-        '.document-studio-vector-root [data-document-print-repeat="header"]'
-      );
-      expect(css).toContain(
-        '.document-studio-vector-root [data-document-print-repeat="footer"]'
-      );
-      expect(css).toContain("top: -24mm !important");
-      expect(css).toContain("bottom: -18mm !important");
-      expect(css).toContain("padding: 0 !important");
-      expect(css).toContain("max-width: none !important");
-    }
-  );
+        margins: { top: 180, bottom: 20 },
+      })
+    ).toThrow("لا تترك مساحة كافية");
+  });
 
   it("clamps invalid and out-of-range margins", () => {
     const css = buildDocumentStudioVectorPrintCss({
@@ -154,10 +160,7 @@ describe("Document Studio vector print page geometry", () => {
     ).toBe(175);
   });
 
-
-  it(
-    "reserves measured header and footer heights in preview and explicit margins",
-    () => {
+  it("reserves measured header and footer heights in preview and explicit margins", () => {
     vi.stubGlobal("window", {
       getComputedStyle: vi.fn(() => ({
         paddingTop: "10mm",
@@ -187,6 +190,51 @@ describe("Document Studio vector print page geometry", () => {
         left: 25,
       })
     ).toEqual({ top: 20, right: 15, bottom: 18, left: 25 });
+  });
+
+  it("allows tall repeating sections when the A4 page keeps usable body space", () => {
+    vi.stubGlobal("window", {
+      getComputedStyle: vi.fn(() => ({
+        paddingTop: "0mm",
+        paddingRight: "0mm",
+        paddingBottom: "0mm",
+        paddingLeft: "0mm",
+      })),
+    });
+    const header = { offsetHeight: 180, scrollHeight: 180 };
+    const footer = { offsetHeight: 0, scrollHeight: 0 };
+    const source = {
+      querySelector: vi.fn(selector =>
+        selector.includes('"header"') ? header : footer
+      ),
+    } as unknown as HTMLElement;
+
+    const margins = resolveDocumentStudioPrintMargins(source);
+
+    expect(margins.top).toBeCloseTo((180 * 25.4) / 96);
+    expect(margins.top).toBeGreaterThan(35);
+  });
+
+  it("rejects repeating sections that leave less than the minimum A4 body area", () => {
+    vi.stubGlobal("window", {
+      getComputedStyle: vi.fn(() => ({
+        paddingTop: "0mm",
+        paddingRight: "0mm",
+        paddingBottom: "0mm",
+        paddingLeft: "0mm",
+      })),
+    });
+    const header = { offsetHeight: 180, scrollHeight: 180 };
+    const footer = { offsetHeight: 600, scrollHeight: 600 };
+    const source = {
+      querySelector: vi.fn(selector =>
+        selector.includes('"header"') ? header : footer
+      ),
+    } as unknown as HTMLElement;
+
+    expect(() =>
+      resolveDocumentStudioPrintMargins(source, undefined, "landscape")
+    ).toThrow("لا يترك مساحة كافية");
   });
 
   it("keeps full page width when margins are omitted", () => {

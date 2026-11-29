@@ -1,4 +1,8 @@
-import { createPrintRoot, invokePagePrint } from "../document-library/printDom";
+import {
+  createPrintRoot,
+  invokePagePrint,
+  waitForPrintAssets,
+} from "../document-library/printDom";
 import { showDocumentEditorPrintCopies } from "./documentEditorPrintLayout";
 import {
   throwIfAborted,
@@ -27,10 +31,15 @@ export const DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS = {
 } satisfies DocumentStudioPrintMargins;
 
 const MAX_PRINT_MARGIN_MM = 35;
+const MIN_PRINTABLE_CONTENT_HEIGHT_MM = 20;
 
-function normalizeMargin(value: number | undefined, fallback: number): number {
+function normalizeMargin(
+  value: number | undefined,
+  fallback: number,
+  maximum = MAX_PRINT_MARGIN_MM
+): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
-  return Math.min(MAX_PRINT_MARGIN_MM, Math.max(0, value));
+  return Math.min(maximum, Math.max(0, value));
 }
 
 function pixelsToMillimeters(value: number): number {
@@ -57,7 +66,8 @@ function getPrintSectionHeight(source: HTMLElement, selector: string): number {
  */
 export function resolveDocumentStudioPrintMargins(
   source: HTMLElement,
-  requested?: Partial<DocumentStudioPrintMargins>
+  requested?: Partial<DocumentStudioPrintMargins>,
+  orientation: DocumentStudioPrintOrientation = "portrait"
 ): DocumentStudioPrintMargins {
   const style = window.getComputedStyle(source);
   const headerHeight = getPrintSectionHeight(
@@ -96,12 +106,13 @@ export function resolveDocumentStudioPrintMargins(
     ),
     left: Math.max(requestedMargins.left, previewPadding.left),
   };
+  const pageHeightMm = orientation === "landscape" ? 210 : 297;
   if (
-    resolved.top > MAX_PRINT_MARGIN_MM ||
-    resolved.bottom > MAX_PRINT_MARGIN_MM
+    resolved.top + resolved.bottom + headerHeight + footerHeight >
+    pageHeightMm - MIN_PRINTABLE_CONTENT_HEIGHT_MM
   ) {
     throw new Error(
-      "ارتفاع الترويسة أو التذييل أكبر من المساحة الآمنة للطباعة؛ قلّل صفوف الترويسة أو محتوى التذييل ثم أعد المحاولة."
+      "ارتفاع الترويسة والتذييل لا يترك مساحة كافية لمحتوى الوثيقة على صفحة A4؛ قلّل محتواهما ثم أعد المحاولة."
     );
   }
   return resolved;
@@ -128,12 +139,18 @@ export function buildDocumentStudioVectorPrintCss(
   const orientation = options.orientation ?? "portrait";
   const pageWidthMm = orientation === "landscape" ? 297 : 210;
   const pageHeightMm = orientation === "landscape" ? 210 : 297;
+  const maxVerticalMarginMm = pageHeightMm - MIN_PRINTABLE_CONTENT_HEIGHT_MM;
   const margins = {
-    top: normalizeMargin(options.margins?.top, 0),
+    top: normalizeMargin(options.margins?.top, 0, maxVerticalMarginMm),
     right: normalizeMargin(options.margins?.right, 0),
-    bottom: normalizeMargin(options.margins?.bottom, 0),
+    bottom: normalizeMargin(options.margins?.bottom, 0, maxVerticalMarginMm),
     left: normalizeMargin(options.margins?.left, 0),
   };
+  if (margins.top + margins.bottom > maxVerticalMarginMm) {
+    throw new Error(
+      "هوامش الطباعة والترويسة والتذييل لا تترك مساحة كافية لمحتوى الوثيقة على صفحة A4."
+    );
+  }
 
   return `
     @page {
@@ -421,8 +438,17 @@ export async function printDocumentStudioVectorDocument(
     throw new Error("تعذر العثور على صفحة الوثيقة الحالية");
   }
 
+  // Header/footer dimensions can change when a logo or web font finishes
+  // loading. Wait before validating available content height and cloning.
+  await waitForPrintAssets(source, operation);
+  throwIfAborted(operation.signal);
+
   const orientation = options.orientation ?? "portrait";
-  const margins = resolveDocumentStudioPrintMargins(source, options.margins);
+  const margins = resolveDocumentStudioPrintMargins(
+    source,
+    options.margins,
+    orientation
+  );
   const pageContentWidthMm = getDocumentStudioPrintPageContentWidthMm(
     orientation,
     margins

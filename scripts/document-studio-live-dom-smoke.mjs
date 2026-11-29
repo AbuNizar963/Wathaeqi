@@ -26,6 +26,30 @@ try {
   await page.route("**/*", async route => {
     const requestUrl = new URL(route.request().url());
     if (requestUrl.hostname === "127.0.0.1" && requestUrl.port === "4174") {
+      if (
+        route.request().isNavigationRequest() &&
+        requestUrl.pathname === "/"
+      ) {
+        await route.fulfill({
+          status: 200,
+          contentType: "text/html",
+          body: [
+            "<!doctype html>",
+            '<html lang="ar" dir="rtl">',
+            '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
+            '<script type="module">',
+            'import RefreshRuntime from "/@react-refresh";',
+            "RefreshRuntime.injectIntoGlobalHook(window);",
+            "window.$RefreshReg$ = () => {};",
+            "window.$RefreshSig$ = () => (type) => type;",
+            "window.__vite_plugin_react_preamble_installed__ = true;",
+            "</script>",
+            '<script type="module" src="/@vite/client"></script>',
+            "</head><body></body></html>",
+          ].join("\n"),
+        });
+        return;
+      }
       await route.continue();
       return;
     }
@@ -38,7 +62,17 @@ try {
   });
   assert.equal(response?.status(), 200);
 
+  await page.route("**/slow-document-logo.svg", async route => {
+    await new Promise(resolve => setTimeout(resolve, 500));
+    await route.fulfill({
+      status: 200,
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="72" viewBox="0 0 120 72"><rect width="120" height="72" fill="#334155"/></svg>',
+    });
+  });
+
   await page.evaluate(async () => {
+    await import("/src/index.css");
     const harness =
       await import("/src/features/document-studio/DocumentStudioPrintHarness.tsx");
     const container = document.createElement("div");
@@ -64,13 +98,50 @@ try {
     };
   });
 
+  await page.evaluate(() => {
+    const header = document.querySelector(
+      '[data-document-print-section="header"]'
+    );
+    if (!header) throw new Error("The repeating header fixture is missing.");
+    const image = document.createElement("img");
+    image.dataset.testid = "delayed-document-logo";
+    image.alt = "Delayed logo fixture";
+    image.style.width = "120px";
+    image.style.height = "auto";
+    header.append(image);
+  });
+  const delayedImageRequest = page.waitForRequest(request =>
+    request.url().endsWith("/slow-document-logo.svg")
+  );
+  const delayedImageResponse = page.waitForResponse(response =>
+    response.url().endsWith("/slow-document-logo.svg")
+  );
+  await page.getByTestId("delayed-document-logo").evaluate(image => {
+    image.src = "/slow-document-logo.svg";
+  });
   await page.getByTestId("print-vector-document").click();
-  await page
+  await delayedImageRequest;
+  assert.equal(
+    await page.locator("#wathaeqi-print-root").count(),
+    0,
+    "The print root must not be created before header images finish loading."
+  );
+  await delayedImageResponse;
+  await page.waitForFunction(
+    () =>
+      document.querySelector('[data-testid="vector-print-result"]')
+        ?.textContent !== "ready",
+    null,
+    { timeout: 20_000 }
+  );
+  const firstPrintResult = await page
     .getByTestId("vector-print-result")
-    .filter({
-      hasText: "print-invoked",
-    })
-    .waitFor({ timeout: 20_000 });
+    .innerText();
+  assert.equal(
+    firstPrintResult,
+    "print-invoked",
+    `Vector print setup failed: ${firstPrintResult}`
+  );
 
   const printState = await page.evaluate(() => {
     const root = document.getElementById("wathaeqi-print-root");
@@ -122,6 +193,39 @@ try {
   assert.equal(printState.sourcePageDirection, sourceBefore.pageDirection);
   assert.match(printState.cloneText, /اختبار واجهة استوديو الوثائق/);
   assert.match(printState.cloneText, /TEST-2026-001/);
+
+  const measuredHeader = await page.evaluate(() => {
+    const source = document.querySelector(".document-a4-preview-page");
+    const header = source?.querySelector(
+      '[data-document-print-section="header"]'
+    );
+    const image = source?.querySelector(
+      '[data-testid="delayed-document-logo"]'
+    );
+    const printStyle = document.querySelector(
+      'style[data-wathaeqi-print="true"]'
+    );
+    const topMargin = printStyle?.textContent?.match(
+      /@page\s*\{[^}]*margin:\s*([\d.]+)mm/
+    );
+    if (!header || !image || !printStyle || !topMargin) {
+      throw new Error("Unable to measure the final repeating-header fixture.");
+    }
+    return {
+      headerHeightPx: header.offsetHeight,
+      imageNaturalHeight: image.naturalHeight,
+      topMarginMm: Number(topMargin[1]),
+      previewPaddingTopMm:
+        (Number.parseFloat(getComputedStyle(source).paddingTop) * 25.4) / 96,
+    };
+  });
+  assert.ok(measuredHeader.imageNaturalHeight > 0);
+  assert.ok(
+    measuredHeader.topMarginMm + 0.5 >=
+      measuredHeader.previewPaddingTopMm +
+        (measuredHeader.headerHeightPx * 25.4) / 96,
+    `The PDF top margin must reserve the loaded header's physical height: ${JSON.stringify(measuredHeader)}`
+  );
 
   await page.emulateMedia({ media: "print" });
   const pdfBytes = await page.pdf({
@@ -187,6 +291,15 @@ try {
         widthPt: viewport.width,
         heightPt: viewport.height,
         textItems: textItems.length,
+        repeatedSectionText: textItems
+          .filter(item =>
+            /REPEATING_HEADER_MARKER|FOOTER_TEXT_MARKER/.test(item.str)
+          )
+          .map(item => ({
+            text: item.str,
+            x: item.transform[4],
+            y: item.transform[5],
+          })),
       });
       extractedPages.push(
         normalizeArabicPdfText(textItems.map(item => item.str).join(" "))
@@ -194,20 +307,35 @@ try {
     }
 
     const allText = extractedPages.join(" ");
-    assert.match(allText, /TEST-2026-001/);
-    assert.match(allText, /FOOTER_TEXT_MARKER/);
-    assert.match(allText, /REPEATING_HEADER_MARKER/);
-    assert.match(allText, /LIVE_BODY_MARKER/);
-    for (const [index, pageText] of extractedPages.entries()) {
-      assert.match(
-        pageText,
-        /REPEATING_HEADER_MARKER/,
-        `Repeating header is missing from PDF page ${index + 1}.`
+    assert.ok(
+      /TEST-2026-001/.test(allText),
+      "The document identifier is missing from the PDF."
+    );
+    assert.ok(
+      /FOOTER_TEXT_MARKER/.test(allText),
+      "The footer marker is missing from the PDF."
+    );
+    assert.ok(
+      /REPEATING_HEADER_MARKER/.test(allText),
+      "The header marker is missing from the PDF."
+    );
+    assert.ok(
+      /LIVE_BODY_MARKER/.test(allText),
+      "The body marker is missing from the PDF."
+    );
+    const pageMarkers = extractedPages.map((pageText, index) => ({
+      page: index + 1,
+      header: /REPEATING_HEADER_MARKER/.test(pageText),
+      footer: /FOOTER_TEXT_MARKER/.test(pageText),
+    }));
+    for (const markers of pageMarkers) {
+      assert.ok(
+        markers.header,
+        `Repeating header is missing from PDF page ${markers.page}; extracted page markers: ${JSON.stringify(pageMarkers)}`
       );
-      assert.match(
-        pageText,
-        /FOOTER_TEXT_MARKER/,
-        `Repeating footer is missing from PDF page ${index + 1}.`
+      assert.ok(
+        markers.footer,
+        `Repeating footer is missing from PDF page ${markers.page}; extracted page markers: ${JSON.stringify(pageMarkers)}`
       );
     }
     const signatureOccurrences = extractedPages.reduce(
