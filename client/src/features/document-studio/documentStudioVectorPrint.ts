@@ -132,8 +132,8 @@ export function getDocumentStudioPrintPageContentWidthMm(
 
 /**
  * Native Chromium paged media preserves DOM text and vector elements.
- * Header and page-footer clones are fixed to the physical sheet; their measured
- * heights are reserved in @page margins so they never cover document content.
+ * Table header/footer groups repeat on each printed page without rasterizing
+ * the document or relying on Chromium's inconsistent fixed-position pagination.
  */
 export function buildDocumentStudioVectorPrintCss(
   options: DocumentStudioVectorPrintOptions = {}
@@ -207,9 +207,9 @@ export function buildDocumentStudioVectorPrintCss(
      */
     .document-studio-vector-root.document-a4-page {
       /*
-       * Physical page margins are reserved by @page, including measured
-       * repeating header/footer heights. The cloned page therefore has no
-       * additional padding that could double the margins.
+       * @page reserves the outer margins. The repeating table groups consume
+       * their measured heights inside the printable area, so the cloned page
+       * must not add preview padding a second time.
        */
       box-sizing: border-box !important;
       position: relative !important;
@@ -365,6 +365,9 @@ function createDocumentStudioPaginationTable(
   header: HTMLElement | null,
   footer: HTMLElement | null
 ): HTMLTableElement {
+  header?.remove();
+  footer?.remove();
+
   const table = document.createElement("table");
   table.className = "document-studio-vector-pagination-table";
   table.dataset.documentStudioPagination = "true";
