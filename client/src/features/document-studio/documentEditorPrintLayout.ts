@@ -1,9 +1,12 @@
-type PrintElementState = {
+type InputPrintState = {
   input: HTMLTextAreaElement | null;
-  inputCaretColor: string;
-  inputPlaceholder: string;
-  copy: HTMLElement | null;
-  copyDisplay: string;
+  caretColor: string;
+  placeholder: string;
+};
+
+type PrintCopyState = {
+  copy: HTMLElement;
+  display: string;
 };
 
 /**
@@ -27,58 +30,46 @@ export function showDocumentEditorPrintCopies(
   const copies = Array.from(
     element.querySelectorAll<HTMLElement>(".document-editor-print-copy")
   );
-  const previous: PrintElementState[] = copies.map((copy, index) => {
-    const candidate = inputs[index];
+  const inputStates: InputPrintState[] = inputs.map(candidate => {
     const input =
-      candidate?.tagName === "TEXTAREA"
+      candidate.tagName === "TEXTAREA"
         ? (candidate as HTMLTextAreaElement)
         : null;
     return {
       input,
-      inputCaretColor: input?.style.caretColor ?? "",
-      inputPlaceholder: input?.placeholder ?? "",
-      copy,
-      copyDisplay: copy.style.display,
+      caretColor: input?.style.caretColor ?? "",
+      placeholder: input?.placeholder ?? "",
     };
   });
+  const copyStates: PrintCopyState[] = copies.map(copy => ({
+    copy,
+    display: copy.style.display,
+  }));
+  const hasNativeTextarea = inputStates.some(state => state.input !== null);
 
-  if (previous.length === 0) {
-    return () => undefined;
-  }
-
-  previous.forEach(state => {
-    if (state.input) {
+  if (hasNativeTextarea) {
+    inputStates.forEach(state => {
+      if (!state.input) return;
       state.input.style.caretColor = "transparent";
       state.input.placeholder = "";
-      if (state.copy) state.copy.style.display = "none";
-    } else if (state.copy) {
-      state.copy.style.display = "block";
-    }
-  });
-
-  // A native textarea without a matching print-copy node still needs its
-  // caret and placeholder hidden while the page is rasterized.
-  inputs.forEach((candidate, index) => {
-    if (candidate.tagName !== "TEXTAREA" || previous[index]) return;
-    const input = candidate as HTMLTextAreaElement;
-    input.style.caretColor = "transparent";
-    input.placeholder = "";
-  });
+    });
+    copies.forEach((copy, index) => {
+      copy.style.display = inputStates[index]?.input ? "none" : "block";
+    });
+  } else {
+    copies.forEach(copy => {
+      copy.style.display = "block";
+    });
+  }
 
   return () => {
-    previous.forEach(state => {
-      if (state.input) {
-        state.input.style.caretColor = state.inputCaretColor;
-        state.input.placeholder = state.inputPlaceholder;
-      }
-      if (state.copy) state.copy.style.display = state.copyDisplay;
+    inputStates.forEach(state => {
+      if (!state.input) return;
+      state.input.style.caretColor = state.caretColor;
+      state.input.placeholder = state.placeholder;
     });
-    inputs.forEach((candidate, index) => {
-      if (candidate.tagName !== "TEXTAREA" || previous[index]) return;
-      const input = candidate as HTMLTextAreaElement;
-      input.style.caretColor = "";
-      // No saved print state exists for an unpaired native textarea.
-      input.placeholder = input.getAttribute("placeholder") ?? "";
+    copyStates.forEach(state => {
+      state.copy.style.display = state.display;
     });
   };
 }
