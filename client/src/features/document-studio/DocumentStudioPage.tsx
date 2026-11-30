@@ -1439,7 +1439,7 @@ export default function DocumentStudioPage() {
                 ? "xl:grid-cols-1"
                 : documentListCollapsed
                   ? "xl:grid-cols-[68px_minmax(0,1fr)]"
-                  : "xl:grid-cols-[280px_minmax(0,1fr)]"
+                  : "xl:grid-cols-[360px_minmax(0,1fr)]"
             }`}
           >
             <aside
