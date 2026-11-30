@@ -156,13 +156,13 @@ export async function renderA4Pages(
   );
   const hiddenNodes = Array.from(new Set([...noPrintNodes, ...warnings]));
   const previousDisplays = hiddenNodes.map(node => node.style.display);
-  const restorePrintCopies = showDocumentEditorPrintCopies(element);
 
   // Capture with the exact local document font files used by the live page.
   // Explicitly reuse one embedded font stylesheet for every A4 page so the
   // SVG foreignObject renderer cannot silently fall back to a different
   // Arabic face between the editor and the rasterized PDF.
   const fontEmbedCSS = await getFontEmbedCSS(element);
+  const restorePrintCopies = showDocumentEditorPrintCopies(element);
 
   hiddenNodes.forEach(node => {
     node.style.display = "none";
