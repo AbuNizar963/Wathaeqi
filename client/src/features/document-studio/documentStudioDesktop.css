@@ -142,9 +142,15 @@
   .document-studio-editor-card.is-preview-mode {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
+      "back"
       "heading"
       "history"
       "preview";
+  }
+
+  .document-studio-editor-card.is-preview-mode > button:first-child {
+    grid-area: back;
+    justify-self: start;
   }
 
   .document-studio-editor-card.is-preview-mode > .document-paper-viewport,
