@@ -265,7 +265,10 @@ export default function HeaderActions({
                   type="button"
                   variant="ghost"
                   className="h-12 w-full justify-between rounded-xl px-3"
-                  onClick={() => navigate("/terms")}
+                  onClick={() => {
+                    setLocation("/terms");
+                    setAccountSheetOpen(false);
+                  }}
                 >
                   <span>الشروط والأحكام</span>
                   <FileText className="size-4 shrink-0" aria-hidden="true" />
@@ -274,7 +277,10 @@ export default function HeaderActions({
                   type="button"
                   variant="ghost"
                   className="h-12 w-full justify-between rounded-xl px-3"
-                  onClick={() => navigate("/about")}
+                  onClick={() => {
+                    setLocation("/about");
+                    setAccountSheetOpen(false);
+                  }}
                 >
                   <span>حول النظام وميزاته</span>
                   <Info className="size-4 shrink-0" aria-hidden="true" />
