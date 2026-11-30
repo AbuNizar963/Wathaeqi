@@ -111,5 +111,10 @@ jobs:
         env:
           DOCUMENT_STUDIO_TEST_URL: http://127.0.0.1:4174
 
+      - name: Compare real Arabic editor and raster print layout
+        run: node scripts/document-studio-real-raster-fidelity-smoke.mjs
+        env:
+          DOCUMENT_STUDIO_TEST_URL: http://127.0.0.1:4174
+
       # API integration smoke tests target the Appwrite Functions API after
       # the owner-authentication endpoint is deployed.
