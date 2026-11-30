@@ -239,9 +239,7 @@ export default function PrintSettingsPanel({
                 <span className="block font-medium">نوع الهامش</span>
                 <select
                   value={marginMm}
-                  onChange={event =>
-                    onMarginChange(Number(event.target.value))
-                  }
+                  onChange={event => onMarginChange(Number(event.target.value))}
                   className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                 >
                   <option value={0}>مطابقة لهوامش المستند</option>
