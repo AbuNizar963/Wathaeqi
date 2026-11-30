@@ -65,6 +65,102 @@ try {
   await page.locator(".document-a4-preview-page").waitFor();
   const input = page.locator(".document-editor-input");
   await input.waitFor();
+  const asyncHydrationMetrics = await page.evaluate(async () => {
+    const { mountDocumentEditorResizeHarness } =
+      await import("/src/features/document-studio/DocumentEditorResizeHarness.tsx");
+    const viewport = document.createElement("div");
+    Object.assign(viewport.style, {
+      width: "390px",
+      height: "1px",
+      overflow: "hidden",
+      position: "absolute",
+      left: "-10000px",
+      top: "0",
+    });
+    const page = document.createElement("div");
+    page.className = "document-a4-preview-page";
+    Object.assign(page.style, {
+      width: "794px",
+      minWidth: "794px",
+      maxWidth: "794px",
+      height: "1123px",
+      padding: "10mm",
+      transform: `scale(${390 / 794})`,
+      transformOrigin: "top left",
+    });
+    viewport.append(page);
+    document.body.append(viewport);
+    const probe = mountDocumentEditorResizeHarness(page);
+    const waitForLayout = () =>
+      new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      );
+    await waitForLayout();
+    await document.fonts.ready;
+    await waitForLayout();
+    const textarea = page.querySelector(".document-editor-input");
+    if (!textarea) throw new Error("The async hydration probe did not mount.");
+    // Match the production editor's initial minimum height before API hydration.
+    textarea.style.height = "570px";
+    const before = {
+      offsetHeight: textarea.offsetHeight,
+      scrollHeight: textarea.scrollHeight,
+    };
+
+    probe.setContent({ type: "legacy-text", text: ".".repeat(3102) });
+    await waitForLayout();
+    const afterHydration = {
+      offsetHeight: textarea.offsetHeight,
+      scrollHeight: textarea.scrollHeight,
+    };
+    const mobile = {
+      offsetWidth: textarea.offsetWidth,
+      offsetHeight: textarea.offsetHeight,
+      scrollHeight: textarea.scrollHeight,
+      rectWidth: textarea.getBoundingClientRect().width,
+    };
+
+    page.style.transform = "scale(1)";
+    await waitForLayout();
+    const desktop = {
+      offsetWidth: textarea.offsetWidth,
+      offsetHeight: textarea.offsetHeight,
+      scrollHeight: textarea.scrollHeight,
+      rectWidth: textarea.getBoundingClientRect().width,
+    };
+    probe.unmount();
+    viewport.remove();
+    return { before, afterHydration, mobile, desktop };
+  });
+  assert.ok(
+    asyncHydrationMetrics.afterHydration.offsetHeight >=
+      asyncHydrationMetrics.afterHydration.scrollHeight - 1,
+    `The editor height must be recalculated after asynchronously loaded text arrives: ${JSON.stringify(asyncHydrationMetrics)}`
+  );
+  assert.ok(
+    asyncHydrationMetrics.afterHydration.scrollHeight >
+      asyncHydrationMetrics.before.offsetHeight,
+    `The delayed-content fixture must exceed the editor's initial height: ${JSON.stringify(asyncHydrationMetrics)}`
+  );
+  assert.equal(
+    asyncHydrationMetrics.mobile.offsetWidth,
+    asyncHydrationMetrics.desktop.offsetWidth,
+    `The A4 editing width must not depend on phone or desktop viewport scaling: ${JSON.stringify(asyncHydrationMetrics)}`
+  );
+  assert.equal(
+    asyncHydrationMetrics.mobile.scrollHeight,
+    asyncHydrationMetrics.desktop.scrollHeight,
+    `The same document must wrap identically at mobile and desktop scale: ${JSON.stringify(asyncHydrationMetrics)}`
+  );
+  assert.notEqual(
+    asyncHydrationMetrics.mobile.rectWidth,
+    asyncHydrationMetrics.desktop.rectWidth,
+    `The mobile view must visually scale the A4 page without changing its internal layout: ${JSON.stringify(asyncHydrationMetrics)}`
+  );
+  console.log(
+    "Async content hydration/mobile A4 layout acceptance:",
+    JSON.stringify(asyncHydrationMetrics)
+  );
   // Reproduce the user's one-page dotted-line form before the longer
   // pagination fixture. Compare the visible A4 preview against the actual
   // raster page that is embedded in the PDF print document.

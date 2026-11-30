@@ -118,20 +118,23 @@ function supportsFaithfulPrintPreview(content: EditorContentValue): boolean {
   });
 }
 
+function resizeTextareaToContent(textarea: HTMLTextAreaElement | null) {
+  if (!textarea) return;
+  textarea.style.height = "auto";
+  const minHeight = Number.parseFloat(
+    window.getComputedStyle(textarea).minHeight
+  );
+  textarea.style.height = `${Math.max(
+    textarea.scrollHeight,
+    Number.isFinite(minHeight) ? minHeight : 0
+  )}px`;
+  textarea.style.overflowY = "hidden";
+}
+
 function autoResizeTextarea(textarea: HTMLTextAreaElement | null) {
   if (!textarea) return;
 
-  const resizeToContent = () => {
-    textarea.style.height = "auto";
-    const minHeight = Number.parseFloat(
-      window.getComputedStyle(textarea).minHeight
-    );
-    textarea.style.height = `${Math.max(
-      textarea.scrollHeight,
-      Number.isFinite(minHeight) ? minHeight : 0
-    )}px`;
-    textarea.style.overflowY = "hidden";
-  };
+  const resizeToContent = () => resizeTextareaToContent(textarea);
   const getLayoutStyle = () => {
     const style = window.getComputedStyle(textarea);
     return [
@@ -172,10 +175,51 @@ function autoResizeTextarea(textarea: HTMLTextAreaElement | null) {
     attributeFilter: ["style"],
   });
 
+  const contentMirror = textarea.parentElement?.querySelector(
+    ".document-editor-print-copy"
+  );
+  const contentObserver =
+    typeof MutationObserver === "undefined"
+      ? null
+      : new MutationObserver(resizeToContent);
+  if (contentMirror) {
+    contentObserver?.observe(contentMirror, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  }
+
+  const fonts = typeof document === "undefined" ? undefined : document.fonts;
+  let active = true;
+  let fontResizeFrame: number | null = null;
+  const resizeAfterFontChange = () => {
+    if (!active) return;
+    if (typeof window.requestAnimationFrame === "function") {
+      if (fontResizeFrame !== null) {
+        window.cancelAnimationFrame(fontResizeFrame);
+      }
+      fontResizeFrame = window.requestAnimationFrame(() => {
+        fontResizeFrame = null;
+        if (active) resizeToContent();
+      });
+    } else {
+      resizeToContent();
+    }
+  };
+  fonts?.addEventListener("loadingdone", resizeAfterFontChange);
+  if (fonts) void fonts.ready.then(resizeAfterFontChange);
+
   return () => {
+    active = false;
+    fonts?.removeEventListener("loadingdone", resizeAfterFontChange);
+    if (fontResizeFrame !== null) {
+      window.cancelAnimationFrame(fontResizeFrame);
+    }
     textarea.removeEventListener("input", resizeToContent);
     resizeObserver?.disconnect();
     styleObserver?.disconnect();
+    contentObserver?.disconnect();
   };
 }
 
