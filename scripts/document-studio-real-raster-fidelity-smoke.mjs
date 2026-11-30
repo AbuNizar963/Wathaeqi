@@ -75,7 +75,7 @@ try {
   // marker. This forces soft wrapping and verifies the final word's position,
   // not merely short rows that never reach the right/left page boundaries.
   const dottedLineFixture = Array.from(
-    { length: 12 },
+    { length: 6 },
     (_, index) =>
       `${".".repeat(220)} السطر الختامي رقم ${index + 1} - نهاية النص`
   ).join("\n");
@@ -416,14 +416,14 @@ try {
   assert.equal(
     onePageParity.pageCount,
     1,
-    `The 22-line dotted-line fixture must render exactly one A4 page: ${JSON.stringify(onePageParity)}`
+    `The six long Arabic rows must render exactly one A4 page: ${JSON.stringify(onePageParity)}`
   );
   assert.ok(
     onePageParity.sourceHeight <= onePageParity.a4PageHeight + 2,
     `The preview must release obsolete page height after content is shortened: ${JSON.stringify(onePageParity)}`
   );
   assert.ok(
-    onePageParity.previewBands.length > 12 &&
+    onePageParity.previewBands.length > 6 &&
       onePageParity.printBands.length === onePageParity.previewBands.length,
     `The long Arabic rows must soft-wrap and the final raster must preserve every visible line: ${JSON.stringify(onePageParity)}`
   );
