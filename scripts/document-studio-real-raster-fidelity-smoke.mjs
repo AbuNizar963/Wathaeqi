@@ -70,7 +70,7 @@ try {
       return `................................................................ السطر الختامي رقم ${index + 1}`;
     }
     return `فقرة عربية فعلية رقم ${index + 1}: بموجب التعليمات الإدارية المعتمدة، يرجى اتخاذ الإجراءات اللازمة وإبلاغ الجهة المختصة بنتيجة التنفيذ ضمن المدة المحددة.`;
-  }).join("\n") + "\nFINAL_LINE_RASTER_SENTINEL";
+  }).join("\n") + "\nالسطر الأخير يجب أن يظهر كاملاً";
   await input.fill(fixtureText);
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -273,7 +273,7 @@ try {
       );
       const copy = source.querySelector(".document-editor-print-copy");
       const textNode = copy?.firstChild;
-      const sentinel = "FINAL_LINE_RASTER_SENTINEL";
+      const sentinel = "السطر الأخير يجب أن يظهر كاملاً";
       if (!(textNode instanceof Text) || !textNode.textContent?.includes(sentinel)) {
         throw new Error("The final-line sentinel is missing from the live print twin.");
       }
