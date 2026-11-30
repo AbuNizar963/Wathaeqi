@@ -130,17 +130,6 @@
     min-width: 0;
   }
 
-  .document-studio-editor-preview > [data-slot="card"],
-  .document-studio-editor-preview > section {
-    min-width: 0;
-  }
-
-  .document-studio-editor-preview .document-preview-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-  }
-
   .document-studio-editor-card.is-preview-mode {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
