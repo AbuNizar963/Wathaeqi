@@ -74,6 +74,7 @@ try {
   ).join("\n");
   await input.fill(dottedLineFixture);
   await input.evaluate(element => {
+    element.blur();
     element.style.fontSize = "12px";
     element.style.lineHeight = "20px";
   });
