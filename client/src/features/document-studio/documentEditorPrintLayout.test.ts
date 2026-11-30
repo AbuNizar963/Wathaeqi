@@ -8,11 +8,13 @@ afterEach(() => {
 
 function createFixture({
   includeInput = true,
+  includeCopy = true,
   inputCaretColor = "",
   inputPlaceholder = "اكتب هنا",
   copyDisplay = "block",
 }: {
   includeInput?: boolean;
+  includeCopy?: boolean;
   inputCaretColor?: string;
   inputPlaceholder?: string;
   copyDisplay?: string;
@@ -31,7 +33,7 @@ function createFixture({
         return includeInput ? [input] : [];
       }
       if (selector === ".document-editor-print-copy") {
-        return includeInput ? [copy] : [];
+        return includeCopy ? [copy] : [];
       }
       return [];
     },
@@ -75,8 +77,25 @@ describe("document editor print layout", () => {
     expect(copy.style.display).toBe("inline-block");
   });
 
-  it("does not invent a print copy when no editable textarea exists", () => {
-    const { element } = createFixture({ includeInput: false });
+  it("keeps the legacy print copy visible when no native textarea exists", () => {
+    const { element, copy } = createFixture({
+      includeInput: false,
+      copyDisplay: "none",
+    });
+    const restore = showDocumentEditorPrintCopies(element);
+
+    expect(copy.style.display).toBe("block");
+
+    restore();
+
+    expect(copy.style.display).toBe("none");
+  });
+
+  it("restores safely when the page has neither a textarea nor a print copy", () => {
+    const { element } = createFixture({
+      includeInput: false,
+      includeCopy: false,
+    });
     const restore = showDocumentEditorPrintCopies(element);
 
     expect(() => restore()).not.toThrow();
