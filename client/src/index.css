@@ -961,10 +961,14 @@
   fill: #c91111;
   overflow: visible;
 }
+
+/* Mobile text autosizing can change line wraps inside fixed-width A4 pages. */
 .document-a4-page {
   box-sizing: border-box;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   position: relative;
   isolation: isolate;
   width: min(210mm, 100%);
@@ -1002,6 +1006,8 @@
 }
 
 .document-editor-input {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   padding: 0 !important;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

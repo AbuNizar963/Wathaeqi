@@ -6,7 +6,11 @@ const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({
   serviceWorkers: "block",
   viewport: { width: 390, height: 844 },
-  deviceScaleFactor: 1,
+  deviceScaleFactor: 3,
+  isMobile: true,
+  hasTouch: true,
+  userAgent:
+    "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36",
 });
 let page;
 
@@ -118,6 +122,12 @@ try {
       offsetHeight: textarea.offsetHeight,
       scrollHeight: textarea.scrollHeight,
       rectWidth: textarea.getBoundingClientRect().width,
+      textSizeAdjust:
+        getComputedStyle(textarea).getPropertyValue("text-size-adjust"),
+      webkitTextSizeAdjust: getComputedStyle(textarea).getPropertyValue(
+        "-webkit-text-size-adjust"
+      ),
+      devicePixelRatio: window.devicePixelRatio,
     };
 
     page.style.transform = "scale(1)";
@@ -151,6 +161,11 @@ try {
     asyncHydrationMetrics.mobile.scrollHeight,
     asyncHydrationMetrics.desktop.scrollHeight,
     `The same document must wrap identically at mobile and desktop scale: ${JSON.stringify(asyncHydrationMetrics)}`
+  );
+  assert.ok(
+    asyncHydrationMetrics.mobile.textSizeAdjust === "100%" ||
+      asyncHydrationMetrics.mobile.webkitTextSizeAdjust === "100%",
+    `Mobile text autosizing must be disabled inside the A4 editor: ${JSON.stringify(asyncHydrationMetrics)}`
   );
   assert.notEqual(
     asyncHydrationMetrics.mobile.rectWidth,
@@ -583,6 +598,71 @@ try {
       textLength: editor.value.length,
     };
   });
+
+  const readResponsiveLayoutMetrics = () =>
+    page.evaluate(() => {
+      const source = document.querySelector(".document-a4-preview-page");
+      const editor = source?.querySelector(".document-editor-input");
+      const signature = source?.querySelector(".document-signature-block");
+      if (!source || !editor || !signature) {
+        throw new Error("The responsive A4 layout fixture is incomplete.");
+      }
+      const sourceRect = source.getBoundingClientRect();
+      const signatureRect = signature.getBoundingClientRect();
+      const scaleY = sourceRect.height / source.offsetHeight;
+      return {
+        pageWidth: source.offsetWidth,
+        pageHeight: source.scrollHeight,
+        editorWidth: editor.offsetWidth,
+        editorHeight: editor.offsetHeight,
+        editorScrollHeight: editor.scrollHeight,
+        signatureTop:
+          (signatureRect.top - sourceRect.top) / Math.max(scaleY, 0.01),
+      };
+    });
+  const waitForResponsiveLayout = () =>
+    page.evaluate(
+      () =>
+        new Promise(resolve =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => resolve(undefined))
+          )
+        )
+    );
+  await page.setViewportSize({ width: 1440, height: 1800 });
+  await waitForResponsiveLayout();
+  const desktopLayoutMetrics = await readResponsiveLayoutMetrics();
+  await page.setViewportSize({
+    width: 390,
+    height: Math.max(844, sourceMetrics.pageHeight + 100),
+  });
+  await waitForResponsiveLayout();
+  const mobileLayoutMetrics = await readResponsiveLayoutMetrics();
+  assert.equal(
+    mobileLayoutMetrics.pageWidth,
+    desktopLayoutMetrics.pageWidth,
+    `The physical A4 width must match across viewports: ${JSON.stringify({ mobileLayoutMetrics, desktopLayoutMetrics })}`
+  );
+  assert.equal(
+    mobileLayoutMetrics.editorWidth,
+    desktopLayoutMetrics.editorWidth,
+    `The document text column must have the same physical width across viewports: ${JSON.stringify({ mobileLayoutMetrics, desktopLayoutMetrics })}`
+  );
+  assert.equal(
+    mobileLayoutMetrics.editorScrollHeight,
+    desktopLayoutMetrics.editorScrollHeight,
+    `Arabic text must wrap to the same number of lines across viewports: ${JSON.stringify({ mobileLayoutMetrics, desktopLayoutMetrics })}`
+  );
+  assert.ok(
+    Math.abs(
+      mobileLayoutMetrics.signatureTop - desktopLayoutMetrics.signatureTop
+    ) <= 1,
+    `The final signature/line position must stay fixed across viewports: ${JSON.stringify({ mobileLayoutMetrics, desktopLayoutMetrics })}`
+  );
+  console.log(
+    "A4 mobile/desktop text-wrap invariance acceptance:",
+    JSON.stringify({ mobileLayoutMetrics, desktopLayoutMetrics })
+  );
 
   const nativeCaptureState = await page.evaluate(async () => {
     const source = document.querySelector(".document-a4-preview-page");
