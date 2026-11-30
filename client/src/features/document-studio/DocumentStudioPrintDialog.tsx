@@ -163,7 +163,7 @@ export async function renderA4Pages(
   const pages: SourcePage[] = [];
 
   try {
-    // Measure after switching to the exact textarea copy used for print.
+    // Measure the native textarea after its caret and print-only copy are hidden.
     // Render one physical A4 page at a time: a single tall foreignObject canvas
     // can exceed browser raster limits and produce horizontal corruption.
     await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
@@ -262,6 +262,19 @@ export async function renderA4Pages(
             backgroundColor: "#ffffff",
             // Keep the live capture host transparent; reveal only its clone.
             opacity: "1",
+          },
+          onCloneNode: (original, clone) => {
+            if (
+              original instanceof HTMLTextAreaElement &&
+              clone.tagName === "TEXTAREA"
+            ) {
+              const clonedTextarea = clone as HTMLTextAreaElement;
+              // Set a text node, not innerHTML, so literal markup in a document
+              // remains text and an empty field never prints its placeholder.
+              clonedTextarea.textContent = original.value;
+              clonedTextarea.value = original.value;
+              clonedTextarea.placeholder = "";
+            }
           },
         });
         pages.push({
