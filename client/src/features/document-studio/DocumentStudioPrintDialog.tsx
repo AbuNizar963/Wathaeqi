@@ -56,6 +56,54 @@ function collectA4LineBoxes(element: HTMLElement): A4LineBox[] {
   const scaleX = Math.max(0.01, Math.abs(transform.a) || 1);
   const scaleY = Math.max(0.01, Math.abs(transform.d) || 1);
   const boxes: A4LineBox[] = [];
+
+  // Textarea values are not exposed as child text nodes to Range. Build their
+  // pagination guides from the native control's own measured line metrics so
+  // page breaks remain aligned after capturing the textarea itself.
+  const textareas = Array.from(
+    element.querySelectorAll<HTMLTextAreaElement>(".document-editor-input")
+  );
+  for (const textarea of textareas) {
+    const style = window.getComputedStyle(textarea);
+    const parsedLineHeight = Number.parseFloat(style.lineHeight);
+    const fontSize = Number.parseFloat(style.fontSize);
+    const lineHeight =
+      Number.isFinite(parsedLineHeight) && parsedLineHeight > 0
+        ? parsedLineHeight
+        : Number.isFinite(fontSize) && fontSize > 0
+          ? fontSize * 1.2
+          : 19.2;
+    const paddingTop = Number.parseFloat(style.paddingTop) || 0;
+    const paddingRight = Number.parseFloat(style.paddingRight) || 0;
+    const paddingBottom = Number.parseFloat(style.paddingBottom) || 0;
+    const paddingLeft = Number.parseFloat(style.paddingLeft) || 0;
+    const contentHeight = Math.max(
+      lineHeight,
+      textarea.scrollHeight - paddingTop - paddingBottom
+    );
+    const lineCount = Math.max(1, Math.ceil(contentHeight / lineHeight));
+    const rect = textarea.getBoundingClientRect();
+    const left = (rect.left - pageRect.left) / scaleX + paddingLeft;
+    const right =
+      (rect.right - pageRect.left) / scaleX - paddingRight;
+    const firstLineTop =
+      (rect.top - pageRect.top) / scaleY + paddingTop;
+
+    for (let index = 0; index < lineCount; index += 1) {
+      const top = firstLineTop + index * lineHeight;
+      const bottom = Math.min(top + lineHeight, firstLineTop + contentHeight);
+      if (bottom <= top) continue;
+      boxes.push({
+        xStart: Math.min(left, right),
+        xEnd: Math.max(left, right),
+        top,
+        bottom,
+        y: top + (bottom - top) / 2,
+        height: bottom - top,
+      });
+    }
+  }
+
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
 
   while (walker.nextNode()) {
