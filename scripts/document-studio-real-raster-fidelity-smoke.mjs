@@ -583,7 +583,12 @@ try {
     const lineCount = 22;
     const lineText = ".".repeat(145);
     const fixture = Array.from({ length: lineCount }, () => lineText).join("\\n");
-    editor.value = fixture;
+    const setTextareaValue = Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      "value"
+    )?.set;
+    if (!setTextareaValue) throw new Error("Unable to update the dotted-line fixture.");
+    setTextareaValue.call(editor, fixture);
     editor.dispatchEvent(new Event("input", { bubbles: true }));
     editor.dispatchEvent(new Event("change", { bubbles: true }));
     await new Promise(resolve =>
