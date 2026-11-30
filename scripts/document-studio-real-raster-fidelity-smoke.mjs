@@ -577,6 +577,7 @@ try {
     capture.pageCount >= 2,
     `The long real document should span multiple A4 pages: ${JSON.stringify(capture)}`
   );
+  // prettier-ignore -- keep the browser-side raster diagnostic readable as authored.
   const dottedLineAcceptance = await page.evaluate(async () => {
     const source = document.querySelector(".document-a4-preview-page");
     const editor = source?.querySelector(".document-editor-input");
