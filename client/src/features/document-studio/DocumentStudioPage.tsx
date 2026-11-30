@@ -1457,7 +1457,7 @@ export default function DocumentStudioPage() {
                     type="button"
                     size="icon"
                     variant="ghost"
-                    className="size-8 shrink-0 rounded-lg"
+                    className="document-studio-list-collapse size-8 shrink-0 rounded-lg"
                     aria-label={
                       documentListCollapsed
                         ? "توسيع قائمة الوثائق"
