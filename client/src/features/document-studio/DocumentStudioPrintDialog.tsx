@@ -99,18 +99,13 @@ export async function renderA4Pages(
   // html-to-image renders the real DOM through an SVG foreignObject, so Arabic
   // shaping and the letterhead layout match the on-screen page exactly.
   const { toCanvas } = await import("html-to-image");
-  const inputs = Array.from(
-    element.querySelectorAll<HTMLElement>(
-      ".document-editor-input, .document-studio-no-print"
-    )
-  );
   const warnings = Array.from(
     element.querySelectorAll<HTMLElement>(".document-editor-warning")
   );
-  const previous = [...inputs, ...warnings].map(node => node.style.display);
+  const previousWarnings = warnings.map(node => node.style.display);
   const restorePrintCopies = showDocumentEditorPrintCopies(element);
 
-  [...inputs, ...warnings].forEach(node => {
+  warnings.forEach(node => {
     node.style.display = "none";
   });
 
@@ -243,8 +238,8 @@ export async function renderA4Pages(
     pages.forEach(page => URL.revokeObjectURL(page.src));
     throw error;
   } finally {
-    [...inputs, ...warnings].forEach((node, index) => {
-      node.style.display = previous[index] ?? "";
+    warnings.forEach((node, index) => {
+      node.style.display = previousWarnings[index] ?? "";
     });
     restorePrintCopies();
   }
