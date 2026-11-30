@@ -236,46 +236,46 @@ export default function PrintSettingsPanel({
                 className="space-y-1.5 text-sm"
                 hidden={!showMarginControls}
               >
-                  <span className="block font-medium">نوع الهامش</span>
-                  <select
-                    value={marginMm}
-                    onChange={event =>
-                      onMarginChange(Number(event.target.value))
-                    }
-                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                  >
-                    <option value={0}>مطابقة لهوامش المستند</option>
-                    <option value={12.7}>ضيق — 1.27 سم</option>
-                    <option value={25.4}>عادي — 2.54 سم</option>
-                  </select>
-                </label>
+                <span className="block font-medium">نوع الهامش</span>
+                <select
+                  value={marginMm}
+                  onChange={event =>
+                    onMarginChange(Number(event.target.value))
+                  }
+                  className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                >
+                  <option value={0}>مطابقة لهوامش المستند</option>
+                  <option value={12.7}>ضيق — 1.27 سم</option>
+                  <option value={25.4}>عادي — 2.54 سم</option>
+                </select>
+              </label>
             </div>
             <label
               className="mt-4 block space-y-2 text-sm"
               hidden={!showMarginControls}
             >
-                <span className="flex items-center justify-between gap-3">
-                  <span className="font-medium">هامش مخصص</span>
-                  <output className="rounded-md bg-muted px-2 py-1 font-mono text-xs tabular-nums">
-                    {marginMm} مم
-                  </output>
-                </span>
-                <input
-                  type="range"
-                  aria-label="الهامش المخصص بالمليمتر"
-                  min={0}
-                  max={35}
-                  step={0.5}
-                  value={marginMm}
-                  onChange={event =>
-                    onMarginChange(Number(event.target.value))
-                  }
-                  className="w-full accent-primary"
-                />
-                <span className="flex justify-between text-xs text-muted-foreground">
-                  <span>0 مم</span>
-                  <span>35 مم</span>
-                </span>
+              <span className="flex items-center justify-between gap-3">
+                <span className="font-medium">هامش مخصص</span>
+                <output className="rounded-md bg-muted px-2 py-1 font-mono text-xs tabular-nums">
+                  {marginMm} مم
+                </output>
+              </span>
+              <input
+                type="range"
+                aria-label="الهامش المخصص بالمليمتر"
+                min={0}
+                max={35}
+                step={0.5}
+                value={marginMm}
+                onChange={event =>
+                  onMarginChange(Number(event.target.value))
+                }
+                className="w-full accent-primary"
+              />
+              <span className="flex justify-between text-xs text-muted-foreground">
+                <span>0 مم</span>
+                <span>35 مم</span>
+              </span>
             </label>
             <label className="mt-4 flex cursor-pointer items-start gap-2 text-sm">
               <input
