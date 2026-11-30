@@ -97,6 +97,7 @@ try {
           reason: "fixture-did-not-fit-one-page",
         };
       }
+
       const [previewBitmap, printBitmap] = await Promise.all([
         createImageBitmap(
           await fetch(`data:image/png;base64,${previewPng}`).then(response =>
@@ -116,6 +117,7 @@ try {
       if (!context) {
         throw new Error("Unable to compare preview and PDF page pixels.");
       }
+
       const readBands = bitmap => {
         context.clearRect(0, 0, width, height);
         context.drawImage(bitmap, 0, 0, width, height);
@@ -125,6 +127,7 @@ try {
         const lastRow = Math.floor(height * 0.84);
         const firstColumn = Math.floor(width * 0.04);
         const lastColumn = Math.floor(width * 0.96);
+
         for (let y = firstRow; y < lastRow; y += 1) {
           for (let x = firstColumn; x < lastColumn; x += 1) {
             const offset = (y * width + x) * 4;
@@ -135,7 +138,10 @@ try {
               pixels[offset + 2] < 150
             ) {
               counts[y] += 1;
+            }
+          }
         }
+
         const bands = [];
         let first = -1;
         let last = -1;
@@ -144,7 +150,13 @@ try {
             if (first < 0) first = y;
             last = y;
           } else if (first >= 0 && y - last > 2) {
+            bands.push({
+              top: first,
+              bottom: last,
+              center: (first + last) / 2,
+            });
             first = -1;
+          }
         }
         if (first >= 0) {
           bands.push({
@@ -155,6 +167,7 @@ try {
         }
         return bands;
       };
+
       const previewBands = readBands(previewBitmap);
       const printBands = readBands(printBitmap);
       previewBitmap.close();
