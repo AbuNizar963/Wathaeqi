@@ -53,14 +53,13 @@ try {
 
   await page.evaluate(async () => {
     await import("/src/index.css");
-    const harness = await import(
-      "/src/features/document-studio/DocumentStudioPrintHarness.tsx"
-    );
+    const harness =
+      await import("/src/features/document-studio/DocumentStudioPrintHarness.tsx");
     const container = document.createElement("div");
     container.id = "document-studio-raster-fidelity-harness";
     document.body.append(container);
-    window
-      .__unmountRasterHarness = harness.mountDocumentStudioPrintHarness(container);
+    window.__unmountRasterHarness =
+      harness.mountDocumentStudioPrintHarness(container);
   });
 
   await page.locator(".document-a4-preview-page").waitFor();
@@ -81,17 +80,13 @@ try {
   });
 
   const sourceMetrics = await page.evaluate(() => {
-    const source = document.querySelector(
-      ".document-a4-preview-page"
-    );
-    const editor = source?.querySelector(
-      ".document-editor-input"
-    );
-    const signature = source?.querySelector(
-      ".document-signature-block"
-    );
+    const source = document.querySelector(".document-a4-preview-page");
+    const editor = source?.querySelector(".document-editor-input");
+    const signature = source?.querySelector(".document-signature-block");
     if (!source || !editor || !signature) {
-      throw new Error("The real Document Studio editor/signature fixture is incomplete.");
+      throw new Error(
+        "The real Document Studio editor/signature fixture is incomplete."
+      );
     }
 
     // Exercise four different stored page margins, not just the default 10mm.
@@ -115,16 +110,12 @@ try {
 
   const editorImage = await input.screenshot({ animations: "disabled" });
   await page.evaluate(async () => {
-    const source = document.querySelector(
-      ".document-a4-preview-page"
-    );
-    const editor = source?.querySelector(
-      ".document-editor-input"
-    );
-    if (!source || !editor) throw new Error("The real editor source disappeared.");
-    const { showDocumentEditorPrintCopies } = await import(
-      "/src/features/document-studio/documentEditorPrintLayout.ts"
-    );
+    const source = document.querySelector(".document-a4-preview-page");
+    const editor = source?.querySelector(".document-editor-input");
+    if (!source || !editor)
+      throw new Error("The real editor source disappeared.");
+    const { showDocumentEditorPrintCopies } =
+      await import("/src/features/document-studio/documentEditorPrintLayout.ts");
     const restore = showDocumentEditorPrintCopies(source);
     const previousDisplay = editor.style.display;
     editor.style.display = "none";
@@ -142,7 +133,7 @@ try {
   const copyImage = await printCopy.screenshot({ animations: "disabled" });
   const comparison = await page.evaluate(
     async ({ editorPng, copyPng }) => {
-      const decode = async (base64) =>
+      const decode = async base64 =>
         createImageBitmap(
           await fetch(`data:image/png;base64,${base64}`).then(response =>
             response.blob()
@@ -168,7 +159,8 @@ try {
       canvas.width = editorBitmap.width;
       canvas.height = editorBitmap.height;
       const context = canvas.getContext("2d", { willReadFrequently: true });
-      if (!context) throw new Error("Unable to compare editor and print pixels.");
+      if (!context)
+        throw new Error("Unable to compare editor and print pixels.");
       context.drawImage(editorBitmap, 0, 0);
       const editorPixels = context.getImageData(
         0,
@@ -215,18 +207,10 @@ try {
   );
 
   const printMetrics = await page.evaluate(() => {
-    const source = document.querySelector(
-      ".document-a4-preview-page"
-    );
-    const editor = source?.querySelector(
-      ".document-editor-input"
-    );
-    const copy = source?.querySelector(
-      ".document-editor-print-copy"
-    );
-    const signature = source?.querySelector(
-      ".document-signature-block"
-    );
+    const source = document.querySelector(".document-a4-preview-page");
+    const editor = source?.querySelector(".document-editor-input");
+    const copy = source?.querySelector(".document-editor-print-copy");
+    const signature = source?.querySelector(".document-signature-block");
     if (!source || !editor || !copy || !signature) {
       throw new Error("The print twin or signature is missing.");
     }
@@ -269,18 +253,14 @@ try {
   );
 
   await page.evaluate(() => {
-    window
-      .__restoreRasterPrintCopy?.();
+    window.__restoreRasterPrintCopy?.();
   });
 
   const capture = await page.evaluate(async () => {
-    const source = document.querySelector(
-      ".document-a4-preview-page"
-    );
+    const source = document.querySelector(".document-a4-preview-page");
     if (!source) throw new Error("The real A4 page is missing.");
-    const { renderA4Pages } = await import(
-      "/src/features/document-studio/DocumentStudioPrintDialog.tsx"
-    );
+    const { renderA4Pages } =
+      await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
     const pages = await renderA4Pages(source);
     try {
       const outputs = [];
@@ -292,7 +272,8 @@ try {
         canvas.width = bitmap.width;
         canvas.height = bitmap.height;
         const context = canvas.getContext("2d");
-        if (!context) throw new Error("Unable to inspect the captured A4 page.");
+        if (!context)
+          throw new Error("Unable to inspect the captured A4 page.");
         context.drawImage(bitmap, 0, 0);
         let nonWhiteSamples = 0;
         for (let y = 0; y < canvas.height; y += 12) {
@@ -338,12 +319,13 @@ try {
     JSON.stringify({ sourceMetrics, printMetrics, comparison, capture })
   );
 } finally {
-  if (page) await page.evaluate(() => {
-    (window)
-      .__restoreRasterPrintCopy?.();
-    window
-      .__unmountRasterHarness?.();
-  }).catch(() => undefined);
+  if (page)
+    await page
+      .evaluate(() => {
+        window.__restoreRasterPrintCopy?.();
+        window.__unmountRasterHarness?.();
+      })
+      .catch(() => undefined);
   await context.close();
   await browser.close();
 }
