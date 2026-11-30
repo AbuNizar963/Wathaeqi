@@ -263,19 +263,6 @@ export async function renderA4Pages(
             // Keep the live capture host transparent; reveal only its clone.
             opacity: "1",
           },
-          onCloneNode: (original, clone) => {
-            if (
-              original instanceof HTMLTextAreaElement &&
-              clone.tagName === "TEXTAREA"
-            ) {
-              const clonedTextarea = clone as HTMLTextAreaElement;
-              // Set a text node, not innerHTML, so literal markup in a document
-              // remains text and an empty field never prints its placeholder.
-              clonedTextarea.textContent = original.value;
-              clonedTextarea.value = original.value;
-              clonedTextarea.placeholder = "";
-            }
-          },
         });
         pages.push({
           src: await canvasToPngObjectUrl(pageCanvas),
