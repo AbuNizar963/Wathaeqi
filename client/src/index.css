@@ -1996,3 +1996,141 @@ html {
     max-width: 100%;
   }
 }
+
+
+/* Responsive guardrails for dashboard, dialogs, and document workspaces. */
+@media screen {
+  body {
+    overflow-x: clip;
+  }
+
+  #root {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .document-library-shell,
+  .document-studio-shell,
+  .document-page-header,
+  .document-library-toolbar,
+  .document-studio-header,
+  .document-studio-controls,
+  .workspace-summary-card,
+  [data-slot="dialog-content"] {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+.recent-document-row {
+  min-width: 0;
+}
+
+.recent-document-row [data-testid="recent-document-title"] {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.recent-document-row dl,
+.recent-document-row dd {
+  min-width: 0;
+}
+
+@media (min-width: 768px) and (max-width: 1024px) {
+  .document-stats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .document-library-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .document-studio-header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .document-studio-controls {
+    justify-items: stretch;
+  }
+
+  .document-studio-tabs,
+  .document-studio-actions {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 767px) {
+  .recent-document-row {
+    gap: 0.75rem;
+    padding: 0.85rem;
+  }
+
+  .recent-document-row dl {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    gap: 0.5rem;
+  }
+
+  .recent-document-row [data-slot="badge"] {
+    align-self: center;
+  }
+
+  .recent-document-row button[data-testid="recent-document-print"] {
+    min-width: 0;
+  }
+
+  .document-studio-version-history [data-testid="document-version-history-list"] {
+    max-height: min(13rem, 34vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .document-studio-version-history [data-testid="document-version-row"] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem;
+  }
+
+  .document-studio-version-history [data-testid="document-version-row"] button {
+    min-height: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .document-library-toolbar,
+  .document-studio-controls {
+    width: 100%;
+  }
+
+  .document-filter-chips {
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+
+  .document-studio-tabs > button,
+  .document-status-tabs > button {
+    min-height: 2.75rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 380px) {
+  .recent-document-row dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .recent-document-row dl > div {
+    justify-content: flex-start;
+  }
+
+  .document-studio-version-history [data-testid="document-version-row"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .document-studio-version-history [data-testid="document-version-row"] button {
+    justify-self: start;
+  }
+}
