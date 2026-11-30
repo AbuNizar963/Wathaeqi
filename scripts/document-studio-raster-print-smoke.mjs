@@ -147,8 +147,7 @@ try {
       ].map(property => getComputedStyle(input)[property]),
     };
     const typographyMatches =
-      JSON.stringify(original.typography) ===
-      JSON.stringify(during.typography);
+      JSON.stringify(original.typography) === JSON.stringify(during.typography);
     const lastLineFits = input.scrollHeight <= input.clientHeight + 1;
     const nativeTextareaRemainsVisible = during.display !== "none";
     const legacyPrintCopyIsHidden = during.copyDisplay === "none";
