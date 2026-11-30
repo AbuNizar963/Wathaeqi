@@ -2160,7 +2160,7 @@ export default function DocumentStudioPage() {
                         />
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        اتركه فارغًا إذا لم ترد إظهار التاريخ في الوثيقة.
+                        اختياري؛ اتركه فارغًا لإخفاء التاريخ.
                       </p>
                     </div>
                   </div>
@@ -2233,8 +2233,7 @@ export default function DocumentStudioPage() {
                         </select>
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        اختر جهة محفوظة لإدراج اسمها فوراً، أو اكتب صياغة مخصصة؛
-                        «إلى» ليست إلزامية.
+                        اختر جهة محفوظة أو اكتب توجيهاً مخصصاً؛ «إلى» اختيارية.
                       </p>
                     </div>
                   </div>
