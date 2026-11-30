@@ -165,7 +165,7 @@ try {
         let first = -1;
         let last = -1;
         for (let y = firstRow; y < lastRow; y += 1) {
-          if (counts[y] >= 30) {
+          if (counts[y] >= 5) {
             if (first < 0) first = y;
             last = y;
           } else if (first >= 0 && y - last > 2) {
