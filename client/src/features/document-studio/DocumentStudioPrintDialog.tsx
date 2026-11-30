@@ -39,7 +39,16 @@ import {
 } from "../document-library/renderQuality";
 import { getDocumentExportStyle } from "./documentExportLayout";
 import { getDocumentPageMarginsPt } from "./documentPageMargins";
-import type { PlatformDocumentSettings } from "@shared/features/platform-settings/platformDocumentSettings";
+import type {
+  PlatformDocumentSettings,
+} from "@shared/features/platform-settings/platformDocumentSettings";
+
+const DOCUMENT_MARGIN_LABELS = [
+  { key: "top", label: "أعلى" },
+  { key: "right", label: "يمين" },
+  { key: "bottom", label: "أسفل" },
+  { key: "left", label: "يسار" },
+] as const;
 
 function collectA4LineBoxes(element: HTMLElement): A4LineBox[] {
   const pageRect = element.getBoundingClientRect();
@@ -396,20 +405,11 @@ export default function DocumentStudioPrintDialog({
         >
           <p className="font-semibold">هوامش الطباعة من إعدادات الوثيقة</p>
           <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground sm:grid-cols-4">
-            {Object.entries(pageMarginsPt).map(
-              ([side, value]) => (
-                <span key={side}>
-                  {side === "top"
-                    ? "أعلى"
-                    : side === "right"
-                      ? "يمين"
-                      : side === "bottom"
-                        ? "أسفل"
-                        : "يسار"}
-                  : {value.toFixed(2)} pt
-                </span>
-              )
-            )}
+            {DOCUMENT_MARGIN_LABELS.map(({ key, label }) => (
+              <span key={key}>
+                {label}: {pageMarginsPt[key].toFixed(2)} pt
+              </span>
+            ))}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
             تُستخدم الهوامش نفسها في المعاينة ومربع الكتابة وملف PDF، ولا تُضاف
