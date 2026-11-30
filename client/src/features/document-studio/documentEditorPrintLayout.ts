@@ -1,5 +1,6 @@
 type PrintElementState = {
   inputCaretColor: string;
+  inputPlaceholder: string;
   copyDisplay: string;
 };
 
@@ -23,11 +24,13 @@ export function showDocumentEditorPrintCopies(
   );
   const previous: PrintElementState[] = inputs.map((input, index) => ({
     inputCaretColor: input.style.caretColor,
+    inputPlaceholder: input.placeholder,
     copyDisplay: copies[index]?.style.display ?? "",
   }));
 
   inputs.forEach((input, index) => {
     input.style.caretColor = "transparent";
+    input.placeholder = "";
     const copy = copies[index];
     if (copy) copy.style.display = "none";
   });
@@ -37,6 +40,7 @@ export function showDocumentEditorPrintCopies(
       const state = previous[index];
       if (!state) return;
       input.style.caretColor = state.inputCaretColor;
+      input.placeholder = state.inputPlaceholder;
       const copy = copies[index];
       if (copy) copy.style.display = state.copyDisplay;
     });
