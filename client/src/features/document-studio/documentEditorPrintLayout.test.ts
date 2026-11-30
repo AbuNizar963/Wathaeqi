@@ -97,7 +97,7 @@ describe("document editor print layout", () => {
     expect(copyStyle.display).toBe("block");
     expect(copyStyle.width).toBe("740px");
     expect(copyStyle.height).toBe("824px");
-    expect(copyStyle.minHeight).toBe("0px");
+    expect(copyStyle.minHeight).toBe("0");
     expect(copyStyle.boxSizing).toBe("border-box");
     expect(copyStyle.whiteSpace).toBe("pre-wrap");
     expect(copyStyle.overflowWrap).toBe("anywhere");
