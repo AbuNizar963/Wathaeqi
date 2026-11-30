@@ -50,6 +50,8 @@ try {
     await import("/src/index.css");
     const { renderA4Pages } =
       await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
+    const { showDocumentEditorPrintCopies } =
+      await import("/src/features/document-studio/documentEditorPrintLayout.ts");
     const fixture = document.createElement("main");
     fixture.style.cssText = [
       "position:relative",
@@ -69,6 +71,66 @@ try {
       '<p style="position:absolute;left:300px;top:520px">Arabic print capture اختبار الطباعة</p>',
     ].join("");
     document.body.append(fixture);
+
+    // Exercise the textarea-to-print-copy path used by Arabic dotted-line
+    // forms. Browser-native textarea metrics must not be replaced by the
+    // print div's default font/padding/line-height on Android.
+    const editor = document.createElement("div");
+    const input = document.createElement("textarea");
+    const copy = document.createElement("div");
+    editor.style.cssText = "position:absolute;left:-10000px;top:0;width:794px";
+    input.className = "document-editor-input";
+    input.value = Array.from(
+      { length: 24 },
+      () =>
+        "........................................................................"
+    ).join("\n");
+    input.style.cssText = [
+      "display:block",
+      "width:680px",
+      "height:400px",
+      "box-sizing:border-box",
+      "padding:12px",
+      "border:0",
+      "font-family:serif",
+      "font-size:16px",
+      "font-weight:600",
+      "line-height:2",
+      "letter-spacing:0.2px",
+      "text-align:right",
+      "direction:rtl",
+      "white-space:pre-wrap",
+    ].join(";");
+    copy.className = "document-editor-copy document-editor-print-copy";
+    copy.textContent = input.value;
+    editor.append(input, copy);
+    document.body.append(editor);
+    const restorePrintCopy = showDocumentEditorPrintCopies(editor);
+    const inputStyle = getComputedStyle(input);
+    const copyStyle = getComputedStyle(copy);
+    const typographyProperties = [
+      "fontFamily",
+      "fontSize",
+      "fontWeight",
+      "lineHeight",
+      "letterSpacing",
+      "textAlign",
+      "direction",
+      "paddingTop",
+      "paddingRight",
+      "paddingBottom",
+      "paddingLeft",
+    ];
+    const typographyMatches = typographyProperties.every(
+      property => inputStyle[property] === copyStyle[property]
+    );
+    const lastLineRange = document.createRange();
+    lastLineRange.setStart(copy.firstChild, copy.textContent.length - 1);
+    lastLineRange.setEnd(copy.firstChild, copy.textContent.length);
+    const lastLineBottom = lastLineRange.getBoundingClientRect().bottom;
+    const copyBottom = copy.getBoundingClientRect().bottom;
+    restorePrintCopy();
+    editor.remove();
 
     const pages = await renderA4Pages(fixture);
     try {
@@ -100,6 +162,8 @@ try {
       });
       return {
         pageCount: pages.length,
+        typographyMatches,
+        lastLineFits: lastLineBottom <= copyBottom + 1,
         width: bitmap.width,
         height: bitmap.height,
         probePixels,
@@ -111,6 +175,16 @@ try {
   });
 
   assert.equal(result.pageCount, 1, "The A4 fixture must produce one page.");
+  assert.equal(
+    result.typographyMatches,
+    true,
+    "Print copy typography must match the editable textarea."
+  );
+  assert.equal(
+    result.lastLineFits,
+    true,
+    "The final dotted line must remain inside the print-copy box."
+  );
   assert.ok(
     result.width <= 3_100 &&
       result.height <= 4_400 &&
