@@ -1464,7 +1464,9 @@ export default function DocumentStudioPage() {
                         : "طي قائمة الوثائق"
                     }
                     aria-expanded={!documentListCollapsed}
-                    onClick={() => setDocumentListCollapsed(value => !value)}
+                    onClick={() =>
+                      setDocumentListCollapsed(value => !value)
+                    }
                   >
                     {documentListCollapsed ? (
                       <PanelRightOpen className="size-4" aria-hidden="true" />
