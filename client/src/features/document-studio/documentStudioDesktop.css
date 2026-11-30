@@ -68,8 +68,7 @@
     grid-template-columns: minmax(300px, 0.82fr) minmax(0, 1.18fr);
     grid-template-areas:
       "heading heading"
-      "history history"
-      "fields preview";
+      "history history";
     align-items: start;
     gap: 1rem;
     padding: 1rem;
@@ -89,24 +88,25 @@
     margin: 0;
   }
 
-  .document-studio-editor-card > .document-studio-editor-fields {
-    grid-area: fields;
-    display: flex;
+  .document-studio-editor-card > .document-studio-editor-fields,
+  .document-studio-editor-card > .document-studio-template-fields {
+    grid-column: 1;
     min-width: 0;
-    flex-direction: column;
-    gap: 0.85rem;
     margin: 0;
   }
 
-  .document-studio-editor-card > .document-studio-editor-preview {
-    grid-area: preview;
+  .document-studio-editor-card > .document-paper-viewport,
+  .document-studio-editor-card > .document-studio-imported-preview {
+    grid-column: 2;
+    grid-row: 3 / span 3;
+    align-self: start;
     min-width: 0;
     width: 100%;
     margin: 0;
   }
 
-  .document-studio-editor-fields > .grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  .document-studio-editor-card > .document-studio-editor-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.8rem;
   }
 
@@ -147,7 +147,10 @@
       "preview";
   }
 
-  .document-studio-editor-card.is-preview-mode > .document-studio-editor-preview {
+  .document-studio-editor-card.is-preview-mode > .document-paper-viewport,
+  .document-studio-editor-card.is-preview-mode > .document-studio-imported-preview {
+    grid-column: 1;
+    grid-row: 3;
     width: min(100%, 960px);
     justify-self: center;
   }
