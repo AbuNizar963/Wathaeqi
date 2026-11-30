@@ -1,0 +1,243 @@
+/* Desktop-only workspace layout. Mobile and tablet rules remain owned by the existing responsive UI. */
+@media (min-width: 1025px) {
+  .document-studio-shell,
+  .document-studio-workspace-grid,
+  .document-studio-editor-main,
+  .document-studio-editor-card {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .document-studio-shell {
+    overflow-x: clip;
+  }
+
+  .document-studio-workspace-grid {
+    grid-template-columns: 280px minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
+  }
+
+  .document-studio-workspace-grid:has(.document-studio-document-list[data-collapsed="true"]) {
+    grid-template-columns: 68px minmax(0, 1fr);
+  }
+
+  .document-studio-document-list {
+    position: sticky;
+    top: 1rem;
+    align-self: start;
+    min-width: 0;
+  }
+
+  .document-studio-document-list .document-studio-search-heading {
+    min-width: 0;
+    color: var(--muted-foreground);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .document-studio-document-list .document-studio-search-field {
+    min-width: 0;
+  }
+
+  .document-studio-document-list[data-collapsed="true"] > [data-slot="card"]:not(:first-child) {
+    display: none;
+  }
+
+  .document-studio-document-list[data-collapsed="true"] .document-studio-search-heading,
+  .document-studio-document-list[data-collapsed="true"] .document-studio-search-field {
+    display: none;
+  }
+
+  .document-studio-document-list[data-collapsed="true"] .document-studio-list-search {
+    display: flex;
+    justify-content: center;
+    padding: 0.5rem;
+  }
+
+  .document-studio-list-search {
+    display: block;
+  }
+
+  .document-studio-editor-main {
+    min-width: 0;
+  }
+
+  .document-studio-editor-card {
+    display: grid;
+    grid-template-columns: minmax(300px, 0.82fr) minmax(0, 1.18fr);
+    grid-template-areas:
+      "heading heading"
+      "history history"
+      "fields preview";
+    align-items: start;
+    gap: 1rem;
+    padding: 1rem;
+  }
+
+  .document-studio-editor-card > .document-studio-editor-heading {
+    grid-area: heading;
+    min-width: 0;
+    margin: 0;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .document-studio-editor-card > .document-studio-version-history {
+    grid-area: history;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .document-studio-editor-card > .document-studio-editor-fields {
+    grid-area: fields;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.85rem;
+    margin: 0;
+  }
+
+  .document-studio-editor-card > .document-studio-editor-preview {
+    grid-area: preview;
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+  }
+
+  .document-studio-editor-fields > .grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.8rem;
+  }
+
+  .document-studio-editor-fields label {
+    display: block;
+    line-height: 1.5;
+  }
+
+  .document-studio-editor-fields p.text-xs {
+    margin-top: 0.25rem;
+    font-size: 0.72rem;
+    line-height: 1.55;
+    color: var(--muted-foreground);
+  }
+
+  .document-studio-editor-fields input,
+  .document-studio-editor-fields select,
+  .document-studio-editor-fields textarea {
+    min-width: 0;
+  }
+
+  .document-studio-editor-preview > [data-slot="card"],
+  .document-studio-editor-preview > section {
+    min-width: 0;
+  }
+
+  .document-studio-editor-preview .document-preview-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .document-studio-editor-card.is-preview-mode {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "heading"
+      "history"
+      "preview";
+  }
+
+  .document-studio-editor-card.is-preview-mode > .document-studio-editor-preview {
+    width: min(100%, 960px);
+    justify-self: center;
+  }
+
+  .document-studio-header {
+    gap: 1rem;
+  }
+
+  .document-studio-controls {
+    min-width: 0;
+    gap: 0.65rem;
+  }
+
+  .document-studio-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.45rem;
+    padding-block-start: 0.65rem;
+  }
+
+  .document-studio-actions > button,
+  .document-studio-actions .document-studio-secondary-actions > button {
+    display: inline-flex;
+    height: 2.55rem;
+    min-height: 2.55rem;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding-inline: 0.85rem;
+    white-space: nowrap;
+    font-size: 0.82rem;
+    line-height: 1;
+  }
+
+  .document-studio-secondary-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .document-studio-version-history [data-testid="document-version-history-list"] {
+    max-height: 15rem;
+    padding-inline: 0;
+  }
+
+  .document-studio-version-history [data-testid="document-version-row"] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+    background: color-mix(in srgb, var(--muted) 35%, transparent);
+    padding: 0.55rem 0.75rem;
+  }
+
+  .document-studio-version-history [data-testid="document-version-row"] time {
+    direction: rtl;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .document-studio-version-history [data-testid="document-version-row"] button {
+    height: 2.2rem;
+    min-height: 2.2rem;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 1025px) and (max-width: 1279px) {
+  .document-studio-workspace-grid {
+    grid-template-columns: 230px minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .document-studio-workspace-grid:has(.document-studio-document-list[data-collapsed="true"]) {
+    grid-template-columns: 60px minmax(0, 1fr);
+  }
+
+  .document-studio-editor-card {
+    grid-template-columns: minmax(260px, 0.78fr) minmax(0, 1.22fr);
+    gap: 0.75rem;
+    padding: 0.8rem;
+  }
+
+  .document-studio-actions > button,
+  .document-studio-actions .document-studio-secondary-actions > button {
+    padding-inline: 0.6rem;
+    font-size: 0.76rem;
+  }
+}
