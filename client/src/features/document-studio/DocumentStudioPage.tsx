@@ -1450,13 +1450,19 @@ export default function DocumentStudioPage() {
             >
               <Card className="document-studio-list-search p-3">
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="document-studio-search-heading">قائمة الوثائق</span>
+                  <span className="document-studio-search-heading">
+                    قائمة الوثائق
+                  </span>
                   <Button
                     type="button"
                     size="icon"
                     variant="ghost"
                     className="size-8 shrink-0 rounded-lg"
-                    aria-label={documentListCollapsed ? "توسيع قائمة الوثائق" : "طي قائمة الوثائق"}
+                    aria-label={
+                      documentListCollapsed
+                        ? "توسيع قائمة الوثائق"
+                        : "طي قائمة الوثائق"
+                    }
                     aria-expanded={!documentListCollapsed}
                     onClick={() => setDocumentListCollapsed(value => !value)}
                   >
@@ -1650,7 +1656,9 @@ export default function DocumentStudioPage() {
                     </div>
                   </div>
 
-                  <div className={`document-studio-editor-fields document-studio-no-print ${previewMode ? "hidden" : ""}`}>
+                  <div
+                    className={`document-studio-editor-fields document-studio-no-print ${previewMode ? "hidden" : ""}`}
+                  >
                   <div
                     className={`grid grid-cols-1 gap-3 md:grid-cols-2 document-studio-no-print ${previewMode ? "hidden" : ""}`}
                   >
@@ -1877,7 +1885,9 @@ export default function DocumentStudioPage() {
                   </ResponsiveA4Preview>
                 </Card>
               ) : selectedDocument || isCreatingDocument ? (
-                <Card className={`document-studio-editor-card space-y-4 p-3 pb-24 sm:p-4 sm:pb-4 ${previewMode ? "is-preview-mode" : ""}`} >
+                <Card
+                  className={`document-studio-editor-card space-y-4 p-3 pb-24 sm:p-4 sm:pb-4 ${previewMode ? "is-preview-mode" : ""}`}
+                >
                   {previewMode && selectedDocument ? (
                     <Button
                       type="button"
@@ -1889,7 +1899,9 @@ export default function DocumentStudioPage() {
                       العودة إلى قائمة الوثائق
                     </Button>
                   ) : null}
-                  <div className="document-studio-editor-heading flex flex-wrap items-center justify-between gap-2 document-studio-no-print">
+                  <div
+                    className="document-studio-editor-heading flex flex-wrap items-center justify-between gap-2 document-studio-no-print"
+                  >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h2 className="text-lg font-semibold">
@@ -2021,7 +2033,9 @@ export default function DocumentStudioPage() {
                   </div>
 
                   {selectedDocument ? (
-                    <div className="document-studio-version-history document-studio-no-print">
+                    <div
+                      className="document-studio-version-history document-studio-no-print"
+                    >
                       <DocumentVersionHistory
                         versions={documentVersionsQuery.data ?? []}
                         expanded={versionHistoryExpanded}
@@ -2324,200 +2338,200 @@ export default function DocumentStudioPage() {
                   </div>
 
                   <div className="document-studio-editor-preview">
-                  {selectedDocument?.file ? (
-                    <section className="space-y-3 rounded-lg border p-3">
-                      <div>
-                        <h3 className="font-semibold">الملف المستورد</h3>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {selectedDocument.file.fileName} · الأصل محفوظ دون
-                          تغيير
-                        </p>
-                      </div>
-                      {importedFileUrlQuery.isLoading ? (
-                        <p className="py-8 text-center text-sm text-muted-foreground">
-                          جارٍ تجهيز معاينة الملف...
-                        </p>
-                      ) : importedFileUrlQuery.data?.url ? (
-                        <FilePreview
-                          url={importedFileUrlQuery.data.url}
-                          fileName={selectedDocument.file.fileName}
-                          mimeType={selectedDocument.file.mimeType}
-                          documentId={selectedDocument.id}
-                        />
-                      ) : (
-                        <p className="py-8 text-center text-sm text-muted-foreground">
-                          تعذر تجهيز معاينة الملف. أعد فتح الوثيقة.
-                        </p>
-                      )}
-                    </section>
-                  ) : (
-                    <ResponsiveA4Preview
-                      pageRef={documentPageRef}
-                      settings={platformDocumentSettings.data}
-                    >
-                      <DocumentWatermark
-                        logoUrl={logoUrl}
-                        watermarkText={documentWatermarkText}
-                        opacityPercent={
-                          platformDocumentSettings.data
-                            ?.watermarkOpacityPercent ?? 12
-                        }
-                        scalePercent={
-                          platformDocumentSettings.data
-                            ?.watermarkScalePercent ?? 100
-                        }
-                        showMinistryText={
-                          platformDocumentSettings.data
-                            ?.showMinistryWatermarkText ?? true
-                        }
-                      />
-                      <DocumentLetterhead
-                        logoUrl={logoUrl}
-                        dividerColor={dividerColor}
-                        headerSettings={platformDocumentSettings.data}
-                        serial={
-                          selectedDocument?.serialCode ||
-                          makeDocumentNumber(documentSubject) ||
-                          undefined
-                        }
-                        date={formatDocumentDate(
-                          makeDocumentDate(documentDate),
-                          platformDocumentSettings.data?.documentDateFormat
-                        )}
-                      />
-                      <div className="pt-6">
-                        {documentRecipientLine ? (
-                          <p
-                            className="mb-4 text-center"
-                            style={recipientFontStyle}
-                          >
-                            {documentRecipientLine}
+                    {selectedDocument?.file ? (
+                      <section className="space-y-3 rounded-lg border p-3">
+                        <div>
+                          <h3 className="font-semibold">الملف المستورد</h3>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {selectedDocument.file.fileName} · الأصل محفوظ دون
+                            تغيير
                           </p>
-                        ) : null}
-                        {selectedTemplateId &&
-                        documentTemplateFields.length > 0 &&
-                        !previewMode ? (
-                          <div className="document-studio-no-print mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed p-3">
-                            <p className="text-xs text-muted-foreground">
-                              تُنشأ الوثيقة من قيم الحقول تلقائياً. تحرير النص
-                              يدوياً اختياري.
-                            </p>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              onClick={() => {
-                                if (!manualTemplateEditing) {
-                                  setDocumentContent(current =>
-                                    applyDocumentTemplateVariables(
-                                      applyFieldValues(
-                                        current,
-                                        documentFieldValues
-                                      ),
-                                      getDocumentSystemVariables()
-                                    )
-                                  );
-                                  setTemplateValuesApplied(true);
-                                  setManualTemplateEditing(true);
-                                } else {
-                                  setManualTemplateEditing(false);
-                                }
-                              }}
-                            >
-                              {manualTemplateEditing
-                                ? "إيقاف التحرير اليدوي"
-                                : "تحرير النص يدوياً (اختياري)"}
-                            </Button>
-                          </div>
-                        ) : null}
-                        <DocumentEditor
-                          content={documentPreviewContent}
-                          onChange={handleDocumentContentChange}
-                          editable={
-                            canEditDocument &&
-                            !previewMode &&
-                            (!selectedTemplateId || manualTemplateEditing)
+                        </div>
+                        {importedFileUrlQuery.isLoading ? (
+                          <p className="py-8 text-center text-sm text-muted-foreground">
+                            جارٍ تجهيز معاينة الملف...
+                          </p>
+                        ) : importedFileUrlQuery.data?.url ? (
+                          <FilePreview
+                            url={importedFileUrlQuery.data.url}
+                            fileName={selectedDocument.file.fileName}
+                            mimeType={selectedDocument.file.mimeType}
+                            documentId={selectedDocument.id}
+                          />
+                        ) : (
+                          <p className="py-8 text-center text-sm text-muted-foreground">
+                            تعذر تجهيز معاينة الملف. أعد فتح الوثيقة.
+                          </p>
+                        )}
+                      </section>
+                    ) : (
+                      <ResponsiveA4Preview
+                        pageRef={documentPageRef}
+                        settings={platformDocumentSettings.data}
+                      >
+                        <DocumentWatermark
+                          logoUrl={logoUrl}
+                          watermarkText={documentWatermarkText}
+                          opacityPercent={
+                            platformDocumentSettings.data
+                              ?.watermarkOpacityPercent ?? 12
                           }
-                          containerClassName="rounded-none border-0 shadow-none"
-                          textStyle={documentFontStyle}
+                          scalePercent={
+                            platformDocumentSettings.data
+                              ?.watermarkScalePercent ?? 100
+                          }
+                          showMinistryText={
+                            platformDocumentSettings.data
+                              ?.showMinistryWatermarkText ?? true
+                          }
                         />
-                        <DocumentSignatureBlock
-                          organizationName={organizationName}
-                          unitName={settings?.unitName ?? ""}
-                          chiefRank={settings?.unitChiefRank ?? ""}
-                          chiefName={settings?.unitChiefName ?? ""}
-                          settings={platformDocumentSettings.data}
+                        <DocumentLetterhead
+                          logoUrl={logoUrl}
+                          dividerColor={dividerColor}
+                          headerSettings={platformDocumentSettings.data}
+                          serial={
+                            selectedDocument?.serialCode ||
+                            makeDocumentNumber(documentSubject) ||
+                            undefined
+                          }
+                          date={formatDocumentDate(
+                            makeDocumentDate(documentDate),
+                            platformDocumentSettings.data?.documentDateFormat
+                          )}
                         />
-                      </div>
-                      <footer
-                        className="space-y-1 pb-8 pt-4 text-xs text-slate-500"
-                        data-document-print-section="footer"
-                      >
-                        {platformDocumentSettings.data?.pageFooterRows?.map(
-                          (row, index) => (
-                            <div
-                              key={`custom-footer-${index}`}
-                              className="grid grid-cols-2 gap-4 font-semibold"
+                        <div className="pt-6">
+                          {documentRecipientLine ? (
+                            <p
+                              className="mb-4 text-center"
+                              style={recipientFontStyle}
                             >
-                              <span className="text-right">{row.right}</span>
-                              <span className="text-left" dir="ltr">
-                                {row.left}
-                              </span>
+                              {documentRecipientLine}
+                            </p>
+                          ) : null}
+                          {selectedTemplateId &&
+                          documentTemplateFields.length > 0 &&
+                          !previewMode ? (
+                            <div className="document-studio-no-print mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed p-3">
+                              <p className="text-xs text-muted-foreground">
+                                تُنشأ الوثيقة من قيم الحقول تلقائياً. تحرير النص
+                                يدوياً اختياري.
+                              </p>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  if (!manualTemplateEditing) {
+                                    setDocumentContent(current =>
+                                      applyDocumentTemplateVariables(
+                                        applyFieldValues(
+                                          current,
+                                          documentFieldValues
+                                        ),
+                                        getDocumentSystemVariables()
+                                      )
+                                    );
+                                    setTemplateValuesApplied(true);
+                                    setManualTemplateEditing(true);
+                                  } else {
+                                    setManualTemplateEditing(false);
+                                  }
+                                }}
+                              >
+                                {manualTemplateEditing
+                                  ? "إيقاف التحرير اليدوي"
+                                  : "تحرير النص يدوياً (اختياري)"}
+                              </Button>
                             </div>
-                          )
-                        )}
-                      </footer>
-                    </ResponsiveA4Preview>
-                  )}
-                  {previewMode && selectedDocument ? (
-                    <div className="document-preview-actions document-studio-no-print mt-4 grid grid-cols-3 gap-2 border-t pt-4">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="h-16 flex-col gap-1"
-                        disabled={!selectedDocument}
-                        onClick={() => void downloadSelectedDocument()}
-                      >
-                        <Download className="h-5 w-5" />
-                        <span className="text-xs">تنزيل</span>
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="h-16 flex-col gap-1"
-                        disabled={!selectedDocument}
-                        onClick={() => void shareSelectedDocument()}
-                      >
-                        <Share2 className="h-5 w-5" />
-                        <span className="text-xs">مشاركة رابط</span>
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="h-16 flex-col gap-1"
-                        disabled={Boolean(
-                          selectedDocument.file &&
-                          !importedFileUrlQuery.data?.url
-                        )}
-                        onClick={() => {
-                          if (selectedDocument.file) setImportPrintOpen(true);
-                          else setNativePrintOpen(true);
-                        }}
-                      >
-                        <Printer className="h-5 w-5" />
-                        <span className="text-xs">طباعة</span>
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="h-16 flex-col gap-1"
-                        onClick={() => setPreviewMode(false)}
-                      >
-                        <PenLine className="h-5 w-5" />
-                        <span className="text-xs">تعديل الوثيقة</span>
-                      </Button>
-                    </div>
-                  ) : null}
+                          ) : null}
+                          <DocumentEditor
+                            content={documentPreviewContent}
+                            onChange={handleDocumentContentChange}
+                            editable={
+                              canEditDocument &&
+                              !previewMode &&
+                              (!selectedTemplateId || manualTemplateEditing)
+                            }
+                            containerClassName="rounded-none border-0 shadow-none"
+                            textStyle={documentFontStyle}
+                          />
+                          <DocumentSignatureBlock
+                            organizationName={organizationName}
+                            unitName={settings?.unitName ?? ""}
+                            chiefRank={settings?.unitChiefRank ?? ""}
+                            chiefName={settings?.unitChiefName ?? ""}
+                            settings={platformDocumentSettings.data}
+                          />
+                        </div>
+                        <footer
+                          className="space-y-1 pb-8 pt-4 text-xs text-slate-500"
+                          data-document-print-section="footer"
+                        >
+                          {platformDocumentSettings.data?.pageFooterRows?.map(
+                            (row, index) => (
+                              <div
+                                key={`custom-footer-${index}`}
+                                className="grid grid-cols-2 gap-4 font-semibold"
+                              >
+                                <span className="text-right">{row.right}</span>
+                                <span className="text-left" dir="ltr">
+                                  {row.left}
+                                </span>
+                              </div>
+                            )
+                          )}
+                        </footer>
+                      </ResponsiveA4Preview>
+                    )}
+                    {previewMode && selectedDocument ? (
+                      <div className="document-preview-actions document-studio-no-print mt-4 grid grid-cols-3 gap-2 border-t pt-4">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="h-16 flex-col gap-1"
+                          disabled={!selectedDocument}
+                          onClick={() => void downloadSelectedDocument()}
+                        >
+                          <Download className="h-5 w-5" />
+                          <span className="text-xs">تنزيل</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="h-16 flex-col gap-1"
+                          disabled={!selectedDocument}
+                          onClick={() => void shareSelectedDocument()}
+                        >
+                          <Share2 className="h-5 w-5" />
+                          <span className="text-xs">مشاركة رابط</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="h-16 flex-col gap-1"
+                          disabled={Boolean(
+                            selectedDocument.file &&
+                            !importedFileUrlQuery.data?.url
+                          )}
+                          onClick={() => {
+                            if (selectedDocument.file) setImportPrintOpen(true);
+                            else setNativePrintOpen(true);
+                          }}
+                        >
+                          <Printer className="h-5 w-5" />
+                          <span className="text-xs">طباعة</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="h-16 flex-col gap-1"
+                          onClick={() => setPreviewMode(false)}
+                        >
+                          <PenLine className="h-5 w-5" />
+                          <span className="text-xs">تعديل الوثيقة</span>
+                        </Button>
+                      </div>
+                    ) : null}
                   </div>
                 </Card>
               ) : (
