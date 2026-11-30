@@ -48,12 +48,6 @@ jobs:
         run: |
           pnpm exec prettier --check client/src/features/document-studio/DocumentStudioPage.tsx client/src/features/document-studio/ResponsiveA4Preview.tsx client/src/features/document-library/DocumentLibraryPage.tsx client/src/features/document-library/PrintDialog.tsx client/src/features/platform-settings/PlatformDocumentSettingsPage.tsx server/app.ts
 
-      - name: Diagnose raster smoke formatting
-        if: github.head_ref == 'fix/document-studio-textarea-native-pdf'
-        run: |
-          pnpm exec prettier --write scripts/document-studio-raster-print-smoke.mjs
-          git diff -- scripts/document-studio-raster-print-smoke.mjs
-
       - name: Check formatting
         run: pnpm lint
 
