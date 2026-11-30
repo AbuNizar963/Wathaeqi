@@ -80,6 +80,13 @@ try {
     );
   });
 
+  const previewPageHeight = await page
+    .locator(".document-a4-preview-page")
+    .evaluate(element => Math.ceil(element.getBoundingClientRect().height));
+  await page.setViewportSize({
+    width: 390,
+    height: Math.max(844, previewPageHeight + 100),
+  });
   const previewPageImage = await page
     .locator(".document-a4-preview-page")
     .screenshot({ animations: "disabled" });
@@ -248,6 +255,15 @@ try {
   assert.ok(
     onePageParity.printBands.length > 0,
     `The first PDF raster page must contain visible text: ${JSON.stringify(onePageParity)}`
+  );
+  assert.equal(
+    onePageParity.bandsMatch,
+    true,
+    `The visible A4 preview and the final PDF raster must contain the same line count: ${JSON.stringify(onePageParity)}`
+  );
+  assert.ok(
+    onePageParity.maxBandDelta <= 2,
+    `The final PDF raster shifts one or more dotted lines from the A4 preview: ${JSON.stringify(onePageParity)}`
   );
   console.log(
     "A4 preview/page raster band diagnostic (the native editor-vs-copy comparison below is the gating parity check):",
