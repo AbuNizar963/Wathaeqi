@@ -218,6 +218,7 @@ try {
     }
     return `فقرة عربية فعلية رقم ${index + 1}: بموجب التعليمات الإدارية المعتمدة، يرجى اتخاذ الإجراءات اللازمة وإبلاغ الجهة المختصة بنتيجة التنفيذ ضمن المدة المحددة.`;
   }).join("\n");
+  await input.fill(fixtureText);
   await page.evaluate(async () => {
     await document.fonts.ready;
     await new Promise(resolve =>
