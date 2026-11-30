@@ -70,10 +70,6 @@ export function showDocumentEditorPrintCopies(
   copies.forEach((copy, index) => {
     const input = inputs[index];
     copy.style.display = "block";
-    copy.style.whiteSpace = "pre-wrap";
-    copy.style.overflowWrap = "anywhere";
-    copy.style.boxSizing = "border-box";
-
     if (input) {
       const inputStyle =
         input.ownerDocument?.defaultView?.getComputedStyle(input) ??
@@ -81,6 +77,12 @@ export function showDocumentEditorPrintCopies(
           ? window.getComputedStyle(input)
           : undefined);
       if (inputStyle) {
+        // Do not force "anywhere": textarea and a normal block can choose
+        // different soft-wrap opportunities, especially for Arabic and
+        // punctuation-heavy lines. Inherit the browser's actual editor rules.
+        copy.style.whiteSpace = inputStyle.whiteSpace;
+        copy.style.overflowWrap = inputStyle.overflowWrap;
+        copy.style.boxSizing = inputStyle.boxSizing;
         for (const property of PRINT_TYPOGRAPHY_PROPERTIES) {
           copy.style[property] = inputStyle[property];
         }
