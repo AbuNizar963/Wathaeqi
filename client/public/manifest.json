@@ -1,43 +1,31 @@
 {
-  "name": "وثائقي | WATHIQI",
+  "name": "وثائقي - نظام إنشاء الكتب الرسمية",
   "short_name": "وثائقي",
-  "description": "أرشيف موثوق - قرار أوضح",
-  "id": "/",
+  "description": "منصة احترافية لإنشاء وإدارة الكتب والوثائق الرسمية",
+  "id": "./",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",
   "prefer_related_applications": false,
-  "background_color": "#10262d",
-  "theme_color": "#10262d",
+  "background_color": "#0F2A6B",
+  "theme_color": "#0F2A6B",
   "categories": ["business", "productivity"],
   "icons": [
     {
-      "src": "/icon-192.png",
+      "src": "./assets/icons/icon-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     },
     {
-      "src": "/icon-512.png",
+      "src": "./assets/icons/icon-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icon-maskable.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
-    },
-    {
-      "src": "/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }

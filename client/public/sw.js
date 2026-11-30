@@ -1,30 +1,42 @@
-const CACHE_NAME = "wathaeqi-shell-v14";
+const CACHE_NAME = "wathaeqi-shell-v15";
+const APP_BASE_URL = new URL("./", self.location.href);
+const APP_BASE_PATH = APP_BASE_URL.pathname;
+
+function appUrl(relativePath) {
+  return new URL(relativePath, APP_BASE_URL).href;
+}
+
+const APP_ROOT_URL = appUrl("./");
 const SHELL = [
-  "/",
-  "/manifest.json",
-  "/icon-192.png",
-  "/icon-512.png",
-  "/notification-icon.png",
-  "/notification-badge.png",
-  "/fonts/ibm-plex-sans-arabic-regular.ttf",
-  "/fonts/ibm-plex-sans-arabic-medium.ttf",
-  "/fonts/ibm-plex-sans-arabic-semibold.ttf",
-  "/fonts/ibm-plex-sans-arabic-bold.ttf",
-  "/fonts/amiri-regular.ttf",
-  "/fonts/amiri-bold.ttf",
+  APP_ROOT_URL,
+  appUrl("manifest.json"),
+  appUrl("favicon.ico"),
+  appUrl("assets/icons/icon-192x192.png"),
+  appUrl("assets/icons/icon-512x512.png"),
+  appUrl("assets/icons/apple-touch-icon.png"),
+  appUrl("notification-icon.png"),
+  appUrl("notification-badge.png"),
+  appUrl("fonts/ibm-plex-sans-arabic-regular.ttf"),
+  appUrl("fonts/ibm-plex-sans-arabic-medium.ttf"),
+  appUrl("fonts/ibm-plex-sans-arabic-semibold.ttf"),
+  appUrl("fonts/ibm-plex-sans-arabic-bold.ttf"),
+  appUrl("fonts/amiri-regular.ttf"),
+  appUrl("fonts/amiri-bold.ttf"),
 ];
 
 function getSameOriginTarget(value) {
   try {
+    const rawValue = typeof value === "string" && value ? value : "./";
     const target = new URL(
-      typeof value === "string" && value ? value : "/",
-      self.location.origin
+      rawValue.startsWith("/") ? `.${rawValue}` : rawValue,
+      APP_BASE_URL
     );
-    return target.origin === self.location.origin
+    return target.origin === APP_BASE_URL.origin &&
+      target.pathname.startsWith(APP_BASE_PATH)
       ? target.href
-      : new URL("/", self.location.origin).href;
+      : APP_ROOT_URL;
   } catch {
-    return new URL("/", self.location.origin).href;
+    return APP_ROOT_URL;
   }
 }
 
@@ -84,14 +96,14 @@ self.addEventListener("push", event => {
   event.waitUntil(
     self.registration.showNotification(payload.title || "تنبيه وثائقي", {
       body: payload.body || "لديك إشعار جديد في نظام الوثائق",
-      icon: "/notification-icon.png",
-      badge: "/notification-badge.png",
+      icon: appUrl("notification-icon.png"),
+      badge: appUrl("notification-badge.png"),
       dir: "rtl",
       lang: "ar",
       tag: payload.tag || "wathaeqi-document",
       renotify: true,
       silent: false,
-      data: { url: payload.url || "/", ...payload.data },
+      data: { url: payload.url || APP_ROOT_URL, ...payload.data },
       vibrate: [200, 100, 200],
     })
   );
@@ -131,7 +143,7 @@ self.addEventListener("fetch", event => {
         try {
           return await fetch(request);
         } catch {
-          return (await caches.match("/")) || Response.error();
+          return (await caches.match(APP_ROOT_URL)) || Response.error();
         }
       })()
     );
@@ -163,7 +175,7 @@ self.addEventListener("fetch", event => {
       } catch {
         if (cached) return cached;
         if (request.mode === "navigate") {
-          return (await caches.match("/")) || Response.error();
+          return (await caches.match(APP_ROOT_URL)) || Response.error();
         }
         return Response.error();
       }

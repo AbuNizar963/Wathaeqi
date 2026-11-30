@@ -21,8 +21,6 @@ const [
   indexHtml,
   manifest,
   brandMark,
-  brandIcon,
-  maskableIcon,
   dashboardLayout,
   headerActions,
   sidebarLayout,
@@ -49,8 +47,6 @@ const [
     "client/index.html",
     "client/public/manifest.json",
     "client/src/components/BrandMark.tsx",
-    "client/public/icon.svg",
-    "client/public/icon-maskable.svg",
     "client/src/components/DashboardLayout.tsx",
     "client/src/components/HeaderActions.tsx",
     "client/src/components/ui/sidebar.tsx",
@@ -96,21 +92,23 @@ assert(
 );
 
 assert(
-  brandMark.includes("#10262d") &&
-    brandMark.includes("#c49a5b") &&
-    brandMark.includes("#0f766e") &&
-    brandIcon.includes("#10262d") &&
-    maskableIcon.includes('viewBox="0 0 512 512"') &&
-    maskableIcon.includes('transform="translate(56 56) scale(.78)"') &&
-    manifest.includes('"src": "/icon-maskable.svg"') &&
-    manifest.includes('"purpose": "maskable"') &&
-    manifest.includes('"theme_color": "#10262d"') &&
-    manifest.includes('"src": "/icon.svg"') &&
-    manifest.includes('"/icon-192.png"') &&
-    manifest.includes('"/icon-512.png"') &&
-    indexHtml.includes('href="/apple-touch-icon.png"') &&
-    indexHtml.includes('content="#10262d"'),
-  "The in-app mark, browser icon, PWA manifest, and browser chrome must share the refreshed Wathaeqi identity."
+  brandMark.includes("assets/icons/icon-192x192.png") &&
+    brandMark.includes('alt="رمز وثائقي"') &&
+    manifest.includes('"src": "./assets/icons/icon-192x192.png"') &&
+    manifest.includes('"src": "./assets/icons/icon-512x512.png"') &&
+    manifest.includes('"purpose": "any maskable"') &&
+    manifest.includes('"start_url": "./"') &&
+    manifest.includes('"scope": "./"') &&
+    manifest.includes('"theme_color": "#0F2A6B"') &&
+    manifest.includes('"background_color": "#0F2A6B"') &&
+    indexHtml.includes('href="./favicon.ico"') &&
+    indexHtml.includes('href="./assets/icons/favicon-32x32.png"') &&
+    indexHtml.includes('href="./assets/icons/icon-192x192.png"') &&
+    indexHtml.includes('href="./assets/icons/apple-touch-icon.png"') &&
+    indexHtml.includes('href="./manifest.json"') &&
+    indexHtml.includes('content="#0F2A6B"') &&
+    serviceWorker.includes("assets/icons/icon-192x192.png"),
+  "The official Wathaeqi icon, browser links, PWA manifest, service-worker shell, and browser chrome must share the new identity."
 );
 
 // prettier-ignore
