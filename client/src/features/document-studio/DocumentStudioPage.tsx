@@ -2333,7 +2333,6 @@ export default function DocumentStudioPage() {
                     </section>
                   ) : null}
 
-
                   {selectedDocument?.file ? (
                     <section className="document-studio-imported-preview space-y-3 rounded-lg border p-3">
                       <div>
