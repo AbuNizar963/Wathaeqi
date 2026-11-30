@@ -83,8 +83,20 @@ try {
   await input.evaluate(element => {
     element.blur();
   });
-  await page.evaluate(async () => {
+  await input.evaluate(async element => {
+    const style = getComputedStyle(element);
+    const font = [
+      style.fontStyle,
+      style.fontWeight,
+      style.fontSize,
+      style.fontFamily,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    await document.fonts.load(font, element.value);
     await document.fonts.ready;
+  });
+  await page.evaluate(async () => {
     await new Promise(resolve =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
     );
