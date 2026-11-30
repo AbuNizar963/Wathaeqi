@@ -264,7 +264,9 @@ export default function PrintSettingsPanel({
                   max={35}
                   step={0.5}
                   value={marginMm}
-                  onChange={event => onMarginChange(Number(event.target.value))}
+                  onChange={event =>
+                    onMarginChange(Number(event.target.value))
+                  }
                   className="w-full accent-primary"
                 />
                 <span className="flex justify-between text-xs text-muted-foreground">
