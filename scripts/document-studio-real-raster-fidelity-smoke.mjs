@@ -314,7 +314,34 @@ try {
             height: last - first + 1,
           });
         }
-        return bands.map(band => {
+        // Arabic letters can contain detached dots/hamza marks that form
+        // their own one-pixel band. Attach those marks to the nearest glyph
+        // row instead of misclassifying them as an additional wrapped line.
+        const primaryBands = bands.filter(
+          band => band.bottom - band.top + 1 > 2
+        );
+        const detachedMarks = bands.filter(
+          band => band.bottom - band.top + 1 <= 2
+        );
+        detachedMarks.forEach(mark => {
+          const nearest = primaryBands.reduce(
+            (candidate, band) =>
+              !candidate ||
+              Math.abs(mark.center - band.center) <
+                Math.abs(mark.center - candidate.center)
+                ? band
+                : candidate,
+            null
+          );
+          if (nearest && Math.abs(mark.center - nearest.center) <= 12) {
+            nearest.top = Math.min(nearest.top, mark.top);
+            nearest.bottom = Math.max(nearest.bottom, mark.bottom);
+            nearest.center = (nearest.top + nearest.bottom) / 2;
+          } else {
+            primaryBands.push(mark);
+          }
+        });
+        return primaryBands.map(band => {
           let minX = lastColumn;
           let maxX = firstColumn - 1;
           for (let y = band.top; y <= band.bottom; y += 1) {
