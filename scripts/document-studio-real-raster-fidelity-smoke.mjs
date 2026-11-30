@@ -192,8 +192,38 @@ try {
           : [];
       const editor = source.querySelector(".document-editor-input");
       const copy = source.querySelector(".document-editor-print-copy");
+      const editorStyle = editor ? getComputedStyle(editor) : null;
+      const copyStyle = copy ? getComputedStyle(copy) : null;
       return {
         pageCount: pages.length,
+        editorBox: editor
+          ? {
+              offsetWidth: editor.offsetWidth,
+              offsetHeight: editor.offsetHeight,
+              scrollWidth: editor.scrollWidth,
+              scrollHeight: editor.scrollHeight,
+              clientWidth: editor.clientWidth,
+              clientHeight: editor.clientHeight,
+              whiteSpace: editorStyle?.whiteSpace,
+              overflowWrap: editorStyle?.overflowWrap,
+              lineHeight: editorStyle?.lineHeight,
+              font: editorStyle?.font,
+              padding: editorStyle?.padding,
+            }
+          : null,
+        copyBox: copy
+          ? {
+              offsetWidth: copy.offsetWidth,
+              offsetHeight: copy.offsetHeight,
+              scrollWidth: copy.scrollWidth,
+              scrollHeight: copy.scrollHeight,
+              whiteSpace: copyStyle?.whiteSpace,
+              overflowWrap: copyStyle?.overflowWrap,
+              lineHeight: copyStyle?.lineHeight,
+              font: copyStyle?.font,
+              padding: copyStyle?.padding,
+            }
+          : null,
         previewBands,
         printBands,
         bandsMatch: previewBands.length === printBands.length,
