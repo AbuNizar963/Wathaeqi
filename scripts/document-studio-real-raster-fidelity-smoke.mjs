@@ -582,7 +582,7 @@ try {
 
     const lineCount = 22;
     const lineText = ".".repeat(145);
-    const fixture = Array.from({ length: lineCount }, () => lineText).join("\\n");
+    const fixture = Array.from({ length: lineCount }, () => lineText).join("\n");
     const setTextareaValue = Object.getOwnPropertyDescriptor(
       HTMLTextAreaElement.prototype,
       "value"
