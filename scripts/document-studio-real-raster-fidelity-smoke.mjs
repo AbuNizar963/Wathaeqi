@@ -102,6 +102,7 @@ try {
       paddingLeft: style.paddingLeft,
       editorWidth: editor.getBoundingClientRect().width,
       editorHeight: editor.getBoundingClientRect().height,
+      editorOffsetHeight: editor.offsetHeight,
       editorScrollHeight: editor.scrollHeight,
       signatureTop: signatureRect.top,
       textLength: editor.value.length,
@@ -218,6 +219,7 @@ try {
     return {
       copyWidth: copy.getBoundingClientRect().width,
       copyHeight: copy.getBoundingClientRect().height,
+      copyOffsetHeight: copy.offsetHeight,
       copyScrollHeight: copy.scrollHeight,
       copyTextLength: copy.textContent?.length ?? 0,
       signatureTop,
@@ -245,7 +247,7 @@ try {
   );
   assert.ok(
     Math.abs(printMetrics.signatureTop - sourceMetrics.signatureTop) <= 1,
-    "Replacing the textarea with the print twin must not move the signature."
+    `Replacing the textarea with the print twin must not move the signature: ${JSON.stringify({ source: sourceMetrics, print: printMetrics })}`
   );
   assert.ok(
     printMetrics.copyScrollHeight <= sourceMetrics.editorScrollHeight + 1,
