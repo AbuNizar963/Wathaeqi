@@ -38,6 +38,8 @@ import {
   getBoundedDocumentPrintPixelRatio,
 } from "../document-library/renderQuality";
 import { getDocumentExportStyle } from "./documentExportLayout";
+import { getDocumentPageMarginsPt } from "./documentPageMargins";
+import type { PlatformDocumentSettings } from "@shared/features/platform-settings/platformDocumentSettings";
 
 function collectA4LineBoxes(element: HTMLElement): A4LineBox[] {
   const pageRect = element.getBoundingClientRect();
@@ -246,19 +248,20 @@ export default function DocumentStudioPrintDialog({
   onOpenChange,
   title,
   pageElement,
+  settings,
   onBeforePrint,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   pageElement: HTMLElement | null;
+  settings?: Partial<PlatformDocumentSettings> | null;
   onBeforePrint?: () => Promise<void>;
 }) {
   const [layoutMode, setLayoutMode] = useState<PrintLayoutMode>("sequential");
   const [pagesPerSheet, setPagesPerSheet] = useState<PagesPerSheet>(1);
   const [copiesPerSheet, setCopiesPerSheet] = useState<PagesPerSheet>(2);
   const [orientation, setOrientation] = useState<PrintOrientation>("portrait");
-  const [marginMm, setMarginMm] = useState(0);
   const [cutMarginMm, setCutMarginMm] = useState(DEFAULT_CUT_MARGIN_MM);
   const [showPageNumbers, setShowPageNumbers] = useState(false);
   const [showCutMarks, setShowCutMarks] = useState(DEFAULT_SHOW_CUT_MARKS);
@@ -290,7 +293,6 @@ export default function DocumentStudioPrintDialog({
     setPagesPerSheet(1);
     setCopiesPerSheet(2);
     setOrientation("portrait");
-    setMarginMm(0);
     setCutMarginMm(DEFAULT_CUT_MARGIN_MM);
     setShowPageNumbers(false);
     setShowCutMarks(DEFAULT_SHOW_CUT_MARKS);
@@ -323,7 +325,7 @@ export default function DocumentStudioPrintDialog({
             layoutMode,
             copiesPerSheet,
             orientation,
-            marginMm,
+            marginMm: 0,
             headerText: "",
             footerText: "",
             showPageNumbers,
@@ -376,8 +378,9 @@ export default function DocumentStudioPrintDialog({
           }
           orientation={orientation}
           onOrientationChange={setOrientation}
-          marginMm={marginMm}
-          onMarginChange={setMarginMm}
+          marginMm={0}
+          onMarginChange={() => undefined}
+          showMarginControls={false}
           showPageNumbers={showPageNumbers}
           onShowPageNumbersChange={setShowPageNumbers}
           cutMarginMm={cutMarginMm}
@@ -385,6 +388,23 @@ export default function DocumentStudioPrintDialog({
           showCutMarks={showCutMarks}
           onShowCutMarksChange={setShowCutMarks}
         />
+        <div
+          className="rounded-lg border bg-muted/30 px-3 py-2 text-sm"
+          aria-label="هوامش الوثيقة المعتمدة"
+          data-testid="document-print-margins"
+        >
+          <p className="font-semibold">هوامش الطباعة من إعدادات الوثيقة</p>
+          <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground sm:grid-cols-4">
+            {Object.entries(getDocumentPageMarginsPt(settings)).map(([side, value]) => (
+              <span key={side}>
+                {side === "top" ? "أعلى" : side === "right" ? "يمين" : side === "bottom" ? "أسفل" : "يسار"}: {value.toFixed(2)} pt
+              </span>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            تُستخدم الهوامش نفسها في المعاينة ومربع الكتابة وملف PDF، ولا تُضاف هوامش طباعة مستقلة.
+          </p>
+        </div>
         <fieldset className="rounded-xl border bg-card p-4">
           <legend className="px-2 text-sm font-semibold">محتوى الوثيقة</legend>
           <div className="grid gap-3 sm:grid-cols-2">
