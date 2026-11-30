@@ -995,13 +995,14 @@
 
 .document-editor-copy {
   min-height: 570px;
-  padding: 0.75rem;
+  padding: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: 2;
 }
 
 .document-editor-input {
+  padding: 0 !important;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
