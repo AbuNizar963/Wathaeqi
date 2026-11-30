@@ -87,10 +87,12 @@ try {
     width: 390,
     height: Math.max(844, previewPageHeight + 100),
   });
+  const dottedInputImage = await input.screenshot({ animations: "disabled" });
   const previewPageImage = await page
     .locator(".document-a4-preview-page")
     .screenshot({ animations: "disabled" });
-  const onePageParity = await page.evaluate(async previewPng => {
+  const onePageParity = await page.evaluate(
+    async ({ previewPng, inputPng }) => {
     const source = document.querySelector(".document-a4-preview-page");
     if (!source) throw new Error("The A4 preview is missing.");
     const { renderA4Pages } =
@@ -101,9 +103,14 @@ try {
         throw new Error("The raster renderer returned no A4 pages.");
       }
 
-      const [previewBitmap, printBitmap] = await Promise.all([
+      const [previewBitmap, inputBitmap, printBitmap] = await Promise.all([
         createImageBitmap(
           await fetch(`data:image/png;base64,${previewPng}`).then(response =>
+            response.blob()
+          )
+        ),
+        createImageBitmap(
+          await fetch(`data:image/png;base64,${inputPng}`).then(response =>
             response.blob()
           )
         ),
@@ -121,6 +128,109 @@ try {
         throw new Error("Unable to compare preview and PDF page pixels.");
       }
 
+      const editor = source.querySelector(".document-editor-input");
+      if (!editor) throw new Error("The dotted-line editor disappeared.");
+      const sourceRect = source.getBoundingClientRect();
+      const editorRect = editor.getBoundingClientRect();
+      const sourceScaleX = sourceRect.width / source.offsetWidth;
+      const sourceScaleY = sourceRect.height / source.offsetHeight;
+      const rasterScale = printBitmap.width / source.offsetWidth;
+      const cropX = ((editorRect.left - sourceRect.left) / sourceScaleX) * rasterScale;
+      const cropY = ((editorRect.top - sourceRect.top) / sourceScaleY) * rasterScale;
+      const cropWidth = editor.offsetWidth * rasterScale;
+      const cropHeight = editor.offsetHeight * rasterScale;
+      const editorCanvas = document.createElement("canvas");
+      editorCanvas.width = inputBitmap.width;
+      editorCanvas.height = inputBitmap.height;
+      const editorContext = editorCanvas.getContext("2d", {
+        willReadFrequently: true,
+      });
+      if (!editorContext) {
+        throw new Error("Unable to compare the actual PDF editor crop.");
+      }
+      editorContext.drawImage(
+        printBitmap,
+        cropX,
+        cropY,
+        cropWidth,
+        cropHeight,
+        0,
+        0,
+        editorCanvas.width,
+        editorCanvas.height
+      );
+      const printEditorPixels = editorContext.getImageData(
+        0,
+        0,
+        editorCanvas.width,
+        editorCanvas.height
+      ).data;
+      const sourceEditorCanvas = document.createElement("canvas");
+      sourceEditorCanvas.width = inputBitmap.width;
+      sourceEditorCanvas.height = inputBitmap.height;
+      const sourceEditorContext = sourceEditorCanvas.getContext("2d", {
+        willReadFrequently: true,
+      });
+      if (!sourceEditorContext) {
+        throw new Error("Unable to inspect the editor screenshot.");
+      }
+      sourceEditorContext.drawImage(inputBitmap, 0, 0);
+      const sourceEditorPixels = sourceEditorContext.getImageData(
+        0,
+        0,
+        sourceEditorCanvas.width,
+        sourceEditorCanvas.height
+      ).data;
+      const readLineWidths = pixels => {
+        const counts = new Array(inputBitmap.height).fill(0);
+        for (let y = 0; y < inputBitmap.height; y += 1) {
+          for (let x = 0; x < inputBitmap.width; x += 1) {
+            const offset = (y * inputBitmap.width + x) * 4;
+            if (
+              pixels[offset + 3] > 0 &&
+              pixels[offset] < 150 &&
+              pixels[offset + 1] < 150 &&
+              pixels[offset + 2] < 150
+            ) {
+              counts[y] += 1;
+            }
+          }
+        }
+        const bands = [];
+        let first = -1;
+        let last = -1;
+        for (let y = 0; y < counts.length; y += 1) {
+          if (counts[y] >= 2) {
+            if (first < 0) first = y;
+            last = y;
+          } else if (first >= 0 && y - last > 2) {
+            bands.push({ top: first, bottom: last });
+            first = -1;
+          }
+        }
+        if (first >= 0) bands.push({ top: first, bottom: last });
+        return bands.map(band => {
+          let minX = inputBitmap.width;
+          let maxX = -1;
+          for (let y = band.top; y <= band.bottom; y += 1) {
+            for (let x = 0; x < inputBitmap.width; x += 1) {
+              const offset = (y * inputBitmap.width + x) * 4;
+              if (
+                pixels[offset + 3] > 0 &&
+                pixels[offset] < 150 &&
+                pixels[offset + 1] < 150 &&
+                pixels[offset + 2] < 150
+              ) {
+                minX = Math.min(minX, x);
+                maxX = Math.max(maxX, x);
+              }
+            }
+          }
+          return maxX >= minX ? maxX - minX + 1 : 0;
+        });
+      };
+      const sourceLineWidths = readLineWidths(sourceEditorPixels);
+      const rasterLineWidths = readLineWidths(printEditorPixels);
       const readBands = (bitmap, isPreview) => {
         context.clearRect(0, 0, width, height);
         if (isPreview) {
@@ -190,6 +300,7 @@ try {
       const previewBands = readBands(previewBitmap, true);
       const printBands = readBands(printBitmap, false);
       previewBitmap.close();
+      inputBitmap.close();
       printBitmap.close();
       const deltas =
         previewBands.length === printBands.length
@@ -203,6 +314,8 @@ try {
       const copyStyle = copy ? getComputedStyle(copy) : null;
       return {
         pageCount: pages.length,
+        sourceLineWidths,
+        rasterLineWidths,
         editorBox: editor
           ? {
               offsetWidth: editor.offsetWidth,
@@ -246,7 +359,12 @@ try {
     } finally {
       pages.forEach(page => URL.revokeObjectURL(page.src));
     }
-  }, previewPageImage.toString("base64"));
+    },
+    {
+      previewPng: previewPageImage.toString("base64"),
+      inputPng: dottedInputImage.toString("base64"),
+    }
+  );
 
   assert.ok(
     onePageParity.pageCount <= 2,
