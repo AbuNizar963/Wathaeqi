@@ -68,9 +68,14 @@ try {
   // Reproduce the user's one-page dotted-line form before the longer
   // pagination fixture. Compare the visible A4 preview against the actual
   // raster page that is embedded in the PDF print document.
+  // Reproduce the actual failure mode: each logical row is deliberately
+  // longer than the editable content width and ends with a visible Arabic
+  // marker. This forces soft wrapping and verifies the final word's position,
+  // not merely short rows that never reach the right/left page boundaries.
   const dottedLineFixture = Array.from(
-    { length: 22 },
-    () => "............................................................"
+    { length: 12 },
+    (_, index) =>
+      `${".".repeat(220)} السطر الختامي رقم ${index + 1} - نهاية النص`
   ).join("\n");
   await input.fill(dottedLineFixture);
   await input.evaluate(element => {
@@ -418,9 +423,9 @@ try {
     `The preview must release obsolete page height after content is shortened: ${JSON.stringify(onePageParity)}`
   );
   assert.ok(
-    onePageParity.previewBands.length === 22 &&
-      onePageParity.printBands.length === 22,
-    `The visible preview and final raster must each contain all 22 lines: ${JSON.stringify(onePageParity)}`
+    onePageParity.previewBands.length > 12 &&
+      onePageParity.printBands.length === onePageParity.previewBands.length,
+    `The long Arabic rows must soft-wrap and the final raster must preserve every visible line: ${JSON.stringify(onePageParity)}`
   );
   assert.ok(
     onePageParity.maxXStartDelta <= 8 &&
@@ -435,7 +440,7 @@ try {
     `Page decorations must be restored after raster measurement: ${JSON.stringify(onePageParity)}`
   );
   console.log(
-    "A4 visible-preview/final-raster line geometry acceptance:",
+    "Long Arabic soft-wrap/final-word A4 parity acceptance:",
     JSON.stringify(onePageParity)
   );
 
