@@ -48,6 +48,13 @@ jobs:
         run: |
           pnpm exec prettier --check client/src/features/document-studio/DocumentStudioPage.tsx client/src/features/document-studio/ResponsiveA4Preview.tsx client/src/features/document-library/DocumentLibraryPage.tsx client/src/features/document-library/PrintDialog.tsx client/src/features/platform-settings/PlatformDocumentSettingsPage.tsx server/app.ts
 
+      - name: Diagnose changed UI formatting
+        run: |
+          for file in client/src/components/HeaderActions.tsx client/src/features/document-studio/documentStudioDesktop.css client/src/features/document-studio/DocumentVersionHistory.tsx client/src/features/workspace/RecentDocumentRow.tsx client/src/index.css; do
+            echo "Formatting diff: $file"
+            pnpm exec prettier "$file" | diff -u "$file" - || true
+          done
+
       - name: Check formatting
         run: pnpm lint
 
