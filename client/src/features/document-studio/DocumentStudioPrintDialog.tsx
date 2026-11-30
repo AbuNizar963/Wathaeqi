@@ -404,7 +404,10 @@ export default function DocumentStudioPrintDialog({
           data-testid="document-print-margins"
         >
           <p className="font-semibold">هوامش الطباعة من إعدادات الوثيقة</p>
-          <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground sm:grid-cols-4">
+          <div className={[
+            "mt-1 grid grid-cols-2 gap-x-4 gap-y-1",
+            "text-xs text-muted-foreground sm:grid-cols-4",
+          ].join(" ")}>
             {DOCUMENT_MARGIN_LABELS.map(({ key, label }) => (
               <span key={key}>
                 {label}: {pageMarginsPt[key].toFixed(2)} pt
