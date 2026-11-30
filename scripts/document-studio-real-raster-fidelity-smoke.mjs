@@ -304,6 +304,15 @@ try {
     true,
     `The editor and print twin boxes differ: ${JSON.stringify(comparison)}`
   );
+  assert.equal(
+    comparison.lineBandCountMatches,
+    true,
+    `The editable textarea and PDF print twin render a different number of visible text lines: ${JSON.stringify(comparison)}`
+  );
+  assert.ok(
+    comparison.maxLineBandDelta <= 1.5,
+    `The editable textarea and PDF print twin shift one or more text lines vertically: ${JSON.stringify(comparison)}`
+  );
   assert.ok(
     comparison.differingRatio < 0.02,
     `Arabic editor and print-copy pixels diverge: ${JSON.stringify(comparison)}`
