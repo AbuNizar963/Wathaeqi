@@ -605,7 +605,9 @@ try {
     );
 
     const { renderA4Pages } =
-      await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
+      await import(
+        "/src/features/document-studio/DocumentStudioPrintDialog.tsx"
+      );
     const pages = await renderA4Pages(source);
     try {
       if (pages.length !== 1) {
