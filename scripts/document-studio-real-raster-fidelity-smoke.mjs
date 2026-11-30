@@ -248,9 +248,14 @@ try {
     }
   }, previewPageImage.toString("base64"));
 
+  assert.equal(
+    onePageParity.pageCount,
+    1,
+    `The shortened dotted-line document must collapse to one A4 page: ${JSON.stringify(onePageParity)}`
+  );
   assert.ok(
-    onePageParity.pageCount >= 1,
-    `The dotted-line reproduction must produce an A4 page: ${JSON.stringify(onePageParity)}`
+    onePageParity.sourceHeight <= onePageParity.a4PageHeight + 2,
+    `The preview must release obsolete page height after content is shortened: ${JSON.stringify(onePageParity)}`
   );
   assert.ok(
     onePageParity.printBands.length > 0,
