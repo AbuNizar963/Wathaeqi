@@ -87,7 +87,9 @@ try {
     const source = document.querySelector(".document-a4-preview-page");
     if (!source) throw new Error("The A4 preview is missing.");
     const { renderA4Pages } =
-      await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
+      await import(
+        "/src/features/document-studio/DocumentStudioPrintDialog.tsx"
+      );
     const pages = await renderA4Pages(source);
     try {
       if (pages.length === 0) {
