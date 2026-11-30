@@ -378,6 +378,23 @@ try {
     onePageParity.printBands.length > 0,
     `The first PDF raster page must contain visible text: ${JSON.stringify(onePageParity)}`
   );
+  assert.equal(
+    onePageParity.sourceLineWidths.length,
+    22,
+    `The editable dotted-line fixture must preserve all 22 lines: ${JSON.stringify(onePageParity)}`
+  );
+  assert.equal(
+    onePageParity.rasterLineWidths.length,
+    22,
+    `The final A4 raster must preserve all 22 dotted lines: ${JSON.stringify(onePageParity)}`
+  );
+  assert.ok(
+    Math.abs(
+      onePageParity.rasterLineWidths.at(-1) -
+        onePageParity.sourceLineWidths.at(-1)
+    ) <= 8,
+    `The final dotted line must retain its source width in the PDF raster: ${JSON.stringify(onePageParity)}`
+  );
   console.log(
     "A4 preview/page raster band diagnostic (the native editor-vs-copy comparison below is the gating parity check):",
     JSON.stringify(onePageParity)
