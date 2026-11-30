@@ -10,7 +10,8 @@ const context = await browser.newContext({
 });
 
 try {
-  const page = await context.newPage();
+  let page;
+  page = await context.newPage();
   await page.route("**/*", async route => {
     const requestUrl = new URL(route.request().url());
     if (requestUrl.hostname === "127.0.0.1" && requestUrl.port === "4174") {
@@ -58,7 +59,7 @@ try {
     const container = document.createElement("div");
     container.id = "document-studio-raster-fidelity-harness";
     document.body.append(container);
-    (window as unknown as { __unmountRasterHarness?: () => void })
+    window
       .__unmountRasterHarness = harness.mountDocumentStudioPrintHarness(container);
   });
 
@@ -127,10 +128,7 @@ try {
     const restore = showDocumentEditorPrintCopies(source);
     const previousDisplay = editor.style.display;
     editor.style.display = "none";
-    (window as unknown as {
-      __restoreRasterPrintCopy?: () => void;
-      __previousEditorDisplay?: string;
-    }).__restoreRasterPrintCopy = () => {
+    window.__restoreRasterPrintCopy = () => {
       editor.style.display = previousDisplay;
       restore();
     };
@@ -271,7 +269,7 @@ try {
   );
 
   await page.evaluate(() => {
-    (window as unknown as { __restoreRasterPrintCopy?: () => void })
+    window
       .__restoreRasterPrintCopy?.();
   });
 
@@ -340,10 +338,10 @@ try {
     JSON.stringify({ sourceMetrics, printMetrics, comparison, capture })
   );
 } finally {
-  await page?.evaluate?.(() => {
+  if (page) await page.evaluate(() => {
     (window as unknown as { __restoreRasterPrintCopy?: () => void })
       .__restoreRasterPrintCopy?.();
-    (window as unknown as { __unmountRasterHarness?: () => void })
+    window
       .__unmountRasterHarness?.();
   }).catch(() => undefined);
   await context.close();
