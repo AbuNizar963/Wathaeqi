@@ -344,7 +344,10 @@ export default function HeaderActions({
                       }}
                     >
                       <span>تثبيت التطبيق</span>
-                      <Download className="size-4 shrink-0" aria-hidden="true" />
+                      <Download
+                      className="size-4 shrink-0"
+                      aria-hidden="true"
+                    />
                     </Button>
                   ) : null}
                   <div role="separator" className="my-2 h-px bg-border" />
