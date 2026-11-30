@@ -395,11 +395,20 @@ export default function DocumentStudioPrintDialog({
         >
           <p className="font-semibold">هوامش الطباعة من إعدادات الوثيقة</p>
           <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground sm:grid-cols-4">
-            {Object.entries(getDocumentPageMarginsPt(settings)).map(([side, value]) => (
-              <span key={side}>
-                {side === "top" ? "أعلى" : side === "right" ? "يمين" : side === "bottom" ? "أسفل" : "يسار"}: {value.toFixed(2)} pt
-              </span>
-            ))}
+            {Object.entries(getDocumentPageMarginsPt(settings)).map(
+              ([side, value]) => (
+                <span key={side}>
+                  {side === "top"
+                    ? "أعلى"
+                    : side === "right"
+                      ? "يمين"
+                      : side === "bottom"
+                        ? "أسفل"
+                        : "يسار"}
+                  : {value.toFixed(2)} pt
+                </span>
+              )
+            )}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
             تُستخدم الهوامش نفسها في المعاينة ومربع الكتابة وملف PDF، ولا تُضاف هوامش طباعة مستقلة.
