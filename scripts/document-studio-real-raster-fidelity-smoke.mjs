@@ -464,6 +464,11 @@ try {
 
     // Exercise four different stored page margins, not just the default 10mm.
     source.style.padding = "18mm 13mm 21mm 25mm";
+    // Let the editor's ResizeObserver recalculate the textarea height after
+    // the page content width changes; measure only the settled preview layout.
+    await new Promise(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))
+    );
     const style = getComputedStyle(source);
     const signatureRect = signature.getBoundingClientRect();
     return {
