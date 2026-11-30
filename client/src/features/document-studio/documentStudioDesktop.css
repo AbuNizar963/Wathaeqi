@@ -250,3 +250,9 @@
     display: none;
   }
 }
+
+@media (min-width: 1025px) {
+  .document-studio-workspace-grid:has(> .document-studio-document-list.hidden) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
