@@ -21,7 +21,10 @@ import PrintSettingsPanel from "../document-library/PrintSettingsPanel";
 import { measureA4Page } from "./a4PrintLayout";
 import { applyDocumentPrintVisibility } from "./documentPrintSections";
 import { getA4SourcePageBounds, type A4LineBox } from "./documentPageLayout";
-import { showDocumentEditorPrintCopies } from "./documentEditorPrintLayout";
+import {
+  showDocumentEditorPrintCopies,
+  syncDocumentEditorTextareaValues,
+} from "./documentEditorPrintLayout";
 import type {
   PagesPerSheet,
   PrintLayoutMode,
@@ -56,6 +59,52 @@ function collectA4LineBoxes(element: HTMLElement): A4LineBox[] {
   const scaleX = Math.max(0.01, Math.abs(transform.a) || 1);
   const scaleY = Math.max(0.01, Math.abs(transform.d) || 1);
   const boxes: A4LineBox[] = [];
+
+  // Textarea values are not exposed as child text nodes to Range. Build their
+  // pagination guides from the native control's own measured line metrics so
+  // page breaks remain aligned after capturing the textarea itself.
+  const textareas = Array.from(
+    element.querySelectorAll<HTMLTextAreaElement>(".document-editor-input")
+  );
+  for (const textarea of textareas) {
+    const style = window.getComputedStyle(textarea);
+    const parsedLineHeight = Number.parseFloat(style.lineHeight);
+    const fontSize = Number.parseFloat(style.fontSize);
+    const lineHeight =
+      Number.isFinite(parsedLineHeight) && parsedLineHeight > 0
+        ? parsedLineHeight
+        : Number.isFinite(fontSize) && fontSize > 0
+          ? fontSize * 1.2
+          : 19.2;
+    const paddingTop = Number.parseFloat(style.paddingTop) || 0;
+    const paddingRight = Number.parseFloat(style.paddingRight) || 0;
+    const paddingBottom = Number.parseFloat(style.paddingBottom) || 0;
+    const paddingLeft = Number.parseFloat(style.paddingLeft) || 0;
+    const contentHeight = Math.max(
+      lineHeight,
+      textarea.scrollHeight - paddingTop - paddingBottom
+    );
+    const lineCount = Math.max(1, Math.ceil(contentHeight / lineHeight));
+    const rect = textarea.getBoundingClientRect();
+    const left = (rect.left - pageRect.left) / scaleX + paddingLeft;
+    const right = (rect.right - pageRect.left) / scaleX - paddingRight;
+    const firstLineTop = (rect.top - pageRect.top) / scaleY + paddingTop;
+
+    for (let index = 0; index < lineCount; index += 1) {
+      const top = firstLineTop + index * lineHeight;
+      const bottom = Math.min(top + lineHeight, firstLineTop + contentHeight);
+      if (bottom <= top) continue;
+      boxes.push({
+        xStart: Math.min(left, right),
+        xEnd: Math.max(left, right),
+        top,
+        bottom,
+        y: top + (bottom - top) / 2,
+        height: bottom - top,
+      });
+    }
+  }
+
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
 
   while (walker.nextNode()) {
@@ -99,18 +148,17 @@ export async function renderA4Pages(
   // html-to-image renders the real DOM through an SVG foreignObject, so Arabic
   // shaping and the letterhead layout match the on-screen page exactly.
   const { toCanvas } = await import("html-to-image");
-  const inputs = Array.from(
-    element.querySelectorAll<HTMLElement>(
-      ".document-editor-input, .document-studio-no-print"
-    )
+  const noPrintNodes = Array.from(
+    element.querySelectorAll<HTMLElement>(".document-studio-no-print")
   );
   const warnings = Array.from(
     element.querySelectorAll<HTMLElement>(".document-editor-warning")
   );
-  const previous = [...inputs, ...warnings].map(node => node.style.display);
+  const hiddenNodes = Array.from(new Set([...noPrintNodes, ...warnings]));
+  const previousDisplays = hiddenNodes.map(node => node.style.display);
   const restorePrintCopies = showDocumentEditorPrintCopies(element);
 
-  [...inputs, ...warnings].forEach(node => {
+  hiddenNodes.forEach(node => {
     node.style.display = "none";
   });
 
@@ -120,7 +168,7 @@ export async function renderA4Pages(
   const pages: SourcePage[] = [];
 
   try {
-    // Measure after switching to the exact textarea copy used for print.
+    // Measure the native textarea after its caret and print-only copy are hidden.
     // Render one physical A4 page at a time: a single tall foreignObject canvas
     // can exceed browser raster limits and produce horizontal corruption.
     await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
@@ -186,6 +234,10 @@ export async function renderA4Pages(
       ].join(";");
 
       const pageClone = element.cloneNode(true) as HTMLElement;
+      // The detached page clone must carry the current edited value, not the
+      // textarea's original/default child text. html-to-image preserves the
+      // live value of the node it receives, so sync this intermediate clone.
+      syncDocumentEditorTextareaValues(element, pageClone);
       const pageTop = sourcePageBounds[pageIndex]!.top;
       Object.assign(
         pageClone.style,
@@ -243,8 +295,8 @@ export async function renderA4Pages(
     pages.forEach(page => URL.revokeObjectURL(page.src));
     throw error;
   } finally {
-    [...inputs, ...warnings].forEach((node, index) => {
-      node.style.display = previous[index] ?? "";
+    hiddenNodes.forEach((node, index) => {
+      node.style.display = previousDisplays[index] ?? "";
     });
     restorePrintCopies();
   }

@@ -74,6 +74,7 @@ try {
   ).join("\n");
   await input.fill(dottedLineFixture);
   await input.evaluate(element => {
+    element.blur();
     element.style.fontSize = "12px";
     element.style.lineHeight = "20px";
   });
@@ -487,235 +488,76 @@ try {
     };
   });
 
-  const editorImage = await input.screenshot({ animations: "disabled" });
-  await page.evaluate(async () => {
-    const source = document.querySelector(".document-a4-preview-page");
-    const editor = source?.querySelector(".document-editor-input");
-    if (!source || !editor)
-      throw new Error("The real editor source disappeared.");
-    const { showDocumentEditorPrintCopies } =
-      await import("/src/features/document-studio/documentEditorPrintLayout.ts");
-    const restore = showDocumentEditorPrintCopies(source);
-    const previousDisplay = editor.style.display;
-    editor.style.display = "none";
-    window.__restoreRasterPrintCopy = () => {
-      editor.style.display = previousDisplay;
-      restore();
-    };
-    await new Promise(resolve =>
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-    );
-  });
-
-  const printCopy = page.locator(".document-editor-print-copy");
-  await printCopy.waitFor({ state: "visible" });
-  const copyImage = await printCopy.screenshot({ animations: "disabled" });
-  const comparison = await page.evaluate(
-    async ({ editorPng, copyPng }) => {
-      const decode = async base64 =>
-        createImageBitmap(
-          await fetch(`data:image/png;base64,${base64}`).then(response =>
-            response.blob()
-          )
-        );
-      const [editorBitmap, copyBitmap] = await Promise.all([
-        decode(editorPng),
-        decode(copyPng),
-      ]);
-      if (
-        editorBitmap.width !== copyBitmap.width ||
-        editorBitmap.height !== copyBitmap.height
-      ) {
-        return {
-          dimensionsMatch: false,
-          editor: [editorBitmap.width, editorBitmap.height],
-          copy: [copyBitmap.width, copyBitmap.height],
-          differingRatio: 1,
-        };
-      }
-
-      const canvas = document.createElement("canvas");
-      canvas.width = editorBitmap.width;
-      canvas.height = editorBitmap.height;
-      const context = canvas.getContext("2d", { willReadFrequently: true });
-      if (!context)
-        throw new Error("Unable to compare editor and print pixels.");
-      context.drawImage(editorBitmap, 0, 0);
-      const editorPixels = context.getImageData(
-        0,
-        0,
-        canvas.width,
-        canvas.height
-      ).data;
-      context.clearRect(0, 0, canvas.width, canvas.height);
-      context.drawImage(copyBitmap, 0, 0);
-      const copyPixels = context.getImageData(
-        0,
-        0,
-        canvas.width,
-        canvas.height
-      ).data;
-      let differingPixels = 0;
-      let sampledPixels = 0;
-      for (let y = 0; y < canvas.height; y += 1) {
-        for (let x = 0; x < canvas.width; x += 1) {
-          const offset = (y * canvas.width + x) * 4;
-          const difference = Math.max(
-            Math.abs(editorPixels[offset] - copyPixels[offset]),
-            Math.abs(editorPixels[offset + 1] - copyPixels[offset + 1]),
-            Math.abs(editorPixels[offset + 2] - copyPixels[offset + 2]),
-            Math.abs(editorPixels[offset + 3] - copyPixels[offset + 3])
-          );
-          if (difference > 48) differingPixels += 1;
-          sampledPixels += 1;
-        }
-      }
-
-      // A global pixel ratio can hide a missing or displaced dotted text line:
-      // each line occupies only a small fraction of the page. Compare the
-      // horizontal ink bands independently so every visual line is accounted
-      // for and its baseline cannot drift while the overall ratio still passes.
-      const findInkBands = pixels => {
-        const rowCounts = new Array(canvas.height).fill(0);
-        const firstColumn = Math.floor(canvas.width * 0.02);
-        const lastColumn = Math.ceil(canvas.width * 0.98);
-        for (let y = 0; y < canvas.height; y += 1) {
-          for (let x = firstColumn; x < lastColumn; x += 1) {
-            const offset = (y * canvas.width + x) * 4;
-            if (
-              pixels[offset + 3] > 0 &&
-              pixels[offset] < 175 &&
-              pixels[offset + 1] < 175 &&
-              pixels[offset + 2] < 175
-            ) {
-              rowCounts[y] += 1;
-            }
-          }
-        }
-
-        const minimumInkPixels = Math.max(3, Math.floor(canvas.width * 0.002));
-        const bands = [];
-        let start = -1;
-        let lastInkRow = -1;
-        for (let y = 0; y < rowCounts.length; y += 1) {
-          if (rowCounts[y] >= minimumInkPixels) {
-            if (start < 0) start = y;
-            lastInkRow = y;
-          } else if (start >= 0 && y - lastInkRow > 2) {
-            bands.push({
-              top: start,
-              bottom: lastInkRow,
-              center: (start + lastInkRow) / 2,
-            });
-            start = -1;
-          }
-        }
-        if (start >= 0) {
-          bands.push({
-            top: start,
-            bottom: lastInkRow,
-            center: (start + lastInkRow) / 2,
-          });
-        }
-        return bands;
-      };
-
-      const editorLineBands = findInkBands(editorPixels);
-      const printLineBands = findInkBands(copyPixels);
-      const lineBandDifferences =
-        editorLineBands.length === printLineBands.length
-          ? editorLineBands.map((band, index) => ({
-              index,
-              editorCenter: band.center,
-              printCenter: printLineBands[index].center,
-              delta: Math.abs(band.center - printLineBands[index].center),
-            }))
-          : [];
-
-      editorBitmap.close();
-      copyBitmap.close();
-      return {
-        dimensionsMatch: true,
-        editor: [canvas.width, canvas.height],
-        copy: [canvas.width, canvas.height],
-        differingRatio: differingPixels / sampledPixels,
-        editorLineBands,
-        printLineBands,
-        lineBandCountMatches: editorLineBands.length === printLineBands.length,
-        maxLineBandDelta: lineBandDifferences.reduce(
-          (maximum, band) => Math.max(maximum, band.delta),
-          0
-        ),
-        lineBandDifferences,
-      };
-    },
-    {
-      editorPng: editorImage.toString("base64"),
-      copyPng: copyImage.toString("base64"),
-    }
-  );
-
-  const printMetrics = await page.evaluate(() => {
+  const nativeCaptureState = await page.evaluate(async () => {
     const source = document.querySelector(".document-a4-preview-page");
     const editor = source?.querySelector(".document-editor-input");
     const copy = source?.querySelector(".document-editor-print-copy");
     const signature = source?.querySelector(".document-signature-block");
     if (!source || !editor || !copy || !signature) {
-      throw new Error("The print twin or signature is missing.");
+      throw new Error(
+        "The editor, print-only substitute, or signature is missing."
+      );
     }
-    const signatureTop =
-      signature.getBoundingClientRect().top -
-      source.getBoundingClientRect().top;
-    return {
-      copyWidth: copy.getBoundingClientRect().width,
-      copyHeight: copy.getBoundingClientRect().height,
-      copyOffsetHeight: copy.offsetHeight,
-      copyScrollHeight: copy.scrollHeight,
-      copyTextLength: copy.textContent?.length ?? 0,
-      signatureTop,
-      pagePadding: getComputedStyle(source).padding,
+
+    const before = {
+      inputDisplay: editor.style.display,
+      inputCaretColor: editor.style.caretColor,
+      inputPlaceholder: editor.placeholder,
+      copyDisplay: copy.style.display,
+      value: editor.value,
+      signatureTop:
+        signature.getBoundingClientRect().top -
+        source.getBoundingClientRect().top,
     };
+    const { showDocumentEditorPrintCopies } =
+      await import("/src/features/document-studio/documentEditorPrintLayout.ts");
+    const restore = showDocumentEditorPrintCopies(source);
+    const during = {
+      inputDisplay: editor.style.display,
+      inputCaretColor: editor.style.caretColor,
+      inputPlaceholder: editor.placeholder,
+      copyDisplay: copy.style.display,
+      value: editor.value,
+    };
+    restore();
+    const after = {
+      inputDisplay: editor.style.display,
+      inputCaretColor: editor.style.caretColor,
+      inputPlaceholder: editor.placeholder,
+      copyDisplay: copy.style.display,
+      value: editor.value,
+      signatureTop:
+        signature.getBoundingClientRect().top -
+        source.getBoundingClientRect().top,
+    };
+    return { before, during, after };
   });
 
   assert.equal(
-    comparison.dimensionsMatch,
-    true,
-    `The editor and print twin boxes differ: ${JSON.stringify(comparison)}`
+    nativeCaptureState.during.inputDisplay,
+    nativeCaptureState.before.inputDisplay,
+    "PDF preparation must keep the original textarea rendered."
   );
   assert.equal(
-    comparison.lineBandCountMatches,
-    true,
-    `The editable textarea and PDF print twin render a different number of visible text lines: ${JSON.stringify(comparison)}`
-  );
-  assert.ok(
-    comparison.maxLineBandDelta <= 1.5,
-    `The editable textarea and PDF print twin shift one or more text lines vertically: ${JSON.stringify(comparison)}`
-  );
-  assert.ok(
-    comparison.differingRatio < 0.02,
-    `Arabic editor and print-copy pixels diverge: ${JSON.stringify(comparison)}`
+    nativeCaptureState.during.inputCaretColor,
+    "transparent",
+    "The editor caret must be hidden only during capture."
   );
   assert.equal(
-    printMetrics.copyTextLength,
-    sourceMetrics.textLength,
-    "The print twin must contain the complete editable text."
+    nativeCaptureState.during.inputPlaceholder,
+    "",
+    "The editor placeholder must not leak into the PDF."
   );
-  assert.ok(
-    Math.abs(printMetrics.copyWidth - sourceMetrics.editorWidth) <= 1,
-    "The print twin width must match the real textarea width."
+  assert.equal(
+    nativeCaptureState.during.copyDisplay,
+    "none",
+    "The layout-div substitute must not be used for PDF rendering."
   );
-  assert.ok(
-    Math.abs(printMetrics.signatureTop - sourceMetrics.signatureTop) <= 1,
-    `Replacing the textarea with the print twin must not move the signature: ${JSON.stringify({ source: sourceMetrics, print: printMetrics })}`
+  assert.deepEqual(
+    nativeCaptureState.after,
+    nativeCaptureState.before,
+    "PDF preparation must restore all editor state and leave the signature in place."
   );
-  assert.ok(
-    printMetrics.copyScrollHeight <= sourceMetrics.editorScrollHeight + 1,
-    "The print twin must not wrap the real Arabic text into extra hidden lines."
-  );
-
-  await page.evaluate(() => {
-    window.__restoreRasterPrintCopy?.();
-  });
 
   const capture = await page.evaluate(async () => {
     const source = document.querySelector(".document-a4-preview-page");
@@ -777,7 +619,7 @@ try {
 
   console.log(
     "Real Document Studio Arabic raster fidelity acceptance passed:",
-    JSON.stringify({ sourceMetrics, printMetrics, comparison, capture })
+    JSON.stringify({ sourceMetrics, nativeCaptureState, capture })
   );
   await page.emulateMedia({ media: "print" });
   const printSurface = await page.evaluate(async () => {

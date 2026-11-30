@@ -1,14 +1,3 @@
-type InlineLayoutState = {
-  display: string;
-  height: string;
-  width: string;
-  minHeight: string;
-  boxSizing: string;
-  whiteSpace: string;
-  overflowWrap: string;
-  typography: Record<string, string | undefined>;
-};
-
 const PRINT_TYPOGRAPHY_PROPERTIES = [
   "fontFamily",
   "fontSize",
@@ -33,85 +22,181 @@ const PRINT_TYPOGRAPHY_PROPERTIES = [
   "paddingLeft",
 ] as const;
 
+type InputPrintState = {
+  input: HTMLTextAreaElement | null;
+  caretColor: string;
+  placeholder: string;
+};
+
+type PrintCopyState = {
+  copy: HTMLElement;
+  display: string;
+  height: string;
+  width: string;
+  minHeight: string;
+  boxSizing: string;
+  whiteSpace: string;
+  overflowWrap: string;
+  typography: Record<string, string | undefined>;
+};
+
 /**
- * The textarea is the editing source of truth. Its print-only text twin must
- * use the same measured box AND typography: otherwise browser-specific
- * textarea defaults (especially line metrics and padding on Android) change
- * wrapping, moving the final dotted lines and the signature in the PDF.
+ * Keep the live textarea as the source rendered by the PDF capture.
+ *
+ * A div with copied typography is not a faithful substitute for a textarea:
+ * Chromium can wrap Arabic text differently between form controls and normal
+ * block elements. html-to-image 1.11.13 preserves textarea values when it
+ * clones the DOM, so capturing the real control avoids a second line-layout
+ * engine and keeps the final line exactly where the editor placed it.
+ *
+ * Legacy PNG/vector paths without a native textarea retain the synchronized
+ * print-copy fallback, including the original measured dimensions.
  */
 export function showDocumentEditorPrintCopies(
   element: HTMLElement
 ): () => void {
   const inputs = Array.from(
-    element.querySelectorAll<HTMLTextAreaElement>(".document-editor-input")
+    element.querySelectorAll<HTMLElement>(".document-editor-input")
   );
   const copies = Array.from(
     element.querySelectorAll<HTMLElement>(".document-editor-print-copy")
   );
-  const previous: InlineLayoutState[] = copies.map(copy => {
-    const typography = Object.fromEntries(
+  const inputStates: InputPrintState[] = inputs.map(candidate => {
+    const input =
+      candidate.tagName === "TEXTAREA"
+        ? (candidate as HTMLTextAreaElement)
+        : null;
+    return {
+      input,
+      caretColor: input?.style.caretColor ?? "",
+      placeholder: input?.placeholder ?? "",
+    };
+  });
+  const copyStates: PrintCopyState[] = copies.map(copy => ({
+    copy,
+    display: copy.style.display,
+    height: copy.style.height,
+    width: copy.style.width,
+    minHeight: copy.style.minHeight,
+    boxSizing: copy.style.boxSizing,
+    whiteSpace: copy.style.whiteSpace,
+    overflowWrap: copy.style.overflowWrap,
+    typography: Object.fromEntries(
       PRINT_TYPOGRAPHY_PROPERTIES.map(property => [
         property,
         copy.style[property],
       ])
-    );
-    return {
-      display: copy.style.display,
-      height: copy.style.height,
-      width: copy.style.width,
-      minHeight: copy.style.minHeight,
-      boxSizing: copy.style.boxSizing,
-      whiteSpace: copy.style.whiteSpace,
-      overflowWrap: copy.style.overflowWrap,
-      typography,
-    };
+    ),
+  }));
+
+  inputs.forEach((candidate, index) => {
+    const state = inputStates[index];
+    const copy = copies[index];
+    if (state?.input) {
+      state.input.style.caretColor = "transparent";
+      state.input.placeholder = "";
+      if (copy) copy.style.display = "none";
+      return;
+    }
+
+    if (!copy) return;
+    copy.style.display = "block";
+
+    // Preserve the old print-copy sizing path for vector/legacy callers whose
+    // source is a measured layout element rather than a native textarea.
+    const measuredInput = candidate as
+      | (HTMLElement & {
+          scrollHeight?: number;
+          offsetWidth?: number;
+          offsetHeight?: number;
+        })
+      | undefined;
+    if (
+      !measuredInput ||
+      !Number.isFinite(measuredInput.offsetWidth) ||
+      !Number.isFinite(measuredInput.offsetHeight) ||
+      !Number.isFinite(measuredInput.scrollHeight)
+    ) {
+      return;
+    }
+
+    const inputStyle =
+      measuredInput.ownerDocument?.defaultView?.getComputedStyle(
+        measuredInput
+      ) ??
+      (typeof window !== "undefined"
+        ? window.getComputedStyle(measuredInput)
+        : undefined);
+    if (inputStyle) {
+      copy.style.whiteSpace = inputStyle.whiteSpace;
+      copy.style.overflowWrap = inputStyle.overflowWrap;
+      copy.style.boxSizing = inputStyle.boxSizing;
+      for (const property of PRINT_TYPOGRAPHY_PROPERTIES) {
+        copy.style[property] = inputStyle[property];
+      }
+    }
+    copy.style.width = `${measuredInput.offsetWidth}px`;
+    copy.style.minHeight = "0";
+    copy.style.height = `${Math.max(
+      measuredInput.scrollHeight,
+      measuredInput.offsetHeight
+    )}px`;
   });
 
   copies.forEach((copy, index) => {
-    const input = inputs[index];
+    if (inputs[index]) return;
     copy.style.display = "block";
-    copy.style.whiteSpace = "pre-wrap";
-    copy.style.overflowWrap = "anywhere";
-    copy.style.boxSizing = "border-box";
-
-    if (input) {
-      const inputStyle =
-        input.ownerDocument?.defaultView?.getComputedStyle(input) ??
-        (typeof window !== "undefined"
-          ? window.getComputedStyle(input)
-          : undefined);
-      if (inputStyle) {
-        for (const property of PRINT_TYPOGRAPHY_PROPERTIES) {
-          copy.style[property] = inputStyle[property];
-        }
-      }
-      // The editable textarea and its print twin must share the same content
-      // box width. Matching computed padding above keeps wrapping identical.
-      // getBoundingClientRect() includes ancestor transforms. The preview page
-      // is scaled on phones, so using its visual width here would scale the
-      // print twin a second time. offsetWidth/offsetHeight retain native layout
-      // dimensions and keep editor wrapping independent from preview zoom.
-      copy.style.width = `${input.offsetWidth}px`;
-      copy.style.minHeight = "0";
-      copy.style.height = `${Math.max(input.scrollHeight, input.offsetHeight)}px`;
-    }
   });
 
   return () => {
-    copies.forEach((copy, index) => {
-      const state = previous[index];
-      if (!state) return;
-      copy.style.display = state.display;
-      copy.style.height = state.height;
-      copy.style.width = state.width;
-      copy.style.minHeight = state.minHeight;
-      copy.style.boxSizing = state.boxSizing;
-      copy.style.whiteSpace = state.whiteSpace;
-      copy.style.overflowWrap = state.overflowWrap;
+    inputStates.forEach(state => {
+      if (!state.input) return;
+      state.input.style.caretColor = state.caretColor;
+      state.input.placeholder = state.placeholder;
+    });
+    copyStates.forEach(state => {
+      state.copy.style.display = state.display;
+      state.copy.style.height = state.height;
+      state.copy.style.width = state.width;
+      state.copy.style.minHeight = state.minHeight;
+      state.copy.style.boxSizing = state.boxSizing;
+      state.copy.style.whiteSpace = state.whiteSpace;
+      state.copy.style.overflowWrap = state.overflowWrap;
       for (const property of PRINT_TYPOGRAPHY_PROPERTIES) {
         const value = state.typography[property];
-        if (value !== undefined) copy.style[property] = value;
+        if (value !== undefined) state.copy.style[property] = value;
       }
     });
   };
+}
+
+/**
+ * DOM cloneNode does not consistently preserve a textarea's live value.
+ * Synchronize the detached page clone before html-to-image clones it again;
+ * otherwise the PDF can silently render the textarea's original/default text.
+ */
+export function syncDocumentEditorTextareaValues(
+  source: HTMLElement,
+  clone: HTMLElement
+): void {
+  const sourceInputs = Array.from(
+    source.querySelectorAll<HTMLTextAreaElement>(".document-editor-input")
+  );
+  const clonedInputs = Array.from(
+    clone.querySelectorAll<HTMLTextAreaElement>(".document-editor-input")
+  );
+
+  if (sourceInputs.length !== clonedInputs.length) {
+    throw new Error("تعذر مزامنة نص المحرر مع نسخة PDF.");
+  }
+
+  sourceInputs.forEach((input, index) => {
+    const clonedInput = clonedInputs[index];
+    if (!clonedInput) {
+      throw new Error("تعذر العثور على حقل النص المطابق في نسخة PDF.");
+    }
+    clonedInput.value = input.value;
+    clonedInput.placeholder = "";
+    clonedInput.style.caretColor = "transparent";
+  });
 }
