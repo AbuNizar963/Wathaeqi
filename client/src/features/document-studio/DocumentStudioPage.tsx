@@ -2416,6 +2416,7 @@ export default function DocumentStudioPage() {
         onOpenChange={setNativePrintOpen}
         title={(selectedDocument?.title ?? documentTitle) || "وثيقة جديدة"}
         pageElement={documentPageRef.current}
+        settings={platformDocumentSettings.data}
         onBeforePrint={async () => {
           if (selectedDocument) {
             await recordDocumentPrintMutation.mutateAsync({
