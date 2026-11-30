@@ -57,7 +57,8 @@ export default function DocumentVersionHistory({
             </Badge>
           </div>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            تُحفظ التعديلات الفعلية فقط؛ الإصدار الرسمي حالة مستقلة عن سجل النسخ.
+            تُحفظ التعديلات الفعلية فقط؛ الإصدار الرسمي حالة مستقلة عن سجل
+            النسخ.
           </p>
         </div>
         <Button
