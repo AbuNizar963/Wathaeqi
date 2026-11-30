@@ -494,7 +494,9 @@ try {
     const copy = source?.querySelector(".document-editor-print-copy");
     const signature = source?.querySelector(".document-signature-block");
     if (!source || !editor || !copy || !signature) {
-      throw new Error("The editor, print-only substitute, or signature is missing.");
+      throw new Error(
+        "The editor, print-only substitute, or signature is missing."
+      );
     }
 
     const before = {
