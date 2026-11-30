@@ -241,3 +241,9 @@
     font-size: 0.76rem;
   }
 }
+
+@media (max-width: 1024px) {
+  .document-studio-list-collapse {
+    display: none;
+  }
+}
