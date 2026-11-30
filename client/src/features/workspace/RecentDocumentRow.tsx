@@ -35,7 +35,7 @@ export default function RecentDocumentRow({
   return (
     <article
       data-testid="recent-document-row"
-      className="grid min-w-0 grid-cols-1 gap-3 bg-card p-3 transition-colors hover:bg-muted/30 sm:p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center"
+      className="grid min-w-0 grid-cols-1 gap-3 bg-card p-3 transition-colors hover:bg-muted/30 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(8rem,auto)_auto_auto] lg:gap-4"
     >
       <button
         type="button"
@@ -56,42 +56,49 @@ export default function RecentDocumentRow({
           <span className="mt-0.5 block text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]">
             {document.subject || document.category}
           </span>
-          <span className="mt-1 flex flex-wrap items-baseline gap-x-1 text-xs leading-5 text-muted-foreground">
-            <span>رقم الوثيقة:</span>
-            <bdi
-              dir="ltr"
-              className="tabular-nums font-semibold text-foreground"
-            >
-              {document.serialCode || "غير مرقمة"}
-            </bdi>
-          </span>
         </span>
       </button>
 
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 lg:justify-end">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <Badge variant="outline" className={statusClassName}>
-            {statusLabel}
-          </Badge>
-          <time
-            dir="ltr"
-            className="text-xs font-medium tabular-nums text-muted-foreground"
-          >
-            {dateLabel}
-          </time>
+      <dl className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-1 text-xs sm:col-span-2 sm:grid-cols-[minmax(0,1fr)_auto] lg:col-span-1 lg:grid-cols-1 lg:gap-y-1.5">
+        <div className="flex min-w-0 items-baseline gap-1">
+          <dt className="shrink-0 text-muted-foreground">رقم الوثيقة</dt>
+          <dd className="min-w-0 font-semibold text-foreground">
+            <bdi dir="ltr" className="break-all tabular-nums">
+              {document.serialCode || "غير مرقمة"}
+            </bdi>
+          </dd>
         </div>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="min-h-11 shrink-0 gap-2"
-          onClick={onPrint}
-          aria-label={`طباعة الوثيقة ${document.title}`}
-        >
-          <Printer className="size-4" aria-hidden="true" />
-          طباعة
-        </Button>
-      </div>
+        <div className="flex min-w-0 items-baseline gap-1 sm:justify-end lg:justify-start">
+          <dt className="shrink-0 text-muted-foreground">التاريخ</dt>
+          <dd>
+            <time
+              dir="ltr"
+              className="font-medium tabular-nums text-muted-foreground"
+            >
+              {dateLabel}
+            </time>
+          </dd>
+        </div>
+      </dl>
+
+      <Badge
+        variant="outline"
+        className={`w-fit shrink-0 ${statusClassName}`}
+      >
+        {statusLabel}
+      </Badge>
+
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="min-h-10 shrink-0 gap-2 sm:col-start-2 sm:row-start-1 sm:justify-self-end lg:col-auto lg:row-auto"
+        onClick={onPrint}
+        aria-label={`طباعة الوثيقة ${document.title}`}
+      >
+        <Printer className="size-4" aria-hidden="true" />
+        طباعة
+      </Button>
     </article>
   );
 }
