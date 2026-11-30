@@ -1,3 +1,4 @@
+// Keep these focused unit tests in the default Node environment; no DOM package is required.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { showDocumentEditorPrintCopies } from "./documentEditorPrintLayout";
 
