@@ -21,7 +21,10 @@ import PrintSettingsPanel from "../document-library/PrintSettingsPanel";
 import { measureA4Page } from "./a4PrintLayout";
 import { applyDocumentPrintVisibility } from "./documentPrintSections";
 import { getA4SourcePageBounds, type A4LineBox } from "./documentPageLayout";
-import { showDocumentEditorPrintCopies } from "./documentEditorPrintLayout";
+import {
+  showDocumentEditorPrintCopies,
+  syncDocumentEditorTextareaValues,
+} from "./documentEditorPrintLayout";
 import type {
   PagesPerSheet,
   PrintLayoutMode,
@@ -231,6 +234,10 @@ export async function renderA4Pages(
       ].join(";");
 
       const pageClone = element.cloneNode(true) as HTMLElement;
+      // The detached page clone must carry the current edited value, not the
+      // textarea's original/default child text. html-to-image preserves the
+      // live value of the node it receives, so sync this intermediate clone.
+      syncDocumentEditorTextareaValues(element, pageClone);
       const pageTop = sourcePageBounds[pageIndex]!.top;
       Object.assign(
         pageClone.style,
