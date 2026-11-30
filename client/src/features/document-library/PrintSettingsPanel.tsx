@@ -13,6 +13,7 @@ export interface PrintSettingsPanelProps {
   onOrientationChange: (value: PrintOrientation) => void;
   marginMm: number;
   onMarginChange: (value: number) => void;
+  showMarginControls?: boolean;
   showPageNumbers: boolean;
   onShowPageNumbersChange: (value: boolean) => void;
   cutMarginMm: number;
@@ -134,6 +135,7 @@ export default function PrintSettingsPanel({
   onOrientationChange,
   marginMm,
   onMarginChange,
+  showMarginControls = true,
   showPageNumbers,
   onShowPageNumbersChange,
   cutMarginMm,
@@ -230,6 +232,7 @@ export default function PrintSettingsPanel({
                   <option value="landscape">أفقي — A4</option>
                 </select>
               </label>
+              {showMarginControls ? (
               <label className="space-y-1.5 text-sm">
                 <span className="block font-medium">نوع الهامش</span>
                 <select
@@ -242,7 +245,9 @@ export default function PrintSettingsPanel({
                   <option value={25.4}>عادي — 2.54 سم</option>
                 </select>
               </label>
+              ) : null}
             </div>
+            {showMarginControls ? (
             <label className="mt-4 block space-y-2 text-sm">
               <span className="flex items-center justify-between gap-3">
                 <span className="font-medium">هامش مخصص</span>
@@ -265,6 +270,7 @@ export default function PrintSettingsPanel({
                 <span>35 مم</span>
               </span>
             </label>
+            ) : null}
             <label className="mt-4 flex cursor-pointer items-start gap-2 text-sm">
               <input
                 type="checkbox"
