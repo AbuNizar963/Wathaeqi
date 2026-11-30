@@ -8,9 +8,9 @@ const context = await browser.newContext({
   viewport: { width: 390, height: 844 },
   deviceScaleFactor: 1,
 });
+let page;
 
 try {
-  let page;
   page = await context.newPage();
   await page.route("**/*", async route => {
     const requestUrl = new URL(route.request().url());
