@@ -124,10 +124,7 @@ try {
       property => inputStyle[property] === copyStyle[property]
     );
     const lastLineRange = document.createRange();
-    lastLineRange.setStart(
-      copy.firstChild,
-      copy.textContent.length - 1
-    );
+    lastLineRange.setStart(copy.firstChild, copy.textContent.length - 1);
     lastLineRange.setEnd(copy.firstChild, copy.textContent.length);
     const lastLineBottom = lastLineRange.getBoundingClientRect().bottom;
     const copyBottom = copy.getBoundingClientRect().bottom;
