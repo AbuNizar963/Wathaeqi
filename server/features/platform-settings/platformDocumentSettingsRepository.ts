@@ -83,6 +83,10 @@ const SETTINGS_DATA_KEYS = [
   "pageMarginRightMm",
   "pageMarginBottomMm",
   "pageMarginLeftMm",
+  "pageMarginTopMmExact",
+  "pageMarginRightMmExact",
+  "pageMarginBottomMmExact",
+  "pageMarginLeftMmExact",
   "frameStyle",
   "frameColor",
   "frameWidthPt",
@@ -217,24 +221,24 @@ function mapPlatformDocumentSettings(
         : DEFAULT_PLATFORM_DOCUMENT_SETTINGS.headerAlignment,
     pageHeaderRows: readTextRows(row.pageHeaderRows),
     pageFooterRows: readTextRows(row.pageFooterRows),
-    pageMarginTopMm: boundedInteger(
+    pageMarginTopMm: readPageMargin(
+      row.pageMarginTopMmExact,
       row.pageMarginTopMm,
-      MAX_PAGE_MARGIN_MM,
       DEFAULT_PLATFORM_DOCUMENT_SETTINGS.pageMarginTopMm
     ),
-    pageMarginRightMm: boundedInteger(
+    pageMarginRightMm: readPageMargin(
+      row.pageMarginRightMmExact,
       row.pageMarginRightMm,
-      MAX_PAGE_MARGIN_MM,
       DEFAULT_PLATFORM_DOCUMENT_SETTINGS.pageMarginRightMm
     ),
-    pageMarginBottomMm: boundedInteger(
+    pageMarginBottomMm: readPageMargin(
+      row.pageMarginBottomMmExact,
       row.pageMarginBottomMm,
-      MAX_PAGE_MARGIN_MM,
       DEFAULT_PLATFORM_DOCUMENT_SETTINGS.pageMarginBottomMm
     ),
-    pageMarginLeftMm: boundedInteger(
+    pageMarginLeftMm: readPageMargin(
+      row.pageMarginLeftMmExact,
       row.pageMarginLeftMm,
-      MAX_PAGE_MARGIN_MM,
       DEFAULT_PLATFORM_DOCUMENT_SETTINGS.pageMarginLeftMm
     ),
     frameStyle: isDocumentFrameStyle(row.frameStyle)
@@ -337,6 +341,16 @@ function boundedNumber(
     : fallback;
 }
 
+function readPageMargin(
+  exactValue: unknown,
+  legacyValue: unknown,
+  fallback: number
+): number {
+  const exact = boundedNumber(exactValue, 0, MAX_PAGE_MARGIN_MM, NaN);
+  if (Number.isFinite(exact)) return exact;
+  return boundedInteger(legacyValue, MAX_PAGE_MARGIN_MM, fallback);
+}
+
 async function writeSettingsRow(
   write: (data: Record<string, unknown>) => Promise<AppwriteRow>,
   data: Record<string, unknown>
@@ -393,6 +407,10 @@ export async function updatePlatformDocumentSettings(
   const data = {
     id: 1,
     ...scalarValues,
+    pageMarginTopMmExact: values.pageMarginTopMm,
+    pageMarginRightMmExact: values.pageMarginRightMm,
+    pageMarginBottomMmExact: values.pageMarginBottomMm,
+    pageMarginLeftMmExact: values.pageMarginLeftMm,
     pageHeaderRows: JSON.stringify(readTextRows(pageHeaderRows)),
     pageFooterRows: JSON.stringify(readTextRows(pageFooterRows)),
     updatedByUserId,

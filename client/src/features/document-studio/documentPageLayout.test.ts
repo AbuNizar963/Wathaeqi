@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   A4_PREVIEW_PAGE_HEIGHT,
   getA4PagePixelBounds,
+  getA4SourcePageBounds,
   getDocumentPageBreakOffsets,
   getDocumentPreviewPageHeight,
 } from "./documentPageLayout";
@@ -62,5 +63,35 @@ describe("document preview page layout", () => {
       bottom: 3369,
       height: 1123,
     });
+  });
+
+  it("moves a page break before a rendered line that crosses A4", () => {
+    expect(getA4SourcePageBounds(180, 100, [{ top: 96, bottom: 108 }])).toEqual(
+      [
+        { top: 0, bottom: 96, height: 96 },
+        { top: 96, bottom: 180, height: 84 },
+      ]
+    );
+  });
+
+  it("keeps short, exact-boundary, and multi-page content bounded", () => {
+    expect(getA4SourcePageBounds(80, 100)).toEqual([
+      { top: 0, bottom: 80, height: 80 },
+    ]);
+    expect(getA4SourcePageBounds(200, 100)).toHaveLength(2);
+    expect(getA4SourcePageBounds(250, 100)).toEqual([
+      { top: 0, bottom: 100, height: 100 },
+      { top: 100, bottom: 200, height: 100 },
+      { top: 200, bottom: 250, height: 50 },
+    ]);
+  });
+
+  it("ignores a fractional line-box overflow at the scroll-height edge", () => {
+    expect(
+      getA4SourcePageBounds(200, 100, [{ top: 199.5, bottom: 200.8 }])
+    ).toEqual([
+      { top: 0, bottom: 100, height: 100 },
+      { top: 100, bottom: 200, height: 100 },
+    ]);
   });
 });

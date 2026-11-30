@@ -637,7 +637,7 @@ export default function PlatformDocumentSettingsPage() {
                       type="range"
                       min={0}
                       max={MAX_PAGE_MARGIN_MM}
-                      step={1}
+                      step={0.1}
                       value={values[key]}
                       onChange={event =>
                         updateValue(key, Number(event.target.value))

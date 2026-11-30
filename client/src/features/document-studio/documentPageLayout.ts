@@ -3,6 +3,14 @@ export const A4_PAGE_HEIGHT_RATIO = 297 / 210;
 export const A4_PREVIEW_PAGE_HEIGHT = A4_PREVIEW_WIDTH * A4_PAGE_HEIGHT_RATIO;
 export const A4_PAGE_ROUNDING_TOLERANCE_PX = 1;
 
+export type A4LineBox = { top: number; bottom: number };
+
+export type A4SourcePageBounds = {
+  top: number;
+  bottom: number;
+  height: number;
+};
+
 export function getDocumentPreviewPageHeight(contentHeight: number): number {
   if (!Number.isFinite(contentHeight)) return A4_PREVIEW_PAGE_HEIGHT;
 
@@ -33,6 +41,67 @@ export function getDocumentPageBreakOffsets(
     { length: Math.max(0, pageCount - 1) },
     (_, index) => (index + 1) * A4_PREVIEW_PAGE_HEIGHT * safeScale
   );
+}
+
+/** Calculate source-page ranges without splitting a rendered line box. */
+export function getA4SourcePageBounds(
+  contentHeight: number,
+  pageHeight: number,
+  lineBoxes: A4LineBox[] = []
+): A4SourcePageBounds[] {
+  const safeContentHeight = Number.isFinite(contentHeight)
+    ? Math.max(1, contentHeight)
+    : Math.max(1, pageHeight);
+  const safePageHeight = Number.isFinite(pageHeight)
+    ? Math.max(1, pageHeight)
+    : A4_PREVIEW_PAGE_HEIGHT;
+  const safeLines = lineBoxes
+    .filter(
+      line =>
+        Number.isFinite(line.top) &&
+        Number.isFinite(line.bottom) &&
+        line.bottom > line.top
+    )
+    .sort((left, right) => left.top - right.top);
+  const bounds: A4SourcePageBounds[] = [];
+  let top = 0;
+
+  while (top < safeContentHeight) {
+    const nominalBottom = Math.min(safeContentHeight, top + safePageHeight);
+    const crossingLine = safeLines.find(
+      line =>
+        line.top < nominalBottom &&
+        line.bottom > nominalBottom &&
+        line.bottom <= safeContentHeight + A4_PAGE_ROUNDING_TOLERANCE_PX
+    );
+    const bottom =
+      crossingLine &&
+      crossingLine.top > top + 1 &&
+      crossingLine.top < nominalBottom - 1
+        ? crossingLine.top
+        : nominalBottom;
+    const remainingHeight = safeContentHeight - bottom;
+
+    if (
+      remainingHeight > 0 &&
+      remainingHeight <= A4_PAGE_ROUNDING_TOLERANCE_PX
+    ) {
+      bounds.push({
+        top,
+        bottom: safeContentHeight,
+        height: Math.max(1, safeContentHeight - top),
+      });
+      break;
+    }
+
+    bounds.push({ top, bottom, height: Math.max(1, bottom - top) });
+    if (bottom >= safeContentHeight) break;
+    top = bottom;
+  }
+
+  return bounds.length
+    ? bounds
+    : [{ top: 0, bottom: safePageHeight, height: safePageHeight }];
 }
 
 /**

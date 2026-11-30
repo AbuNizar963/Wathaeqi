@@ -71,7 +71,7 @@ export async function loadDocumentSettingsForExport(
         settings.pageMarginLeftMm,
       ].every(
         value =>
-          Number.isInteger(value) && value >= 0 && value <= MAX_PAGE_MARGIN_MM
+          Number.isFinite(value) && value >= 0 && value <= MAX_PAGE_MARGIN_MM
       ) ||
       typeof settings.watermarkText !== "string" ||
       settings.watermarkText.trim().length === 0 ||

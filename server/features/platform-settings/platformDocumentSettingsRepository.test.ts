@@ -146,6 +146,31 @@ describe("platform document settings nullable Appwrite columns", () => {
     });
   });
 
+  it("prefers exact decimal margins while retaining legacy integer compatibility", async () => {
+    mocks.listRows.mockResolvedValue({
+      rows: [
+        {
+          $id: "1",
+          data: {
+            ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+            pageMarginTopMm: 13,
+            pageMarginTopMmExact: 12.7,
+            pageMarginRightMm: 10,
+            pageMarginRightMmExact: 25.4,
+            updatedAt: null,
+          },
+        },
+      ],
+    });
+
+    await expect(getPlatformDocumentSettings()).resolves.toMatchObject({
+      pageMarginTopMm: 12.7,
+      pageMarginRightMm: 25.4,
+      pageMarginBottomMm: 10,
+      pageMarginLeftMm: 10,
+    });
+  });
+
   it("reads a catalogued frame preset and a 60px logo without clamping them", async () => {
     mocks.listRows.mockResolvedValue({
       rows: [

@@ -18,8 +18,9 @@ import {
   type DocumentOperationOptions,
 } from "../document-progress/documentProgress";
 import PrintSettingsPanel from "../document-library/PrintSettingsPanel";
-import { countA4Pages, measureA4Page } from "./a4PrintLayout";
+import { measureA4Page } from "./a4PrintLayout";
 import { applyDocumentPrintVisibility } from "./documentPrintSections";
+import { getA4SourcePageBounds, type A4LineBox } from "./documentPageLayout";
 import { showDocumentEditorPrintCopies } from "./documentEditorPrintLayout";
 import type {
   PagesPerSheet,
@@ -37,6 +38,35 @@ import {
   getBoundedDocumentPrintPixelRatio,
 } from "../document-library/renderQuality";
 import { getDocumentExportStyle } from "./documentExportLayout";
+
+function collectA4LineBoxes(element: HTMLElement): A4LineBox[] {
+  const pageRect = element.getBoundingClientRect();
+  const transform = window.getComputedStyle(element).transform;
+  const matrixMatch = transform.match(/^matrix\([^,]+,[^,]+,[^,]+,([^,]+)/);
+  const scaleY = Math.max(
+    0.01,
+    matrixMatch ? Number.parseFloat(matrixMatch[1] ?? "1") || 1 : 1
+  );
+  const boxes: A4LineBox[] = [];
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (!(node instanceof Text) || !node.textContent?.trim()) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    for (const rect of Array.from(range.getClientRects())) {
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      boxes.push({
+        top: (rect.top - pageRect.top) / scaleY,
+        bottom: (rect.bottom - pageRect.top) / scaleY,
+      });
+    }
+    range.detach();
+  }
+
+  return boxes;
+}
 
 export async function renderA4Pages(
   element: HTMLElement,
@@ -70,6 +100,7 @@ export async function renderA4Pages(
 
   let width = 0;
   let height = 0;
+  let lineBoxes: A4LineBox[] = [];
   const pages: SourcePage[] = [];
 
   try {
@@ -91,27 +122,36 @@ export async function renderA4Pages(
     const measured = measureA4Page(element, borderWidths);
     width = measured.width;
     height = measured.height;
+    lineBoxes = collectA4LineBoxes(element);
 
     if (width <= 0 || height <= 0) {
       throw new Error("تعذر تحديد أبعاد صفحة الوثيقة للطباعة");
     }
 
-    const pageCount = countA4Pages(height, width);
     const pageHeight = (width * 297) / 210;
+    const sourcePageBounds = getA4SourcePageBounds(
+      height,
+      pageHeight,
+      lineBoxes
+    );
     const pixelRatio = getBoundedDocumentPrintPixelRatio(
       width,
       pageHeight,
       DEFAULT_DOCUMENT_PRINT_PIXEL_RATIO
     );
 
-    for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
+    for (
+      let pageIndex = 0;
+      pageIndex < sourcePageBounds.length;
+      pageIndex += 1
+    ) {
       throwIfAborted(options.signal);
       options.onProgress?.(
         measuredProgress(
           "render",
           "جارٍ تجهيز صفحات A4 بدقة الطباعة…",
           pageIndex + 1,
-          pageCount
+          sourcePageBounds.length
         )
       );
 
@@ -130,13 +170,14 @@ export async function renderA4Pages(
       ].join(";");
 
       const pageClone = element.cloneNode(true) as HTMLElement;
+      const pageTop = sourcePageBounds[pageIndex]!.top;
       Object.assign(
         pageClone.style,
         getDocumentExportStyle(element, { width, height }),
         {
           position: "absolute",
           left: "0",
-          top: `-${pageIndex * pageHeight}px`,
+          top: `-${pageTop}px`,
           width: `${width}px`,
           height: `${height}px`,
           minHeight: `${height}px`,

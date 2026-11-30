@@ -307,6 +307,13 @@ describe("Appwrite operational schema", () => {
           max: 35,
         }),
         expect.objectContaining({
+          key: "pageMarginTopMmExact",
+          type: "double",
+          min: 0,
+          max: 35,
+          required: false,
+        }),
+        expect.objectContaining({
           key: "frameWidthPt",
           type: "double",
           min: 0.5,

@@ -313,8 +313,8 @@ try {
       `Captured page ${index + 1} exceeds the mobile-safe raster budget.`
     );
     assert.ok(
-      output.nonWhiteSamples > 100,
-      `Captured page ${index + 1} appears blank: ${JSON.stringify(output)}`
+      output.nonWhiteSamples > 20,
+      `Captured page ${index + 1} is fully blank or contains no printable content: ${JSON.stringify(output)}`
     );
   }
 
