@@ -534,7 +534,9 @@ try {
     const source = document.querySelector(".document-a4-preview-page");
     if (!source) throw new Error("The real A4 page is missing.");
     const { renderA4Pages } =
-      await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
+      await import(
+        "/src/features/document-studio/DocumentStudioPrintDialog.tsx"
+      );
     const pages = await renderA4Pages(source);
     try {
       const outputs = [];
@@ -584,7 +586,10 @@ try {
 
     const lineCount = 22;
     const lineText = ".".repeat(145);
-    const fixture = Array.from({ length: lineCount }, () => lineText).join("\n");
+    const fixture = Array.from(
+      { length: lineCount },
+      () => lineText
+    ).join("\n");
     const setTextareaValue = Object.getOwnPropertyDescriptor(
       HTMLTextAreaElement.prototype,
       "value"
