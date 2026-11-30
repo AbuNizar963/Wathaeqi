@@ -420,10 +420,10 @@ export default function DocumentStudioPrintDialog({
     >
       <DialogContent
         data-testid="document-studio-print-dialog"
-        className="min-h-0 max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-5xl overflow-y-auto p-3 sm:max-h-[calc(100dvh-2rem)] sm:max-w-5xl sm:p-6"
+        className="min-h-0 max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-5xl gap-4 overflow-y-auto p-4 sm:max-h-[calc(100dvh-2rem)] sm:p-6"
         dir="rtl"
       >
-        <DialogHeader className="min-w-0 items-start gap-3 text-right">
+        <DialogHeader className="min-w-0 items-start gap-4 text-right">
           <DialogTitle
             data-testid="document-studio-print-title"
             className="break-words text-right leading-snug"
