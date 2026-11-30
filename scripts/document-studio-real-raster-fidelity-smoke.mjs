@@ -612,10 +612,26 @@ try {
       const scaleY = sourceRect.height / source.offsetHeight;
       return {
         pageWidth: source.offsetWidth,
+        pageCssWidth: Number.parseFloat(getComputedStyle(source).width),
         pageHeight: source.scrollHeight,
+        pageScrollWidth: source.scrollWidth,
+        pagePadding: getComputedStyle(source).padding,
         editorWidth: editor.offsetWidth,
         editorHeight: editor.offsetHeight,
+        editorMinHeight: getComputedStyle(editor).minHeight,
         editorScrollHeight: editor.scrollHeight,
+        editorScrollWidth: editor.scrollWidth,
+        editorClientWidth: editor.clientWidth,
+        editorTypography: {
+          fontFamily: getComputedStyle(editor).fontFamily,
+          fontSize: getComputedStyle(editor).fontSize,
+          fontWeight: getComputedStyle(editor).fontWeight,
+          letterSpacing: getComputedStyle(editor).letterSpacing,
+          lineHeight: getComputedStyle(editor).lineHeight,
+          padding: getComputedStyle(editor).padding,
+          whiteSpace: getComputedStyle(editor).whiteSpace,
+          overflowWrap: getComputedStyle(editor).overflowWrap,
+        },
         signatureTop:
           (signatureRect.top - sourceRect.top) / Math.max(scaleY, 0.01),
       };
@@ -663,6 +679,210 @@ try {
     "A4 mobile/desktop text-wrap invariance acceptance:",
     JSON.stringify({ mobileLayoutMetrics, desktopLayoutMetrics })
   );
+
+  const shortDocumentFixture =
+    "نص قصير داخل صفحة A4\nالسطر الختامي قبل التوقيع";
+  await input.fill(shortDocumentFixture);
+  await waitForResponsiveLayout();
+  const shortMobileLayoutMetrics = await readResponsiveLayoutMetrics();
+  await page.setViewportSize({ width: 1440, height: 1800 });
+  await waitForResponsiveLayout();
+  const shortDesktopLayoutMetrics = await readResponsiveLayoutMetrics();
+  assert.equal(
+    shortMobileLayoutMetrics.editorMinHeight,
+    "570px",
+    `Short A4 content must retain the same physical editor floor on mobile: ${JSON.stringify(shortMobileLayoutMetrics)}`
+  );
+  assert.equal(
+    shortMobileLayoutMetrics.editorHeight,
+    shortDesktopLayoutMetrics.editorHeight,
+    `Short-document editor height must not depend on viewport size: ${JSON.stringify({ shortMobileLayoutMetrics, shortDesktopLayoutMetrics })}`
+  );
+  assert.ok(
+    Math.abs(
+      shortMobileLayoutMetrics.signatureTop -
+        shortDesktopLayoutMetrics.signatureTop
+    ) <= 1,
+    `The signature must not shift inside A4 for short documents on mobile: ${JSON.stringify({ shortMobileLayoutMetrics, shortDesktopLayoutMetrics })}`
+  );
+  console.log(
+    "A4 short-document editor/signature invariance acceptance:",
+    JSON.stringify({ shortMobileLayoutMetrics, shortDesktopLayoutMetrics })
+  );
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await waitForResponsiveLayout();
+  const screenA4Metrics = await readResponsiveLayoutMetrics();
+  await page.emulateMedia({ media: "print" });
+  const printA4Metrics = await readResponsiveLayoutMetrics();
+  assert.deepEqual(
+    {
+      pageWidth: printA4Metrics.pageWidth,
+      pageCssWidth: printA4Metrics.pageCssWidth,
+      pagePadding: printA4Metrics.pagePadding,
+      editorWidth: printA4Metrics.editorWidth,
+      editorHeight: printA4Metrics.editorHeight,
+      editorMinHeight: printA4Metrics.editorMinHeight,
+      editorScrollHeight: printA4Metrics.editorScrollHeight,
+      editorTypography: printA4Metrics.editorTypography,
+    },
+    {
+      pageWidth: screenA4Metrics.pageWidth,
+      pageCssWidth: screenA4Metrics.pageCssWidth,
+      pagePadding: screenA4Metrics.pagePadding,
+      editorWidth: screenA4Metrics.editorWidth,
+      editorHeight: screenA4Metrics.editorHeight,
+      editorMinHeight: screenA4Metrics.editorMinHeight,
+      editorScrollHeight: screenA4Metrics.editorScrollHeight,
+      editorTypography: screenA4Metrics.editorTypography,
+    },
+    "A4 width, margins, text-column width, and typography must stay identical in screen and print media."
+  );
+  assert.ok(
+    Math.abs(screenA4Metrics.pageCssWidth - (210 * 96) / 25.4) <= 0.1,
+    `The document page CSS width must match physical A4 width: ${JSON.stringify(screenA4Metrics)}`
+  );
+  assert.ok(
+    printA4Metrics.pageScrollWidth <= printA4Metrics.pageWidth + 1 &&
+      printA4Metrics.editorScrollWidth <= printA4Metrics.editorClientWidth + 1,
+    `The A4 page and text field must not overflow horizontally in print: ${JSON.stringify(printA4Metrics)}`
+  );
+  assert.ok(
+    Math.abs(printA4Metrics.signatureTop - screenA4Metrics.signatureTop) <= 1,
+    `The signature must keep its A4 position in print media: ${JSON.stringify({ screenA4Metrics, printA4Metrics })}`
+  );
+  await page.emulateMedia({ media: "screen" });
+
+  const readonlyPreviewState = await page.evaluate(() => {
+    const source = document.querySelector(".document-a4-preview-page");
+    const editor = source?.querySelector(".document-editor-input");
+    const copy = source?.querySelector(".document-editor-print-copy");
+    if (
+      !(editor instanceof HTMLTextAreaElement) ||
+      !(copy instanceof HTMLElement)
+    ) {
+      throw new Error("The read-only preview fidelity fixture is incomplete.");
+    }
+    const original = {
+      editorDisplay: editor.style.display,
+      copyClassName: copy.className,
+      copyDisplay: copy.style.display,
+    };
+    editor.style.display = "none";
+    copy.classList.remove("document-editor-print-copy");
+    copy.style.display = "block";
+    return original;
+  });
+  const readReadonlyPreviewMetrics = () =>
+    page.evaluate(() => {
+      const source = document.querySelector(".document-a4-preview-page");
+      const copy = source?.querySelector(".document-editor-copy");
+      const signature = source?.querySelector(".document-signature-block");
+      if (
+        !(copy instanceof HTMLElement) ||
+        !(signature instanceof HTMLElement) ||
+        !source
+      ) {
+        throw new Error(
+          "The read-only preview fidelity fixture is incomplete."
+        );
+      }
+      const pageRect = source.getBoundingClientRect();
+      const signatureRect = signature.getBoundingClientRect();
+      const style = getComputedStyle(copy);
+      const pageStyle = getComputedStyle(source);
+      return {
+        pageWidth: source.offsetWidth,
+        pageCssWidth: Number.parseFloat(pageStyle.width),
+        pageScrollWidth: source.scrollWidth,
+        pagePadding: pageStyle.padding,
+        copyWidth: copy.offsetWidth,
+        copyHeight: copy.offsetHeight,
+        copyMinHeight: style.minHeight,
+        copyScrollHeight: copy.scrollHeight,
+        copyScrollWidth: copy.scrollWidth,
+        copyClientWidth: copy.clientWidth,
+        typography: {
+          fontFamily: style.fontFamily,
+          fontSize: style.fontSize,
+          fontWeight: style.fontWeight,
+          letterSpacing: style.letterSpacing,
+          lineHeight: style.lineHeight,
+          padding: style.padding,
+          whiteSpace: style.whiteSpace,
+          overflowWrap: style.overflowWrap,
+        },
+        signatureTop:
+          (signatureRect.top - pageRect.top) /
+          Math.max(pageRect.height / source.offsetHeight, 0.01),
+      };
+    });
+  const readonlyScreenMetrics = await readReadonlyPreviewMetrics();
+  await page.emulateMedia({ media: "print" });
+  const readonlyPrintMetrics = await readReadonlyPreviewMetrics();
+  assert.equal(
+    readonlyScreenMetrics.copyMinHeight,
+    "570px",
+    `Read-only document preview must keep its A4 content floor: ${JSON.stringify(readonlyScreenMetrics)}`
+  );
+  assert.deepEqual(
+    {
+      pageWidth: readonlyPrintMetrics.pageWidth,
+      pageCssWidth: readonlyPrintMetrics.pageCssWidth,
+      pagePadding: readonlyPrintMetrics.pagePadding,
+      copyWidth: readonlyPrintMetrics.copyWidth,
+      copyHeight: readonlyPrintMetrics.copyHeight,
+      copyMinHeight: readonlyPrintMetrics.copyMinHeight,
+      copyScrollHeight: readonlyPrintMetrics.copyScrollHeight,
+      typography: readonlyPrintMetrics.typography,
+    },
+    {
+      pageWidth: readonlyScreenMetrics.pageWidth,
+      pageCssWidth: readonlyScreenMetrics.pageCssWidth,
+      pagePadding: readonlyScreenMetrics.pagePadding,
+      copyWidth: readonlyScreenMetrics.copyWidth,
+      copyHeight: readonlyScreenMetrics.copyHeight,
+      copyMinHeight: readonlyScreenMetrics.copyMinHeight,
+      copyScrollHeight: readonlyScreenMetrics.copyScrollHeight,
+      typography: readonlyScreenMetrics.typography,
+    },
+    "Read-only A4 preview geometry and typography must be identical on screen and in print media."
+  );
+  assert.ok(
+    readonlyPrintMetrics.pageScrollWidth <=
+      readonlyPrintMetrics.pageWidth + 1 &&
+      readonlyPrintMetrics.copyScrollWidth <=
+        readonlyPrintMetrics.copyClientWidth + 1,
+    `Read-only A4 content must not overflow horizontally in print: ${JSON.stringify(readonlyPrintMetrics)}`
+  );
+  assert.ok(
+    Math.abs(
+      readonlyPrintMetrics.signatureTop - readonlyScreenMetrics.signatureTop
+    ) <= 1,
+    `Read-only preview signature must retain its position in print: ${JSON.stringify({ readonlyScreenMetrics, readonlyPrintMetrics })}`
+  );
+  await page.emulateMedia({ media: "screen" });
+  await page.evaluate(original => {
+    const source = document.querySelector(".document-a4-preview-page");
+    const editor = source?.querySelector(".document-editor-input");
+    const copy = source?.querySelector(".document-editor-copy");
+    if (
+      !(editor instanceof HTMLTextAreaElement) ||
+      !(copy instanceof HTMLElement)
+    ) {
+      throw new Error("The read-only preview fidelity fixture is incomplete.");
+    }
+    editor.style.display = original.editorDisplay;
+    copy.className = original.copyClassName;
+    copy.style.display = original.copyDisplay;
+  }, readonlyPreviewState);
+  console.log(
+    "A4 read-only preview/print signature parity acceptance:",
+    JSON.stringify({ readonlyScreenMetrics, readonlyPrintMetrics })
+  );
+  await input.fill(fixtureText);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await waitForResponsiveLayout();
 
   const nativeCaptureState = await page.evaluate(async () => {
     const source = document.querySelector(".document-a4-preview-page");

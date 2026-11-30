@@ -497,12 +497,12 @@
   button,
   input,
   select,
-  textarea,
+  textarea:not(.document-editor-input),
   [role="button"] {
     min-height: 44px;
   }
 
-  textarea {
+  textarea:not(.document-editor-input) {
     min-height: 88px;
   }
 
@@ -1071,9 +1071,6 @@
   }
   .document-a4-page .document-editor-warning {
     display: none;
-  }
-  .document-a4-page .document-editor-copy {
-    min-height: 0;
   }
 }
 

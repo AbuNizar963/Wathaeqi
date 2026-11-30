@@ -1,4 +1,5 @@
-export const A4_PREVIEW_WIDTH = 794;
+// CSS pixels at 96dpi; this keeps the preview aligned with @page size: A4.
+export const A4_PREVIEW_WIDTH = (210 / 25.4) * 96;
 export const A4_PAGE_HEIGHT_RATIO = 297 / 210;
 export const A4_PREVIEW_PAGE_HEIGHT = A4_PREVIEW_WIDTH * A4_PAGE_HEIGHT_RATIO;
 export const A4_PAGE_ROUNDING_TOLERANCE_PX = 1;
