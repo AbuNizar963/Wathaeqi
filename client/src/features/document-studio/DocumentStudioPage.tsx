@@ -11,6 +11,8 @@ import {
   FolderOpen,
   LayoutTemplate,
   MoreHorizontal,
+  PanelRightClose,
+  PanelRightOpen,
   Printer,
   Save,
   Search,
@@ -20,6 +22,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { toast } from "sonner";
+import "./documentStudioDesktop.css";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -177,6 +180,7 @@ export default function DocumentStudioPage() {
   const [documentStatusFilter, setDocumentStatusFilter] = useState<
     "all" | "draft" | "issued" | "archived"
   >("all");
+  const [documentListCollapsed, setDocumentListCollapsed] = useState(false);
 
   const selectWorkspaceTab = (tab: StudioTab) => {
     setActiveTab(tab);
@@ -1430,19 +1434,40 @@ export default function DocumentStudioPage() {
           ) : null}
 
           <div
-            className={`grid grid-cols-1 gap-4 ${
+            className={`document-studio-workspace-grid grid grid-cols-1 gap-4 ${
               previewMode || isNewDocumentWorkspace
                 ? "xl:grid-cols-1"
-                : "xl:grid-cols-[360px_minmax(0,1fr)]"
+                : documentListCollapsed
+                  ? "xl:grid-cols-[68px_minmax(0,1fr)]"
+                  : "xl:grid-cols-[280px_minmax(0,1fr)]"
             }`}
           >
             <aside
-              className={`document-studio-no-print space-y-3 ${
+              data-collapsed={documentListCollapsed}
+              className={`document-studio-document-list document-studio-no-print space-y-3 ${
                 previewMode || isNewDocumentWorkspace ? "hidden" : ""
               }`}
             >
-              <Card className="p-3">
-                <div className="relative">
+              <Card className="document-studio-list-search p-3">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <span className="document-studio-search-heading">قائمة الوثائق</span>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className="size-8 shrink-0 rounded-lg"
+                    aria-label={documentListCollapsed ? "توسيع قائمة الوثائق" : "طي قائمة الوثائق"}
+                    aria-expanded={!documentListCollapsed}
+                    onClick={() => setDocumentListCollapsed(value => !value)}
+                  >
+                    {documentListCollapsed ? (
+                      <PanelRightOpen className="size-4" aria-hidden="true" />
+                    ) : (
+                      <PanelRightClose className="size-4" aria-hidden="true" />
+                    )}
+                  </Button>
+                </div>
+                <div className="document-studio-search-field relative">
                   <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     value={search}
@@ -1560,7 +1585,7 @@ export default function DocumentStudioPage() {
               )}
             </aside>
 
-            <main className="min-w-0 space-y-3">
+            <main className="document-studio-editor-main min-w-0 space-y-3">
               {activeTab === "templates" ? (
                 <Card className="space-y-4 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 document-studio-no-print">
@@ -1625,6 +1650,7 @@ export default function DocumentStudioPage() {
                     </div>
                   </div>
 
+                  <div className={`document-studio-editor-fields document-studio-no-print ${previewMode ? "hidden" : ""}`}>
                   <div
                     className={`grid grid-cols-1 gap-3 md:grid-cols-2 document-studio-no-print ${previewMode ? "hidden" : ""}`}
                   >
@@ -1851,7 +1877,7 @@ export default function DocumentStudioPage() {
                   </ResponsiveA4Preview>
                 </Card>
               ) : selectedDocument || isCreatingDocument ? (
-                <Card className="space-y-4 p-3 pb-24 sm:p-4 sm:pb-4">
+                <Card className={`document-studio-editor-card space-y-4 p-3 pb-24 sm:p-4 sm:pb-4 ${previewMode ? "is-preview-mode" : ""}`} >
                   {previewMode && selectedDocument ? (
                     <Button
                       type="button"
@@ -1863,7 +1889,7 @@ export default function DocumentStudioPage() {
                       العودة إلى قائمة الوثائق
                     </Button>
                   ) : null}
-                  <div className="flex flex-wrap items-center justify-between gap-2 document-studio-no-print">
+                  <div className="document-studio-editor-heading flex flex-wrap items-center justify-between gap-2 document-studio-no-print">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h2 className="text-lg font-semibold">
@@ -1995,7 +2021,7 @@ export default function DocumentStudioPage() {
                   </div>
 
                   {selectedDocument ? (
-                    <div className="document-studio-no-print">
+                    <div className="document-studio-version-history document-studio-no-print">
                       <DocumentVersionHistory
                         versions={documentVersionsQuery.data ?? []}
                         expanded={versionHistoryExpanded}
@@ -2295,6 +2321,9 @@ export default function DocumentStudioPage() {
                     </section>
                   ) : null}
 
+                  </div>
+
+                  <div className="document-studio-editor-preview">
                   {selectedDocument?.file ? (
                     <section className="space-y-3 rounded-lg border p-3">
                       <div>
@@ -2489,6 +2518,7 @@ export default function DocumentStudioPage() {
                       </Button>
                     </div>
                   ) : null}
+                  </div>
                 </Card>
               ) : (
                 <WorkspaceWelcome
