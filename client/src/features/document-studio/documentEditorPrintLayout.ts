@@ -107,7 +107,7 @@ export function showDocumentEditorPrintCopies(
       copy.style.overflowWrap = state.overflowWrap;
       for (const property of PRINT_TYPOGRAPHY_PROPERTIES) {
         const value = state.typography[property];
-        if (value !== undefined) copy.style[property] = value;
+        copy.style[property] = value ?? "";
       }
     });
   };
