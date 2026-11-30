@@ -309,7 +309,6 @@ try {
               Math.abs(band.center - printBands[index].center)
             )
           : [];
-      const editor = source.querySelector(".document-editor-input");
       const copy = source.querySelector(".document-editor-print-copy");
       const editorStyle = editor ? getComputedStyle(editor) : null;
       const copyStyle = copy ? getComputedStyle(copy) : null;
