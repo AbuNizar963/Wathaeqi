@@ -51,6 +51,7 @@ export default function ResponsiveA4Preview({
 }: ResponsiveA4PreviewProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const internalPageRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<number | null>(null);
   const [layout, setLayout] = useState({
     scale: 1,
     height: A4_PREVIEW_PAGE_HEIGHT,
@@ -63,24 +64,84 @@ export default function ResponsiveA4Preview({
 
     if (pageRef) pageRef.current = page;
 
-    const updateLayout = () => {
+    let measuredLayout = {
+      scale: 1,
+      height: A4_PREVIEW_PAGE_HEIGHT,
+      pageHeight: A4_PREVIEW_PAGE_HEIGHT,
+    };
+    const measureLayout = () => {
       const availableWidth = viewport.clientWidth;
       if (availableWidth <= 0) return;
 
       const scale = Math.min(1, availableWidth / A4_PREVIEW_WIDTH);
-      const contentHeight = Math.max(page.scrollHeight, page.offsetHeight);
+      // Measure the content without the previous calculated minimum height.
+      // Otherwise a long document can never shrink after its text is shortened:
+      // scrollHeight keeps including the old page-height floor.
+      const previousMinHeight = page.style.minHeight;
+      const decorations = Array.from(
+        page.querySelectorAll<HTMLElement | SVGElement>(
+          ".document-watermark-layer, svg[data-document-frame]"
+        )
+      );
+      const previousDecorationDisplays = decorations.map(
+        decoration => decoration.style.display
+      );
+      let contentHeight = 0;
+      try {
+        page.style.minHeight = "0";
+        // Decorative layers use page-sized SVG viewBoxes. Hide them only while
+        // measuring so an old frame height cannot keep the content area tall.
+        decorations.forEach(decoration => {
+          decoration.style.display = "none";
+        });
+        contentHeight = Math.max(page.scrollHeight, page.offsetHeight);
+      } finally {
+        page.style.minHeight = previousMinHeight;
+        decorations.forEach((decoration, index) => {
+          decoration.style.display = previousDecorationDisplays[index] ?? "";
+        });
+      }
       const pageHeight = getDocumentPreviewPageHeight(contentHeight);
-
-      setLayout({ scale, height: Math.ceil(pageHeight * scale), pageHeight });
+      const nextLayout = {
+        scale,
+        height: Math.ceil(pageHeight * scale),
+        pageHeight,
+      };
+      if (
+        nextLayout.scale !== measuredLayout.scale ||
+        nextLayout.height !== measuredLayout.height ||
+        nextLayout.pageHeight !== measuredLayout.pageHeight
+      ) {
+        measuredLayout = nextLayout;
+        setLayout(nextLayout);
+      }
+    };
+    const updateLayout = () => {
+      if (frameRef.current !== null) return;
+      frameRef.current = requestAnimationFrame(() => {
+        frameRef.current = null;
+        measureLayout();
+      });
     };
 
     updateLayout();
     const observer = new ResizeObserver(updateLayout);
     observer.observe(viewport);
-    observer.observe(page);
+    for (const child of Array.from(page.children)) {
+      if (
+        child.matches(".document-watermark-layer, svg[data-document-frame]")
+      ) {
+        continue;
+      }
+      observer.observe(child);
+    }
 
     return () => {
       observer.disconnect();
+      if (frameRef.current !== null) {
+        cancelAnimationFrame(frameRef.current);
+        frameRef.current = null;
+      }
       if (pageRef?.current === page) pageRef.current = null;
     };
   }, [pageRef]);
