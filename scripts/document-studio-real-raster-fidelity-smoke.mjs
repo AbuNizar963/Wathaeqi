@@ -274,8 +274,13 @@ try {
       const copy = source.querySelector(".document-editor-print-copy");
       const textNode = copy?.firstChild;
       const sentinel = "السطر الأخير يجب أن يظهر كاملاً";
-      if (!(textNode instanceof Text) || !textNode.textContent?.includes(sentinel)) {
-        throw new Error("The final-line sentinel is missing from the live print twin.");
+      if (
+        !(textNode instanceof Text) ||
+        !textNode.textContent?.includes(sentinel)
+      ) {
+        throw new Error(
+          "The final-line sentinel is missing from the live print twin."
+        );
       }
       const start = textNode.textContent.indexOf(sentinel);
       const range = document.createRange();
@@ -330,15 +335,43 @@ try {
         if (index === finalLine.pageIndex) {
           const scale = bitmap.width / finalLine.pageWidth;
           const left = Math.max(0, Math.floor((finalLine.x - 3) * scale));
-          const top = Math.max(0, Math.floor((finalLine.y - index * finalLine.pageHeight - 3) * scale));
-          const right = Math.min(bitmap.width, Math.ceil((finalLine.x + finalLine.width + 3) * scale));
-          const bottom = Math.min(bitmap.height, Math.ceil((finalLine.y - index * finalLine.pageHeight + finalLine.height + 3) * scale));
+          const top = Math.max(
+            0,
+            Math.floor(
+              (finalLine.y - index * finalLine.pageHeight - 3) * scale
+            )
+          );
+          const right = Math.min(
+            bitmap.width,
+            Math.ceil((finalLine.x + finalLine.width + 3) * scale)
+          );
+          const bottom = Math.min(
+            bitmap.height,
+            Math.ceil(
+              (finalLine.y -
+                index * finalLine.pageHeight +
+                finalLine.height +
+                3) *
+                scale
+            )
+          );
           if (right <= left || bottom <= top) {
-            throw new Error(`The expected final-line region is outside captured page ${index + 1}: ${JSON.stringify({ finalLine, left, top, right, bottom, scale })}`);
+            throw new Error(
+              `The expected final-line region is outside captured page ${index + 1}: ${JSON.stringify({ finalLine, left, top, right, bottom, scale })}`
+            );
           }
-          const pixels = context.getImageData(left, top, right - left, bottom - top).data;
+          const pixels = context.getImageData(
+            left,
+            top,
+            right - left,
+            bottom - top
+          ).data;
           for (let offset = 0; offset < pixels.length; offset += 4) {
-            if (pixels[offset] < 180 && pixels[offset + 1] < 180 && pixels[offset + 2] < 180) {
+            if (
+              pixels[offset] < 180 &&
+              pixels[offset + 1] < 180 &&
+              pixels[offset + 2] < 180
+            ) {
               finalLineInkSamples += 1;
             }
           }
