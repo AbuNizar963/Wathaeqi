@@ -84,7 +84,7 @@ try {
       { length: 24 },
       () =>
         "........................................................................"
-    ).join("\\n");
+    ).join("\n");
     input.placeholder = "اكتب هنا";
     input.style.cssText = [
       "display:block",
