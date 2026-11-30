@@ -1657,7 +1657,7 @@ export default function DocumentStudioPage() {
                   </div>
 
                   <div
-                    className={`grid grid-cols-1 gap-3 md:grid-cols-2 document-studio-no-print ${previewMode ? "hidden" : ""}`}
+                    className={`document-studio-editor-fields grid grid-cols-1 gap-3 md:grid-cols-2 document-studio-no-print ${previewMode ? "hidden" : ""}`}
                   >
                     <div className="space-y-1">
                       <label className="text-sm font-medium">اسم النموذج</label>
@@ -2066,13 +2066,8 @@ export default function DocumentStudioPage() {
                     </div>
                   ) : null}
 
-                  <div
-                    className={`document-studio-editor-fields document-studio-no-print ${
-                      previewMode ? "hidden" : ""
-                    }`}
-                  >
                     <div
-                      className={`grid grid-cols-1 gap-3 md:grid-cols-2 document-studio-no-print ${previewMode ? "hidden" : ""}`}
+                      className={`document-studio-editor-fields grid grid-cols-1 gap-3 md:grid-cols-2 document-studio-no-print ${previewMode ? "hidden" : ""}`}
                     >
                       <div className="space-y-1">
                         <label className="text-sm font-medium">اسم الوثيقة</label>
@@ -2243,7 +2238,7 @@ export default function DocumentStudioPage() {
                     </div>
 
                     {documentTemplateFields.length > 0 && !previewMode ? (
-                      <section className="space-y-3 rounded-lg border bg-muted/20 p-3 document-studio-no-print">
+                      <section className="document-studio-template-fields space-y-3 rounded-lg border bg-muted/20 p-3 document-studio-no-print">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <h3 className="font-semibold">بيانات النموذج</h3>
                           <Button
@@ -2338,11 +2333,9 @@ export default function DocumentStudioPage() {
                       </section>
                     ) : null}
 
-                  </div>
 
-                  <div className="document-studio-editor-preview">
                     {selectedDocument?.file ? (
-                      <section className="space-y-3 rounded-lg border p-3">
+                      <section className="document-studio-imported-preview space-y-3 rounded-lg border p-3">
                         <div>
                           <h3 className="font-semibold">الملف المستورد</h3>
                           <p className="mt-1 text-xs text-muted-foreground">
@@ -2535,7 +2528,6 @@ export default function DocumentStudioPage() {
                         </Button>
                       </div>
                     ) : null}
-                  </div>
                 </Card>
               ) : (
                 <WorkspaceWelcome
