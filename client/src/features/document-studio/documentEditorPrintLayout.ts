@@ -6,7 +6,7 @@ type InlineLayoutState = {
   boxSizing: string;
   whiteSpace: string;
   overflowWrap: string;
-  typography: Record<string, string>;
+  typography: Record<string, string | undefined>;
 };
 
 const PRINT_TYPOGRAPHY_PROPERTIES = [
@@ -103,7 +103,8 @@ export function showDocumentEditorPrintCopies(
       copy.style.whiteSpace = state.whiteSpace;
       copy.style.overflowWrap = state.overflowWrap;
       for (const property of PRINT_TYPOGRAPHY_PROPERTIES) {
-        copy.style[property] = state.typography[property] ?? "";
+        const value = state.typography[property];
+        if (value !== undefined) copy.style[property] = value;
       }
     });
   };
