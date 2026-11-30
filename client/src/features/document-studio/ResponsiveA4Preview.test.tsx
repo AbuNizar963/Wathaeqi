@@ -69,7 +69,9 @@ describe("ResponsiveA4Preview", () => {
       </ResponsiveA4Preview>
     );
 
-    expect(markup).toContain("padding:36.000000pt 72.000000pt 14.173228pt 0.000000pt");
+    expect(markup).toContain(
+      "padding:36.000000pt 72.000000pt 14.173228pt 0.000000pt"
+    );
   });
 
   it("renders the fitted A4 page without a default frame or zoom controls", () => {
