@@ -91,6 +91,7 @@ try {
   const previewPageImage = await page
     .locator(".document-a4-preview-page")
     .screenshot({ animations: "disabled" });
+  // prettier-ignore
   const onePageParity = await page.evaluate(
     async ({ previewPng, inputPng }) => {
     const source = document.querySelector(".document-a4-preview-page");
