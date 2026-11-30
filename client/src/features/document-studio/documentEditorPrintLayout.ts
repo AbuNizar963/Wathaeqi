@@ -75,9 +75,11 @@ export function showDocumentEditorPrintCopies(
     copy.style.boxSizing = "border-box";
 
     if (input) {
-      const inputStyle = window.getComputedStyle(input);
-      for (const property of PRINT_TYPOGRAPHY_PROPERTIES) {
-        copy.style[property] = inputStyle[property];
+      const inputStyle = input.ownerDocument?.defaultView?.getComputedStyle(input);
+      if (inputStyle) {
+        for (const property of PRINT_TYPOGRAPHY_PROPERTIES) {
+          copy.style[property] = inputStyle[property];
+        }
       }
       // The editable textarea and its print twin must share the same content
       // box width. Matching computed padding above keeps wrapping identical.
