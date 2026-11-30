@@ -87,10 +87,13 @@ export function showDocumentEditorPrintCopies(
       }
       // The editable textarea and its print twin must share the same content
       // box width. Matching computed padding above keeps wrapping identical.
-      const inputRect = input.getBoundingClientRect();
-      copy.style.width = `${inputRect.width}px`;
+      // getBoundingClientRect() includes ancestor transforms. The preview page
+      // is scaled on phones, so using its visual width here would scale the
+      // print twin a second time. offsetWidth/offsetHeight retain native layout
+      // dimensions and keep editor wrapping independent from preview zoom.
+      copy.style.width = `${input.offsetWidth}px`;
       copy.style.minHeight = "0";
-      copy.style.height = `${Math.max(input.scrollHeight, inputRect.height)}px`;
+      copy.style.height = `${Math.max(input.scrollHeight, input.offsetHeight)}px`;
     }
   });
 
