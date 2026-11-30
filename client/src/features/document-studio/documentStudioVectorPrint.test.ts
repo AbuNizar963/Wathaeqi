@@ -478,6 +478,8 @@ describe("Document Studio vector print DOM clone", () => {
     };
     const input = {
       scrollHeight: 160,
+      offsetWidth: 620,
+      offsetHeight: 120,
       getBoundingClientRect: vi.fn(() => ({ width: 620, height: 120 })),
     };
     const source = {
