@@ -5,28 +5,72 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("document editor print layout", () => {
-  it("synchronizes the print copy dimensions with the textarea and restores styles", () => {
-    const input = {
-      scrollHeight: 824,
-      getBoundingClientRect: () => ({ width: 740, height: 824 }),
-    } as unknown as HTMLTextAreaElement;
-    const copy = {
-      style: {
-        display: "none",
-        height: "",
-        width: "",
-        minHeight: "",
-        boxSizing: "",
-        whiteSpace: "",
-        overflowWrap: "",
-      },
-    } as HTMLElement;
-    const element = {
-      querySelectorAll: (selector: string) =>
-        selector === ".document-editor-input" ? [input] : [copy],
-    } as unknown as HTMLElement;
+const computedTypography = {
+  fontFamily: "Arial, sans-serif",
+  fontSize: "18px",
+  fontWeight: "600",
+  fontStyle: "normal",
+  fontStretch: "normal",
+  fontVariant: "normal",
+  lineHeight: "36px",
+  letterSpacing: "0.2px",
+  wordSpacing: "normal",
+  textAlign: "right",
+  textAlignLast: "auto",
+  textIndent: "0px",
+  textTransform: "none",
+  direction: "rtl",
+  unicodeBidi: "normal",
+  wordBreak: "normal",
+  tabSize: "8",
+  paddingTop: "12px",
+  paddingRight: "12px",
+  paddingBottom: "12px",
+  paddingLeft: "12px",
+};
 
+function createFixture({
+  scrollHeight = 824,
+  rectHeight = 824,
+  includeInput = true,
+}: {
+  scrollHeight?: number;
+  rectHeight?: number;
+  includeInput?: boolean;
+} = {}) {
+  const input = {
+    scrollHeight,
+    ownerDocument: undefined,
+    getBoundingClientRect: () => ({ width: 740, height: rectHeight }),
+  } as unknown as HTMLTextAreaElement;
+  const copy = {
+    style: {
+      display: "none",
+      height: "",
+      width: "",
+      minHeight: "",
+      boxSizing: "",
+      whiteSpace: "",
+      overflowWrap: "",
+    },
+  } as HTMLElement;
+  const element = {
+    querySelectorAll: (selector: string) =>
+      selector === ".document-editor-input"
+        ? includeInput
+          ? [input]
+          : []
+        : [copy],
+  } as unknown as HTMLElement;
+  vi.stubGlobal("window", {
+    getComputedStyle: () => computedTypography,
+  });
+  return { element, copy };
+}
+
+describe("document editor print layout", () => {
+  it("copies textarea typography and dimensions to the print twin, then restores every inline style", () => {
+    const { element, copy } = createFixture();
     const restore = showDocumentEditorPrintCopies(element);
 
     expect(copy.style.display).toBe("block");
@@ -36,6 +80,15 @@ describe("document editor print layout", () => {
     expect(copy.style.boxSizing).toBe("border-box");
     expect(copy.style.whiteSpace).toBe("pre-wrap");
     expect(copy.style.overflowWrap).toBe("anywhere");
+    expect(copy.style.fontFamily).toBe("Arial, sans-serif");
+    expect(copy.style.fontSize).toBe("18px");
+    expect(copy.style.fontWeight).toBe("600");
+    expect(copy.style.lineHeight).toBe("36px");
+    expect(copy.style.letterSpacing).toBe("0.2px");
+    expect(copy.style.textAlign).toBe("right");
+    expect(copy.style.direction).toBe("rtl");
+    expect(copy.style.paddingTop).toBe("12px");
+    expect(copy.style.paddingRight).toBe("12px");
 
     restore();
 
@@ -46,29 +99,21 @@ describe("document editor print layout", () => {
     expect(copy.style.boxSizing).toBe("");
     expect(copy.style.whiteSpace).toBe("");
     expect(copy.style.overflowWrap).toBe("");
+    expect(copy.style.fontFamily).toBe("");
+    expect(copy.style.fontSize).toBe("");
+    expect(copy.style.fontWeight).toBe("");
+    expect(copy.style.lineHeight).toBe("");
+    expect(copy.style.letterSpacing).toBe("");
+    expect(copy.style.textAlign).toBe("");
+    expect(copy.style.direction).toBe("");
+    expect(copy.style.paddingTop).toBe("");
   });
 
   it("uses the larger rendered textarea height when it exceeds scrollHeight", () => {
-    const input = {
+    const { element, copy } = createFixture({
       scrollHeight: 600,
-      getBoundingClientRect: () => ({ width: 700, height: 640 }),
-    } as unknown as HTMLTextAreaElement;
-    const copy = {
-      style: {
-        display: "none",
-        height: "",
-        width: "",
-        minHeight: "",
-        boxSizing: "",
-        whiteSpace: "",
-        overflowWrap: "",
-      },
-    } as HTMLElement;
-    const element = {
-      querySelectorAll: (selector: string) =>
-        selector === ".document-editor-input" ? [input] : [copy],
-    } as unknown as HTMLElement;
-
+      rectHeight: 640,
+    });
     const restore = showDocumentEditorPrintCopies(element);
 
     expect(copy.style.height).toBe("640px");
@@ -76,21 +121,7 @@ describe("document editor print layout", () => {
   });
 
   it("does not invent dimensions when no editable textarea exists", () => {
-    const copy = {
-      style: {
-        display: "none",
-        height: "",
-        width: "",
-        minHeight: "",
-        boxSizing: "",
-        whiteSpace: "",
-        overflowWrap: "",
-      },
-    } as HTMLElement;
-    const element = {
-      querySelectorAll: (selector: string) =>
-        selector === ".document-editor-input" ? [] : [copy],
-    } as unknown as HTMLElement;
+    const { element, copy } = createFixture({ includeInput: false });
 
     const restore = showDocumentEditorPrintCopies(element);
 
