@@ -2001,6 +2001,7 @@ html {
 /* Responsive guardrails for dashboard, dialogs, and document workspaces. */
 @media screen {
   body {
+    overflow-x: hidden;
     overflow-x: clip;
   }
 
@@ -2132,5 +2133,26 @@ html {
 
   .document-studio-version-history [data-testid="document-version-row"] button {
     justify-self: start;
+  }
+}
+
+
+/* Keep the institutional header accent restrained and consistent across themes. */
+@media screen {
+  .app-header {
+    background: color-mix(in srgb, var(--card) 97%, var(--brand-wash));
+  }
+
+  .app-header::after {
+    height: 1px;
+    opacity: 0.42;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--brand-accent) 52%, transparent) 28%,
+      color-mix(in srgb, var(--brand-gold) 42%, transparent) 58%,
+      color-mix(in srgb, var(--brand-accent) 38%, transparent) 78%,
+      transparent
+    );
   }
 }
