@@ -1997,7 +1997,6 @@ html {
   }
 }
 
-
 /* Responsive guardrails for dashboard, dialogs, and document workspaces. */
 @media screen {
   body {
@@ -2080,7 +2079,8 @@ html {
     min-width: 0;
   }
 
-  .document-studio-version-history [data-testid="document-version-history-list"] {
+  .document-studio-version-history
+    [data-testid="document-version-history-list"] {
     max-height: min(13rem, 34vh);
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -2135,7 +2135,6 @@ html {
     justify-self: start;
   }
 }
-
 
 /* Keep the institutional header accent restrained and consistent across themes. */
 @media screen {
