@@ -142,9 +142,7 @@ export async function renderA4Pages(
     phase: "preparation",
     message: "جارٍ تحميل خطوط الوثيقة…",
   });
-  const editor = element.querySelector<HTMLElement>(
-    ".document-editor-input"
-  );
+  const editor = element.querySelector<HTMLElement>(".document-editor-input");
   if (editor) {
     const editorStyle = window.getComputedStyle(editor);
     const editorText =
