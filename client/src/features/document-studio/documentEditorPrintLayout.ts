@@ -6,12 +6,38 @@ type InlineLayoutState = {
   boxSizing: string;
   whiteSpace: string;
   overflowWrap: string;
+  typography: Record<string, string>;
 };
+
+const PRINT_TYPOGRAPHY_PROPERTIES = [
+  "fontFamily",
+  "fontSize",
+  "fontWeight",
+  "fontStyle",
+  "fontStretch",
+  "fontVariant",
+  "lineHeight",
+  "letterSpacing",
+  "wordSpacing",
+  "textAlign",
+  "textAlignLast",
+  "textIndent",
+  "textTransform",
+  "direction",
+  "unicodeBidi",
+  "wordBreak",
+  "tabSize",
+  "paddingTop",
+  "paddingRight",
+  "paddingBottom",
+  "paddingLeft",
+] as const;
 
 /**
  * The textarea is the editing source of truth. Its print-only text twin must
- * use the same measured width and height: otherwise a wrapped or trailing
- * final line can be clipped when the page is rasterized for printing/PDF.
+ * use the same measured box AND typography: otherwise browser-specific
+ * textarea defaults (especially line metrics and padding on Android) change
+ * wrapping, moving the final dotted lines and the signature in the PDF.
  */
 export function showDocumentEditorPrintCopies(
   element: HTMLElement
@@ -22,15 +48,24 @@ export function showDocumentEditorPrintCopies(
   const copies = Array.from(
     element.querySelectorAll<HTMLElement>(".document-editor-print-copy")
   );
-  const previous: InlineLayoutState[] = copies.map(copy => ({
-    display: copy.style.display,
-    height: copy.style.height,
-    width: copy.style.width,
-    minHeight: copy.style.minHeight,
-    boxSizing: copy.style.boxSizing,
-    whiteSpace: copy.style.whiteSpace,
-    overflowWrap: copy.style.overflowWrap,
-  }));
+  const previous: InlineLayoutState[] = copies.map(copy => {
+    const typography = Object.fromEntries(
+      PRINT_TYPOGRAPHY_PROPERTIES.map(property => [
+        property,
+        copy.style[property],
+      ])
+    );
+    return {
+      display: copy.style.display,
+      height: copy.style.height,
+      width: copy.style.width,
+      minHeight: copy.style.minHeight,
+      boxSizing: copy.style.boxSizing,
+      whiteSpace: copy.style.whiteSpace,
+      overflowWrap: copy.style.overflowWrap,
+      typography,
+    };
+  });
 
   copies.forEach((copy, index) => {
     const input = inputs[index];
@@ -40,9 +75,12 @@ export function showDocumentEditorPrintCopies(
     copy.style.boxSizing = "border-box";
 
     if (input) {
-      // scrollHeight includes the textarea's padding and its final empty line.
-      // Matching its border-box dimensions preserves wrapping and trailing
-      // newlines instead of relying on the div's independently calculated flow.
+      const inputStyle = window.getComputedStyle(input);
+      for (const property of PRINT_TYPOGRAPHY_PROPERTIES) {
+        copy.style[property] = inputStyle[property];
+      }
+      // The editable textarea and its print twin must share the same content
+      // box width. Matching computed padding above keeps wrapping identical.
       const inputRect = input.getBoundingClientRect();
       copy.style.width = `${inputRect.width}px`;
       copy.style.minHeight = "0";
@@ -61,6 +99,9 @@ export function showDocumentEditorPrintCopies(
       copy.style.boxSizing = state.boxSizing;
       copy.style.whiteSpace = state.whiteSpace;
       copy.style.overflowWrap = state.overflowWrap;
+      for (const property of PRINT_TYPOGRAPHY_PROPERTIES) {
+        copy.style[property] = state.typography[property] ?? "";
+      }
     });
   };
 }
