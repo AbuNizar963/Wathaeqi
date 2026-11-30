@@ -3,9 +3,57 @@ export type DocumentExportMetrics = {
   height: number;
 };
 
+function cssBorderBoxSize(
+  style: CSSStyleDeclaration,
+  dimension: "width" | "height"
+): number | null {
+  const cssSize = Number.parseFloat(style[dimension]);
+  if (!Number.isFinite(cssSize) || cssSize <= 0) return null;
+  if (style.boxSizing === "border-box") return cssSize;
+
+  const sides =
+    dimension === "width"
+      ? (["Left", "Right"] as const)
+      : (["Top", "Bottom"] as const);
+  const paddingAndBorder = sides.reduce((total, side) => {
+    return (
+      total +
+      (Number.parseFloat(style[`padding${side}`]) || 0) +
+      (Number.parseFloat(style[`border${side}Width`]) || 0)
+    );
+  }, 0);
+  return cssSize + paddingAndBorder;
+}
+
+function preciseChildBottom(element: HTMLElement, style: CSSStyleDeclaration) {
+  if (
+    !element.children?.length ||
+    typeof element.getBoundingClientRect !== "function"
+  ) {
+    return 0;
+  }
+
+  const pageTop = element.getBoundingClientRect().top;
+  const transform = style.transform;
+  let scaleY = 1;
+  if (transform && transform !== "none") {
+    const matrix = new DOMMatrixReadOnly(transform);
+    scaleY = Math.max(0.01, Math.hypot(matrix.c, matrix.d));
+  }
+
+  return Array.from(element.children).reduce((bottom, child) => {
+    if (window.getComputedStyle(child).position === "fixed") return bottom;
+    return Math.max(
+      bottom,
+      (child.getBoundingClientRect().bottom - pageTop) / scaleY
+    );
+  }, 0);
+}
+
 /**
- * Measures the page border box rather than the preview viewport. This keeps
- * raster exports independent from RTL scroll containers and preview transforms.
+ * Measures the fractional CSS border box rather than the preview viewport.
+ * This keeps raster exports independent from RTL scroll containers and preview
+ * transforms without changing the text column through integer rounding.
  */
 export function measureDocumentExportPage(
   element: HTMLElement,
@@ -18,16 +66,25 @@ export function measureDocumentExportPage(
   const borderVertical =
     (Number.parseFloat(computedStyle.borderTopWidth) || 0) +
     (Number.parseFloat(computedStyle.borderBottomWidth) || 0);
+  const cssWidth = cssBorderBoxSize(computedStyle, "width");
+  const cssHeight = cssBorderBoxSize(computedStyle, "height");
+  const scrollHeight = element.scrollHeight + borderVertical;
+  const childBottom = preciseChildBottom(element, computedStyle);
 
   return {
-    width: Math.max(
-      element.offsetWidth,
-      element.clientWidth + borderHorizontal
-    ),
-    height: Math.max(
-      element.offsetHeight,
-      element.scrollHeight + borderVertical + Math.max(0, extraHeight)
-    ),
+    width:
+      cssWidth ??
+      Math.max(element.offsetWidth, element.clientWidth + borderHorizontal),
+    height:
+      cssHeight === null
+        ? Math.max(element.offsetHeight, scrollHeight, childBottom) +
+          Math.max(0, extraHeight)
+        : Math.max(
+            cssHeight,
+            // scrollHeight is integer-rounded; ignore its one-pixel ceiling
+            // unless a larger scroll height proves there is real overflow.
+            scrollHeight > Math.ceil(cssHeight) ? scrollHeight : childBottom
+          ) + Math.max(0, extraHeight),
   };
 }
 

@@ -18,7 +18,6 @@ import {
   type DocumentOperationOptions,
 } from "../document-progress/documentProgress";
 import PrintSettingsPanel from "../document-library/PrintSettingsPanel";
-import { measureA4Page } from "./a4PrintLayout";
 import { applyDocumentPrintVisibility } from "./documentPrintSections";
 import { getA4SourcePageBounds, type A4LineBox } from "./documentPageLayout";
 import {
@@ -40,7 +39,10 @@ import {
   canvasToPngObjectUrl,
   getBoundedDocumentPrintPixelRatio,
 } from "../document-library/renderQuality";
-import { getDocumentExportStyle } from "./documentExportLayout";
+import {
+  getDocumentExportStyle,
+  measureDocumentExportPage,
+} from "./documentExportLayout";
 import { getDocumentPageMarginsPt } from "./documentPageMargins";
 import type { PlatformDocumentSettings } from "@shared/features/platform-settings/platformDocumentSettings";
 
@@ -174,16 +176,7 @@ export async function renderA4Pages(
     await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
     throwIfAborted(options.signal);
     element.getBoundingClientRect();
-    const computedStyle = window.getComputedStyle(element);
-    const borderWidths = {
-      horizontal:
-        (Number.parseFloat(computedStyle.borderLeftWidth) || 0) +
-        (Number.parseFloat(computedStyle.borderRightWidth) || 0),
-      vertical:
-        (Number.parseFloat(computedStyle.borderTopWidth) || 0) +
-        (Number.parseFloat(computedStyle.borderBottomWidth) || 0),
-    };
-    const measured = measureA4Page(element, borderWidths);
+    const measured = measureDocumentExportPage(element);
     width = measured.width;
     height = measured.height;
     lineBoxes = collectA4LineBoxes(element);

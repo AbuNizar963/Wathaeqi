@@ -862,6 +862,47 @@ try {
     `Read-only preview signature must retain its position in print: ${JSON.stringify({ readonlyScreenMetrics, readonlyPrintMetrics })}`
   );
   await page.emulateMedia({ media: "screen" });
+  const readonlyRasterMetrics = await page.evaluate(async () => {
+    const source = document.querySelector(".document-a4-preview-page");
+    if (!source) throw new Error("The read-only A4 source page is missing.");
+    const { renderA4Pages } =
+      await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
+    const pages = await renderA4Pages(source);
+    try {
+      const firstPage = pages[0];
+      if (!firstPage) throw new Error("No read-only print page was rendered.");
+      const bitmap = await createImageBitmap(
+        await (await fetch(firstPage.src)).blob()
+      );
+      const metrics = {
+        pageCount: pages.length,
+        width: bitmap.width,
+        height: bitmap.height,
+      };
+      bitmap.close();
+      return metrics;
+    } finally {
+      pages.forEach(renderedPage => URL.revokeObjectURL(renderedPage.src));
+    }
+  });
+  assert.equal(
+    readonlyRasterMetrics.width,
+    2480,
+    `Read-only print raster must use fractional A4 width rather than 794px rounding: ${JSON.stringify(readonlyRasterMetrics)}`
+  );
+  assert.equal(
+    readonlyRasterMetrics.height,
+    3507,
+    `Read-only print raster must preserve fractional A4 height: ${JSON.stringify(readonlyRasterMetrics)}`
+  );
+  assert.ok(
+    readonlyRasterMetrics.pageCount > 1,
+    `The long read-only document must preserve all print pages: ${JSON.stringify(readonlyRasterMetrics)}`
+  );
+  console.log(
+    "Read-only fractional A4 print raster acceptance:",
+    JSON.stringify(readonlyRasterMetrics)
+  );
   await page.evaluate(original => {
     const source = document.querySelector(".document-a4-preview-page");
     const editor = source?.querySelector(".document-editor-input");
