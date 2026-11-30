@@ -141,6 +141,25 @@ describe("document editor print layout", () => {
     expect(copyStyle.paddingTop).toBe("");
   });
 
+  it("preserves non-default textarea wrap rules instead of forcing arbitrary breaks", () => {
+    const { element, copyStyle } = createFixture();
+    vi.stubGlobal("window", {
+      getComputedStyle: vi.fn(() => ({
+        ...computedTypography,
+        whiteSpace: "pre-wrap",
+        overflowWrap: "break-word",
+        boxSizing: "border-box",
+      })),
+    });
+    const restore = showDocumentEditorPrintCopies(element);
+
+    expect(copyStyle.whiteSpace).toBe("pre-wrap");
+    expect(copyStyle.overflowWrap).toBe("break-word");
+    expect(copyStyle.boxSizing).toBe("border-box");
+
+    restore();
+  });
+
   it("uses untransformed layout dimensions when the preview page is scaled", () => {
     const { element, copyStyle } = createFixture({
       rectWidth: 370,
