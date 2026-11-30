@@ -44,10 +44,11 @@ export function getDocumentPagePaddingPt(
   settings?: Partial<PlatformDocumentSettings> | null
 ): string {
   const margins = getDocumentPageMarginsPt(settings);
-  return [
+  const values = [
     margins.top,
     margins.right,
     margins.bottom,
     margins.left,
-  ].map(value => `${value.toFixed(6)}pt`).join(" ");
+  ];
+  return values.map(value => `${value.toFixed(6)}pt`).join(" ");
 }
