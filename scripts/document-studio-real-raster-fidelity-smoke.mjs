@@ -590,6 +590,115 @@ try {
     "Real Document Studio Arabic raster fidelity acceptance passed:",
     JSON.stringify({ sourceMetrics, printMetrics, comparison, capture })
   );
+  await page.emulateMedia({ media: "print" });
+  const printSurface = await page.evaluate(async () => {
+    const { openPrintWindow } =
+      await import("/src/features/document-library/printSheets.ts");
+    const canvas = document.createElement("canvas");
+    canvas.width = 794;
+    canvas.height = 1123;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Unable to build the A4 print fixture.");
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = "#111111";
+    context.font = "24px sans-serif";
+    context.fillText("PRINT_WINDOW_A4_GEOMETRY_MARKER", 80, 180);
+    context.fillRect(80, 1020, 620, 2);
+
+    let snapshot = null;
+    const originalPrint = window.print;
+    window.print = () => {
+      const root = document.getElementById("wathaeqi-print-root");
+      const sheet = root?.querySelector(".sheet");
+      const image = sheet?.querySelector("img");
+      const grid = sheet?.querySelector(".grid");
+      const cell = sheet?.querySelector(".cell");
+      if (!root || !sheet || !image || !grid || !cell) {
+        throw new Error("The final A4 print surface is incomplete.");
+      }
+      const rect = element => {
+        const value = element.getBoundingClientRect();
+        return {
+          x: value.x,
+          y: value.y,
+          width: value.width,
+          height: value.height,
+          right: value.right,
+          bottom: value.bottom,
+        };
+      };
+      snapshot = {
+        mediaMatches: matchMedia("print").matches,
+        sheet: rect(sheet),
+        grid: rect(grid),
+        cell: rect(cell),
+        image: rect(image),
+        imageNatural: [image.naturalWidth, image.naturalHeight],
+        imageObjectFit: getComputedStyle(image).objectFit,
+      };
+    };
+
+    try {
+      await openPrintWindow({
+        title: "A4 print surface acceptance",
+        pages: [
+          {
+            src: canvas.toDataURL("image/png"),
+            width: canvas.width,
+            height: canvas.height,
+          },
+        ],
+        options: {
+          pagesPerSheet: 1,
+          layoutMode: "sequential",
+          copiesPerSheet: 1,
+          orientation: "portrait",
+          marginMm: 0,
+          headerText: "",
+          footerText: "",
+          showPageNumbers: false,
+          cutMarginMm: 0,
+          showCutMarks: false,
+        },
+      });
+      return snapshot;
+    } finally {
+      window.print = originalPrint;
+      window.dispatchEvent(new Event("afterprint"));
+    }
+  });
+  const expectedA4Width = (210 * 96) / 25.4;
+  const expectedA4Height = (297 * 96) / 25.4;
+  assert.ok(
+    printSurface?.mediaMatches,
+    `The print stylesheet must be active during the final print call: ${JSON.stringify(printSurface)}`
+  );
+  for (const [name, rect] of [
+    ["sheet", printSurface.sheet],
+    ["grid", printSurface.grid],
+    ["cell", printSurface.cell],
+    ["image", printSurface.image],
+  ]) {
+    assert.ok(
+      Math.abs(rect.width - expectedA4Width) <= 1.5 &&
+        Math.abs(rect.height - expectedA4Height) <= 1.5,
+      `The final ${name} does not occupy the exact A4 print area: ${JSON.stringify({ name, rect, expectedA4Width, expectedA4Height, printSurface })}`
+    );
+  }
+  assert.ok(
+    Math.abs(printSurface.image.x - printSurface.sheet.x) <= 1 &&
+      Math.abs(printSurface.image.y - printSurface.sheet.y) <= 1 &&
+      Math.abs(printSurface.image.right - printSurface.sheet.right) <= 1 &&
+      Math.abs(printSurface.image.bottom - printSurface.sheet.bottom) <= 1,
+    `The final print image is offset or scaled inside the A4 sheet: ${JSON.stringify(printSurface)}`
+  );
+  assert.deepEqual(printSurface.imageNatural, [794, 1123]);
+  assert.equal(printSurface.imageObjectFit, "fill");
+  console.log(
+    "Final A4 print-window geometry acceptance passed:",
+    JSON.stringify(printSurface)
+  );
 } finally {
   if (page)
     await page
