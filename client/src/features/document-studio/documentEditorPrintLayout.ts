@@ -75,7 +75,8 @@ export function showDocumentEditorPrintCopies(
     copy.style.boxSizing = "border-box";
 
     if (input) {
-      const inputStyle = input.ownerDocument?.defaultView?.getComputedStyle(input);
+      const inputStyle =
+        input.ownerDocument?.defaultView?.getComputedStyle(input);
       if (inputStyle) {
         for (const property of PRINT_TYPOGRAPHY_PROPERTIES) {
           copy.style[property] = inputStyle[property];
