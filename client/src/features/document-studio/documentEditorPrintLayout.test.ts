@@ -28,6 +28,9 @@ const computedTypography = {
   paddingRight: "12px",
   paddingBottom: "12px",
   paddingLeft: "12px",
+  whiteSpace: "pre-wrap",
+  overflowWrap: "normal",
+  boxSizing: "border-box",
 };
 
 function createFixture({
@@ -108,7 +111,7 @@ describe("document editor print layout", () => {
     expect(copyStyle.minHeight).toBe("0");
     expect(copyStyle.boxSizing).toBe("border-box");
     expect(copyStyle.whiteSpace).toBe("pre-wrap");
-    expect(copyStyle.overflowWrap).toBe("anywhere");
+    expect(copyStyle.overflowWrap).toBe("normal");
     expect(copyStyle.fontFamily).toBe("Arial, sans-serif");
     expect(copyStyle.fontSize).toBe("18px");
     expect(copyStyle.fontWeight).toBe("600");
