@@ -256,6 +256,7 @@ try {
     JSON.stringify(onePageParity)
   );
 
+  // prettier-ignore
   const fixtureText = Array.from({ length: 26 }, () => ".".repeat(145)).join("\n");
   await input.fill(fixtureText);
   await page.evaluate(async () => {
@@ -318,6 +319,7 @@ try {
   const printCopy = page.locator(".document-editor-print-copy");
   await printCopy.waitFor({ state: "visible" });
   const copyImage = await printCopy.screenshot({ animations: "disabled" });
+  // prettier-ignore
   const comparison = await page.evaluate(
     async ({ editorPng, copyPng }) => {
       const decode = async base64 =>
