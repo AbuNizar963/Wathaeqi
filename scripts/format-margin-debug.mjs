@@ -8,6 +8,7 @@ const paths = [
 
 for (const path of paths) {
   const source = await readFile(path, "utf8");
-  const formatted = await prettier.format(source, { filepath: path });
+  const config = await prettier.resolveConfig(path);
+  const formatted = await prettier.format(source, { ...config, filepath: path });
   process.stdout.write(`\n--- FORMATTED: ${path} ---\n${formatted}\n--- END: ${path} ---\n`);
 }
