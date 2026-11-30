@@ -6,7 +6,9 @@ const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({
   serviceWorkers: "block",
   viewport: { width: 390, height: 844 },
-  deviceScaleFactor: 1,
+  deviceScaleFactor: 3,
+  isMobile: true,
+  hasTouch: true,
 });
 let page;
 
@@ -80,8 +82,6 @@ try {
   await input.fill(dottedLineFixture);
   await input.evaluate(element => {
     element.blur();
-    element.style.fontSize = "12px";
-    element.style.lineHeight = "20px";
   });
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -431,7 +431,9 @@ try {
     onePageParity.maxXStartDelta <= 8 &&
       onePageParity.maxXEndDelta <= 8 &&
       onePageParity.maxYDelta <= 3 &&
-      onePageParity.maxHeightDelta <= 3,
+      // Antialiasing can change edge-pixel height at 3x device scale without
+      // moving the line baseline or the final word horizontally.
+      onePageParity.maxHeightDelta <= 6,
     `Preview/raster line geometry exceeds the justified A4 tolerance: ${JSON.stringify(onePageParity)}`
   );
   assert.equal(
