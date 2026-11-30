@@ -6,6 +6,37 @@ import { XIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
+type SheetHeaderProps = React.ComponentProps<"div"> & {
+  showCloseButton?: boolean;
+};
+
+function isVisibleSheetHeader(
+  child: React.ReactNode
+): child is React.ReactElement<SheetHeaderProps> {
+  if (
+    !React.isValidElement<SheetHeaderProps>(child) ||
+    child.type !== SheetHeader
+  ) {
+    return false;
+  }
+
+  return !/(^|\s)(sr-only|hidden)(\s|$)/.test(child.props.className ?? "");
+}
+
+function SheetCloseButton() {
+  return (
+    <SheetPrimitive.Close
+      data-slot="sheet-close"
+      aria-label="إغلاق النافذة"
+      title="إغلاق النافذة"
+      className="ring-offset-background focus:ring-ring inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-background p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+    >
+      <XIcon className="size-4" aria-hidden="true" />
+      <span className="sr-only">إغلاق</span>
+    </SheetPrimitive.Close>
+  );
+}
+
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />;
 }
@@ -48,10 +79,26 @@ function SheetContent({
   className,
   children,
   side = "right",
+  showCloseButton = true,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left";
+  showCloseButton?: boolean;
 }) {
+  const contentChildren = React.Children.toArray(children);
+  const headerIndex = showCloseButton
+    ? contentChildren.findIndex(isVisibleSheetHeader)
+    : -1;
+
+  if (headerIndex >= 0) {
+    const header = contentChildren[
+      headerIndex
+    ] as React.ReactElement<SheetHeaderProps>;
+    contentChildren[headerIndex] = React.cloneElement(header, {
+      showCloseButton: true,
+    });
+  }
+
   return (
     <SheetPortal>
       <SheetOverlay />
@@ -66,32 +113,50 @@ function SheetContent({
           side === "top" &&
             "data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top inset-x-0 top-0 h-auto border-b",
           side === "bottom" &&
-            "data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom inset-x-0 bottom-0 h-auto border-t",
+            "data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom inset-x-0 bottom-0 h-auto max-h-[85dvh] rounded-t-2xl border-t pb-[max(1rem,env(safe-area-inset-bottom))]",
           className
         )}
         {...props}
       >
-        {children}
-        <SheetPrimitive.Close
-          aria-label="إغلاق النافذة"
-          title="إغلاق النافذة"
-          className="ring-offset-background focus:ring-ring data-[state=open]:bg-secondary absolute top-4 start-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none"
-        >
-          <XIcon className="size-4" />
-          <span className="sr-only">إغلاق</span>
-        </SheetPrimitive.Close>
+        {side === "bottom" ? (
+          <div
+            data-slot="sheet-handle"
+            aria-hidden="true"
+            className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/30"
+          />
+        ) : null}
+        {showCloseButton && headerIndex < 0 ? (
+          <div
+            data-slot="sheet-close-row"
+            className="flex justify-end px-4 pt-4"
+          >
+            <SheetCloseButton />
+          </div>
+        ) : null}
+        {headerIndex >= 0 ? contentChildren : children}
       </SheetPrimitive.Content>
     </SheetPortal>
   );
 }
 
-function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
+function SheetHeader({
+  className,
+  children,
+  showCloseButton = false,
+  ...props
+}: SheetHeaderProps) {
   return (
     <div
       data-slot="sheet-header"
-      className={cn("flex flex-col gap-1.5 p-4", className)}
+      className={cn(
+        "flex min-w-0 items-start justify-between gap-3 p-4",
+        className
+      )}
       {...props}
-    />
+    >
+      <div className="min-w-0 flex-1 space-y-1.5">{children}</div>
+      {showCloseButton ? <SheetCloseButton /> : null}
+    </div>
   );
 }
 

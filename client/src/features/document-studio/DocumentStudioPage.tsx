@@ -32,6 +32,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@/components/ui/drawer";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -54,6 +63,7 @@ import UploadDialog from "../document-library/UploadDialog";
 import { signedFileQueryOptions } from "../document-library/signedFileQueryOptions";
 import DocumentOperationProgress from "../document-progress/DocumentOperationProgress";
 import { useDocumentProgress } from "../document-progress/useDocumentProgress";
+import { useIsMobile } from "@/hooks/useMobile";
 import DocumentEditor from "./DocumentEditor";
 import DocumentLetterhead from "./DocumentLetterhead";
 import DocumentSignatureBlock from "./DocumentSignatureBlock";
@@ -149,6 +159,7 @@ function newTemplateField(index: number): DocumentTemplateField {
 export default function DocumentStudioPage() {
   const routeSearch = useSearch();
   const [, setLocation] = useLocation();
+  const isMobile = useIsMobile();
   const downloadOperation = useDocumentProgress();
   const [activeTab, setActiveTab] = useState<StudioTab>(() =>
     workspaceTabFromSearch(window.location.search)
@@ -1110,57 +1121,151 @@ export default function DocumentStudioPage() {
                       </div>
                     ) : null}
                     {!previewMode ? (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="document-studio-more-actions"
-                            aria-label="إجراءات الوثيقة الإضافية"
+                      isMobile ? (
+                        <Drawer>
+                          <DrawerTrigger asChild>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="document-studio-more-actions"
+                              aria-label="إجراءات الوثيقة الإضافية"
+                            >
+                              <MoreHorizontal className="size-4" />
+                              <span>المزيد</span>
+                            </Button>
+                          </DrawerTrigger>
+                          <DrawerContent
+                            dir="rtl"
+                            data-testid="document-studio-actions-sheet"
+                            className="mx-auto w-full max-w-lg rounded-t-2xl border-x border-border/80 bg-background px-2"
                           >
-                            <MoreHorizontal className="size-4" />
-                            <span>المزيد</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="start">
-                          <DropdownMenuLabel>إجراءات الوثيقة</DropdownMenuLabel>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            disabled={Boolean(
-                              selectedDocument?.file &&
-                              !importedFileUrlQuery.data?.url
-                            )}
-                            onSelect={() => {
-                              if (selectedDocument?.file)
-                                setImportPrintOpen(true);
-                              else setNativePrintOpen(true);
-                            }}
-                          >
-                            <Printer className="size-4" />
-                            طباعة / PDF
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            disabled={
-                              !selectedDocument ||
-                              Boolean(
-                                selectedDocument.file &&
+                            <DrawerHeader>
+                              <div className="space-y-1">
+                                <DrawerTitle>إجراءات الوثيقة</DrawerTitle>
+                                <DrawerDescription>
+                                  اختر الإجراء المطلوب للوثيقة الحالية.
+                                </DrawerDescription>
+                              </div>
+                            </DrawerHeader>
+                            <div className="space-y-1 px-2 pb-4">
+                              <DrawerClose asChild>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  className="h-12 w-full justify-between rounded-xl px-3"
+                                  disabled={Boolean(
+                                    selectedDocument?.file &&
+                                    !importedFileUrlQuery.data?.url
+                                  )}
+                                  onClick={() => {
+                                    if (selectedDocument?.file)
+                                      setImportPrintOpen(true);
+                                    else setNativePrintOpen(true);
+                                  }}
+                                >
+                                  <span>طباعة / PDF</span>
+                                  <Printer
+                                    className="size-4 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                </Button>
+                              </DrawerClose>
+                              <DrawerClose asChild>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  className="h-12 w-full justify-between rounded-xl px-3"
+                                  disabled={
+                                    !selectedDocument ||
+                                    Boolean(
+                                      selectedDocument.file &&
+                                      !importedFileUrlQuery.data?.url
+                                    )
+                                  }
+                                  onClick={() =>
+                                    void downloadSelectedDocument()
+                                  }
+                                >
+                                  <span>تنزيل الملف</span>
+                                  <Download
+                                    className="size-4 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                </Button>
+                              </DrawerClose>
+                              <DrawerClose asChild>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  className="h-12 w-full justify-between rounded-xl px-3"
+                                  disabled={!selectedDocument}
+                                  onClick={() => void shareSelectedDocument()}
+                                >
+                                  <span>مشاركة الرابط</span>
+                                  <Share2
+                                    className="size-4 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                </Button>
+                              </DrawerClose>
+                            </div>
+                          </DrawerContent>
+                        </Drawer>
+                      ) : (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="document-studio-more-actions"
+                              aria-label="إجراءات الوثيقة الإضافية"
+                            >
+                              <MoreHorizontal className="size-4" />
+                              <span>المزيد</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start">
+                            <DropdownMenuLabel>
+                              إجراءات الوثيقة
+                            </DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              disabled={Boolean(
+                                selectedDocument?.file &&
                                 !importedFileUrlQuery.data?.url
-                              )
-                            }
-                            onSelect={() => void downloadSelectedDocument()}
-                          >
-                            <Download className="size-4" />
-                            تنزيل الملف
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            disabled={!selectedDocument}
-                            onSelect={() => void shareSelectedDocument()}
-                          >
-                            <Share2 className="size-4" />
-                            مشاركة الرابط
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                              )}
+                              onSelect={() => {
+                                if (selectedDocument?.file)
+                                  setImportPrintOpen(true);
+                                else setNativePrintOpen(true);
+                              }}
+                            >
+                              <Printer className="size-4" />
+                              طباعة / PDF
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              disabled={
+                                !selectedDocument ||
+                                Boolean(
+                                  selectedDocument.file &&
+                                  !importedFileUrlQuery.data?.url
+                                )
+                              }
+                              onSelect={() => void downloadSelectedDocument()}
+                            >
+                              <Download className="size-4" />
+                              تنزيل الملف
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              disabled={!selectedDocument}
+                              onSelect={() => void shareSelectedDocument()}
+                            >
+                              <Share2 className="size-4" />
+                              مشاركة الرابط
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )
                     ) : null}
                     {isNewDocumentWorkspace ? (
                       <Button

@@ -89,6 +89,37 @@ function DialogOverlay({
 
 DialogOverlay.displayName = "DialogOverlay";
 
+type DialogHeaderProps = React.ComponentProps<"div"> & {
+  showCloseButton?: boolean;
+};
+
+function isVisibleDialogHeader(
+  child: React.ReactNode
+): child is React.ReactElement<DialogHeaderProps> {
+  if (
+    !React.isValidElement<DialogHeaderProps>(child) ||
+    child.type !== DialogHeader
+  ) {
+    return false;
+  }
+
+  return !/(^|\s)(sr-only|hidden)(\s|$)/.test(child.props.className ?? "");
+}
+
+function DialogCloseButton() {
+  return (
+    <DialogPrimitive.Close
+      data-slot="dialog-close"
+      aria-label="إغلاق النافذة"
+      title="إغلاق النافذة"
+      className="ring-offset-background focus:ring-ring inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-background p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+    >
+      <XIcon className="size-4" aria-hidden="true" />
+      <span className="sr-only">إغلاق</span>
+    </DialogPrimitive.Close>
+  );
+}
+
 function DialogContent({
   className,
   children,
@@ -99,6 +130,19 @@ function DialogContent({
   showCloseButton?: boolean;
 }) {
   const { isComposing } = useDialogComposition();
+  const contentChildren = React.Children.toArray(children);
+  const headerIndex = showCloseButton
+    ? contentChildren.findIndex(isVisibleDialogHeader)
+    : -1;
+
+  if (headerIndex >= 0) {
+    const header = contentChildren[
+      headerIndex
+    ] as React.ReactElement<DialogHeaderProps>;
+    contentChildren[headerIndex] = React.cloneElement(header, {
+      showCloseButton: true,
+    });
+  }
 
   const handleEscapeKeyDown = React.useCallback(
     (e: KeyboardEvent) => {
@@ -130,30 +174,35 @@ function DialogContent({
         onEscapeKeyDown={handleEscapeKeyDown}
         {...props}
       >
-        {children}
-        {showCloseButton && (
-          <DialogPrimitive.Close
-            data-slot="dialog-close"
-            aria-label="إغلاق النافذة"
-            title="إغلاق النافذة"
-            className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 start-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
-          >
-            <XIcon />
-            <span className="sr-only">Close</span>
-          </DialogPrimitive.Close>
-        )}
+        {showCloseButton && headerIndex < 0 ? (
+          <div data-slot="dialog-close-row" className="flex justify-end">
+            <DialogCloseButton />
+          </div>
+        ) : null}
+        {headerIndex >= 0 ? contentChildren : children}
       </DialogPrimitive.Content>
     </DialogPortal>
   );
 }
 
-function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
+function DialogHeader({
+  className,
+  children,
+  showCloseButton = false,
+  ...props
+}: DialogHeaderProps) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-2 text-center sm:text-left", className)}
+      className={cn(
+        "flex min-w-0 items-start justify-between gap-3 text-start",
+        className
+      )}
       {...props}
-    />
+    >
+      <div className="min-w-0 flex-1 space-y-2">{children}</div>
+      {showCloseButton ? <DialogCloseButton /> : null}
+    </div>
   );
 }
 

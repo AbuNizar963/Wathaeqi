@@ -4,6 +4,37 @@ import { XIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
+type DrawerHeaderProps = React.ComponentProps<"div"> & {
+  showCloseButton?: boolean;
+};
+
+function isVisibleDrawerHeader(
+  child: React.ReactNode
+): child is React.ReactElement<DrawerHeaderProps> {
+  if (
+    !React.isValidElement<DrawerHeaderProps>(child) ||
+    child.type !== DrawerHeader
+  ) {
+    return false;
+  }
+
+  return !/(^|\s)(sr-only|hidden)(\s|$)/.test(child.props.className ?? "");
+}
+
+function DrawerCloseButton() {
+  return (
+    <DrawerPrimitive.Close
+      data-slot="drawer-close"
+      aria-label="إغلاق النافذة"
+      title="إغلاق النافذة"
+      className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-background p-2 text-muted-foreground shadow-sm transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+    >
+      <XIcon className="size-4" aria-hidden="true" />
+      <span className="sr-only">إغلاق</span>
+    </DrawerPrimitive.Close>
+  );
+}
+
 function Drawer({
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Root>) {
@@ -47,8 +78,25 @@ function DrawerOverlay({
 function DrawerContent({
   className,
   children,
+  showCloseButton = true,
   ...props
-}: React.ComponentProps<typeof DrawerPrimitive.Content>) {
+}: React.ComponentProps<typeof DrawerPrimitive.Content> & {
+  showCloseButton?: boolean;
+}) {
+  const contentChildren = React.Children.toArray(children);
+  const headerIndex = showCloseButton
+    ? contentChildren.findIndex(isVisibleDrawerHeader)
+    : -1;
+
+  if (headerIndex >= 0) {
+    const header = contentChildren[
+      headerIndex
+    ] as React.ReactElement<DrawerHeaderProps>;
+    contentChildren[headerIndex] = React.cloneElement(header, {
+      showCloseButton: true,
+    });
+  }
+
   return (
     <DrawerPortal data-slot="drawer-portal">
       <DrawerOverlay />
@@ -64,30 +112,43 @@ function DrawerContent({
         )}
         {...props}
       >
-        <div className="bg-muted mx-auto mt-4 hidden h-2 w-[100px] shrink-0 rounded-full group-data-[vaul-drawer-direction=bottom]/drawer-content:block" />
-        {children}
-        <DrawerPrimitive.Close
-          aria-label="إغلاق النافذة"
-          title="إغلاق النافذة"
-          className="absolute start-3 top-3 z-10 inline-flex size-9 items-center justify-center rounded-md border bg-background/90 text-muted-foreground shadow-sm transition hover:bg-accent hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-        >
-          <XIcon className="size-4" aria-hidden="true" />
-        </DrawerPrimitive.Close>
+        <div
+          data-slot="drawer-handle"
+          aria-hidden="true"
+          className="bg-muted mx-auto mt-4 hidden h-1.5 w-12 shrink-0 rounded-full group-data-[vaul-drawer-direction=bottom]/drawer-content:block"
+        />
+        {showCloseButton && headerIndex < 0 ? (
+          <div
+            data-slot="drawer-close-row"
+            className="flex justify-end px-4 pt-2"
+          >
+            <DrawerCloseButton />
+          </div>
+        ) : null}
+        {headerIndex >= 0 ? contentChildren : children}
       </DrawerPrimitive.Content>
     </DrawerPortal>
   );
 }
 
-function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
+function DrawerHeader({
+  className,
+  children,
+  showCloseButton = false,
+  ...props
+}: DrawerHeaderProps) {
   return (
     <div
       data-slot="drawer-header"
       className={cn(
-        "flex flex-col gap-0.5 p-4 group-data-[vaul-drawer-direction=bottom]/drawer-content:text-center group-data-[vaul-drawer-direction=top]/drawer-content:text-center md:gap-1.5 md:text-left",
+        "flex min-w-0 items-start justify-between gap-3 p-4 group-data-[vaul-drawer-direction=bottom]/drawer-content:text-center group-data-[vaul-drawer-direction=top]/drawer-content:text-center md:gap-1.5 md:text-start",
         className
       )}
       {...props}
-    />
+    >
+      <div className="min-w-0 flex-1 space-y-1">{children}</div>
+      {showCloseButton ? <DrawerCloseButton /> : null}
+    </div>
   );
 }
 
