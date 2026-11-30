@@ -76,7 +76,8 @@ export function showDocumentEditorPrintCopies(
 
     if (input) {
       const inputStyle =
-        input.ownerDocument?.defaultView?.getComputedStyle(input);
+        input.ownerDocument?.defaultView?.getComputedStyle(input) ??
+        (typeof window !== "undefined" ? window.getComputedStyle(input) : undefined);
       if (inputStyle) {
         for (const property of PRINT_TYPOGRAPHY_PROPERTIES) {
           copy.style[property] = inputStyle[property];
