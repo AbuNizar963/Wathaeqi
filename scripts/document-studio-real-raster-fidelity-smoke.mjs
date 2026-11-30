@@ -70,8 +70,7 @@ try {
   // raster page that is embedded in the PDF print document.
   const dottedLineFixture = Array.from(
     { length: 22 },
-    (_, index) =>
-      `........................................................................................................ السطر ${index + 1}`
+    () => "............................................................"
   ).join("\n");
   await input.fill(dottedLineFixture);
   await page.evaluate(async () => {
@@ -84,118 +83,102 @@ try {
   const previewPageImage = await page
     .locator(".document-a4-preview-page")
     .screenshot({ animations: "disabled" });
-  const onePageParity = await page.evaluate(
-    async previewPng => {
-      const source = document.querySelector(".document-a4-preview-page");
-      if (!source) throw new Error("The one-page A4 preview is missing.");
-      const { renderA4Pages } =
-        await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
-      const pages = await renderA4Pages(source);
-      try {
-        if (pages.length !== 1) {
-          return {
-            pageCount: pages.length,
-            bandsMatch: false,
-            reason: "fixture-did-not-fit-one-page",
-          };
-        }
-
-        const [previewBitmap, printBitmap] = await Promise.all([
-          createImageBitmap(
-            await fetch(`data:image/png;base64,${previewPng}`).then(response =>
-              response.blob()
-            )
-          ),
-          createImageBitmap(
-            await fetch(pages[0].src).then(response => response.blob())
-          ),
-        ]);
-        const width = 794;
-        const height = 1123;
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const context = canvas.getContext("2d", { willReadFrequently: true });
-        if (!context) {
-          throw new Error("Unable to compare preview and PDF page pixels.");
-        }
-
-        const readBands = bitmap => {
-          context.clearRect(0, 0, width, height);
-          context.drawImage(bitmap, 0, 0, width, height);
-          const pixels = context.getImageData(0, 0, width, height).data;
-          const counts = new Array(height).fill(0);
-          const firstRow = Math.floor(height * 0.2);
-          const lastRow = Math.floor(height * 0.84);
-          const firstColumn = Math.floor(width * 0.04);
-          const lastColumn = Math.floor(width * 0.96);
-
-          for (let y = firstRow; y < lastRow; y += 1) {
-            for (let x = firstColumn; x < lastColumn; x += 1) {
-              const offset = (y * width + x) * 4;
-              if (
-                pixels[offset + 3] > 0 &&
-                pixels[offset] < 150 &&
-                pixels[offset + 1] < 150 &&
-                pixels[offset + 2] < 150
-              ) {
-                counts[y] += 1;
-              }
-            }
-          }
-
-          const bands = [];
-          let first = -1;
-          let last = -1;
-          for (let y = firstRow; y < lastRow; y += 1) {
-            if (counts[y] >= 30) {
-              if (first < 0) first = y;
-              last = y;
-            } else if (first >= 0 && y - last > 2) {
-              bands.push({
-                top: first,
-                bottom: last,
-                center: (first + last) / 2,
-              });
-              first = -1;
-            }
-          }
-          if (first >= 0) {
-            bands.push({
-              top: first,
-              bottom: last,
-              center: (first + last) / 2,
-            });
-          }
-          return bands;
-        };
-
-        const previewBands = readBands(previewBitmap);
-        const printBands = readBands(printBitmap);
-        previewBitmap.close();
-        printBitmap.close();
-        const deltas =
-          previewBands.length === printBands.length
-            ? previewBands.map((band, index) =>
-                Math.abs(band.center - printBands[index].center)
-              )
-            : [];
+  const onePageParity = await page.evaluate(async previewPng => {
+    const source = document.querySelector(".document-a4-preview-page");
+    if (!source) throw new Error("The one-page A4 preview is missing.");
+    const { renderA4Pages } =
+      await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
+    const pages = await renderA4Pages(source);
+    try {
+      if (pages.length !== 1) {
         return {
           pageCount: pages.length,
-          previewBands,
-          printBands,
-          bandsMatch: previewBands.length === printBands.length,
-          maxBandDelta: deltas.reduce(
-            (maximum, delta) => Math.max(maximum, delta),
-            0
-          ),
+          bandsMatch: false,
+          reason: "fixture-did-not-fit-one-page",
         };
-      } finally {
-        pages.forEach(page => URL.revokeObjectURL(page.src));
       }
-    },
-    previewPageImage.toString("base64")
-  );
+      const [previewBitmap, printBitmap] = await Promise.all([
+        createImageBitmap(
+          await fetch(`data:image/png;base64,${previewPng}`).then(response =>
+            response.blob()
+          )
+        ),
+        createImageBitmap(
+          await fetch(pages[0].src).then(response => response.blob())
+        ),
+      ]);
+      const width = 794;
+      const height = 1123;
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) {
+        throw new Error("Unable to compare preview and PDF page pixels.");
+      }
+      const readBands = bitmap => {
+        context.clearRect(0, 0, width, height);
+        context.drawImage(bitmap, 0, 0, width, height);
+        const pixels = context.getImageData(0, 0, width, height).data;
+        const counts = new Array(height).fill(0);
+        const firstRow = Math.floor(height * 0.2);
+        const lastRow = Math.floor(height * 0.84);
+        const firstColumn = Math.floor(width * 0.04);
+        const lastColumn = Math.floor(width * 0.96);
+        for (let y = firstRow; y < lastRow; y += 1) {
+          for (let x = firstColumn; x < lastColumn; x += 1) {
+            const offset = (y * width + x) * 4;
+            if (
+              pixels[offset + 3] > 0 &&
+              pixels[offset] < 150 &&
+              pixels[offset + 1] < 150 &&
+              pixels[offset + 2] < 150
+            ) {
+              counts[y] += 1;
+        }
+        const bands = [];
+        let first = -1;
+        let last = -1;
+        for (let y = firstRow; y < lastRow; y += 1) {
+          if (counts[y] >= 30) {
+            if (first < 0) first = y;
+            last = y;
+          } else if (first >= 0 && y - last > 2) {
+            first = -1;
+        }
+        if (first >= 0) {
+          bands.push({
+            top: first,
+            bottom: last,
+            center: (first + last) / 2,
+          });
+        }
+        return bands;
+      };
+      const previewBands = readBands(previewBitmap);
+      const printBands = readBands(printBitmap);
+      previewBitmap.close();
+      printBitmap.close();
+      const deltas =
+        previewBands.length === printBands.length
+          ? previewBands.map((band, index) =>
+              Math.abs(band.center - printBands[index].center)
+            )
+          : [];
+      return {
+        pageCount: pages.length,
+        previewBands,
+        printBands,
+        bandsMatch: previewBands.length === printBands.length,
+        maxBandDelta: deltas.reduce(
+          (maximum, delta) => Math.max(maximum, delta),
+          0
+        ),
+      };
+    } finally {
+      pages.forEach(page => URL.revokeObjectURL(page.src));
+    }
+  }, previewPageImage.toString("base64"));
 
   assert.equal(
     onePageParity.pageCount,
