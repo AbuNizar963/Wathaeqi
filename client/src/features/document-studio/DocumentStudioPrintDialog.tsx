@@ -270,6 +270,7 @@ export default function DocumentStudioPrintDialog({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const operation = useDocumentProgress();
+  const pageMarginsPt = getDocumentPageMarginsPt(settings);
 
   const handleLayoutModeChange = (value: PrintLayoutMode) => {
     setLayoutMode(value);
@@ -395,7 +396,7 @@ export default function DocumentStudioPrintDialog({
         >
           <p className="font-semibold">هوامش الطباعة من إعدادات الوثيقة</p>
           <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground sm:grid-cols-4">
-            {Object.entries(getDocumentPageMarginsPt(settings)).map(
+            {Object.entries(pageMarginsPt).map(
               ([side, value]) => (
                 <span key={side}>
                   {side === "top"
@@ -411,7 +412,8 @@ export default function DocumentStudioPrintDialog({
             )}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            تُستخدم الهوامش نفسها في المعاينة ومربع الكتابة وملف PDF، ولا تُضاف هوامش طباعة مستقلة.
+            تُستخدم الهوامش نفسها في المعاينة ومربع الكتابة وملف PDF، ولا تُضاف
+            هوامش طباعة مستقلة.
           </p>
         </div>
         <fieldset className="rounded-xl border bg-card p-4">
