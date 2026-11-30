@@ -1,3 +1,27 @@
+const PRINT_TYPOGRAPHY_PROPERTIES = [
+  "fontFamily",
+  "fontSize",
+  "fontWeight",
+  "fontStyle",
+  "fontStretch",
+  "fontVariant",
+  "lineHeight",
+  "letterSpacing",
+  "wordSpacing",
+  "textAlign",
+  "textAlignLast",
+  "textIndent",
+  "textTransform",
+  "direction",
+  "unicodeBidi",
+  "wordBreak",
+  "tabSize",
+  "paddingTop",
+  "paddingRight",
+  "paddingBottom",
+  "paddingLeft",
+] as const;
+
 type InputPrintState = {
   input: HTMLTextAreaElement | null;
   caretColor: string;
@@ -7,6 +31,13 @@ type InputPrintState = {
 type PrintCopyState = {
   copy: HTMLElement;
   display: string;
+  height: string;
+  width: string;
+  minHeight: string;
+  boxSizing: string;
+  whiteSpace: string;
+  overflowWrap: string;
+  typography: Record<string, string | undefined>;
 };
 
 /**
@@ -18,8 +49,8 @@ type PrintCopyState = {
  * clones the DOM, so capturing the real control avoids a second line-layout
  * engine and keeps the final line exactly where the editor placed it.
  *
- * Older image-export and vector-print fixtures may contain only a print copy.
- * In that case, keep the existing fallback visible instead of hiding it.
+ * Legacy PNG/vector paths without a native textarea retain the synchronized
+ * print-copy fallback, including the original measured dimensions.
  */
 export function showDocumentEditorPrintCopies(
   element: HTMLElement
@@ -44,23 +75,78 @@ export function showDocumentEditorPrintCopies(
   const copyStates: PrintCopyState[] = copies.map(copy => ({
     copy,
     display: copy.style.display,
+    height: copy.style.height,
+    width: copy.style.width,
+    minHeight: copy.style.minHeight,
+    boxSizing: copy.style.boxSizing,
+    whiteSpace: copy.style.whiteSpace,
+    overflowWrap: copy.style.overflowWrap,
+    typography: Object.fromEntries(
+      PRINT_TYPOGRAPHY_PROPERTIES.map(property => [
+        property,
+        copy.style[property],
+      ])
+    ),
   }));
-  const hasNativeTextarea = inputStates.some(state => state.input !== null);
 
-  if (hasNativeTextarea) {
-    inputStates.forEach(state => {
-      if (!state.input) return;
+  inputs.forEach((candidate, index) => {
+    const state = inputStates[index];
+    const copy = copies[index];
+    if (state?.input) {
       state.input.style.caretColor = "transparent";
       state.input.placeholder = "";
-    });
-    copies.forEach((copy, index) => {
-      copy.style.display = inputStates[index]?.input ? "none" : "block";
-    });
-  } else {
-    copies.forEach(copy => {
-      copy.style.display = "block";
-    });
-  }
+      if (copy) copy.style.display = "none";
+      return;
+    }
+
+    if (!copy) return;
+    copy.style.display = "block";
+
+    // Preserve the old print-copy sizing path for vector/legacy callers whose
+    // source is a measured layout element rather than a native textarea.
+    const measuredInput = candidate as
+      | (HTMLElement & {
+          scrollHeight?: number;
+          offsetWidth?: number;
+          offsetHeight?: number;
+        })
+      | undefined;
+    if (
+      !measuredInput ||
+      !Number.isFinite(measuredInput.offsetWidth) ||
+      !Number.isFinite(measuredInput.offsetHeight) ||
+      !Number.isFinite(measuredInput.scrollHeight)
+    ) {
+      return;
+    }
+
+    const inputStyle =
+      measuredInput.ownerDocument?.defaultView?.getComputedStyle(
+        measuredInput
+      ) ??
+      (typeof window !== "undefined"
+        ? window.getComputedStyle(measuredInput)
+        : undefined);
+    if (inputStyle) {
+      copy.style.whiteSpace = inputStyle.whiteSpace;
+      copy.style.overflowWrap = inputStyle.overflowWrap;
+      copy.style.boxSizing = inputStyle.boxSizing;
+      for (const property of PRINT_TYPOGRAPHY_PROPERTIES) {
+        copy.style[property] = inputStyle[property];
+      }
+    }
+    copy.style.width = `${measuredInput.offsetWidth}px`;
+    copy.style.minHeight = "0";
+    copy.style.height = `${Math.max(
+      measuredInput.scrollHeight,
+      measuredInput.offsetHeight
+    )}px`;
+  });
+
+  copies.forEach((copy, index) => {
+    if (inputs[index]) return;
+    copy.style.display = "block";
+  });
 
   return () => {
     inputStates.forEach(state => {
@@ -70,6 +156,16 @@ export function showDocumentEditorPrintCopies(
     });
     copyStates.forEach(state => {
       state.copy.style.display = state.display;
+      state.copy.style.height = state.height;
+      state.copy.style.width = state.width;
+      state.copy.style.minHeight = state.minHeight;
+      state.copy.style.boxSizing = state.boxSizing;
+      state.copy.style.whiteSpace = state.whiteSpace;
+      state.copy.style.overflowWrap = state.overflowWrap;
+      for (const property of PRINT_TYPOGRAPHY_PROPERTIES) {
+        const value = state.typography[property];
+        if (value !== undefined) state.copy.style[property] = value;
+      }
     });
   };
 }
