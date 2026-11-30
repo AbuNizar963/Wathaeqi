@@ -81,10 +81,7 @@ export default function RecentDocumentRow({
         </div>
       </dl>
 
-      <Badge
-        variant="outline"
-        className={`w-fit shrink-0 ${statusClassName}`}
-      >
+      <Badge variant="outline" className={`w-fit shrink-0 ${statusClassName}`}>
         {statusLabel}
       </Badge>
 
