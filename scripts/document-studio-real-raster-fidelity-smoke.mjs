@@ -339,7 +339,7 @@ try {
   );
 } finally {
   if (page) await page.evaluate(() => {
-    (window as unknown as { __restoreRasterPrintCopy?: () => void })
+    (window)
       .__restoreRasterPrintCopy?.();
     window
       .__unmountRasterHarness?.();
