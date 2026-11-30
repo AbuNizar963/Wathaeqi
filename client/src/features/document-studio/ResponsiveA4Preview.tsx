@@ -68,7 +68,17 @@ export default function ResponsiveA4Preview({
       if (availableWidth <= 0) return;
 
       const scale = Math.min(1, availableWidth / A4_PREVIEW_WIDTH);
-      const contentHeight = Math.max(page.scrollHeight, page.offsetHeight);
+      // Measure the content without the previous calculated minimum height.
+      // Otherwise a long document can never shrink after its text is shortened:
+      // scrollHeight keeps including the old page-height floor.
+      const previousMinHeight = page.style.minHeight;
+      let contentHeight = 0;
+      try {
+        page.style.minHeight = "0";
+        contentHeight = Math.max(page.scrollHeight, page.offsetHeight);
+      } finally {
+        page.style.minHeight = previousMinHeight;
+      }
       const pageHeight = getDocumentPreviewPageHeight(contentHeight);
 
       setLayout({ scale, height: Math.ceil(pageHeight * scale), pageHeight });
