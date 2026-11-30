@@ -452,7 +452,7 @@ try {
     );
   });
 
-  const sourceMetrics = await page.evaluate(() => {
+  const sourceMetrics = await page.evaluate(async () => {
     const source = document.querySelector(".document-a4-preview-page");
     const editor = source?.querySelector(".document-editor-input");
     const signature = source?.querySelector(".document-signature-block");
