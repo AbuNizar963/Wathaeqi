@@ -18,7 +18,9 @@
     gap: 1rem;
   }
 
-  .document-studio-workspace-grid:has(.document-studio-document-list[data-collapsed="true"]) {
+  .document-studio-workspace-grid:has(
+    .document-studio-document-list[data-collapsed="true"]
+  ) {
     grid-template-columns: 68px minmax(0, 1fr);
   }
 
@@ -40,16 +42,20 @@
     min-width: 0;
   }
 
-  .document-studio-document-list[data-collapsed="true"] > [data-slot="card"]:not(:first-child) {
+  .document-studio-document-list[data-collapsed="true"]
+    > [data-slot="card"]:not(:first-child) {
     display: none;
   }
 
-  .document-studio-document-list[data-collapsed="true"] .document-studio-search-heading,
-  .document-studio-document-list[data-collapsed="true"] .document-studio-search-field {
+  .document-studio-document-list[data-collapsed="true"]
+    .document-studio-search-heading,
+  .document-studio-document-list[data-collapsed="true"]
+    .document-studio-search-field {
     display: none;
   }
 
-  .document-studio-document-list[data-collapsed="true"] .document-studio-list-search {
+  .document-studio-document-list[data-collapsed="true"]
+    .document-studio-list-search {
     display: flex;
     justify-content: center;
     padding: 0.5rem;
@@ -145,7 +151,8 @@
   }
 
   .document-studio-editor-card.is-preview-mode > .document-paper-viewport,
-  .document-studio-editor-card.is-preview-mode > .document-studio-imported-preview {
+  .document-studio-editor-card.is-preview-mode
+    > .document-studio-imported-preview {
     grid-area: preview;
     width: min(100%, 960px);
     justify-self: center;
@@ -191,7 +198,8 @@
     gap: 0.45rem;
   }
 
-  .document-studio-version-history [data-testid="document-version-history-list"] {
+  .document-studio-version-history
+    [data-testid="document-version-history-list"] {
     max-height: 15rem;
     padding-inline: 0;
   }
@@ -224,7 +232,9 @@
     gap: 0.75rem;
   }
 
-  .document-studio-workspace-grid:has(.document-studio-document-list[data-collapsed="true"]) {
+  .document-studio-workspace-grid:has(
+    .document-studio-document-list[data-collapsed="true"]
+  ) {
     grid-template-columns: 60px minmax(0, 1fr);
   }
 
