@@ -104,7 +104,7 @@ try {
       editorHeight: editor.getBoundingClientRect().height,
       editorOffsetHeight: editor.offsetHeight,
       editorScrollHeight: editor.scrollHeight,
-      signatureTop: signatureRect.top,
+      signatureTop: signatureRect.top - source.getBoundingClientRect().top,
       textLength: editor.value.length,
     };
   });
@@ -215,7 +215,9 @@ try {
     if (!source || !editor || !copy || !signature) {
       throw new Error("The print twin or signature is missing.");
     }
-    const signatureTop = signature.getBoundingClientRect().top;
+    const signatureTop =
+      signature.getBoundingClientRect().top -
+      source.getBoundingClientRect().top;
     return {
       copyWidth: copy.getBoundingClientRect().width,
       copyHeight: copy.getBoundingClientRect().height,
