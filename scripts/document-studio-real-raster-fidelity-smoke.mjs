@@ -75,19 +75,19 @@ try {
   await input.fill(fixtureText);
   await page.evaluate(async () => {
     await document.fonts.ready;
-    await new Promise<void>(resolve =>
+    await new Promise(resolve =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
     );
   });
 
   const sourceMetrics = await page.evaluate(() => {
-    const source = document.querySelector<HTMLElement>(
+    const source = document.querySelector(
       ".document-a4-preview-page"
     );
-    const editor = source?.querySelector<HTMLTextAreaElement>(
+    const editor = source?.querySelector(
       ".document-editor-input"
     );
-    const signature = source?.querySelector<HTMLElement>(
+    const signature = source?.querySelector(
       ".document-signature-block"
     );
     if (!source || !editor || !signature) {
@@ -115,10 +115,10 @@ try {
 
   const editorImage = await input.screenshot({ animations: "disabled" });
   await page.evaluate(async () => {
-    const source = document.querySelector<HTMLElement>(
+    const source = document.querySelector(
       ".document-a4-preview-page"
     );
-    const editor = source?.querySelector<HTMLTextAreaElement>(
+    const editor = source?.querySelector(
       ".document-editor-input"
     );
     if (!source || !editor) throw new Error("The real editor source disappeared.");
@@ -132,7 +132,7 @@ try {
       editor.style.display = previousDisplay;
       restore();
     };
-    await new Promise<void>(resolve =>
+    await new Promise(resolve =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
     );
   });
@@ -215,16 +215,16 @@ try {
   );
 
   const printMetrics = await page.evaluate(() => {
-    const source = document.querySelector<HTMLElement>(
+    const source = document.querySelector(
       ".document-a4-preview-page"
     );
-    const editor = source?.querySelector<HTMLTextAreaElement>(
+    const editor = source?.querySelector(
       ".document-editor-input"
     );
-    const copy = source?.querySelector<HTMLElement>(
+    const copy = source?.querySelector(
       ".document-editor-print-copy"
     );
-    const signature = source?.querySelector<HTMLElement>(
+    const signature = source?.querySelector(
       ".document-signature-block"
     );
     if (!source || !editor || !copy || !signature) {
@@ -274,7 +274,7 @@ try {
   });
 
   const capture = await page.evaluate(async () => {
-    const source = document.querySelector<HTMLElement>(
+    const source = document.querySelector(
       ".document-a4-preview-page"
     );
     if (!source) throw new Error("The real A4 page is missing.");
