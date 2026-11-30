@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_PLATFORM_DOCUMENT_SETTINGS } from "@shared/features/platform-settings/platformDocumentSettings";
+import {
+  getDocumentPageMarginsPt,
+  getDocumentPagePaddingPt,
+  millimetersToPoints,
+} from "./documentPageMargins";
+
+describe("document page margins", () => {
+  it("converts millimeters to typographic points", () => {
+    expect(millimetersToPoints(25.4)).toBe(72);
+    expect(millimetersToPoints(12.7)).toBe(36);
+  });
+
+  it("uses the four existing document settings as the only page margins", () => {
+    const margins = getDocumentPageMarginsPt({
+      ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+      pageMarginTopMm: 12.7,
+      pageMarginRightMm: 25.4,
+      pageMarginBottomMm: 5,
+      pageMarginLeftMm: 0,
+    });
+    expect(margins.top).toBe(36);
+    expect(margins.right).toBe(72);
+    expect(margins.bottom).toBeCloseTo(14.173228346456694, 10);
+    expect(margins.left).toBe(0);
+  });
+
+  it("falls back to the established document margin defaults", () => {
+    expect(getDocumentPageMarginsPt(null)).toEqual({
+      top: millimetersToPoints(10),
+      right: millimetersToPoints(10),
+      bottom: millimetersToPoints(10),
+      left: millimetersToPoints(10),
+    });
+  });
+
+  it("clamps invalid and out-of-range settings safely", () => {
+    const margins = getDocumentPageMarginsPt({
+      pageMarginTopMm: Number.NaN,
+      pageMarginRightMm: -4,
+      pageMarginBottomMm: 100,
+      pageMarginLeftMm: 8,
+    });
+    expect(margins.top).toBe(millimetersToPoints(10));
+    expect(margins.right).toBe(0);
+    expect(margins.bottom).toBe(millimetersToPoints(35));
+    expect(margins.left).toBe(millimetersToPoints(8));
+  });
+
+  it("serializes preview padding in points", () => {
+    expect(
+      getDocumentPagePaddingPt({
+        ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+        pageMarginTopMm: 12.7,
+        pageMarginRightMm: 25.4,
+        pageMarginBottomMm: 5,
+        pageMarginLeftMm: 0,
+      })
+    ).toBe("36.000000pt 72.000000pt 14.173228pt 0.000000pt");
+  });
+});

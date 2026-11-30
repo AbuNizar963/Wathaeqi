@@ -36,9 +36,9 @@ describe("DocumentEditor", () => {
     expect(markup).toMatch(
       /class="[^"]*document-editor-copy[^\"]*text-\[16px\]/
     );
-    expect(markup).toMatch(/<textarea[^>]*class="[^"]*p-3[^"]*leading-\[2\]/);
+    expect(markup).toMatch(/<textarea[^>]*class="[^"]*p-0[^"]*leading-\[2\]/);
     expect(markup).toMatch(
-      /class="[^\"]*document-editor-copy[^\"]*p-3[^\"]*leading-\[2\]/
+      /class="[^\"]*document-editor-copy[^\"]*p-0[^\"]*leading-\[2\]/
     );
   });
 

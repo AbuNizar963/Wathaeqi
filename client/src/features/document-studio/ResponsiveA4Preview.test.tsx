@@ -54,6 +54,26 @@ describe("ResponsiveA4Preview", () => {
     expect(markup).toContain('viewBox="0 0 794 1123"');
   });
 
+  it("applies the configured four-sided document margins in typographic points", () => {
+    const markup = renderToStaticMarkup(
+      <ResponsiveA4Preview
+        settings={{
+          ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+          pageMarginTopMm: 12.7,
+          pageMarginRightMm: 25.4,
+          pageMarginBottomMm: 5,
+          pageMarginLeftMm: 0,
+        }}
+      >
+        <p>محتوى الوثيقة</p>
+      </ResponsiveA4Preview>
+    );
+
+    expect(markup).toContain(
+      "padding:36.000000pt 72.000000pt 14.173228pt 0.000000pt"
+    );
+  });
+
   it("renders the fitted A4 page without a default frame or zoom controls", () => {
     const markup = renderToStaticMarkup(
       <ResponsiveA4Preview>
