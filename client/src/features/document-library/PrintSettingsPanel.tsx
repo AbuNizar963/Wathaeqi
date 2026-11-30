@@ -232,8 +232,10 @@ export default function PrintSettingsPanel({
                   <option value="landscape">أفقي — A4</option>
                 </select>
               </label>
-              {showMarginControls ? (
-                <label className="space-y-1.5 text-sm">
+              <label
+                className="space-y-1.5 text-sm"
+                hidden={!showMarginControls}
+              >
                   <span className="block font-medium">نوع الهامش</span>
                   <select
                     value={marginMm}
@@ -247,10 +249,11 @@ export default function PrintSettingsPanel({
                     <option value={25.4}>عادي — 2.54 سم</option>
                   </select>
                 </label>
-              ) : null}
             </div>
-            {showMarginControls ? (
-              <label className="mt-4 block space-y-2 text-sm">
+            <label
+              className="mt-4 block space-y-2 text-sm"
+              hidden={!showMarginControls}
+            >
                 <span className="flex items-center justify-between gap-3">
                   <span className="font-medium">هامش مخصص</span>
                   <output className="rounded-md bg-muted px-2 py-1 font-mono text-xs tabular-nums">
@@ -273,8 +276,7 @@ export default function PrintSettingsPanel({
                   <span>0 مم</span>
                   <span>35 مم</span>
                 </span>
-              </label>
-            ) : null}
+            </label>
             <label className="mt-4 flex cursor-pointer items-start gap-2 text-sm">
               <input
                 type="checkbox"
