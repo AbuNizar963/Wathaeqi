@@ -9,14 +9,17 @@ afterEach(() => {
 function createFixture({
   includeInput = true,
   inputCaretColor = "",
+  inputPlaceholder = "اكتب هنا",
   copyDisplay = "block",
 }: {
   includeInput?: boolean;
   inputCaretColor?: string;
+  inputPlaceholder?: string;
   copyDisplay?: string;
 } = {}) {
   const input = {
     style: { caretColor: inputCaretColor },
+    placeholder: inputPlaceholder,
   } as unknown as HTMLTextAreaElement;
   const copy = {
     style: { display: copyDisplay },
@@ -42,27 +45,32 @@ describe("document editor print layout", () => {
     const restore = showDocumentEditorPrintCopies(element);
 
     expect(input.style.caretColor).toBe("transparent");
+    expect(input.placeholder).toBe("");
     expect(copy.style.display).toBe("none");
 
     restore();
 
     expect(input.style.caretColor).toBe("");
+    expect(input.placeholder).toBe("اكتب هنا");
     expect(copy.style.display).toBe("block");
   });
 
   it("restores existing inline caret and display styles exactly", () => {
     const { element, input, copy } = createFixture({
       inputCaretColor: "red",
+      inputPlaceholder: "نص تجريبي",
       copyDisplay: "inline-block",
     });
     const restore = showDocumentEditorPrintCopies(element);
 
     expect(input.style.caretColor).toBe("transparent");
+    expect(input.placeholder).toBe("");
     expect(copy.style.display).toBe("none");
 
     restore();
 
     expect(input.style.caretColor).toBe("red");
+    expect(input.placeholder).toBe("نص تجريبي");
     expect(copy.style.display).toBe("inline-block");
   });
 
