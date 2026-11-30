@@ -70,7 +70,7 @@ try {
       return `................................................................ السطر الختامي رقم ${index + 1}`;
     }
     return `فقرة عربية فعلية رقم ${index + 1}: بموجب التعليمات الإدارية المعتمدة، يرجى اتخاذ الإجراءات اللازمة وإبلاغ الجهة المختصة بنتيجة التنفيذ ضمن المدة المحددة.`;
-  }).join("\n");
+  }).join("\n") + "\nFINAL_LINE_RASTER_SENTINEL";
   await input.fill(fixtureText);
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -263,19 +263,56 @@ try {
   const capture = await page.evaluate(async () => {
     const source = document.querySelector(".document-a4-preview-page");
     if (!source) throw new Error("The real A4 page is missing.");
+    const { showDocumentEditorPrintCopies } =
+      await import("/src/features/document-studio/documentEditorPrintLayout.ts");
+    const restore = showDocumentEditorPrintCopies(source);
+    let finalLine;
+    try {
+      await new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      );
+      const copy = source.querySelector(".document-editor-print-copy");
+      const textNode = copy?.firstChild;
+      const sentinel = "FINAL_LINE_RASTER_SENTINEL";
+      if (!(textNode instanceof Text) || !textNode.textContent?.includes(sentinel)) {
+        throw new Error("The final-line sentinel is missing from the live print twin.");
+      }
+      const start = textNode.textContent.indexOf(sentinel);
+      const range = document.createRange();
+      range.setStart(textNode, start);
+      range.setEnd(textNode, start + sentinel.length);
+      const lineRect = range.getBoundingClientRect();
+      const sourceRect = source.getBoundingClientRect();
+      const pageHeight = (source.offsetWidth * 297) / 210;
+      finalLine = {
+        pageIndex: Math.floor(
+          Math.max(0, lineRect.top - sourceRect.top) / pageHeight
+        ),
+        x: lineRect.left - sourceRect.left,
+        y: lineRect.top - sourceRect.top,
+        width: lineRect.width,
+        height: lineRect.height,
+        pageWidth: source.offsetWidth,
+        pageHeight,
+      };
+    } finally {
+      restore();
+    }
+
     const { renderA4Pages } =
       await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
     const pages = await renderA4Pages(source);
     try {
       const outputs = [];
-      for (const page of pages) {
+      for (let index = 0; index < pages.length; index += 1) {
+        const page = pages[index];
         const bitmap = await createImageBitmap(
           await fetch(page.src).then(response => response.blob())
         );
         const canvas = document.createElement("canvas");
         canvas.width = bitmap.width;
         canvas.height = bitmap.height;
-        const context = canvas.getContext("2d");
+        const context = canvas.getContext("2d", { willReadFrequently: true });
         if (!context)
           throw new Error("Unable to inspect the captured A4 page.");
         context.drawImage(bitmap, 0, 0);
@@ -288,14 +325,34 @@ try {
             }
           }
         }
+
+        let finalLineInkSamples = 0;
+        if (index === finalLine.pageIndex) {
+          const scale = bitmap.width / finalLine.pageWidth;
+          const left = Math.max(0, Math.floor((finalLine.x - 3) * scale));
+          const top = Math.max(0, Math.floor((finalLine.y - index * finalLine.pageHeight - 3) * scale));
+          const right = Math.min(bitmap.width, Math.ceil((finalLine.x + finalLine.width + 3) * scale));
+          const bottom = Math.min(bitmap.height, Math.ceil((finalLine.y - index * finalLine.pageHeight + finalLine.height + 3) * scale));
+          if (right <= left || bottom <= top) {
+            throw new Error(`The expected final-line region is outside captured page ${index + 1}: ${JSON.stringify({ finalLine, left, top, right, bottom, scale })}`);
+          }
+          const pixels = context.getImageData(left, top, right - left, bottom - top).data;
+          for (let offset = 0; offset < pixels.length; offset += 4) {
+            if (pixels[offset] < 180 && pixels[offset + 1] < 180 && pixels[offset + 2] < 180) {
+              finalLineInkSamples += 1;
+            }
+          }
+        }
+
         outputs.push({
           width: bitmap.width,
           height: bitmap.height,
           nonWhiteSamples,
+          finalLineInkSamples,
         });
         bitmap.close();
       }
-      return { pageCount: pages.length, pages: outputs };
+      return { pageCount: pages.length, pages: outputs, finalLine };
     } finally {
       pages.forEach(page => URL.revokeObjectURL(page.src));
     }
@@ -304,6 +361,15 @@ try {
   assert.ok(
     capture.pageCount >= 2,
     `The long real document should span multiple A4 pages: ${JSON.stringify(capture)}`
+  );
+  assert.ok(
+    capture.finalLine.pageIndex < capture.pageCount,
+    `The final line falls beyond the captured A4 pages: ${JSON.stringify(capture)}`
+  );
+  const finalLinePage = capture.pages[capture.finalLine.pageIndex];
+  assert.ok(
+    finalLinePage?.finalLineInkSamples > 8,
+    `The final line is missing from its expected position in the final rasterized PDF page: ${JSON.stringify(capture)}`
   );
   for (const [index, output] of capture.pages.entries()) {
     assert.ok(
