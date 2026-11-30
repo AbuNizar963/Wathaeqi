@@ -1,43 +1,16 @@
-type InlineLayoutState = {
-  display: string;
-  height: string;
-  width: string;
-  minHeight: string;
-  boxSizing: string;
-  whiteSpace: string;
-  overflowWrap: string;
-  typography: Record<string, string | undefined>;
+type PrintElementState = {
+  inputCaretColor: string;
+  copyDisplay: string;
 };
 
-const PRINT_TYPOGRAPHY_PROPERTIES = [
-  "fontFamily",
-  "fontSize",
-  "fontWeight",
-  "fontStyle",
-  "fontStretch",
-  "fontVariant",
-  "lineHeight",
-  "letterSpacing",
-  "wordSpacing",
-  "textAlign",
-  "textAlignLast",
-  "textIndent",
-  "textTransform",
-  "direction",
-  "unicodeBidi",
-  "wordBreak",
-  "tabSize",
-  "paddingTop",
-  "paddingRight",
-  "paddingBottom",
-  "paddingLeft",
-] as const;
-
 /**
- * The textarea is the editing source of truth. Its print-only text twin must
- * use the same measured box AND typography: otherwise browser-specific
- * textarea defaults (especially line metrics and padding on Android) change
- * wrapping, moving the final dotted lines and the signature in the PDF.
+ * Keep the live textarea as the source rendered by the PDF capture.
+ *
+ * A div with copied typography is not a faithful substitute for a textarea:
+ * Chromium can wrap Arabic text differently between form controls and normal
+ * block elements. html-to-image 1.11.13 preserves textarea values when it
+ * clones the DOM, so capturing the real control avoids a second line-layout
+ * engine and keeps the final line exactly where the editor placed it.
  */
 export function showDocumentEditorPrintCopies(
   element: HTMLElement
@@ -48,70 +21,24 @@ export function showDocumentEditorPrintCopies(
   const copies = Array.from(
     element.querySelectorAll<HTMLElement>(".document-editor-print-copy")
   );
-  const previous: InlineLayoutState[] = copies.map(copy => {
-    const typography = Object.fromEntries(
-      PRINT_TYPOGRAPHY_PROPERTIES.map(property => [
-        property,
-        copy.style[property],
-      ])
-    );
-    return {
-      display: copy.style.display,
-      height: copy.style.height,
-      width: copy.style.width,
-      minHeight: copy.style.minHeight,
-      boxSizing: copy.style.boxSizing,
-      whiteSpace: copy.style.whiteSpace,
-      overflowWrap: copy.style.overflowWrap,
-      typography,
-    };
-  });
+  const previous: PrintElementState[] = inputs.map((input, index) => ({
+    inputCaretColor: input.style.caretColor,
+    copyDisplay: copies[index]?.style.display ?? "",
+  }));
 
-  copies.forEach((copy, index) => {
-    const input = inputs[index];
-    copy.style.display = "block";
-    copy.style.whiteSpace = "pre-wrap";
-    copy.style.overflowWrap = "anywhere";
-    copy.style.boxSizing = "border-box";
-
-    if (input) {
-      const inputStyle =
-        input.ownerDocument?.defaultView?.getComputedStyle(input) ??
-        (typeof window !== "undefined"
-          ? window.getComputedStyle(input)
-          : undefined);
-      if (inputStyle) {
-        for (const property of PRINT_TYPOGRAPHY_PROPERTIES) {
-          copy.style[property] = inputStyle[property];
-        }
-      }
-      // The editable textarea and its print twin must share the same content
-      // box width. Matching computed padding above keeps wrapping identical.
-      // getBoundingClientRect() includes ancestor transforms. The preview page
-      // is scaled on phones, so using its visual width here would scale the
-      // print twin a second time. offsetWidth/offsetHeight retain native layout
-      // dimensions and keep editor wrapping independent from preview zoom.
-      copy.style.width = `${input.offsetWidth}px`;
-      copy.style.minHeight = "0";
-      copy.style.height = `${Math.max(input.scrollHeight, input.offsetHeight)}px`;
-    }
+  inputs.forEach((input, index) => {
+    input.style.caretColor = "transparent";
+    const copy = copies[index];
+    if (copy) copy.style.display = "none";
   });
 
   return () => {
-    copies.forEach((copy, index) => {
+    inputs.forEach((input, index) => {
       const state = previous[index];
       if (!state) return;
-      copy.style.display = state.display;
-      copy.style.height = state.height;
-      copy.style.width = state.width;
-      copy.style.minHeight = state.minHeight;
-      copy.style.boxSizing = state.boxSizing;
-      copy.style.whiteSpace = state.whiteSpace;
-      copy.style.overflowWrap = state.overflowWrap;
-      for (const property of PRINT_TYPOGRAPHY_PROPERTIES) {
-        const value = state.typography[property];
-        if (value !== undefined) copy.style[property] = value;
-      }
+      input.style.caretColor = state.inputCaretColor;
+      const copy = copies[index];
+      if (copy) copy.style.display = state.copyDisplay;
     });
   };
 }
