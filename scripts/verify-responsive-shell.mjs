@@ -519,6 +519,55 @@ assert(
   "Owner-user editing must replace rather than stack over the management surface, and custom overlays must stay within the visible viewport with their own scroll area."
 );
 
+const [documentVersionHistory, recentDocumentRow] = await Promise.all([
+  readProjectFile(
+    "client/src/features/document-studio/DocumentVersionHistory.tsx"
+  ),
+  readProjectFile("client/src/features/workspace/RecentDocumentRow.tsx"),
+]);
+
+assert(
+  documentStudio.includes("versionHistoryExpanded") &&
+    /listDocumentVersions\.invalidate\(\{\s*id:\s*saved\.id,?\s*\}\)/.test(
+      documentStudio
+    ) &&
+    documentStudio.includes("DocumentVersionHistory") &&
+    documentStudio.includes("كل التغييرات محفوظة") &&
+    documentStudio.includes("تغييرات غير محفوظة"),
+  "Document versions must load on demand, refresh after manual saves, and distinguish persisted from unsaved edits."
+);
+
+assert(
+  documentVersionHistory.includes("aria-expanded={expanded}") &&
+    documentVersionHistory.includes("max-h-56") &&
+    documentVersionHistory.includes("overflow-y-auto") &&
+    documentVersionHistory.includes("لا يُحفظ المحتوى تلقائيًا") &&
+    documentVersionHistory.includes("احفظ التغييرات الحالية"),
+  "Version history must remain collapsed by default, compact and internally scrollable, with clear manual-save and restore states."
+);
+
+assert(
+  workspacePage.includes("RecentDocumentRow") &&
+    recentDocumentRow.includes("recent-document-title") &&
+    recentDocumentRow.includes("[overflow-wrap:anywhere]") &&
+    recentDocumentRow.includes('"serialCode"') &&
+    recentDocumentRow.includes('"status"'),
+  "Recent documents must display complete wrapped titles, status, date, serial number, and a dedicated print action."
+);
+
+assert(
+  documentStudioPrintDialog.includes("document-studio-print-dialog") &&
+    documentStudioPrintDialog.includes("document-studio-print-title") &&
+    documentStudioPrintDialog.includes("max-h-[calc(100dvh-1rem)]") &&
+    dashboardLayout.includes("app-header-status hidden") &&
+    dashboardLayout.includes("app-header-quick-search hidden") &&
+    globalStyles.includes(
+      "color-mix(in srgb, var(--brand-gold) 72%, transparent) 56%"
+    ) &&
+    !globalStyles.includes("#ff3b30 0%"),
+  "Print headers must have room for the close control, while the shell header and accent line remain restrained and responsive."
+);
+
 console.log(
-  "Responsive shell, overlay navigation, and single-organization print-only checks passed."
+  "Responsive shell, version history, recent documents, print dialog, overlay navigation, and single-organization checks passed."
 );

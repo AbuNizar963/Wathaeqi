@@ -244,6 +244,114 @@ try {
     await sheetContent.waitFor({ state: "hidden" });
     await page.waitForTimeout(600);
 
+    const layout = await page.evaluate(() => {
+      const selectors = [
+        '[data-testid="responsive-studio-tabs"]',
+        '[data-testid="responsive-status-tabs"]',
+      ];
+      return {
+        pageOverflows:
+          document.documentElement.scrollWidth > window.innerWidth + 1 ||
+          document.body.scrollWidth > window.innerWidth + 1,
+        bars: selectors.map(selector => {
+          const element = document.querySelector(selector);
+          return element
+            ? {
+                scrollWidth: element.scrollWidth,
+                clientWidth: element.clientWidth,
+              }
+            : null;
+        }),
+      };
+    });
+    assert.equal(
+      layout.pageOverflows,
+      false,
+      `${viewport.name} page must not introduce horizontal scrolling`
+    );
+    for (const [index, bar] of layout.bars.entries()) {
+      assert.ok(bar, `${viewport.name} tab bar ${index + 1} should render`);
+      assert.ok(
+        bar.scrollWidth <= bar.clientWidth + 1,
+        `${viewport.name} tab bar ${index + 1} must wrap without horizontal scrolling`
+      );
+    }
+
+    assert.equal(
+      await page.getByTestId("responsive-more-actions").isVisible(),
+      isMobile,
+      `${viewport.name} should show the compact more-actions control only on mobile`
+    );
+    assert.equal(
+      await page.getByRole("button", { name: "بحث سريع" }).isVisible(),
+      viewport.width >= 1024,
+      `${viewport.name} quick search should be reserved for desktop widths`
+    );
+    assert.equal(
+      await page.getByText("النظام متصل").isVisible(),
+      viewport.width >= 1280,
+      `${viewport.name} status should not crowd tablet headers`
+    );
+
+    const historyToggle = page.getByRole("button", {
+      name: "عرض سجل إصدارات الوثيقة",
+    });
+    await historyToggle.scrollIntoViewIfNeeded();
+    assert.equal(await historyToggle.getAttribute("aria-expanded"), "false");
+    assert.equal(
+      await page.getByTestId("document-version-history-panel").count(),
+      0,
+      "version history should start collapsed"
+    );
+    await historyToggle.click();
+    const historyPanel = page.getByTestId("document-version-history-panel");
+    await historyPanel.waitFor({ state: "visible" });
+    assert.equal(
+      await page.getByTestId("document-version-row").count(),
+      12,
+      "all fixture versions should remain available"
+    );
+    const historyList = page.getByTestId("document-version-history-list");
+    const historyScroll = await historyList.evaluate(element => ({
+      scrollHeight: element.scrollHeight,
+      clientHeight: element.clientHeight,
+    }));
+    assert.ok(
+      historyScroll.scrollHeight > historyScroll.clientHeight,
+      `${viewport.name} version history should scroll internally when many versions exist`
+    );
+    await page.getByRole("button", { name: /^استعادة النسخة 1:/ }).click();
+    await page.getByText("تم اختيار النسخة 1").waitFor({ state: "visible" });
+    await page
+      .getByRole("button", { name: "إخفاء سجل إصدارات الوثيقة" })
+      .click();
+    await historyPanel.waitFor({ state: "hidden" });
+
+    const recentTitle = page.getByTestId("recent-document-title");
+    assert.equal(
+      await recentTitle.innerText(),
+      "كتاب رسمي بعنوان طويل لاختبار ظهور النص كاملًا دون اختصار حاد على الهاتف والتابلت والكمبيوتر",
+      `${viewport.name} recent document title should not be truncated`
+    );
+    const titleStyle = await recentTitle.evaluate(
+      element => getComputedStyle(element).textOverflow
+    );
+    assert.notEqual(
+      titleStyle,
+      "ellipsis",
+      `${viewport.name} recent document title must not use hard ellipsis truncation`
+    );
+
+    await testCloseButtonAndGeometry(
+      page,
+      viewport,
+      "فتح إعداد طباعة الوثيقة",
+      "document-studio-print-dialog",
+      "document-studio-print-title",
+      "document-studio-print-description",
+      `${viewport.name} document print settings`
+    );
+
     assert.deepEqual(
       errors,
       [],

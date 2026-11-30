@@ -419,12 +419,21 @@ export default function DocumentStudioPrintDialog({
       }}
     >
       <DialogContent
-        className="max-h-[92vh] max-w-5xl overflow-y-auto"
+        data-testid="document-studio-print-dialog"
+        className="min-h-0 max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-5xl overflow-y-auto p-3 sm:max-h-[calc(100dvh-2rem)] sm:max-w-5xl sm:p-6"
         dir="rtl"
       >
-        <DialogHeader>
-          <DialogTitle className="text-right">إعداد طباعة الوثيقة</DialogTitle>
-          <DialogDescription className="text-right">
+        <DialogHeader className="min-w-0 items-start gap-3 text-right">
+          <DialogTitle
+            data-testid="document-studio-print-title"
+            className="break-words text-right leading-snug"
+          >
+            إعداد طباعة الوثيقة
+          </DialogTitle>
+          <DialogDescription
+            data-testid="document-studio-print-description"
+            className="break-words text-right leading-6"
+          >
             {title} — اختر الصفحات المختلفة في الورقة أو كرر كل صفحة كنسخ، ثم
             اضبط اتجاه الورقة والهوامش.
           </DialogDescription>
@@ -523,7 +532,7 @@ export default function DocumentStudioPrintDialog({
           <Button
             onClick={() => void handlePrint()}
             disabled={loading}
-            className="gap-2"
+            className="min-h-11 w-full gap-2 sm:w-auto"
           >
             {loading ? (
               <Loader2 className="size-4 animate-spin" />
@@ -534,6 +543,7 @@ export default function DocumentStudioPrintDialog({
           </Button>
           <Button
             variant="outline"
+            className="min-h-11 w-full sm:w-auto"
             onClick={() => {
               operation.cancel();
               onOpenChange(false);

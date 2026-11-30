@@ -90,6 +90,7 @@ import WorkspaceWelcome from "./WorkspaceWelcome";
 import DocumentLibraryPage from "../document-library/DocumentLibraryPage";
 import { workspaceTabFromSearch, type WorkspaceTab } from "./workspaceRoutes";
 import DocumentStudioPrintDialog from "./DocumentStudioPrintDialog";
+import DocumentVersionHistory from "./DocumentVersionHistory";
 import {
   documentFileUrl,
   downloadA4PageAsPng,
@@ -192,6 +193,7 @@ export default function DocumentStudioPage() {
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(
     null
   );
+  const [versionHistoryExpanded, setVersionHistoryExpanded] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(routeSearch);
     const documentId = params.get("document");
@@ -298,6 +300,9 @@ export default function DocumentStudioPage() {
     () => userDocuments.find(item => item.id === selectedDocumentId) ?? null,
     [userDocuments, selectedDocumentId]
   );
+  useEffect(() => {
+    setVersionHistoryExpanded(false);
+  }, [selectedDocumentId]);
   const selectedTemplate = useMemo(
     () => templates.find(item => item.id === selectedTemplateId) ?? null,
     [selectedTemplateId, templates]
@@ -306,7 +311,11 @@ export default function DocumentStudioPage() {
     trpc.documentStudio.listDocumentVersions.useQuery(
       { id: selectedDocument?.id ?? "" },
       {
-        enabled: Boolean(selectedDocument && activeTab !== "templates"),
+        enabled: Boolean(
+          selectedDocument &&
+          activeTab !== "templates" &&
+          versionHistoryExpanded
+        ),
       }
     );
   const importedFileUrlQuery = trpc.documentStudio.getFileUrl.useQuery(
@@ -469,7 +478,12 @@ export default function DocumentStudioPage() {
   const updateDocumentMutation = trpc.documentStudio.updateDocument.useMutation(
     {
       onSuccess: async saved => {
-        await utils.documentStudio.listDocuments.invalidate();
+        await Promise.all([
+          utils.documentStudio.listDocuments.invalidate(),
+          utils.documentStudio.listDocumentVersions.invalidate({
+            id: saved.id,
+          }),
+        ]);
         setSelectedDocumentId(saved.id);
         setIsCreatingDocument(false);
         setDocumentTitle(saved.title);
@@ -1127,7 +1141,7 @@ export default function DocumentStudioPage() {
                             <Button
                               size="sm"
                               variant="outline"
-                              className="document-studio-more-actions"
+                              className="document-studio-more-actions md:hidden"
                               aria-label="إجراءات الوثيقة الإضافية"
                             >
                               <MoreHorizontal className="size-4" />
@@ -1217,7 +1231,7 @@ export default function DocumentStudioPage() {
                             <Button
                               size="sm"
                               variant="outline"
-                              className="document-studio-more-actions"
+                              className="document-studio-more-actions md:hidden"
                               aria-label="إجراءات الوثيقة الإضافية"
                             >
                               <MoreHorizontal className="size-4" />
@@ -1850,17 +1864,50 @@ export default function DocumentStudioPage() {
                     </Button>
                   ) : null}
                   <div className="flex flex-wrap items-center justify-between gap-2 document-studio-no-print">
-                    <div>
-                      <h2 className="text-lg font-semibold">
-                        {activeTab === "archive"
-                          ? "معاينة الوثيقة المؤرشفة"
-                          : selectedDocument
-                            ? "تحرير الوثيقة"
-                            : "إعداد وثيقة جديدة"}
-                      </h2>
-                      <p className="text-sm text-muted-foreground">
-                        تحفظ الوثائق كمسودات، ويظهر الإصدار عند إعداد ترويسة
-                        الجهة
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-lg font-semibold">
+                          {activeTab === "archive"
+                            ? "معاينة الوثيقة المؤرشفة"
+                            : selectedDocument
+                              ? "تحرير الوثيقة"
+                              : "إعداد وثيقة جديدة"}
+                        </h2>
+                        {selectedDocument ? (
+                          <Badge
+                            variant="outline"
+                            className={
+                              selectedDocument.status === "issued"
+                                ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                                : selectedDocument.status === "archived"
+                                  ? "border-indigo-500/25 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300"
+                                  : "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                            }
+                          >
+                            {selectedDocument.status === "issued"
+                              ? "إصدار رسمي"
+                              : selectedDocument.status === "archived"
+                                ? "مؤرشفة"
+                                : "مسودة محفوظة"}
+                          </Badge>
+                        ) : null}
+                        {selectedDocument ? (
+                          <span
+                            role="status"
+                            aria-live="polite"
+                            className={`text-xs ${hasUnsavedDocumentChanges ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground"}`}
+                          >
+                            {isSavingDocument
+                              ? "جارٍ الحفظ..."
+                              : hasUnsavedDocumentChanges
+                                ? "تغييرات غير محفوظة"
+                                : "كل التغييرات محفوظة"}
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        الحفظ يتم بزر «حفظ الوثيقة»؛ ويُخصص الرقم الرسمي عند
+                        إصدار الوثيقة.
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -1948,88 +1995,36 @@ export default function DocumentStudioPage() {
                   </div>
 
                   {selectedDocument ? (
-                    <section className="document-studio-no-print space-y-3 rounded-lg border p-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <h3 className="font-semibold">سجل إصدارات الوثيقة</h3>
-                          <p className="text-xs text-muted-foreground">
-                            تُحفظ نسخة سابقة عند كل تعديل فعلي، ويمكن استعادتها
-                            للمسودات.
-                          </p>
-                        </div>
-                        <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">
-                          {(documentVersionsQuery.data ?? []).length} نسخة سابقة
-                        </span>
-                      </div>
-                      {documentVersionsQuery.isLoading ? (
-                        <p className="text-sm text-muted-foreground">
-                          جارٍ تحميل سجل الإصدارات...
-                        </p>
-                      ) : documentVersionsQuery.isError ? (
-                        <p className="text-sm text-destructive">
-                          تعذر تحميل سجل الإصدارات:{" "}
-                          {documentVersionsQuery.error.message}
-                        </p>
-                      ) : (documentVersionsQuery.data ?? []).length === 0 ? (
-                        <p className="text-sm text-muted-foreground">
-                          لا توجد نسخ سابقة بعد. سيظهر السجل بعد أول تعديل
-                          محفوظ.
-                        </p>
-                      ) : (
-                        <div className="space-y-2">
-                          {(documentVersionsQuery.data ?? []).map(version => (
-                            <div
-                              key={version.version}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 p-2"
-                            >
-                              <div className="min-w-0">
-                                <p className="text-sm font-medium">
-                                  النسخة {version.version} · {version.title}
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                  {new Date(version.savedAt).toLocaleString(
-                                    "ar"
-                                  )}
-                                </p>
-                              </div>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                disabled={
-                                  selectedDocument.status !== "draft" ||
-                                  restoreDocumentVersionMutation.isPending ||
-                                  hasUnsavedDocumentChanges
-                                }
-                                onClick={() => {
-                                  if (hasUnsavedDocumentChanges) {
-                                    toast.error(
-                                      "احفظ التعديلات الحالية أو ألغها قبل استعادة نسخة سابقة"
-                                    );
-                                    return;
-                                  }
-                                  if (
-                                    !window.confirm(
-                                      `استعادة النسخة ${version.version}؟ سيُحفظ المحتوى الحالي كنسخة قبل الاستعادة.`
-                                    )
-                                  ) {
-                                    return;
-                                  }
-                                  restoreDocumentVersionMutation.mutate({
-                                    id: selectedDocument.id,
-                                    version: version.version,
-                                    expectedUpdatedAt:
-                                      selectedDocument.updatedAt,
-                                  });
-                                }}
-                              >
-                                استعادة هذه النسخة
-                              </Button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </section>
+                    <div className="document-studio-no-print">
+                      <DocumentVersionHistory
+                        versions={documentVersionsQuery.data ?? []}
+                        expanded={versionHistoryExpanded}
+                        onExpandedChange={setVersionHistoryExpanded}
+                        isLoading={documentVersionsQuery.isLoading}
+                        errorMessage={
+                          documentVersionsQuery.isError
+                            ? documentVersionsQuery.error.message
+                            : undefined
+                        }
+                        canRestore={selectedDocument.status === "draft"}
+                        hasUnsavedChanges={hasUnsavedDocumentChanges}
+                        isRestoring={restoreDocumentVersionMutation.isPending}
+                        onRestore={version => {
+                          if (
+                            !window.confirm(
+                              `استعادة النسخة ${version}؟ سيُحفظ المحتوى الحالي كنسخة قبل الاستعادة.`
+                            )
+                          ) {
+                            return;
+                          }
+                          restoreDocumentVersionMutation.mutate({
+                            id: selectedDocument.id,
+                            version,
+                            expectedUpdatedAt: selectedDocument.updatedAt,
+                          });
+                        }}
+                      />
+                    </div>
                   ) : null}
 
                   <div

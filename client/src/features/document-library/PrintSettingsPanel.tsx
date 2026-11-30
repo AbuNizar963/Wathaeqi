@@ -33,7 +33,7 @@ function CountOptions({
 }) {
   return (
     <div
-      className="grid grid-cols-5 gap-2"
+      className="grid grid-cols-3 gap-2 min-[420px]:grid-cols-5"
       role="radiogroup"
       aria-label={
         label === "صفحة"
