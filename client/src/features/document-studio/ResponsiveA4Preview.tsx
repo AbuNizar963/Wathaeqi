@@ -104,6 +104,14 @@ export default function ResponsiveA4Preview({
     const observer = new ResizeObserver(updateLayout);
     observer.observe(viewport);
     observer.observe(page);
+    Array.from(page.children)
+      .filter(
+        child =>
+          !child.matches(
+            ".document-watermark-layer, svg[data-document-frame]"
+          )
+      )
+      .forEach(child => observer.observe(child));
 
     return () => {
       observer.disconnect();
