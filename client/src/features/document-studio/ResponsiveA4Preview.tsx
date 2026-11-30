@@ -72,12 +72,28 @@ export default function ResponsiveA4Preview({
       // Otherwise a long document can never shrink after its text is shortened:
       // scrollHeight keeps including the old page-height floor.
       const previousMinHeight = page.style.minHeight;
+      const decorations = Array.from(
+        page.querySelectorAll<HTMLElement | SVGElement>(
+          ".document-watermark-layer, svg[data-document-frame]"
+        )
+      );
+      const previousDecorationDisplays = decorations.map(
+        decoration => decoration.style.display
+      );
       let contentHeight = 0;
       try {
         page.style.minHeight = "0";
+        // Decorative layers use page-sized SVG viewBoxes. Hide them only while
+        // measuring so an old frame height cannot keep the content area tall.
+        decorations.forEach(decoration => {
+          decoration.style.display = "none";
+        });
         contentHeight = Math.max(page.scrollHeight, page.offsetHeight);
       } finally {
         page.style.minHeight = previousMinHeight;
+        decorations.forEach((decoration, index) => {
+          decoration.style.display = previousDecorationDisplays[index] ?? "";
+        });
       }
       const pageHeight = getDocumentPreviewPageHeight(contentHeight);
 
