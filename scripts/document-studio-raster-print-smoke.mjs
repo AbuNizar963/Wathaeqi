@@ -159,8 +159,6 @@ try {
       getComputedStyle(copy).display === original.copyDisplay;
     editor.remove();
 
-    editor.remove();
-
     const pages = await renderA4Pages(fixture);
     try {
       const first = pages[0];
