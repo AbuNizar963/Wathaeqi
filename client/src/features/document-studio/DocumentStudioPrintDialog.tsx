@@ -84,10 +84,8 @@ function collectA4LineBoxes(element: HTMLElement): A4LineBox[] {
     const lineCount = Math.max(1, Math.ceil(contentHeight / lineHeight));
     const rect = textarea.getBoundingClientRect();
     const left = (rect.left - pageRect.left) / scaleX + paddingLeft;
-    const right =
-      (rect.right - pageRect.left) / scaleX - paddingRight;
-    const firstLineTop =
-      (rect.top - pageRect.top) / scaleY + paddingTop;
+    const right = (rect.right - pageRect.left) / scaleX - paddingRight;
+    const firstLineTop = (rect.top - pageRect.top) / scaleY + paddingTop;
 
     for (let index = 0; index < lineCount; index += 1) {
       const top = firstLineTop + index * lineHeight;
