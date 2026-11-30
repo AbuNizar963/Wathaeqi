@@ -1,6 +1,8 @@
 type PrintElementState = {
+  input: HTMLTextAreaElement | null;
   inputCaretColor: string;
   inputPlaceholder: string;
+  copy: HTMLElement | null;
   copyDisplay: string;
 };
 
@@ -12,37 +14,71 @@ type PrintElementState = {
  * block elements. html-to-image 1.11.13 preserves textarea values when it
  * clones the DOM, so capturing the real control avoids a second line-layout
  * engine and keeps the final line exactly where the editor placed it.
+ *
+ * Older image-export and vector-print fixtures may contain only a print copy.
+ * In that case, keep the existing fallback visible instead of hiding it.
  */
 export function showDocumentEditorPrintCopies(
   element: HTMLElement
 ): () => void {
   const inputs = Array.from(
-    element.querySelectorAll<HTMLTextAreaElement>(".document-editor-input")
+    element.querySelectorAll<HTMLElement>(".document-editor-input")
   );
   const copies = Array.from(
     element.querySelectorAll<HTMLElement>(".document-editor-print-copy")
   );
-  const previous: PrintElementState[] = inputs.map((input, index) => ({
-    inputCaretColor: input.style.caretColor,
-    inputPlaceholder: input.placeholder,
-    copyDisplay: copies[index]?.style.display ?? "",
-  }));
+  const previous: PrintElementState[] = copies.map((copy, index) => {
+    const candidate = inputs[index];
+    const input =
+      candidate?.tagName === "TEXTAREA"
+        ? (candidate as HTMLTextAreaElement)
+        : null;
+    return {
+      input,
+      inputCaretColor: input?.style.caretColor ?? "",
+      inputPlaceholder: input?.placeholder ?? "",
+      copy,
+      copyDisplay: copy.style.display,
+    };
+  });
 
-  inputs.forEach((input, index) => {
+  if (previous.length === 0) {
+    return () => undefined;
+  }
+
+  previous.forEach(state => {
+    if (state.input) {
+      state.input.style.caretColor = "transparent";
+      state.input.placeholder = "";
+      if (state.copy) state.copy.style.display = "none";
+    } else if (state.copy) {
+      state.copy.style.display = "block";
+    }
+  });
+
+  // A native textarea without a matching print-copy node still needs its
+  // caret and placeholder hidden while the page is rasterized.
+  inputs.forEach((candidate, index) => {
+    if (candidate.tagName !== "TEXTAREA" || previous[index]) return;
+    const input = candidate as HTMLTextAreaElement;
     input.style.caretColor = "transparent";
     input.placeholder = "";
-    const copy = copies[index];
-    if (copy) copy.style.display = "none";
   });
 
   return () => {
-    inputs.forEach((input, index) => {
-      const state = previous[index];
-      if (!state) return;
-      input.style.caretColor = state.inputCaretColor;
-      input.placeholder = state.inputPlaceholder;
-      const copy = copies[index];
-      if (copy) copy.style.display = state.copyDisplay;
+    previous.forEach(state => {
+      if (state.input) {
+        state.input.style.caretColor = state.inputCaretColor;
+        state.input.placeholder = state.inputPlaceholder;
+      }
+      if (state.copy) state.copy.style.display = state.copyDisplay;
+    });
+    inputs.forEach((candidate, index) => {
+      if (candidate.tagName !== "TEXTAREA" || previous[index]) return;
+      const input = candidate as HTMLTextAreaElement;
+      input.style.caretColor = "";
+      // No saved print state exists for an unpaired native textarea.
+      input.placeholder = input.getAttribute("placeholder") ?? "";
     });
   };
 }
