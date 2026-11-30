@@ -256,10 +256,7 @@ try {
     JSON.stringify(onePageParity)
   );
 
-  const fixtureText = Array.from(
-    { length: 26 },
-    () => ".".repeat(145)
-  ).join("\n");
+  const fixtureText = Array.from({ length: 26 }, () => ".".repeat(145)).join("\n");
   await input.fill(fixtureText);
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -573,9 +570,7 @@ try {
     const source = document.querySelector(".document-a4-preview-page");
     if (!source) throw new Error("The real A4 page is missing.");
     const { renderA4Pages } =
-      await import(
-        "/src/features/document-studio/DocumentStudioPrintDialog.tsx"
-      );
+      await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
     const pages = await renderA4Pages(source);
     try {
       const outputs = [];
