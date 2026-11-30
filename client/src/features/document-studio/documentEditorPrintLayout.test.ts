@@ -32,17 +32,25 @@ const computedTypography = {
 
 function createFixture({
   scrollHeight = 824,
+  rectWidth = 740,
   rectHeight = 824,
+  layoutWidth = 740,
+  layoutHeight = rectHeight,
   includeInput = true,
 }: {
   scrollHeight?: number;
+  rectWidth?: number;
   rectHeight?: number;
+  layoutWidth?: number;
+  layoutHeight?: number;
   includeInput?: boolean;
 } = {}) {
   const input = {
     scrollHeight,
+    offsetWidth: layoutWidth,
+    offsetHeight: layoutHeight,
     ownerDocument: undefined,
-    getBoundingClientRect: () => ({ width: 740, height: rectHeight }),
+    getBoundingClientRect: () => ({ width: rectWidth, height: rectHeight }),
   } as unknown as HTMLTextAreaElement;
   const copyStyle: Record<string, string> = {
     display: "none",
@@ -128,6 +136,20 @@ describe("document editor print layout", () => {
     expect(copyStyle.textAlign).toBe("");
     expect(copyStyle.direction).toBe("");
     expect(copyStyle.paddingTop).toBe("");
+  });
+
+  it("uses untransformed layout dimensions when the preview page is scaled", () => {
+    const { element, copyStyle } = createFixture({
+      rectWidth: 370,
+      rectHeight: 412,
+      layoutWidth: 740,
+      layoutHeight: 824,
+    });
+    const restore = showDocumentEditorPrintCopies(element);
+
+    expect(copyStyle.width).toBe("740px");
+    expect(copyStyle.height).toBe("824px");
+    restore();
   });
 
   it("uses the larger rendered textarea height when it exceeds scrollHeight", () => {
