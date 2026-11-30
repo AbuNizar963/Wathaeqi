@@ -142,7 +142,7 @@ try {
   const copyImage = await printCopy.screenshot({ animations: "disabled" });
   const comparison = await page.evaluate(
     async ({ editorPng, copyPng }) => {
-      const decode = async (base64: string) =>
+      const decode = async (base64) =>
         createImageBitmap(
           await fetch(`data:image/png;base64,${base64}`).then(response =>
             response.blob()
@@ -190,10 +190,10 @@ try {
         for (let x = 0; x < canvas.width; x += 2) {
           const offset = (y * canvas.width + x) * 4;
           const difference = Math.max(
-            Math.abs(editorPixels[offset]! - copyPixels[offset]!),
-            Math.abs(editorPixels[offset + 1]! - copyPixels[offset + 1]!),
-            Math.abs(editorPixels[offset + 2]! - copyPixels[offset + 2]!),
-            Math.abs(editorPixels[offset + 3]! - copyPixels[offset + 3]!)
+            Math.abs(editorPixels[offset] - copyPixels[offset]),
+            Math.abs(editorPixels[offset + 1] - copyPixels[offset + 1]),
+            Math.abs(editorPixels[offset + 2] - copyPixels[offset + 2]),
+            Math.abs(editorPixels[offset + 3] - copyPixels[offset + 3])
           );
           if (difference > 48) differingPixels += 1;
           sampledPixels += 1;
