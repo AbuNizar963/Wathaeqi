@@ -179,8 +179,8 @@ try {
       ).data;
       let differingPixels = 0;
       let sampledPixels = 0;
-      for (let y = 0; y < canvas.height; y += 2) {
-        for (let x = 0; x < canvas.width; x += 2) {
+      for (let y = 0; y < canvas.height; y += 1) {
+        for (let x = 0; x < canvas.width; x += 1) {
           const offset = (y * canvas.width + x) * 4;
           const difference = Math.max(
             Math.abs(editorPixels[offset] - copyPixels[offset]),
@@ -192,6 +192,68 @@ try {
           sampledPixels += 1;
         }
       }
+
+      // A global pixel ratio can hide a missing or displaced dotted text line:
+      // each line occupies only a small fraction of the page. Compare the
+      // horizontal ink bands independently so every visual line is accounted
+      // for and its baseline cannot drift while the overall ratio still passes.
+      const findInkBands = pixels => {
+        const rowCounts = new Array(canvas.height).fill(0);
+        const firstColumn = Math.floor(canvas.width * 0.02);
+        const lastColumn = Math.ceil(canvas.width * 0.98);
+        for (let y = 0; y < canvas.height; y += 1) {
+          for (let x = firstColumn; x < lastColumn; x += 1) {
+            const offset = (y * canvas.width + x) * 4;
+            if (
+              pixels[offset + 3] > 0 &&
+              pixels[offset] < 175 &&
+              pixels[offset + 1] < 175 &&
+              pixels[offset + 2] < 175
+            ) {
+              rowCounts[y] += 1;
+            }
+          }
+        }
+
+        const minimumInkPixels = Math.max(3, Math.floor(canvas.width * 0.002));
+        const bands = [];
+        let start = -1;
+        let lastInkRow = -1;
+        for (let y = 0; y < rowCounts.length; y += 1) {
+          if (rowCounts[y] >= minimumInkPixels) {
+            if (start < 0) start = y;
+            lastInkRow = y;
+          } else if (start >= 0 && y - lastInkRow > 2) {
+            bands.push({
+              top: start,
+              bottom: lastInkRow,
+              center: (start + lastInkRow) / 2,
+            });
+            start = -1;
+          }
+        }
+        if (start >= 0) {
+          bands.push({
+            top: start,
+            bottom: lastInkRow,
+            center: (start + lastInkRow) / 2,
+          });
+        }
+        return bands;
+      };
+
+      const editorLineBands = findInkBands(editorPixels);
+      const printLineBands = findInkBands(copyPixels);
+      const lineBandDifferences =
+        editorLineBands.length === printLineBands.length
+          ? editorLineBands.map((band, index) => ({
+              index,
+              editorCenter: band.center,
+              printCenter: printLineBands[index].center,
+              delta: Math.abs(band.center - printLineBands[index].center),
+            }))
+          : [];
+
       editorBitmap.close();
       copyBitmap.close();
       return {
@@ -199,6 +261,14 @@ try {
         editor: [canvas.width, canvas.height],
         copy: [canvas.width, canvas.height],
         differingRatio: differingPixels / sampledPixels,
+        editorLineBands,
+        printLineBands,
+        lineBandCountMatches: editorLineBands.length === printLineBands.length,
+        maxLineBandDelta: lineBandDifferences.reduce(
+          (maximum, band) => Math.max(maximum, band.delta),
+          0
+        ),
+        lineBandDifferences,
       };
     },
     {
