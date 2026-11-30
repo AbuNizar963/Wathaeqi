@@ -2062,15 +2062,23 @@ export default function DocumentStudioPage() {
                     </div>
                   ) : null}
 
-                  <div className={`document-studio-editor-fields document-studio-no-print ${previewMode ? "hidden" : ""}`}>
+                  <div
+                    className={`document-studio-editor-fields document-studio-no-print ${
+                      previewMode ? "hidden" : ""
+                    }`}
+                  >
                     <div
                       className={`grid grid-cols-1 gap-3 md:grid-cols-2 document-studio-no-print ${previewMode ? "hidden" : ""}`}
                     >
                       <div className="space-y-1">
-                        <label className="text-sm font-medium">اسم الوثيقة</label>
+                        <label className="text-sm font-medium">
+                          اسم الوثيقة
+                        </label>
                         <Input
                           value={documentTitle}
-                          onChange={event => setDocumentTitle(event.target.value)}
+                          onChange={event =>
+                            setDocumentTitle(event.target.value)
+                          }
                           placeholder="أدخل اسم الوثيقة"
                           disabled={!canEditDocument}
                         />
@@ -2147,7 +2155,8 @@ export default function DocumentStudioPage() {
                             tabIndex={-1}
                             aria-hidden="true"
                             value={
-                              parseDocumentDate(documentDate)?.slice(0, 10) ?? ""
+                              parseDocumentDate(documentDate)?.slice(0, 10) ??
+                              ""
                             }
                             onChange={event =>
                               setDocumentDate(event.target.value)
@@ -2178,7 +2187,8 @@ export default function DocumentStudioPage() {
                             onChange={event =>
                               setDocumentFieldValues(current => ({
                                 ...current,
-                                [DOCUMENT_RECIPIENT_LINE_KEY]: event.target.value,
+                                [DOCUMENT_RECIPIENT_LINE_KEY]:
+                                  event.target.value,
                               }))
                             }
                             placeholder={DEFAULT_DOCUMENT_RECIPIENT_PLACEHOLDER}
@@ -2229,7 +2239,8 @@ export default function DocumentStudioPage() {
                           </select>
                         </div>
                         <p className="text-xs text-muted-foreground">
-                          اختر جهة محفوظة أو اكتب توجيهاً مخصصاً؛ «إلى» اختيارية.
+                          اختر جهة محفوظة أو اكتب توجيهاً مخصصاً؛ «إلى»
+                          اختيارية.
                         </p>
                       </div>
                     </div>
@@ -2245,7 +2256,10 @@ export default function DocumentStudioPage() {
                             onClick={() => {
                               setDocumentContent(current =>
                                 applyDocumentTemplateVariables(
-                                  applyFieldValues(current, documentFieldValues),
+                                  applyFieldValues(
+                                    current,
+                                    documentFieldValues
+                                  ),
                                   getDocumentSystemVariables()
                                 )
                               );
@@ -2257,9 +2271,9 @@ export default function DocumentStudioPage() {
                         </div>
                         <p className="text-xs text-muted-foreground">
                           تُستبدل المفاتيح الموجودة في عقد النص المدعومة فقط.
-                          لتغيير قيمة بعد استبدالها، أعد إدراج مفتاحها في النص ثم
-                          اضغط تطبيق البيانات؛ لا يعاد تطبيقها تلقائياً على وثيقة
-                          محفوظة.
+                          لتغيير قيمة بعد استبدالها، أعد إدراج مفتاحها في النص
+                          ثم اضغط تطبيق البيانات؛ لا يعاد تطبيقها تلقائياً على
+                          وثيقة محفوظة.
                         </p>
                         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                           {documentTemplateFields.map(field => (
@@ -2329,7 +2343,6 @@ export default function DocumentStudioPage() {
                         </div>
                       </section>
                     ) : null}
-
                   </div>
 
                   {selectedDocument?.file ? (
