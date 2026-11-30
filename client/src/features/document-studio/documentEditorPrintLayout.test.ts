@@ -18,6 +18,7 @@ function createFixture({
   copyDisplay?: string;
 } = {}) {
   const input = {
+    tagName: "TEXTAREA",
     style: { caretColor: inputCaretColor },
     placeholder: inputPlaceholder,
   } as unknown as HTMLTextAreaElement;
