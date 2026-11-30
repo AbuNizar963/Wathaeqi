@@ -147,7 +147,7 @@ export async function renderA4Pages(
 
   // html-to-image renders the real DOM through an SVG foreignObject, so Arabic
   // shaping and the letterhead layout match the on-screen page exactly.
-  const { toCanvas } = await import("html-to-image");
+  const { getFontEmbedCSS, toCanvas } = await import("html-to-image");
   const noPrintNodes = Array.from(
     element.querySelectorAll<HTMLElement>(".document-studio-no-print")
   );
@@ -157,6 +157,12 @@ export async function renderA4Pages(
   const hiddenNodes = Array.from(new Set([...noPrintNodes, ...warnings]));
   const previousDisplays = hiddenNodes.map(node => node.style.display);
   const restorePrintCopies = showDocumentEditorPrintCopies(element);
+
+  // Capture with the exact local document font files used by the live page.
+  // Explicitly reuse one embedded font stylesheet for every A4 page so the
+  // SVG foreignObject renderer cannot silently fall back to a different
+  // Arabic face between the editor and the rasterized PDF.
+  const fontEmbedCSS = await getFontEmbedCSS(element);
 
   hiddenNodes.forEach(node => {
     node.style.display = "none";
@@ -262,6 +268,8 @@ export async function renderA4Pages(
         pageCanvas = await toCanvas(viewport, {
           pixelRatio,
           cacheBust: true,
+          fontEmbedCSS,
+          preferredFontFormat: "truetype",
           width,
           height: pageHeight,
           style: {
