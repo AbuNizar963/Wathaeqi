@@ -35,7 +35,7 @@ export default function RecentDocumentRow({
   return (
     <article
       data-testid="recent-document-row"
-      className="grid min-w-0 grid-cols-1 gap-3 bg-card p-3 transition-colors hover:bg-muted/30 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(8rem,auto)_auto_auto] lg:gap-4"
+      className="recent-document-row grid min-w-0 grid-cols-1 gap-3 bg-card p-3 transition-colors hover:bg-muted/30 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(8rem,auto)_auto_auto] lg:gap-4"
     >
       <button
         type="button"
@@ -92,6 +92,7 @@ export default function RecentDocumentRow({
         type="button"
         size="sm"
         variant="outline"
+        data-testid="recent-document-print"
         className="min-h-10 shrink-0 gap-2 sm:col-start-2 sm:row-start-1 sm:justify-self-end lg:col-auto lg:row-auto"
         onClick={onPrint}
         aria-label={`طباعة الوثيقة ${document.title}`}
