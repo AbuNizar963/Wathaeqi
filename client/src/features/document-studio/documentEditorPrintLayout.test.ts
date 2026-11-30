@@ -1,6 +1,9 @@
 // Keep these focused unit tests in the default Node environment; no DOM package is required.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { showDocumentEditorPrintCopies } from "./documentEditorPrintLayout";
+import {
+  showDocumentEditorPrintCopies,
+  syncDocumentEditorTextareaValues,
+} from "./documentEditorPrintLayout";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -99,5 +102,46 @@ describe("document editor print layout", () => {
     const restore = showDocumentEditorPrintCopies(element);
 
     expect(() => restore()).not.toThrow();
+  });
+});
+
+describe("PDF textarea clone synchronization", () => {
+  it("copies the latest edited value into the detached page clone", () => {
+    const sourceInput = {
+      value: "آخر نص حرره المستخدم",
+      placeholder: "",
+      style: { caretColor: "transparent" },
+    } as unknown as HTMLTextAreaElement;
+    const clonedInput = {
+      value: "النص الافتراضي القديم",
+      placeholder: "اكتب المحتوى هنا",
+      style: { caretColor: "auto" },
+    } as unknown as HTMLTextAreaElement;
+    const source = {
+      querySelectorAll: () => [sourceInput],
+    } as unknown as HTMLElement;
+    const clone = {
+      querySelectorAll: () => [clonedInput],
+    } as unknown as HTMLElement;
+
+    syncDocumentEditorTextareaValues(source, clone);
+
+    expect(clonedInput.value).toBe("آخر نص حرره المستخدم");
+    expect(clonedInput.placeholder).toBe("");
+    expect(clonedInput.style.caretColor).toBe("transparent");
+    expect(sourceInput.value).toBe("آخر نص حرره المستخدم");
+  });
+
+  it("rejects a page clone that lost an editable textarea", () => {
+    const source = {
+      querySelectorAll: () => [{}],
+    } as unknown as HTMLElement;
+    const clone = {
+      querySelectorAll: () => [],
+    } as unknown as HTMLElement;
+
+    expect(() => syncDocumentEditorTextareaValues(source, clone)).toThrow(
+      "تعذر مزامنة نص المحرر مع نسخة PDF."
+    );
   });
 });
