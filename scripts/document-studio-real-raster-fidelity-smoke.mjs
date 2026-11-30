@@ -573,6 +573,140 @@ try {
     capture.pageCount >= 2,
     `The long real document should span multiple A4 pages: ${JSON.stringify(capture)}`
   );
+  const dottedLineAcceptance = await page.evaluate(async () => {
+    const source = document.querySelector(".document-a4-preview-page");
+    const editor = source?.querySelector(".document-editor-input");
+    if (!source || !editor) {
+      throw new Error("The dotted-line acceptance editor is missing.");
+    }
+
+    const lineCount = 22;
+    const lineText = ".".repeat(145);
+    const fixture = Array.from({ length: lineCount }, () => lineText).join("\\n");
+    editor.value = fixture;
+    editor.dispatchEvent(new Event("input", { bubbles: true }));
+    editor.dispatchEvent(new Event("change", { bubbles: true }));
+    await new Promise(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))
+    );
+
+    const { renderA4Pages } =
+      await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
+    const pages = await renderA4Pages(source);
+    try {
+      if (pages.length !== 1) {
+        return { pageCount: pages.length, lineCount, lineWidths: [] };
+      }
+      const bitmap = await createImageBitmap(
+        await fetch(pages[0].src).then(response => response.blob())
+      );
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) throw new Error("Unable to inspect dotted-line raster output.");
+      context.drawImage(bitmap, 0, 0);
+      const sourceRect = source.getBoundingClientRect();
+      const editorRect = editor.getBoundingClientRect();
+      const sourceScaleX = sourceRect.width / source.offsetWidth;
+      const sourceScaleY = sourceRect.height / source.offsetHeight;
+      const scale = bitmap.width / source.offsetWidth;
+      const left = Math.max(
+        0,
+        Math.floor(((editorRect.left - sourceRect.left) / sourceScaleX) * scale)
+      );
+      const right = Math.min(
+        canvas.width,
+        Math.ceil(((editorRect.right - sourceRect.left) / sourceScaleX) * scale)
+      );
+      const top = Math.max(
+        0,
+        Math.floor(((editorRect.top - sourceRect.top) / sourceScaleY) * scale)
+      );
+      const bottom = Math.min(
+        canvas.height,
+        Math.ceil(((editorRect.bottom - sourceRect.top) / sourceScaleY) * scale)
+      );
+      const pixels = context.getImageData(left, top, right - left, bottom - top);
+      const rowCounts = new Array(bottom - top).fill(0);
+      for (let y = 0; y < bottom - top; y += 1) {
+        for (let x = 0; x < right - left; x += 1) {
+          const offset = (y * (right - left) + x) * 4;
+          if (
+            pixels.data[offset + 3] > 0 &&
+            pixels.data[offset] < 150 &&
+            pixels.data[offset + 1] < 150 &&
+            pixels.data[offset + 2] < 150
+          ) {
+            rowCounts[y] += 1;
+          }
+        }
+      }
+
+      const minimumInk = Math.max(8, Math.floor((right - left) * 0.015));
+      const bands = [];
+      let start = -1;
+      let lastInk = -1;
+      for (let y = 0; y < rowCounts.length; y += 1) {
+        if (rowCounts[y] >= minimumInk) {
+          if (start < 0) start = y;
+          lastInk = y;
+        } else if (start >= 0 && y - lastInk > Math.max(2, Math.round(2 * scale))) {
+          bands.push({ top: start, bottom: lastInk });
+          start = -1;
+        }
+      }
+      if (start >= 0) bands.push({ top: start, bottom: lastInk });
+
+      const lineWidths = bands.map(band => {
+        let minX = right - left;
+        let maxX = -1;
+        for (let y = band.top; y <= band.bottom; y += 1) {
+          for (let x = 0; x < right - left; x += 1) {
+            const offset = (y * (right - left) + x) * 4;
+            if (
+              pixels.data[offset + 3] > 0 &&
+              pixels.data[offset] < 150 &&
+              pixels.data[offset + 1] < 150 &&
+              pixels.data[offset + 2] < 150
+            ) {
+              minX = Math.min(minX, x);
+              maxX = Math.max(maxX, x);
+            }
+          }
+        }
+        return maxX >= minX ? maxX - minX + 1 : 0;
+      }).filter(width => width > 0);
+      bitmap.close();
+      return {
+        pageCount: pages.length,
+        expectedLineCount: lineCount,
+        detectedLineCount: lineWidths.length,
+        lineWidths,
+        lastLineWidth: lineWidths.at(-1) ?? 0,
+        precedingMedianWidth: lineWidths.length > 1
+          ? [...lineWidths.slice(0, -1)].sort((a, b) => a - b)[Math.floor((lineWidths.length - 2) / 2)]
+          : 0,
+      };
+    } finally {
+      pages.forEach(page => URL.revokeObjectURL(page.src));
+    }
+  });
+
+  assert.equal(
+    dottedLineAcceptance.pageCount,
+    1,
+    `The dotted-line fixture must fit on one A4 page: ${JSON.stringify(dottedLineAcceptance)}`
+  );
+  assert.equal(
+    dottedLineAcceptance.detectedLineCount,
+    dottedLineAcceptance.expectedLineCount,
+    `The final raster PDF image must preserve every dotted line: ${JSON.stringify(dottedLineAcceptance)}`
+  );
+  assert.ok(
+    dottedLineAcceptance.lastLineWidth >= dottedLineAcceptance.precedingMedianWidth * 0.97,
+    `The final dotted line is shorter than the preceding lines in the actual A4 raster output: ${JSON.stringify(dottedLineAcceptance)}`
+  );
   for (const [index, output] of capture.pages.entries()) {
     assert.ok(
       output.width <= 3_100 &&
