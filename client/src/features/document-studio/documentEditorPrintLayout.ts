@@ -169,3 +169,34 @@ export function showDocumentEditorPrintCopies(
     });
   };
 }
+
+/**
+ * DOM cloneNode does not consistently preserve a textarea's live value.
+ * Synchronize the detached page clone before html-to-image clones it again;
+ * otherwise the PDF can silently render the textarea's original/default text.
+ */
+export function syncDocumentEditorTextareaValues(
+  source: HTMLElement,
+  clone: HTMLElement
+): void {
+  const sourceInputs = Array.from(
+    source.querySelectorAll<HTMLTextAreaElement>(".document-editor-input")
+  );
+  const clonedInputs = Array.from(
+    clone.querySelectorAll<HTMLTextAreaElement>(".document-editor-input")
+  );
+
+  if (sourceInputs.length !== clonedInputs.length) {
+    throw new Error("تعذر مزامنة نص المحرر مع نسخة PDF.");
+  }
+
+  sourceInputs.forEach((input, index) => {
+    const clonedInput = clonedInputs[index];
+    if (!clonedInput) {
+      throw new Error("تعذر العثور على حقل النص المطابق في نسخة PDF.");
+    }
+    clonedInput.value = input.value;
+    clonedInput.placeholder = "";
+    clonedInput.style.caretColor = "transparent";
+  });
+}
