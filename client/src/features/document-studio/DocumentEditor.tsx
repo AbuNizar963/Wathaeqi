@@ -7,7 +7,7 @@ import {
 
 type EditorContentValue = Record<string, unknown>;
 const EDITOR_TEXTAREA_CLASS_NAME =
-  "min-h-[570px] resize-none overflow-hidden rounded-none border-0 bg-transparent p-3 text-right text-[16px] leading-[2] shadow-none focus-visible:ring-0";
+  "min-h-[570px] resize-none overflow-hidden rounded-none border-0 bg-transparent p-0 text-right text-[16px] leading-[2] shadow-none focus-visible:ring-0";
 
 type DocumentEditorProps = {
   content: EditorContentValue;
@@ -257,7 +257,7 @@ export default function DocumentEditor({
         <div
           tabIndex={-1}
           aria-hidden="true"
-          className="document-editor-copy document-editor-print-copy p-3 text-right text-[16px] leading-[2]"
+          className="document-editor-copy document-editor-print-copy p-0 text-right text-[16px] leading-[2]"
           style={textStyle}
         >
           {text}
