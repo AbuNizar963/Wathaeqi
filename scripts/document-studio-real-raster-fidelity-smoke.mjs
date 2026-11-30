@@ -616,7 +616,7 @@ try {
 
   console.log(
     "Real Document Studio Arabic raster fidelity acceptance passed:",
-    JSON.stringify({ sourceMetrics, printMetrics, comparison, capture })
+    JSON.stringify({ sourceMetrics, nativeCaptureState, capture })
   );
   await page.emulateMedia({ media: "print" });
   const printSurface = await page.evaluate(async () => {
