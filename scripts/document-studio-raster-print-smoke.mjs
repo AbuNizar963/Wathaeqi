@@ -82,7 +82,8 @@ try {
     input.className = "document-editor-input";
     input.value = Array.from(
       { length: 24 },
-      () => "........................................................................"
+      () =>
+        "........................................................................"
     ).join("\n");
     input.style.cssText = [
       "display:block",
