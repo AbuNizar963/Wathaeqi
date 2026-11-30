@@ -51,6 +51,7 @@ export default function ResponsiveA4Preview({
 }: ResponsiveA4PreviewProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const internalPageRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<number | null>(null);
   const [layout, setLayout] = useState({
     scale: 1,
     height: A4_PREVIEW_PAGE_HEIGHT,
@@ -63,7 +64,12 @@ export default function ResponsiveA4Preview({
 
     if (pageRef) pageRef.current = page;
 
-    const updateLayout = () => {
+    let measuredLayout = {
+      scale: 1,
+      height: A4_PREVIEW_PAGE_HEIGHT,
+      pageHeight: A4_PREVIEW_PAGE_HEIGHT,
+    };
+    const measureLayout = () => {
       const availableWidth = viewport.clientWidth;
       if (availableWidth <= 0) return;
 
@@ -96,14 +102,31 @@ export default function ResponsiveA4Preview({
         });
       }
       const pageHeight = getDocumentPreviewPageHeight(contentHeight);
-
-      setLayout({ scale, height: Math.ceil(pageHeight * scale), pageHeight });
+      const nextLayout = {
+        scale,
+        height: Math.ceil(pageHeight * scale),
+        pageHeight,
+      };
+      if (
+        nextLayout.scale !== measuredLayout.scale ||
+        nextLayout.height !== measuredLayout.height ||
+        nextLayout.pageHeight !== measuredLayout.pageHeight
+      ) {
+        measuredLayout = nextLayout;
+        setLayout(nextLayout);
+      }
+    };
+    const updateLayout = () => {
+      if (frameRef.current !== null) return;
+      frameRef.current = requestAnimationFrame(() => {
+        frameRef.current = null;
+        measureLayout();
+      });
     };
 
     updateLayout();
     const observer = new ResizeObserver(updateLayout);
     observer.observe(viewport);
-    observer.observe(page);
     for (const child of Array.from(page.children)) {
       if (
         child.matches(".document-watermark-layer, svg[data-document-frame]")
@@ -115,6 +138,10 @@ export default function ResponsiveA4Preview({
 
     return () => {
       observer.disconnect();
+      if (frameRef.current !== null) {
+        cancelAnimationFrame(frameRef.current);
+        frameRef.current = null;
+      }
       if (pageRef?.current === page) pageRef.current = null;
     };
   }, [pageRef]);

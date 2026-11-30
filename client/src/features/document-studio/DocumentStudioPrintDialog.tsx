@@ -41,12 +41,11 @@ import { getDocumentExportStyle } from "./documentExportLayout";
 
 function collectA4LineBoxes(element: HTMLElement): A4LineBox[] {
   const pageRect = element.getBoundingClientRect();
-  const transform = window.getComputedStyle(element).transform;
-  const matrixMatch = transform.match(/^matrix\([^,]+,[^,]+,[^,]+,([^,]+)/);
-  const scaleY = Math.max(
-    0.01,
-    matrixMatch ? Number.parseFloat(matrixMatch[1] ?? "1") || 1 : 1
+  const transform = new DOMMatrixReadOnly(
+    window.getComputedStyle(element).transform
   );
+  const scaleX = Math.max(0.01, Math.abs(transform.a) || 1);
+  const scaleY = Math.max(0.01, Math.abs(transform.d) || 1);
   const boxes: A4LineBox[] = [];
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
 
@@ -57,9 +56,17 @@ function collectA4LineBoxes(element: HTMLElement): A4LineBox[] {
     range.selectNodeContents(node);
     for (const rect of Array.from(range.getClientRects())) {
       if (rect.width <= 0 || rect.height <= 0) continue;
+      const left = (rect.left - pageRect.left) / scaleX;
+      const right = (rect.right - pageRect.left) / scaleX;
+      const top = (rect.top - pageRect.top) / scaleY;
+      const height = rect.height / scaleY;
       boxes.push({
-        top: (rect.top - pageRect.top) / scaleY,
-        bottom: (rect.bottom - pageRect.top) / scaleY,
+        xStart: Math.min(left, right),
+        xEnd: Math.max(left, right),
+        top,
+        bottom: top + height,
+        y: top + height / 2,
+        height,
       });
     }
     range.detach();

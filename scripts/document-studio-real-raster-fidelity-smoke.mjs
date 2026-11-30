@@ -73,6 +73,10 @@ try {
     () => "............................................................"
   ).join("\n");
   await input.fill(dottedLineFixture);
+  await input.evaluate(element => {
+    element.style.fontSize = "12px";
+    element.style.lineHeight = "20px";
+  });
   await page.evaluate(async () => {
     await document.fonts.ready;
     await new Promise(resolve =>
@@ -232,40 +236,35 @@ try {
       };
       const sourceLineWidths = readLineWidths(sourceEditorPixels);
       const rasterLineWidths = readLineWidths(printEditorPixels);
+      const editorRoi = {
+        left: ((editorRect.left - sourceRect.left) / sourceRect.width) * width,
+        right: ((editorRect.right - sourceRect.left) / sourceRect.width) * width,
+        top: ((editorRect.top - sourceRect.top) / sourceRect.height) * height,
+        bottom:
+          ((editorRect.bottom - sourceRect.top) / sourceRect.height) * height,
+      };
       const readBands = (bitmap, isPreview) => {
         context.clearRect(0, 0, width, height);
-        if (isPreview) {
-          const firstPageHeight = (bitmap.width * 297) / 210;
-          context.drawImage(
-            bitmap,
-            0,
-            0,
-            bitmap.width,
-            firstPageHeight,
-            0,
-            0,
-            width,
-            height
-          );
-        } else {
-          context.drawImage(bitmap, 0, 0, width, height);
-        }
+        context.drawImage(bitmap, 0, 0, bitmap.width, bitmap.height, 0, 0, width, height);
 
         const pixels = context.getImageData(0, 0, width, height).data;
         const counts = new Array(height).fill(0);
-        const firstRow = Math.floor(height * 0.2);
-        const lastRow = Math.floor(height * 0.84);
-        const firstColumn = Math.floor(width * 0.04);
-        const lastColumn = Math.floor(width * 0.96);
+        const firstRow = Math.max(0, Math.floor(editorRoi.top));
+        const lastRow = Math.min(height, Math.ceil(editorRoi.bottom));
+        const firstColumn = Math.max(
+          Math.floor(width * 0.7),
+          Math.floor(editorRoi.left)
+        );
+        const lastColumn = Math.min(width, Math.ceil(editorRoi.right));
 
         for (let y = firstRow; y < lastRow; y += 1) {
           for (let x = firstColumn; x < lastColumn; x += 1) {
             const offset = (y * width + x) * 4;
             if (
               pixels[offset + 3] > 0 &&
-              pixels[offset] < 150 &&
-              pixels[offset + 1] < 150 &&
-              pixels[offset + 2] < 150
+              pixels[offset] < (isPreview ? 220 : 180) &&
+              pixels[offset + 1] < (isPreview ? 220 : 180) &&
+              pixels[offset + 2] < (isPreview ? 220 : 180)
             ) {
               counts[y] += 1;
             }
@@ -276,7 +275,7 @@ try {
         let first = -1;
         let last = -1;
         for (let y = firstRow; y < lastRow; y += 1) {
-          if (counts[y] >= 30) {
+          if (counts[y] >= (isPreview ? 40 : 3)) {
             if (first < 0) first = y;
             last = y;
           } else if (first >= 0 && y - last > 2) {
@@ -284,6 +283,7 @@ try {
               top: first,
               bottom: last,
               center: (first + last) / 2,
+              height: last - first + 1,
             });
             first = -1;
           }
@@ -293,9 +293,35 @@ try {
             top: first,
             bottom: last,
             center: (first + last) / 2,
+            height: last - first + 1,
           });
         }
-        return bands;
+        return bands.map(band => {
+          let minX = lastColumn;
+          let maxX = firstColumn - 1;
+          for (let y = band.top; y <= band.bottom; y += 1) {
+            for (let x = firstColumn; x < lastColumn; x += 1) {
+              const offset = (y * width + x) * 4;
+              if (
+                pixels[offset + 3] > 0 &&
+                pixels[offset] < (isPreview ? 220 : 180) &&
+                pixels[offset + 1] < (isPreview ? 220 : 180) &&
+                pixels[offset + 2] < (isPreview ? 220 : 180)
+              ) {
+                minX = Math.min(minX, x);
+                maxX = Math.max(maxX, x);
+              }
+            }
+          }
+          return {
+            xStart: minX,
+            xEnd: maxX,
+            top: band.top,
+            bottom: band.bottom,
+            center: band.center,
+            height: band.height,
+          };
+        });
       };
 
       const previewBands = readBands(previewBitmap, true);
@@ -303,11 +329,20 @@ try {
       previewBitmap.close();
       inputBitmap.close();
       printBitmap.close();
-      const deltas =
+      const lineGeometry =
         previewBands.length === printBands.length
-          ? previewBands.map((band, index) =>
-              Math.abs(band.center - printBands[index].center)
-            )
+          ? previewBands.map((band, index) => {
+              const print = printBands[index];
+              return {
+                index: index + 1,
+                preview: band,
+                print,
+                xStartDelta: Math.abs(band.xStart - print.xStart),
+                xEndDelta: Math.abs(band.xEnd - print.xEnd),
+                yDelta: Math.abs(band.center - print.center),
+                heightDelta: Math.abs(band.height - print.height),
+              };
+            })
           : [];
       const copy = source.querySelector(".document-editor-print-copy");
       const editorStyle = editor ? getComputedStyle(editor) : null;
@@ -347,10 +382,16 @@ try {
         previewBands,
         printBands,
         bandsMatch: previewBands.length === printBands.length,
-        maxBandDelta: deltas.reduce(
-          (maximum, delta) => Math.max(maximum, delta),
-          0
-        ),
+        lineGeometry,
+        maxXStartDelta: Math.max(0, ...lineGeometry.map(line => line.xStartDelta)),
+        maxXEndDelta: Math.max(0, ...lineGeometry.map(line => line.xEndDelta)),
+        maxYDelta: Math.max(0, ...lineGeometry.map(line => line.yDelta)),
+        maxHeightDelta: Math.max(0, ...lineGeometry.map(line => line.heightDelta)),
+        decorationsRestored: Array.from(
+          source.querySelectorAll<HTMLElement | SVGElement>(
+            ".document-watermark-layer, svg[data-document-frame]"
+          )
+        ).every(decoration => decoration.style.display !== "none"),
         sourceHeight: source.scrollHeight,
         a4PageHeight: (source.offsetWidth * 297) / 210,
         editorTextLength: editor?.value.length ?? 0,
@@ -366,37 +407,34 @@ try {
     }
   );
 
-  assert.ok(
-    onePageParity.pageCount <= 2,
-    `The shortened dotted-line document must release obsolete extra A4 pages: ${JSON.stringify(onePageParity)}`
+  assert.equal(
+    onePageParity.pageCount,
+    1,
+    `The 22-line dotted-line fixture must render exactly one A4 page: ${JSON.stringify(onePageParity)}`
   );
   assert.ok(
-    onePageParity.sourceHeight <= onePageParity.a4PageHeight * 2 + 2,
+    onePageParity.sourceHeight <= onePageParity.a4PageHeight + 2,
     `The preview must release obsolete page height after content is shortened: ${JSON.stringify(onePageParity)}`
   );
   assert.ok(
-    onePageParity.printBands.length > 0,
-    `The first PDF raster page must contain visible text: ${JSON.stringify(onePageParity)}`
-  );
-  assert.equal(
-    onePageParity.sourceLineWidths.length,
-    22,
-    `The editable dotted-line fixture must preserve all 22 lines: ${JSON.stringify(onePageParity)}`
-  );
-  assert.equal(
-    onePageParity.rasterLineWidths.length,
-    22,
-    `The final A4 raster must preserve all 22 dotted lines: ${JSON.stringify(onePageParity)}`
+    onePageParity.previewBands.length === 22 &&
+      onePageParity.printBands.length === 22,
+    `The visible preview and final raster must each contain all 22 lines: ${JSON.stringify(onePageParity)}`
   );
   assert.ok(
-    Math.abs(
-      onePageParity.rasterLineWidths.at(-1) -
-        onePageParity.sourceLineWidths.at(-1)
-    ) <= 8,
-    `The final dotted line must retain its source width in the PDF raster: ${JSON.stringify(onePageParity)}`
+    onePageParity.maxXStartDelta <= 8 &&
+      onePageParity.maxXEndDelta <= 8 &&
+      onePageParity.maxYDelta <= 3 &&
+      onePageParity.maxHeightDelta <= 3,
+    `Preview/raster line geometry exceeds the justified A4 tolerance: ${JSON.stringify(onePageParity)}`
+  );
+  assert.equal(
+    onePageParity.decorationsRestored,
+    true,
+    `Page decorations must be restored after raster measurement: ${JSON.stringify(onePageParity)}`
   );
   console.log(
-    "A4 preview/page raster band diagnostic (the native editor-vs-copy comparison below is the gating parity check):",
+    "A4 visible-preview/final-raster line geometry acceptance:",
     JSON.stringify(onePageParity)
   );
 
