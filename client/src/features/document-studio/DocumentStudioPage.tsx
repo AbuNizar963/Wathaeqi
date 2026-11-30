@@ -1900,9 +1900,7 @@ export default function DocumentStudioPage() {
                       العودة إلى قائمة الوثائق
                     </Button>
                   ) : null}
-                  <div
-                    className="document-studio-editor-heading flex flex-wrap items-center justify-between gap-2 document-studio-no-print"
-                  >
+                  <div className="document-studio-editor-heading flex flex-wrap items-center justify-between gap-2 document-studio-no-print">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h2 className="text-lg font-semibold">
@@ -2034,9 +2032,7 @@ export default function DocumentStudioPage() {
                   </div>
 
                   {selectedDocument ? (
-                    <div
-                      className="document-studio-version-history document-studio-no-print"
-                    >
+                    <div className="document-studio-version-history document-studio-no-print">
                       <DocumentVersionHistory
                         versions={documentVersionsQuery.data ?? []}
                         expanded={versionHistoryExpanded}
