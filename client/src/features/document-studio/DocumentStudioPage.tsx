@@ -1883,7 +1883,9 @@ export default function DocumentStudioPage() {
                 </Card>
               ) : selectedDocument || isCreatingDocument ? (
                 <Card
-                  className={`document-studio-editor-card space-y-4 p-3 pb-24 sm:p-4 sm:pb-4 ${previewMode ? "is-preview-mode" : ""}`}
+                  className={`document-studio-editor-card space-y-4 p-3 pb-24 sm:p-4 sm:pb-4 ${
+                    previewMode ? "is-preview-mode" : ""
+                  }`}
                 >
                   {previewMode && selectedDocument ? (
                     <Button
@@ -2065,7 +2067,9 @@ export default function DocumentStudioPage() {
                   ) : null}
 
                   <div
-                    className={`document-studio-editor-fields document-studio-no-print ${previewMode ? "hidden" : ""}`}
+                    className={`document-studio-editor-fields document-studio-no-print ${
+                      previewMode ? "hidden" : ""
+                    }`}
                   >
                     <div
                       className={`grid grid-cols-1 gap-3 md:grid-cols-2 document-studio-no-print ${previewMode ? "hidden" : ""}`}
