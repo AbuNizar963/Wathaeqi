@@ -46,6 +46,21 @@ describe("Document Studio safe content editing", () => {
     });
   });
 
+  it("decodes legacy HTML entities once without turning encoded markup into tags", () => {
+    const { children } = editorChildren({
+      type: "legacy-html",
+      html: "<p>&amp;lt; &amp;amp;lt;</p>",
+    });
+    const preview = children.find(
+      child =>
+        isValidElement(child) &&
+        typeof child.props.className === "string" &&
+        child.props.className.includes("document-editor-copy")
+    ) as ReactElement<ElementProps> | undefined;
+
+    expect(preview?.props.children).toBe("&lt; &amp;lt;");
+  });
+
   it("allows plain paragraphs to be edited without losing newlines", () => {
     const { children, onChange } = editorChildren({
       type: "doc",
