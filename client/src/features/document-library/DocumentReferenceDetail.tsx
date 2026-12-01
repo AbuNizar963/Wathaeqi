@@ -182,7 +182,6 @@ function VersionSection({
 export type DocumentReferenceDetailProps = {
   document: ReferenceDocument;
   onClose: () => void;
-  onEdit: (document: ReferenceDocument) => void;
   onChanged?: () => void;
 };
 
