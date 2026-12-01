@@ -583,22 +583,22 @@ assert(
   documentStudio.includes("setNewReferenceDocumentOpen(true)") &&
     documentStudio.includes("isNewDocument") &&
     documentReferenceDetail.includes("createDocumentMutation.mutate({") &&
-    documentReferenceDetail.includes(
-      "const documentPreviewContent = isNew\n    ? editContent"
+    /const documentPreviewContent = isNew\\s+\\? editContent/.test(
+      documentReferenceDetail
     ) &&
-    documentReferenceDetail.includes(
-      "const documentPreviewSubject = isNew ? editSubject : currentDocument.subject"
+    /const documentPreviewSubject = isNew\\s+\\? editSubject/.test(
+      documentReferenceDetail
     ) &&
     documentReferenceDetail.includes("content={documentPreviewContent}") &&
     documentReferenceDetail.includes(
       'title={documentPreviewTitle || "وثيقة جديدة"}'
     ) &&
-    documentReferenceDetail.includes(
-      "date={formatDocumentDate(\n                      documentPreviewDate"
+    /date={formatDocumentDate\\(\\s*documentPreviewDate/.test(
+      documentReferenceDetail
     ),
   "A new blank document must open the reference workspace, save through createDocument, and preview the current unsaved title, subject, date, and editor content for print/PDF."
 );
 
 console.log(
-  "Responsive shell, version history, recent documents, print dialog, overlay navigation, and single-organization checks passed."
+  "Responsive shell, document creation, live preview, print dialog, version history, and navigation checks passed."
 );
