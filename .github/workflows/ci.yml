@@ -31,12 +31,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Inspect Prettier output for the new property test
-        run: |
-          pnpm exec prettier client/src/features/document-library/printSheets.fuzz.test.ts > "$RUNNER_TEMP/printSheets.fuzz.test.ts"
-          diff -u client/src/features/document-library/printSheets.fuzz.test.ts "$RUNNER_TEMP/printSheets.fuzz.test.ts" || true
-          cat "$RUNNER_TEMP/printSheets.fuzz.test.ts"
-
 
       - name: Reject legacy platform dependencies
         run: |
