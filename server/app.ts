@@ -750,8 +750,9 @@ export function createApp(
           attachment
         );
         if (!updated) {
-          res.status(404).json({ error: "الوثيقة غير موجودة" });
-          return;
+          throw new DocumentStudioConflictError(
+            "تعذر ربط الملف بالوثيقة؛ حدّث الصفحة ثم أعد المحاولة."
+          );
         }
 
         let auditLogRecorded = true;
