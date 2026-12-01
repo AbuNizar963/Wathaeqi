@@ -2697,7 +2697,9 @@ export default function DocumentStudioPage() {
           onCreated={documentId => {
             setNewReferenceDocumentOpen(false);
             setReferenceDetailDocumentId(documentId);
-            setLocation(`/documents?reference=${encodeURIComponent(documentId)}`);
+            setLocation(
+              `/documents?reference=${encodeURIComponent(documentId)}`
+            );
           }}
           onChanged={() =>
             void utils.documentStudio.listDocuments.invalidate()
