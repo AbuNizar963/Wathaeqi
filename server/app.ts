@@ -83,8 +83,13 @@ const uploadMetadataSchema = z.object({
   pageCount: z.number().int().min(0).max(5000).default(0),
 });
 
-function parseUploadMetadata(value: string | undefined) {
-  if (!value || value.length > 8192 || !/^[A-Za-z0-9_-]+$/.test(value)) {
+function parseUploadMetadata(value: unknown) {
+  if (
+    typeof value !== "string" ||
+    value.length === 0 ||
+    value.length > 8192 ||
+    !/^[A-Za-z0-9_-]+$/.test(value)
+  ) {
     return null;
   }
   try {
@@ -425,12 +430,15 @@ export function createApp(
       const user = res.locals.appwriteUser as NonNullable<
         Awaited<ReturnType<typeof getAppwriteAuthenticatedUserFromRequest>>
       >;
-      const body = req.body;
-      if (!Buffer.isBuffer(body) || body.length < 1) {
+      const requestBody: unknown = req.body;
+      if (!Buffer.isBuffer(requestBody) || requestBody.byteLength < 1) {
         res.status(400).json({ error: "لم يصل أي ملف" });
         return;
       }
-      if (body.length > MAX_DOCUMENT_UPLOAD_BYTES) {
+      // Copy the validated raw body so later size and storage operations use
+      // a real Buffer rather than an object supplied through the request.
+      const body = Buffer.from(requestBody);
+      if (body.byteLength > MAX_DOCUMENT_UPLOAD_BYTES) {
         res.status(413).json({ error: "الحد الأقصى لحجم الملف 25 ميغابايت" });
         return;
       }
