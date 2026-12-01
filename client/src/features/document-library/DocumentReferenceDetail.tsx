@@ -387,9 +387,11 @@ export default function DocumentReferenceDetail({
   const download = () => {
     const fileName = currentDocument.file
       ? currentDocument.file.fileName
-      : `${(currentDocument.title || "وثيقة")
-          .replace(/[\\/:*?"<>|]+/g, "-")
-          .trim() || "وثيقة"}.png`;
+      : `${
+          (currentDocument.title || "وثيقة")
+            .replace(/[\\/:*?"<>|]+/g, "-")
+            .trim() || "وثيقة"
+        }.png`;
     const page = paperRef.current;
 
     if (!currentDocument.file && !page) {
