@@ -863,7 +863,8 @@ export function createApp(
           error &&
           typeof error === "object" &&
           "code" in error &&
-          String((error as { code?: unknown }).code) === "FORBIDDEN"
+          (String((error as { code?: unknown }).code) === "FORBIDDEN" ||
+            Number((error as { code?: unknown }).code) === 403)
         ) {
           res.status(403).json({
             error: "لم تعد تملك صلاحية إرفاق ملف بهذه الوثيقة.",
