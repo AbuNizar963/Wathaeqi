@@ -399,19 +399,38 @@ export default function DocumentStudioPage() {
       ...signedFileQueryOptions,
     }
   );
-  const openSelectedDocumentPrint = useCallback(() => {
+  const openSelectedDocumentPrint = useCallback(async () => {
     if (!selectedDocument) {
       toast.error("احفظ أو اختر وثيقة أولاً قبل الطباعة");
       return;
     }
+
     if (selectedDocument.file && !importedFileUrlQuery.data?.url) {
-      toast.info("جارٍ تجهيز الملف للطباعة…");
-      return;
+      try {
+        const { data } = await importedFileUrlQuery.refetch({
+          throwOnError: true,
+        });
+        if (!data?.url) {
+          throw new Error("تعذر تجهيز الملف للطباعة. أعد المحاولة.");
+        }
+      } catch (error) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "تعذر تجهيز الملف للطباعة. أعد المحاولة."
+        );
+        return;
+      }
     }
+
     setPreviewMode(true);
     if (selectedDocument.file) setImportPrintOpen(true);
     else setNativePrintOpen(true);
-  }, [selectedDocument, importedFileUrlQuery.data?.url]);
+  }, [
+    selectedDocument,
+    importedFileUrlQuery.data?.url,
+    importedFileUrlQuery.refetch,
+  ]);
   useEffect(() => {
     const params = new URLSearchParams(routeSearch);
     if (params.get("print") !== "1") {
