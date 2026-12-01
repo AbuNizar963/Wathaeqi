@@ -50,10 +50,7 @@ function collectText(value: unknown): string {
       .replace(/<[^>]*>/g, "")
       // Decode entities in one pass. Sequential replacements can decode
       // nested entities twice (for example &amp;lt; into a literal '<').
-      .replace(
-        /&(?:nbsp|amp|lt|gt|quot|#39);/gi,
-        decodeLegacyHtmlEntity
-      )
+      .replace(/&(?:nbsp|amp|lt|gt|quot|#39);/gi, decodeLegacyHtmlEntity)
       .trim();
   }
   if (node.type === "text" && typeof node.text === "string") return node.text;
