@@ -593,7 +593,7 @@ assert(
     documentReferenceDetail.includes(
       'title={documentPreviewTitle || "وثيقة جديدة"}'
     ) &&
-    /date={formatDocumentDate\\(\s*documentPreviewDate/.test(
+    /date={formatDocumentDate\(\s*documentPreviewDate/.test(
       documentReferenceDetail
     ),
   "A new blank document must open the reference workspace, save through createDocument, and preview the current unsaved title, subject, date, and editor content for print/PDF."
