@@ -31,6 +31,7 @@ const [
   documentReferenceDetail,
   documentActions,
   documentStudioPrintDialog,
+  documentPrintDialogShell,
   documentPrintSections,
   documentLetterhead,
   documentSignatureBlock,
@@ -59,6 +60,7 @@ const [
     "client/src/features/document-library/DocumentReferenceDetail.tsx",
     "client/src/features/document-studio/documentActions.ts",
     "client/src/features/document-studio/DocumentStudioPrintDialog.tsx",
+    "client/src/features/document-library/DocumentPrintDialogShell.tsx",
     "client/src/features/document-studio/documentPrintSections.ts",
     "client/src/features/document-studio/DocumentLetterhead.tsx",
     "client/src/features/document-studio/DocumentSignatureBlock.tsx",
@@ -569,9 +571,18 @@ assert(
 );
 
 assert(
-  documentStudioPrintDialog.includes("document-studio-print-dialog") &&
-    documentStudioPrintDialog.includes("document-studio-print-title") &&
-    documentStudioPrintDialog.includes("max-h-[calc(100dvh-1rem)]") &&
+  documentStudioPrintDialog.includes(
+    'dialogTestId="document-studio-print-dialog"'
+  ) &&
+    documentStudioPrintDialog.includes(
+      'titleTestId="document-studio-print-title"'
+    ) &&
+    documentPrintDialogShell.includes("data-testid={dialogTestId}") &&
+    documentPrintDialogShell.includes("data-testid={titleTestId}") &&
+    documentPrintDialogShell.includes("max-h-[calc(100dvh-1rem)]") &&
+    documentPrintDialogShell.includes(
+      "min-w-0 break-words text-right leading-snug"
+    ) &&
     dashboardLayout.includes("app-header-status hidden") &&
     dashboardLayout.includes("app-header-quick-search hidden") &&
     globalStyles.includes(
