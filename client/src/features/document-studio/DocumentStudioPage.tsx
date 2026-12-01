@@ -204,17 +204,12 @@ export default function DocumentStudioPage() {
   const [versionHistoryExpanded, setVersionHistoryExpanded] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(routeSearch);
-    const referenceId = params.get("reference");
-    const documentId = params.get("document");
+    const referenceId = params.get("reference") ?? params.get("document");
     if (referenceId) {
       setActiveTab("documents");
       setSelectedDocumentId(null);
       setPreviewMode(false);
       setReferenceDetailDocumentId(referenceId);
-    } else if (documentId) {
-      setActiveTab("documents");
-      setSelectedDocumentId(documentId);
-      setPreviewMode(true);
     }
     if (params.has("tab")) {
       const nextTab = workspaceTabFromSearch(routeSearch);
@@ -2689,6 +2684,7 @@ export default function DocumentStudioPage() {
                   setReferenceDetailDocumentId(null);
                   const params = new URLSearchParams(window.location.search);
                   params.delete("reference");
+                  params.delete("document");
                   const query = params.toString();
                   setLocation(query ? `/documents?${query}` : "/documents");
                 }}
