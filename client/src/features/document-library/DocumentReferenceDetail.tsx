@@ -30,7 +30,10 @@ import type {
 import DocumentEditor from "../document-studio/DocumentEditor";
 import DocumentLetterhead from "../document-studio/DocumentLetterhead";
 import DocumentSignatureBlock from "../document-studio/DocumentSignatureBlock";
+import DocumentWatermark from "../document-studio/DocumentWatermark";
 import ResponsiveA4Preview from "../document-studio/ResponsiveA4Preview";
+import { formatDocumentDate } from "../document-studio/formatDocumentDate";
+import { getDocumentRecipientLine } from "../document-studio/documentRecipient";
 import {
   documentFileUrl,
   downloadA4PageAsPng,
@@ -236,6 +239,32 @@ export default function DocumentReferenceDetail({
     id: activeDocumentId,
   });
   const currentDocument = documentQuery.data ?? initialDocument;
+  const organizationContext = trpc.organizations.context.useQuery();
+  const documentOrganizationId =
+    currentDocument.organizationId ?? organizationContext.data?.organizationId;
+  const letterheadSettings = trpc.documentStudio.getLetterheadSettings.useQuery(
+    { organizationId: documentOrganizationId },
+    { enabled: Boolean(documentOrganizationId) }
+  );
+  const platformDocumentSettings = trpc.platformDocumentSettings.get.useQuery();
+  const documentSettings = platformDocumentSettings.data;
+  const letterhead = letterheadSettings.data;
+  const organizationName =
+    letterhead?.departmentName ??
+    (documentOrganizationId === organizationContext.data?.organizationId
+      ? organizationContext.data?.organizationName
+      : null) ??
+    "";
+  const logoUrl = letterhead?.logoUrl ?? null;
+  const recipientLine = getDocumentRecipientLine(
+    currentDocument.fieldValues ?? {}
+  );
+  const documentFontStyle = {
+    fontFamily: documentSettings?.documentFontFamily ?? "Cairo",
+    fontSize: `${documentSettings?.documentFontSizePt ?? 12}pt`,
+    fontWeight: documentSettings?.documentFontWeight ?? 400,
+    color: documentSettings?.documentFontColor ?? "#0f172a",
+  };
   useEffect(() => {
     setEditTitle(currentDocument.title);
     setEditSubject(currentDocument.subject);
@@ -695,27 +724,77 @@ export default function DocumentReferenceDetail({
                   </div>
                 )
               ) : (
-                <ResponsiveA4Preview pageRef={paperRef}>
-                  <DocumentLetterhead
-                    logoUrl={null}
-                    dividerColor="#1f8c65"
-                    serial={currentDocument.serialCode}
-                    date={currentDocument.documentDate}
+                <ResponsiveA4Preview
+                  pageRef={paperRef}
+                  settings={documentSettings}
+                >
+                  <DocumentWatermark
+                    logoUrl={logoUrl}
+                    watermarkText={
+                      documentSettings?.watermarkText?.replace(/^وثائقي$/, "") ?? ""
+                    }
+                    opacityPercent={documentSettings?.watermarkOpacityPercent ?? 12}
+                    scalePercent={documentSettings?.watermarkScalePercent ?? 100}
+                    showMinistryText={documentSettings?.showMinistryWatermarkText ?? true}
                   />
-                  <div className="px-[12mm] py-8">
+                  <DocumentLetterhead
+                    logoUrl={logoUrl}
+                    dividerColor={documentSettings?.headerDividerColor ?? "#334155"}
+                    headerSettings={documentSettings}
+                    serial={currentDocument.serialCode}
+                    date={formatDocumentDate(
+                      currentDocument.documentDate,
+                      documentSettings?.documentDateFormat
+                    )}
+                  />
+                  <div className="pt-6">
+                    {currentDocument.subject ? (
+                      <p className="mb-4 text-right font-semibold">
+                        الموضوع: {currentDocument.subject}
+                      </p>
+                    ) : null}
+                    {recipientLine ? (
+                      <p
+                        className="mb-4 text-center"
+                        style={{
+                          fontFamily: documentSettings?.recipientFontFamily ?? "Cairo",
+                          fontSize: `${documentSettings?.recipientFontSizePt ?? 12}pt`,
+                          fontWeight: documentSettings?.recipientFontWeight ?? 600,
+                          color: documentSettings?.recipientFontColor ?? "#0f172a",
+                        }}
+                      >
+                        {recipientLine}
+                      </p>
+                    ) : null}
                     <DocumentEditor
                       content={currentDocument.content}
                       onChange={() => undefined}
                       editable={false}
-                      containerClassName="border-0 shadow-none"
+                      containerClassName="rounded-none border-0 shadow-none"
+                      textStyle={documentFontStyle}
                     />
                     <DocumentSignatureBlock
-                      organizationName=""
-                      unitName=""
-                      chiefRank=""
-                      chiefName=""
+                      organizationName={organizationName}
+                      unitName={letterhead?.unitName ?? ""}
+                      chiefRank={letterhead?.unitChiefRank ?? ""}
+                      chiefName={letterhead?.unitChiefName ?? ""}
+                      settings={documentSettings}
                     />
                   </div>
+                  <footer
+                    className="space-y-1 pb-8 pt-4 text-xs text-slate-500"
+                    data-document-print-section="footer"
+                  >
+                    {documentSettings?.pageFooterRows?.map((row, index) => (
+                      <div
+                        key={`reference-footer-${index}`}
+                        className="grid grid-cols-2 gap-4 font-semibold"
+                      >
+                        <span className="text-right">{row.right}</span>
+                        <span className="text-left" dir="ltr">{row.left}</span>
+                      </div>
+                    ))}
+                  </footer>
                 </ResponsiveA4Preview>
               )}
             </div>
