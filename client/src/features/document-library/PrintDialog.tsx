@@ -29,6 +29,7 @@ export default function PrintDialog({
   fileName,
   mimeType,
   getPrintUrl,
+  onBeforePrint,
   urlLoading = false,
   urlError = null,
 }: {
@@ -39,6 +40,7 @@ export default function PrintDialog({
   fileName: string;
   mimeType: string;
   getPrintUrl?: () => Promise<string>;
+  onBeforePrint?: () => Promise<void>;
   urlLoading?: boolean;
   urlError?: string | null;
 }) {
@@ -97,6 +99,7 @@ export default function PrintDialog({
     setLoading(true);
     setError(null);
     try {
+      await onBeforePrint?.();
       await operation.run(progressOptions =>
         openOriginalPrintWindow({
           ...progressOptions,
