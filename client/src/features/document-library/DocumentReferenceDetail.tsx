@@ -255,7 +255,9 @@ export default function DocumentReferenceDetail({
         await utils.documentStudio.listDocuments.invalidate();
         setActiveDocumentId(saved.id);
         setEditing(false);
-        toast.success("تم إنشاء مسودة جديدة لإعادة الإصدار؛ راجعها ثم أصدرها عند الجاهزية.");
+        toast.success(
+          "تم إنشاء مسودة جديدة لإعادة الإصدار؛ راجعها ثم أصدرها عند الجاهزية."
+        );
         onChanged?.();
       },
       onError: error => toast.error(error.message),
@@ -620,7 +622,11 @@ export default function DocumentReferenceDetail({
               <ActionButton
                 icon={FilePlus2}
                 label="إرفاق"
-                onClick={() => toast.info("الإرفاق ملف بوثيقة موجودة لم يُفعّل بعد في الخادم؛ لم يتم رفع ملف أو إنشاء سجل منفصل.")}
+                onClick={() =>
+                  toast.info(
+                    "ميزة إرفاق ملف بوثيقة موجودة لم تُفعّل بعد في الخادم. لم يتم رفع الملف أو إنشاء سجل منفصل."
+                  )
+                }
               />
               <ActionButton icon={Printer} label="طباعة" onClick={print} />
               <ActionButton
@@ -643,7 +649,9 @@ export default function DocumentReferenceDetail({
                 label="إعادة إصدار"
                 onClick={() => {
                   if (currentDocument.file) {
-                    toast.info("إعادة إصدار الملفات المرفوعة تتطلب إنشاء وثيقة جديدة من الملف الأصلي.");
+                    toast.info(
+                      "إعادة إصدار الملفات المرفوعة تتطلب إنشاء وثيقة جديدة من الملف الأصلي."
+                    );
                     return;
                   }
                   if (
@@ -654,7 +662,7 @@ export default function DocumentReferenceDetail({
                     return;
                   }
                   createReissueMutation.mutate({
-                    title: (currentDocument.title + " - إعادة إصدار").slice(0, 256),
+                    title: `${currentDocument.title} - إعادة إصدار`.slice(0, 256),
                     category: currentDocument.category,
                     subject: currentDocument.subject,
                     content: currentDocument.content,
