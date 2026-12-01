@@ -298,9 +298,13 @@ export default function DocumentReferenceDetail({
         await Promise.all([
           utils.documentStudio.getDocument.invalidate({ id: saved.id }),
           utils.documentStudio.listDocuments.invalidate(),
-          utils.documentStudio.listDocumentVersions.invalidate({ id: saved.id }),
+          utils.documentStudio.listDocumentVersions.invalidate({
+            id: saved.id,
+          }),
         ]);
-        toast.success("تمت استعادة النسخة وحفظ الحالة السابقة في سجل الإصدارات");
+        toast.success(
+          "تمت استعادة النسخة وحفظ الحالة السابقة في سجل الإصدارات"
+        );
         onChanged?.();
       },
       onError: error => toast.error(error.message),
@@ -744,9 +748,7 @@ export default function DocumentReferenceDetail({
               />
               <ActionButton
                 icon={Send}
-                label={
-                  "إصدار"
-                }
+                label="إصدار"
                 onClick={() =>
                   issueMutation.mutate({
                     id: currentDocument.id,
