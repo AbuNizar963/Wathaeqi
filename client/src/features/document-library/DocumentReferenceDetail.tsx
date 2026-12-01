@@ -355,7 +355,7 @@ export default function DocumentReferenceDetail({
   });
   const createDocumentMutation =
     trpc.documentStudio.createDocument.useMutation({
-    onSuccess: async saved => {
+      onSuccess: async saved => {
       await Promise.all([
         utils.documentStudio.listDocuments.invalidate(),
         utils.documentStudio.getDocument.invalidate({ id: saved.id }),
@@ -803,7 +803,9 @@ export default function DocumentReferenceDetail({
                       templateRevision: currentDocument.templateRevision,
                     });
                   }}
-                  disabled={updateMutation.isPending || createDocumentMutation.isPending}
+                  disabled={
+                    updateMutation.isPending || createDocumentMutation.isPending
+                  }
                 >
                   {createDocumentMutation.isPending || updateMutation.isPending
                     ? "جارٍ الحفظ…"
