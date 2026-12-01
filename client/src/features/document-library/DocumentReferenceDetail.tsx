@@ -246,7 +246,8 @@ export default function DocumentReferenceDetail({
     { organizationId: documentOrganizationId },
     { enabled: Boolean(documentOrganizationId) }
   );
-  const platformDocumentSettings = trpc.platformDocumentSettings.get.useQuery();
+  const platformDocumentSettings =
+    trpc.platformDocumentSettings.get.useQuery();
   const documentSettings = platformDocumentSettings.data;
   const letterhead = letterheadSettings.data;
   const organizationName =
@@ -731,11 +732,14 @@ export default function DocumentReferenceDetail({
                   <DocumentWatermark
                     logoUrl={logoUrl}
                     watermarkText={
-                      documentSettings?.watermarkText?.replace(/^وثائقي$/, "") ?? ""
+                      documentSettings?.watermarkText?.replace(/^وثائقي$/, "") ??
+                      ""
                     }
                     opacityPercent={documentSettings?.watermarkOpacityPercent ?? 12}
                     scalePercent={documentSettings?.watermarkScalePercent ?? 100}
-                    showMinistryText={documentSettings?.showMinistryWatermarkText ?? true}
+                    showMinistryText={
+                      documentSettings?.showMinistryWatermarkText ?? true
+                    }
                   />
                   <DocumentLetterhead
                     logoUrl={logoUrl}
@@ -757,7 +761,8 @@ export default function DocumentReferenceDetail({
                       <p
                         className="mb-4 text-center"
                         style={{
-                          fontFamily: documentSettings?.recipientFontFamily ?? "Cairo",
+                          fontFamily:
+                            documentSettings?.recipientFontFamily ?? "Cairo",
                           fontSize: `${documentSettings?.recipientFontSizePt ?? 12}pt`,
                           fontWeight: documentSettings?.recipientFontWeight ?? 600,
                           color: documentSettings?.recipientFontColor ?? "#0f172a",
@@ -791,7 +796,9 @@ export default function DocumentReferenceDetail({
                         className="grid grid-cols-2 gap-4 font-semibold"
                       >
                         <span className="text-right">{row.right}</span>
-                        <span className="text-left" dir="ltr">{row.left}</span>
+                        <span className="text-left" dir="ltr">
+                          {row.left}
+                        </span>
                       </div>
                     ))}
                   </footer>
