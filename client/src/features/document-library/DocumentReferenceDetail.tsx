@@ -1029,33 +1029,34 @@ export default function DocumentReferenceDetail({
 
           {!isNew ? (
             <section className="reference-detail-section">
-            <div className="reference-section-heading reference-section-heading--static">
-              <span className="flex items-center gap-2">
-                <History className="size-5 text-[#61d7a5]" /> سجل التدقيق
-                والإجراءات
-              </span>
-            </div>
-            <div className="reference-section-body">
-              {auditEvents.map(event => {
-                const Icon = event.icon;
-                return (
-                  <div
-                    key={`${event.label}-${event.date}`}
-                    className="reference-audit-row"
-                  >
-                    <Icon className="size-4 text-[#61d7a5]" />
-                    <span className="flex-1">{event.label}</span>
-                    <time>{formatDate(event.date)}</time>
-                  </div>
-                );
-              })}
-              {auditEvents.length === 0 ? (
-                <p className="text-sm text-white/60">
-                  لا توجد إجراءات مسجلة بعد.
-                </p>
-              ) : null}
-            </div>
-          </section>
+              <div className="reference-section-heading reference-section-heading--static">
+                <span className="flex items-center gap-2">
+                  <History className="size-5 text-[#61d7a5]" /> سجل التدقيق
+                  والإجراءات
+                </span>
+              </div>
+              <div className="reference-section-body">
+                {auditEvents.map(event => {
+                  const Icon = event.icon;
+                  return (
+                    <div
+                      key={`${event.label}-${event.date}`}
+                      className="reference-audit-row"
+                    >
+                      <Icon className="size-4 text-[#61d7a5]" />
+                      <span className="flex-1">{event.label}</span>
+                      <time>{formatDate(event.date)}</time>
+                    </div>
+                  );
+                })}
+                {auditEvents.length === 0 ? (
+                  <p className="text-sm text-white/60">
+                    لا توجد إجراءات مسجلة بعد.
+                  </p>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
 
           <section className="reference-action-section">
             <h3 className="reference-actions-title">إجراءات الوثيقة</h3>
@@ -1075,80 +1076,78 @@ export default function DocumentReferenceDetail({
                     label="تعديل"
                     onClick={() => setEditing(true)}
                     disabled={
-                      currentDocument.status !== "draft" || updateMutation.isPending
+                      currentDocument.status !== "draft" ||
+                      updateMutation.isPending
                     }
                   />
-                </>
-              ) : null}
-              {!isNew ? (
-                <>
                   <ActionButton
                     icon={RotateCcw}
-                label="إعادة إصدار"
-                onClick={() => {
-                  if (currentDocument.file) {
-                    toast.info(
-                      "إعادة إصدار الملفات المرفوعة تتطلب إنشاء وثيقة جديدة من الملف الأصلي."
-                    );
-                    return;
-                  }
-                  if (
-                    !window.confirm(
-                      "سيتم إنشاء مسودة مستقلة من محتوى هذه الوثيقة برقم صادر جديد عند إصدارها. هل تريد المتابعة؟"
-                    )
-                  ) {
-                    return;
-                  }
-                  createReissueMutation.mutate({
-                    title: `${currentDocument.title} - إعادة إصدار`.slice(
-                      0,
-                      256
-                    ),
-                    category: currentDocument.category,
-                    subject: currentDocument.subject,
-                    content: currentDocument.content,
-                    fieldValues: currentDocument.fieldValues,
-                    documentDate: currentDocument.documentDate.trim()
-                      ? currentDocument.documentDate
-                      : " ",
-                    templateId: null,
-                    templateRevision: null,
-                  });
-                }}
-                disabled={createReissueMutation.isPending}
-              />
-              <ActionButton
-                icon={Send}
-                label="إصدار"
-                onClick={() =>
-                  issueMutation.mutate({
-                    id: currentDocument.id,
-                    expectedUpdatedAt: currentDocument.updatedAt,
-                  })
-                }
-                disabled={
-                  currentDocument.status !== "draft" || issueMutation.isPending
-                }
-              />
-              <ActionButton
-                icon={Archive}
-                label="أرشفة"
-                onClick={() =>
-                  archiveMutation.mutate({
-                    id: currentDocument.id,
-                    expectedUpdatedAt: currentDocument.updatedAt,
-                  })
-                }
-                disabled={
-                  currentDocument.status !== "issued" ||
-                  archiveMutation.isPending
-                }
-              />
-              <ActionButton
-                icon={Trash2}
-                label="حذف نهائي"
-                onClick={confirmDelete}
-                disabled={deleteMutation.isPending}
+                    label="إعادة إصدار"
+                    onClick={() => {
+                      if (currentDocument.file) {
+                        toast.info(
+                          "إعادة إصدار الملفات المرفوعة تتطلب إنشاء وثيقة جديدة من الملف الأصلي."
+                        );
+                        return;
+                      }
+                      if (
+                        !window.confirm(
+                          "سيتم إنشاء مسودة مستقلة من محتوى هذه الوثيقة برقم صادر جديد عند إصدارها. هل تريد المتابعة؟"
+                        )
+                      ) {
+                        return;
+                      }
+                      createReissueMutation.mutate({
+                        title: `${currentDocument.title} - إعادة إصدار`.slice(
+                          0,
+                          256
+                        ),
+                        category: currentDocument.category,
+                        subject: currentDocument.subject,
+                        content: currentDocument.content,
+                        fieldValues: currentDocument.fieldValues,
+                        documentDate: currentDocument.documentDate.trim()
+                          ? currentDocument.documentDate
+                          : " ",
+                        templateId: null,
+                        templateRevision: null,
+                      });
+                    }}
+                    disabled={createReissueMutation.isPending}
+                  />
+                  <ActionButton
+                    icon={Send}
+                    label="إصدار"
+                    onClick={() =>
+                      issueMutation.mutate({
+                        id: currentDocument.id,
+                        expectedUpdatedAt: currentDocument.updatedAt,
+                      })
+                    }
+                    disabled={
+                      currentDocument.status !== "draft" ||
+                      issueMutation.isPending
+                    }
+                  />
+                  <ActionButton
+                    icon={Archive}
+                    label="أرشفة"
+                    onClick={() =>
+                      archiveMutation.mutate({
+                        id: currentDocument.id,
+                        expectedUpdatedAt: currentDocument.updatedAt,
+                      })
+                    }
+                    disabled={
+                      currentDocument.status !== "issued" ||
+                      archiveMutation.isPending
+                    }
+                  />
+                  <ActionButton
+                    icon={Trash2}
+                    label="حذف نهائي"
+                    onClick={confirmDelete}
+                    disabled={deleteMutation.isPending}
                     danger
                   />
                 </>
