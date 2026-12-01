@@ -2685,7 +2685,13 @@ export default function DocumentStudioPage() {
             return referenceDocument ? (
               <DocumentReferenceDetail
                 document={referenceDocument}
-                onClose={() => setReferenceDetailDocumentId(null)}
+                onClose={() => {
+                  setReferenceDetailDocumentId(null);
+                  const params = new URLSearchParams(window.location.search);
+                  params.delete("reference");
+                  const query = params.toString();
+                  setLocation(query ? `/documents?${query}` : "/documents");
+                }}
                 onChanged={() =>
                   void utils.documentStudio.listDocuments.invalidate()
                 }
