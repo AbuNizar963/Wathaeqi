@@ -209,7 +209,6 @@ describe("vector print-copy synchronization", () => {
     expect(copy.style.direction).toBe("rtl");
     expect(copy.style.display).toBe("block");
     expect(copy.style.visibility).toBe("visible");
-    }
   });
   it("fails closed when a live textarea has no matching print twin", () => {
     const input = { tagName: "TEXTAREA" } as HTMLTextAreaElement;
