@@ -503,7 +503,9 @@ export default function DocumentReferenceDetail({
     }
   };
 
-  const downloadAttachment = (attachment: DocumentAttachment) => {
+  const downloadAttachment = (
+    attachment: Omit<DocumentAttachment, "storageKey">
+  ) => {
     const signedUrl = attachmentUrlsQuery.data?.find(
       item => item.id === attachment.id
     )?.url;
