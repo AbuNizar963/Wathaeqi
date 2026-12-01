@@ -399,7 +399,7 @@ export async function openPrintWindow(
   // The generated string is retained for the public HTML builders and their
   // regression tests. Only its static stylesheet is read here; user-controlled
   // content is never parsed or interpreted as markup.
-  const styleMatch = html.match(/<style>([\s\\S]*?)<\/style>/i);
+  const styleMatch = html.match(/<style>([\s\S]*?)<\/style>/i);
   if (!styleMatch) throw new Error("تعذر تجهيز أنماط الطباعة");
   const css = styleMatch[1] ?? "";
   const landscape = /size:\s*A4 landscape/.test(css);
