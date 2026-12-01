@@ -162,6 +162,7 @@ describe("Document Studio Appwrite content codecs", () => {
       documentDate: "2026-11-24T00:00:00.000Z",
       status: "draft" as const,
       file: null,
+      attachments: [],
       templateId: "template-1",
       templateRevision: 2,
       issuedAt: null,
