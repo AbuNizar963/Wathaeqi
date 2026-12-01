@@ -422,7 +422,8 @@ export default function DocumentReferenceDetail({
                 <div>
                   <h3>تحرير الوثيقة داخل مساحة العمل</h3>
                   <p>
-                    تُحفظ التعديلات في سجل الإصدارات مع الاحتفاظ ببيانات الوثيقة.
+                    تُحفظ التعديلات في سجل الإصدارات مع الاحتفاظ ببيانات
+                    الوثيقة.
                   </p>
                 </div>
                 <Badge className="bg-[#61d7a5]/15 text-[#80e5b8] hover:bg-[#61d7a5]/15">
@@ -662,7 +663,10 @@ export default function DocumentReferenceDetail({
                     return;
                   }
                   createReissueMutation.mutate({
-                    title: `${currentDocument.title} - إعادة إصدار`.slice(0, 256),
+                    title: `${currentDocument.title} - إعادة إصدار`.slice(
+                      0,
+                      256
+                    ),
                     category: currentDocument.category,
                     subject: currentDocument.subject,
                     content: currentDocument.content,
