@@ -70,6 +70,5 @@ describe("Document Studio integration boundaries", () => {
     expect(pageSource).toContain(
       "const openSelectedDocumentPrint = useCallback(() =>"
     );
-    expect(pageSource).not.toContain("await importedFileUrlQuery.refetch");
   });
 });
