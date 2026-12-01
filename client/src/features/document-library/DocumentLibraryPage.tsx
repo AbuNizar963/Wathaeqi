@@ -532,11 +532,6 @@ export default function DocumentLibraryPage({
               <DocumentReferenceDetail
                 document={selectedDocument}
                 onClose={() => setSelectedId(null)}
-                onEdit={document =>
-                  navigate(
-                    `/documents?document=${encodeURIComponent(document.id)}`
-                  )
-                }
                 onChanged={() =>
                   void utils.documentStudio.listDocuments.invalidate()
                 }
