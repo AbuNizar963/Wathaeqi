@@ -117,7 +117,7 @@ const template = {
 const document = {
   id: "document-1",
   ownerId,
-  organizationId: null,
+  organizationId: "org-1",
   templateFieldsSnapshot: [],
   title: "كتاب تكليف",
   category: "personnel",
@@ -298,6 +298,30 @@ describe("document studio authorization and API", () => {
     expect(mocks.listOfficialDocuments).toHaveBeenCalledWith(
       "organization-user-8"
     );
+  });
+
+  it("blocks a document from another organization before returning it", async () => {
+    mocks.getOfficialDocument.mockResolvedValueOnce({
+      ...document,
+      organizationId: "org-2",
+    });
+    const caller = documentStudioRouter.createCaller(context());
+
+    await expect(caller.getDocument({ id: document.id })).rejects.toMatchObject(
+      {
+        code: "FORBIDDEN",
+      }
+    );
+  });
+
+  it("does not query documents when the active organization scope is denied", async () => {
+    dbMocks.resolveOrganizationScope.mockRejectedValueOnce(
+      new Error("membership inactive")
+    );
+    const caller = documentStudioRouter.createCaller(nonOwnerContext());
+
+    await expect(caller.listDocuments()).rejects.toThrow("membership inactive");
+    expect(mocks.listOfficialDocuments).not.toHaveBeenCalled();
   });
 
   it("revalidates uploaded DOCX ownership and bytes and hides storage keys", async () => {
