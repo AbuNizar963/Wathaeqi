@@ -781,6 +781,7 @@ export function createApp(
 
         const { storageKey: _storageKey, ...publicAttachment } = attachment;
         res.status(201).json({
+          id: attachmentId,
           attachment: publicAttachment,
           updatedAt: updated.updatedAt,
           auditLogRecorded,
@@ -806,6 +807,7 @@ export function createApp(
           const { storageKey: _storageKey, ...publicAttachment } =
             recoveredAttachment;
           res.status(201).json({
+            id: attachmentId,
             attachment: publicAttachment,
             updatedAt: recovered?.updatedAt,
             auditLogRecorded: false,
