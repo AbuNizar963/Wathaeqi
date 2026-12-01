@@ -373,8 +373,8 @@ assert(
 );
 
 assert(
-  (documentStudio.includes('window.matchMedia("(max-width: 767px)").matches') ||
-      documentStudio.includes("const isMobile = useIsMobile();")) &&
+  documentStudio.includes('import { useIsMobile } from "@/hooks/useMobile";') &&
+    documentStudio.includes("const isMobile = useIsMobile();") &&
     documentStudio.includes("العودة إلى قائمة الوثائق") &&
     documentStudio.includes("document-preview-actions") &&
     /\.document-preview-actions\s*\{[^}]*position:\s*static/s.test(
