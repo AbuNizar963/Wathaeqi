@@ -743,7 +743,7 @@ export default function DocumentReferenceDetail({
               <ActionButton
                 icon={Send}
                 label={
-                  currentDocument.status === "draft" ? "إصدار" : "إعادة إصدار"
+                  "إصدار"
                 }
                 onClick={() =>
                   issueMutation.mutate({
