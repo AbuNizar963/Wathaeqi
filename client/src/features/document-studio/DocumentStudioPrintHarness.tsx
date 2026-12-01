@@ -139,10 +139,9 @@ export default function DocumentStudioPrintHarness() {
               onChange={setContent}
               editable
               textStyle={{
-                fontFamily: settings.documentFontFamily,
-                fontSize: `${settings.documentFontSizePt}pt`,
-                fontWeight: settings.documentFontWeight,
-                color: settings.documentFontColor,
+                fontFamily: "Cairo, sans-serif",
+                fontSize: "12pt",
+                color: "#0f172a",
               }}
             />
             <DocumentSignatureBlock

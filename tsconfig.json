@@ -3,7 +3,7 @@
     "client/src/**/*",
     "shared/**/*",
     "server/**/*",
-    "appwrite/functions/wathaeqi-api/src/**/*.ts",
+    "api/**/*",
     "scripts/**/*.ts"
   ],
   "exclude": ["node_modules", "build", "dist", "**/*.test.ts"],

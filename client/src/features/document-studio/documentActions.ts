@@ -18,7 +18,7 @@ export type ShareResult = "shared" | "copied";
 
 export function documentStudioUrl(documentId: string): string {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  return `${origin}/documents?reference=${encodeURIComponent(documentId)}`;
+  return `${origin}/documents?document=${encodeURIComponent(documentId)}`;
 }
 
 export function documentFileUrl(documentId: string): string {

@@ -63,9 +63,6 @@ import type {
 import FilePreview from "../document-library/FilePreview";
 import PrintDialog from "../document-library/PrintDialog";
 import UploadDialog from "../document-library/UploadDialog";
-import DocumentReferenceDetail, {
-  type ReferenceDocument,
-} from "../document-library/DocumentReferenceDetail";
 import { signedFileQueryOptions } from "../document-library/signedFileQueryOptions";
 import DocumentOperationProgress from "../document-progress/DocumentOperationProgress";
 import { useDocumentProgress } from "../document-progress/useDocumentProgress";
@@ -93,7 +90,7 @@ import { applyDocumentTemplateVariables } from "../../../../shared/documentTempl
 import { importDocxTemplate } from "./docxTemplateImporter";
 import ResponsiveA4Preview from "./ResponsiveA4Preview";
 import WorkspaceWelcome from "./WorkspaceWelcome";
-import DocumentStudioFilesPanel from "./DocumentStudioFilesPanel";
+import DocumentLibraryPage from "../document-library/DocumentLibraryPage";
 import { workspaceTabFromSearch, type WorkspaceTab } from "./workspaceRoutes";
 import DocumentStudioPrintDialog from "./DocumentStudioPrintDialog";
 import DocumentVersionHistory from "./DocumentVersionHistory";
@@ -179,8 +176,6 @@ export default function DocumentStudioPage() {
   const [nativePrintOpen, setNativePrintOpen] = useState(false);
   const documentPageRef = useRef<HTMLDivElement>(null);
   const handledPrintIntentRef = useRef<string | null>(null);
-  const handledPrintDocumentIdRef = useRef<string | null>(null);
-  const defaultDetailOpenedRef = useRef(false);
   const [search, setSearch] = useState("");
   const [documentStatusFilter, setDocumentStatusFilter] = useState<
     "all" | "draft" | "issued" | "archived"
@@ -202,36 +197,14 @@ export default function DocumentStudioPage() {
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(
     null
   );
-  const [referenceDetailDocumentId, setReferenceDetailDocumentId] = useState<
-    string | null
-  >(null);
-  const [newReferenceDocumentOpen, setNewReferenceDocumentOpen] =
-    useState(false);
   const [versionHistoryExpanded, setVersionHistoryExpanded] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(routeSearch);
-    const referenceId = params.get("reference") ?? params.get("document");
-    if (referenceId) {
+    const documentId = params.get("document");
+    if (documentId) {
       setActiveTab("documents");
-      const printRequested = params.get("print") === "1";
-      const consumedPrintIntent =
-        handledPrintDocumentIdRef.current === referenceId && !printRequested;
-      if (
-        handledPrintDocumentIdRef.current &&
-        handledPrintDocumentIdRef.current !== referenceId
-      ) {
-        handledPrintDocumentIdRef.current = null;
-      }
-      setSelectedDocumentId(
-        printRequested || consumedPrintIntent ? referenceId : null
-      );
-      setPreviewMode(false);
-      setNewReferenceDocumentOpen(false);
-      setReferenceDetailDocumentId(
-        printRequested || consumedPrintIntent ? null : referenceId
-      );
-    } else if (!params.has("print")) {
-      handledPrintDocumentIdRef.current = null;
+      setSelectedDocumentId(documentId);
+      setPreviewMode(true);
     }
     if (params.has("tab")) {
       const nextTab = workspaceTabFromSearch(routeSearch);
@@ -322,69 +295,10 @@ export default function DocumentStudioPage() {
   const platformDocumentSettings = trpc.platformDocumentSettings.get.useQuery();
 
   const documents = documentsQuery.data ?? [];
-
-  useEffect(() => {
-    if (
-      defaultDetailOpenedRef.current ||
-      documentsQuery.isLoading ||
-      documentsQuery.isError ||
-      routeSearch.trim()
-    ) {
-      return;
-    }
-
-    const latestDocument = [...documents]
-      .filter(document => !isLegacyStarterDraft(document))
-      .sort(
-        (left, right) =>
-          new Date(right.updatedAt).getTime() -
-          new Date(left.updatedAt).getTime()
-      )[0];
-
-    if (!latestDocument) return;
-
-    defaultDetailOpenedRef.current = true;
-    setReferenceDetailDocumentId(latestDocument.id);
-    setLocation(
-      `/documents?reference=${encodeURIComponent(latestDocument.id)}`
-    );
-  }, [
-    documents,
-    documentsQuery.isError,
-    documentsQuery.isLoading,
-    routeSearch,
-    setLocation,
-  ]);
   const userDocuments = useMemo(
     () => documents.filter(document => !isLegacyStarterDraft(document)),
     [documents]
   );
-  const newReferenceDocument = useMemo<ReferenceDocument>(() => {
-    const now = new Date().toISOString();
-    return {
-      id: "",
-      ownerId: "",
-      organizationId: organizationContext.data?.organizationId ?? null,
-      templateId: null,
-      templateRevision: null,
-      templateFieldsSnapshot: [],
-      title: "",
-      category: "general",
-      subject: "",
-      content: EMPTY_DOCUMENT_CONTENT,
-      fieldValues: {},
-      serialNumber: 0,
-      serialCode: "",
-      documentDate: " ",
-      status: "draft",
-      file: null,
-      attachments: [],
-      createdAt: now,
-      updatedAt: now,
-      issuedAt: null,
-      archivedAt: null,
-    };
-  }, [organizationContext.data?.organizationId]);
   const templates = templatesQuery.data ?? [];
   const selectedDocument = useMemo(
     () => userDocuments.find(item => item.id === selectedDocumentId) ?? null,
@@ -415,19 +329,6 @@ export default function DocumentStudioPage() {
       ...signedFileQueryOptions,
     }
   );
-  const openDocumentPrint = useCallback((document: typeof selectedDocument) => {
-    if (!document) {
-      toast.error("احفظ أو اختر وثيقة أولاً قبل الطباعة");
-      return;
-    }
-
-    setPreviewMode(true);
-    if (document.file) setImportPrintOpen(true);
-    else setNativePrintOpen(true);
-  }, []);
-  const openSelectedDocumentPrint = useCallback(() => {
-    openDocumentPrint(selectedDocument);
-  }, [openDocumentPrint, selectedDocument]);
   useEffect(() => {
     const params = new URLSearchParams(routeSearch);
     if (params.get("print") !== "1") {
@@ -439,10 +340,7 @@ export default function DocumentStudioPage() {
     const documentId = params.get("document");
     if (!documentId || documentsQuery.isLoading) return;
 
-    const documentToPrint = userDocuments.find(
-      document => document.id === documentId
-    );
-    if (!documentToPrint) {
+    if (!selectedDocument || selectedDocument.id !== documentId) {
       handledPrintIntentRef.current = routeSearch;
       params.delete("print");
       const query = params.toString();
@@ -457,8 +355,25 @@ export default function DocumentStudioPage() {
       return;
     }
 
+    if (selectedDocument.file && importedFileUrlQuery.isLoading) return;
+    if (selectedDocument.file && !importedFileUrlQuery.data?.url) {
+      if (importedFileUrlQuery.isError) {
+        handledPrintIntentRef.current = routeSearch;
+        params.delete("print");
+        const query = params.toString();
+        window.history.replaceState(
+          {},
+          "",
+          query
+            ? `${window.location.pathname}?${query}${window.location.hash}`
+            : `${window.location.pathname}${window.location.hash}`
+        );
+        toast.error("تعذر تجهيز الملف للطباعة. أعد فتح الوثيقة وحاول مجدداً.");
+      }
+      return;
+    }
+
     handledPrintIntentRef.current = routeSearch;
-    handledPrintDocumentIdRef.current = documentId;
     params.delete("print");
     const query = params.toString();
     window.history.replaceState(
@@ -468,9 +383,17 @@ export default function DocumentStudioPage() {
         ? `${window.location.pathname}?${query}${window.location.hash}`
         : `${window.location.pathname}${window.location.hash}`
     );
-    setSelectedDocumentId(documentId);
-    openDocumentPrint(documentToPrint);
-  }, [routeSearch, documentsQuery.isLoading, userDocuments, openDocumentPrint]);
+    setPreviewMode(false);
+    if (selectedDocument.file) setImportPrintOpen(true);
+    else setNativePrintOpen(true);
+  }, [
+    routeSearch,
+    documentsQuery.isLoading,
+    selectedDocument,
+    importedFileUrlQuery.isLoading,
+    importedFileUrlQuery.data?.url,
+    importedFileUrlQuery.isError,
+  ]);
   const documentOrganizationId =
     selectedDocument?.organizationId ??
     organizationContext.data?.organizationId;
@@ -711,6 +634,23 @@ export default function DocumentStudioPage() {
       },
       onError: error => toast.error(error.message),
     });
+
+  function startNewDocument() {
+    setIsCreatingDocument(true);
+    setSelectedDocumentId(null);
+    setSelectedTemplateId(null);
+    setSelectedTemplateRevision(null);
+    setPreviewMode(false);
+    setDocumentTitle("");
+    setDocumentCategory("general");
+    setDocumentSubject("");
+    setDocumentDate("");
+    setDocumentContent(EMPTY_DOCUMENT_CONTENT);
+    setDocumentFieldValues({});
+    setTemplateValuesApplied(false);
+    setManualTemplateEditing(false);
+    setActiveTab("documents");
+  }
 
   function useTemplate(template: DocumentTemplate) {
     setIsCreatingDocument(true);
@@ -1159,7 +1099,15 @@ export default function DocumentStudioPage() {
                           className="hidden md:inline-flex"
                           size="sm"
                           variant="outline"
-                          onClick={openSelectedDocumentPrint}
+                          disabled={Boolean(
+                            selectedDocument?.file &&
+                            !importedFileUrlQuery.data?.url
+                          )}
+                          onClick={() => {
+                            if (selectedDocument?.file)
+                              setImportPrintOpen(true);
+                            else setNativePrintOpen(true);
+                          }}
                         >
                           <Printer className="ml-2 h-4 w-4" />
                           طباعة / PDF
@@ -1223,7 +1171,15 @@ export default function DocumentStudioPage() {
                                   type="button"
                                   variant="ghost"
                                   className="h-12 w-full justify-between rounded-xl px-3"
-                                  onClick={openSelectedDocumentPrint}
+                                  disabled={Boolean(
+                                    selectedDocument?.file &&
+                                    !importedFileUrlQuery.data?.url
+                                  )}
+                                  onClick={() => {
+                                    if (selectedDocument?.file)
+                                      setImportPrintOpen(true);
+                                    else setNativePrintOpen(true);
+                                  }}
                                 >
                                   <span>طباعة / PDF</span>
                                   <Printer
@@ -1292,7 +1248,15 @@ export default function DocumentStudioPage() {
                             </DropdownMenuLabel>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
-                              onSelect={openSelectedDocumentPrint}
+                              disabled={Boolean(
+                                selectedDocument?.file &&
+                                !importedFileUrlQuery.data?.url
+                              )}
+                              onSelect={() => {
+                                if (selectedDocument?.file)
+                                  setImportPrintOpen(true);
+                                else setNativePrintOpen(true);
+                              }}
                             >
                               <Printer className="size-4" />
                               طباعة / PDF
@@ -1399,7 +1363,14 @@ export default function DocumentStudioPage() {
             variant={isPrintTabActive ? "default" : "ghost"}
             role="tab"
             aria-selected={isPrintTabActive}
-            onClick={openSelectedDocumentPrint}
+            disabled={Boolean(
+              selectedDocument?.file && !importedFileUrlQuery.data?.url
+            )}
+            onClick={() => {
+              setPreviewMode(true);
+              if (selectedDocument?.file) setImportPrintOpen(true);
+              else setNativePrintOpen(true);
+            }}
           >
             <Printer className="size-4" />
             الطباعة
@@ -1408,9 +1379,7 @@ export default function DocumentStudioPage() {
       ) : null}
 
       {activeTab === "files" ? (
-        <DocumentStudioFilesPanel
-          onCreateDocument={() => setCreationDialogOpen(true)}
-        />
+        <DocumentLibraryPage embedded />
       ) : (
         <>
           {activeTab === "documents" || activeTab === "archive" ? (
@@ -1589,7 +1558,14 @@ export default function DocumentStudioPage() {
                           key={document.id}
                           type="button"
                           onClick={() => {
-                            setReferenceDetailDocumentId(document.id);
+                            setIsCreatingDocument(false);
+                            setSelectedDocumentId(document.id);
+                            // Selecting a document is the primary edit action. The
+                            // explicit preview button remains available for read-only
+                            // viewing and shared links still open in preview mode.
+                            setPreviewMode(
+                              window.matchMedia("(max-width: 767px)").matches
+                            );
                           }}
                           className={`w-full rounded-lg border p-3 text-right transition-colors ${selectedDocumentId === document.id ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}
                         >
@@ -2540,7 +2516,14 @@ export default function DocumentStudioPage() {
                         type="button"
                         variant="outline"
                         className="h-16 flex-col gap-1"
-                        onClick={openSelectedDocumentPrint}
+                        disabled={Boolean(
+                          selectedDocument.file &&
+                          !importedFileUrlQuery.data?.url
+                        )}
+                        onClick={() => {
+                          if (selectedDocument.file) setImportPrintOpen(true);
+                          else setNativePrintOpen(true);
+                        }}
                       >
                         <Printer className="h-5 w-5" />
                         <span className="text-xs">طباعة</span>
@@ -2630,24 +2613,7 @@ export default function DocumentStudioPage() {
               className="h-auto w-full justify-start gap-3 p-4 text-right"
               onClick={() => {
                 setCreationDialogOpen(false);
-                setReferenceDetailDocumentId(null);
-                setNewReferenceDocumentOpen(false);
-                setSelectedDocumentId(null);
-                setSelectedTemplateId(null);
-                setSelectedTemplateRevision(null);
-                setDocumentTitle("");
-                setDocumentCategory("general");
-                setDocumentSubject("");
-                setDocumentDate("");
-                setDocumentContent(EMPTY_DOCUMENT_CONTENT);
-                setDocumentFieldValues({});
-                setTemplateValuesApplied(false);
-                setManualTemplateEditing(false);
-                setVersionHistoryExpanded(false);
-                setPreviewMode(false);
-                setIsCreatingDocument(false);
-                setNewReferenceDocumentOpen(true);
-                setActiveTab("documents");
+                startNewDocument();
               }}
             >
               <PenLine className="size-5 shrink-0" />
@@ -2691,22 +2657,14 @@ export default function DocumentStudioPage() {
           toast.success("تم استيراد الملف وإضافته إلى الوثائق");
         }}
       />
-      {selectedDocument?.file ? (
+      {selectedDocument?.file && importedFileUrlQuery.data?.url ? (
         <PrintDialog
           open={importPrintOpen}
           onOpenChange={setImportPrintOpen}
           title={selectedDocument.title}
-          url={importedFileUrlQuery.data?.url ?? ""}
+          url={importedFileUrlQuery.data.url}
           fileName={selectedDocument.file.fileName}
           mimeType={selectedDocument.file.mimeType}
-          urlLoading={
-            importedFileUrlQuery.isFetching && !importedFileUrlQuery.data?.url
-          }
-          urlError={
-            importedFileUrlQuery.isError && !importedFileUrlQuery.data?.url
-              ? "تعذر تجهيز الملف. يمكنك إعادة المحاولة عند متابعة الطباعة."
-              : null
-          }
           getPrintUrl={async () => {
             const { data } = await importedFileUrlQuery.refetch({
               throwOnError: true,
@@ -2716,43 +2674,6 @@ export default function DocumentStudioPage() {
           }}
         />
       ) : null}
-      {newReferenceDocumentOpen ? (
-        <DocumentReferenceDetail
-          document={newReferenceDocument}
-          isNewDocument
-          onClose={() => setNewReferenceDocumentOpen(false)}
-          onCreated={documentId => {
-            setNewReferenceDocumentOpen(false);
-            setReferenceDetailDocumentId(documentId);
-            setLocation(
-              `/documents?reference=${encodeURIComponent(documentId)}`
-            );
-          }}
-        />
-      ) : null}
-      {referenceDetailDocumentId
-        ? (() => {
-            const referenceDocument = userDocuments.find(
-              document => document.id === referenceDetailDocumentId
-            );
-            return referenceDocument ? (
-              <DocumentReferenceDetail
-                document={referenceDocument}
-                onClose={() => {
-                  setReferenceDetailDocumentId(null);
-                  const params = new URLSearchParams(window.location.search);
-                  params.delete("reference");
-                  params.delete("document");
-                  const query = params.toString();
-                  setLocation(query ? `/documents?${query}` : "/documents");
-                }}
-                onChanged={() =>
-                  void utils.documentStudio.listDocuments.invalidate()
-                }
-              />
-            ) : null;
-          })()
-        : null}
     </div>
   );
 }

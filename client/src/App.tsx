@@ -7,6 +7,7 @@ import DashboardLayout from "./components/DashboardLayout";
 import OwnerUserManagement from "./features/users/OwnerUserManagement";
 import PlatformDocumentSettingsPage from "./features/platform-settings/PlatformDocumentSettingsPage";
 import WorkspacePage from "./features/workspace/WorkspacePage";
+import { legacyWorkspaceTarget } from "./features/document-studio/workspaceRoutes";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { PwaInstallProvider } from "./contexts/PwaInstallContext";
 
@@ -28,9 +29,11 @@ function DashboardPage({ children }: { children: React.ReactNode }) {
   );
 }
 
-function DocumentWorkspaceRedirect() {
+function LegacyWorkspaceRoute() {
   const search = useSearch();
-  return <Redirect to={`/documents${search ? `?${search}` : ""}`} />;
+  return (
+    <Redirect to={legacyWorkspaceTarget(search ? `?${search}` : "")} replace />
+  );
 }
 
 function Router() {
@@ -62,11 +65,11 @@ function Router() {
             <DocumentStudioPage />
           </DashboardPage>
         </Route>
-        <Route path="/studio">
-          <DocumentWorkspaceRedirect />
-        </Route>
+        <Route path="/studio" component={LegacyWorkspaceRoute} />
         <Route path="/dashboard">
-          <DocumentWorkspaceRedirect />
+          <DashboardPage>
+            <WorkspacePage section="dashboard" />
+          </DashboardPage>
         </Route>
         <Route path="/contacts">
           <DashboardPage>
@@ -94,9 +97,7 @@ function Router() {
           </DashboardPage>
         </Route>
         <Route path="/terms" component={Terms} />
-        <Route path="/">
-          <DocumentWorkspaceRedirect />
-        </Route>
+        <Route path="/" component={LegacyWorkspaceRoute} />
         <Route path="/404">
           <DashboardPage>
             <NotFound />
