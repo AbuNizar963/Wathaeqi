@@ -30,6 +30,13 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth-session/useAuth";
 import { useLocation } from "wouter";
@@ -258,7 +265,10 @@ export default function HeaderActions({
                   type="button"
                   variant="ghost"
                   className="h-12 w-full justify-between rounded-xl px-3"
-                  onClick={() => navigate("/terms")}
+                  onClick={() => {
+                    setLocation("/terms");
+                    setAccountSheetOpen(false);
+                  }}
                 >
                   <span>الشروط والأحكام</span>
                   <FileText className="size-4 shrink-0" aria-hidden="true" />
@@ -267,7 +277,10 @@ export default function HeaderActions({
                   type="button"
                   variant="ghost"
                   className="h-12 w-full justify-between rounded-xl px-3"
-                  onClick={() => navigate("/about")}
+                  onClick={() => {
+                    setLocation("/about");
+                    setAccountSheetOpen(false);
+                  }}
                 >
                   <span>حول النظام وميزاته</span>
                   <Info className="size-4 shrink-0" aria-hidden="true" />
@@ -289,74 +302,96 @@ export default function HeaderActions({
             </DrawerContent>
           </Drawer>
         ) : (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                aria-label="الحساب والمساعدة"
-                title="الحساب والمساعدة"
-                data-testid="header-account-help-trigger"
-                className="h-10 w-10 rounded-xl border-border/70 bg-background/95 shadow-sm backdrop-blur transition-colors hover:bg-accent"
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label="الحساب والمساعدة"
+              title="الحساب والمساعدة"
+              data-testid="header-account-help-trigger"
+              className="h-10 w-10 rounded-xl border-border/70 bg-background/95 shadow-sm backdrop-blur transition-colors hover:bg-accent"
+              onClick={() => setAccountSheetOpen(true)}
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
+            <Dialog open={accountSheetOpen} onOpenChange={setAccountSheetOpen}>
+              <DialogContent
+                dir="rtl"
+                data-testid="header-account-help-dialog"
+                className="w-[calc(100%-2rem)] max-w-sm gap-4 rounded-2xl p-4 sm:p-5"
               >
-                <Menu className="h-5 w-5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" sideOffset={8} className="w-64">
-              <DropdownMenuLabel className="text-right text-xs font-bold text-muted-foreground">
-                الحساب والمساعدة
-              </DropdownMenuLabel>
-              <DropdownMenuItem
-                onSelect={() => {
-                  setLocation("/profile");
-                }}
-                className="cursor-pointer justify-end gap-2"
-              >
-                <UserRound className="h-4 w-4" />
-                <span>الملف الشخصي</span>
-              </DropdownMenuItem>
-              {canInstall ? (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    onSelect={() => void handleInstall()}
-                    className="cursor-pointer justify-end gap-2"
+                <DialogHeader className="items-start text-right">
+                  <DialogTitle className="text-right">
+                    الحساب والمساعدة
+                  </DialogTitle>
+                  <DialogDescription className="text-right">
+                    الوصول إلى حسابك ومعلومات وثائقي.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-12 w-full justify-between rounded-xl px-3"
+                    onClick={() => navigate("/profile")}
                   >
-                    <Download className="h-4 w-4" />
-                    <span>تثبيت التطبيق</span>
-                  </DropdownMenuItem>
-                </>
-              ) : null}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onSelect={() => {
-                  setLocation("/terms");
-                }}
-                className="cursor-pointer justify-end gap-2"
-              >
-                <FileText className="h-4 w-4" />
-                <span>الشروط والأحكام</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() => {
-                  setLocation("/about");
-                }}
-                className="cursor-pointer justify-end gap-2"
-              >
-                <Info className="h-4 w-4" />
-                <span>حول النظام وميزاته</span>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onSelect={() => void logout()}
-                className="cursor-pointer justify-end gap-2 text-destructive focus:text-destructive"
-              >
-                <LogOut className="h-4 w-4" />
-                <span>تسجيل الخروج</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                    <span>الملف الشخصي</span>
+                    <UserRound className="size-4 shrink-0" aria-hidden="true" />
+                  </Button>
+                  {canInstall ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="h-12 w-full justify-between rounded-xl px-3"
+                      onClick={() => {
+                        void handleInstall();
+                        setAccountSheetOpen(false);
+                      }}
+                    >
+                      <span>تثبيت التطبيق</span>
+                      <Download
+                        className="size-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                    </Button>
+                  ) : null}
+                  <div role="separator" className="my-2 h-px bg-border" />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-12 w-full justify-between rounded-xl px-3"
+                    onClick={() => navigate("/terms")}
+                  >
+                    <span>الشروط والأحكام</span>
+                    <FileText className="size-4 shrink-0" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-12 w-full justify-between rounded-xl px-3"
+                    onClick={() => navigate("/about")}
+                  >
+                    <span>حول النظام وميزاته</span>
+                    <Info className="size-4 shrink-0" aria-hidden="true" />
+                  </Button>
+                  <div role="separator" className="my-2 h-px bg-border" />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-12 w-full justify-between rounded-xl px-3 text-destructive hover:text-destructive"
+                    onClick={() => {
+                      void logout();
+                      setAccountSheetOpen(false);
+                    }}
+                  >
+                    <span>تسجيل الخروج</span>
+                    <LogOut className="size-4 shrink-0" aria-hidden="true" />
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </>
         )
       ) : null}
     </div>

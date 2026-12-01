@@ -57,8 +57,8 @@ export default function DocumentVersionHistory({
             </Badge>
           </div>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            لا يُحفظ المحتوى تلقائيًا؛ تُسجّل النسخة السابقة عند حفظ تغيير فعلي،
-            والإصدار الرسمي حالة منفصلة.
+            تُحفظ التعديلات الفعلية فقط؛ الإصدار الرسمي حالة مستقلة عن سجل
+            النسخ.
           </p>
         </div>
         <Button
@@ -115,7 +115,8 @@ export default function DocumentVersionHistory({
                 <article
                   key={version.version}
                   data-testid="document-version-row"
-                  className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-muted/40 px-2 py-2 sm:px-3"
+                  dir="rtl"
+                  className="document-version-history-row grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-muted/40 px-2 py-2 sm:px-3"
                 >
                   <div className="min-w-0">
                     <p className="break-words text-sm font-medium leading-5">

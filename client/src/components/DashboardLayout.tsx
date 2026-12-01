@@ -632,7 +632,7 @@ function DashboardLayoutContent({
               if (!groupItems.length) return null;
               return (
                 <SidebarGroup key={group.key} className="px-0 py-0 [&+&]:mt-5">
-                  <SidebarGroupLabel className="mb-2 px-2 text-[11px] font-semibold tracking-[0.14em] text-sidebar-foreground/55">
+                  <SidebarGroupLabel className="mb-2 px-2 text-[11px] font-semibold tracking-normal text-sidebar-foreground/60">
                     {group.label}
                   </SidebarGroupLabel>
                   <SidebarGroupContent>
