@@ -356,8 +356,8 @@ export default function DocumentReferenceDetail({
     },
     onError: error => toast.error(error.message),
   });
-  const createDocumentMutation =
-    trpc.documentStudio.createDocument.useMutation({
+  const createDocumentMutation = trpc.documentStudio.createDocument.useMutation(
+    {
       onSuccess: async saved => {
         await Promise.all([
           utils.documentStudio.listDocuments.invalidate(),
@@ -374,7 +374,8 @@ export default function DocumentReferenceDetail({
         }
       },
       onError: error => toast.error(error.message),
-    });
+    }
+  );
   const createReissueMutation = trpc.documentStudio.createDocument.useMutation({
     onSuccess: async saved => {
       await utils.documentStudio.listDocuments.invalidate();
