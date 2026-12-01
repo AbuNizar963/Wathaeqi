@@ -162,7 +162,18 @@ describe("Document Studio Appwrite content codecs", () => {
       documentDate: "2026-11-24T00:00:00.000Z",
       status: "draft" as const,
       file: null,
-      attachments: [],
+      attachments: [
+        {
+          id: "550e8400-e29b-41d4-a716-446655440012",
+          storageKey:
+            "documents/user-1/550e8400-e29b-41d4-a716-446655440011-report.pdf",
+          fileName: "report.pdf",
+          mimeType: "application/pdf",
+          sizeBytes: 2048,
+          pageCount: 1,
+          uploadedAt: "2026-11-24T10:00:00.000Z",
+        },
+      ],
       templateId: "template-1",
       templateRevision: 2,
       issuedAt: null,
