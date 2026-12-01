@@ -11,6 +11,7 @@ import {
 
 type ElementProps = {
   children?: unknown;
+  className?: string;
   value?: string;
   onChange?: (event: { target: { value: string } }) => void;
 };
