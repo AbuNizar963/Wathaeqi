@@ -670,7 +670,8 @@ export default function DocumentReferenceDetail({
                 id="reference-detail-title"
                 className="truncate text-lg font-bold sm:text-xl"
               >
-                {documentPreviewTitle || (isNew ? "وثيقة جديدة" : "بدون عنوان")}
+                {documentPreviewTitle ||
+                  (isNew ? "وثيقة جديدة" : "بدون عنوان")}
               </h2>
             </div>
           </div>
