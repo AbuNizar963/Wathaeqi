@@ -37,6 +37,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
@@ -117,6 +119,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Determine release version
@@ -297,6 +300,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
@@ -338,22 +343,36 @@ jobs:
           (cd release-assets && sha256sum --check SHA256SUMS.txt)
 
       - name: Create or update GitHub Release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
-        with:
-          tag_name: ${{ needs.build-android-apk.outputs.release_tag }}
-          target_commitish: ${{ github.sha }}
-          name: Wathaeqi ${{ needs.build-android-apk.outputs.release_version }} (build ${{ github.run_number }})
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.build-android-apk.outputs.release_tag }}
+          RELEASE_NAME: Wathaeqi ${{ needs.build-android-apk.outputs.release_version }} (build ${{ github.run_number }})
           # Prefer the actual triggering commit message over GitHub's generated
           # Full Changelog boilerplate, which can be the only release-note text
           # when changes were pushed directly to the mobile branch.
-          body: ${{ github.event.head_commit.message || 'تحسينات وإصلاحات لتطبيق الهاتف.' }}
-          generate_release_notes: false
-          make_latest: true
-          fail_on_unmatched_files: true
-          overwrite_files: true
-          files: |
+          RELEASE_NOTES: ${{ github.event.head_commit.message || 'تحسينات وإصلاحات لتطبيق الهاتف.' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          release_files=(
             release-assets/app-release.apk
             release-assets/SHA256SUMS.txt
+          )
+
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release edit "$RELEASE_TAG" \
+              --title "$RELEASE_NAME" \
+              --notes "$RELEASE_NOTES" \
+              --latest
+            gh release upload "$RELEASE_TAG" "${release_files[@]}" --clobber
+          else
+            gh release create "$RELEASE_TAG" "${release_files[@]}" \
+              --target "$GITHUB_SHA" \
+              --title "$RELEASE_NAME" \
+              --notes "$RELEASE_NOTES" \
+              --latest
+          fi
 
       - name: Notify mobile devices about the new release
         if: needs.build-android-apk.outputs.push_backend_state == 'ready'
