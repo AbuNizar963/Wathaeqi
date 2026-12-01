@@ -489,16 +489,33 @@ describe.skipIf(!chromiumPath)("multi-page print layout in Chromium", () => {
         const api = (
           window as unknown as {
             printSheetsTest: {
-              printHtmlDocument: (
-                target: Window,
-                html: string
-              ) => Promise<void>;
+              openPrintWindow: (content: unknown, target?: Window) => Promise<void>;
             };
           }
         ).printSheetsTest;
-        await api.printHtmlDocument(
-          window,
-          "<!doctype html><html><head><title>Print fixture</title></head><body><h1>Ready to print</h1></body></html>"
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="794" height="1123"><rect width="794" height="1123" fill="white"/></svg>';
+        await api.openPrintWindow(
+          {
+            pages: [
+              {
+                src: `data:image/svg+xml;base64,${btoa(svg)}`,
+                width: 794,
+                height: 1123,
+              },
+            ],
+            options: {
+              pagesPerSheet: 1,
+              layoutMode: "sequential",
+              orientation: "portrait",
+              marginMm: 0,
+              headerText: "Ready to print",
+              footerText: "",
+              showPageNumbers: false,
+              showCutMarks: false,
+            },
+            title: "Print fixture",
+          },
+          window
         );
       });
       await printPromise;
@@ -508,7 +525,7 @@ describe.skipIf(!chromiumPath)("multi-page print layout in Chromium", () => {
       );
       expect(await page.locator("#wathaeqi-print-root").count()).toBe(1);
       expect(await page.title()).toBe("Print fixture");
-      expect(await page.locator("h1").textContent()).toBe("Ready to print");
+      expect(await page.locator(".sheet-header").textContent()).toBe("Ready to print");
       expect(
         await page.evaluate(
           () =>
