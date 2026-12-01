@@ -44,14 +44,16 @@ function collectText(value: unknown): string {
   if (node.type === "legacy-text" && typeof node.text === "string")
     return node.text;
   if (node.type === "legacy-html" && typeof node.html === "string") {
-    return node.html
-      .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, "\n")
-      .replace(/<br\s*\/?\s*>/gi, "\n")
-      .replace(/<[^>]*>/g, "")
-      // Decode entities in one pass. Sequential replacements can decode
-      // nested entities twice (for example &amp;lt; into a literal '<').
-      .replace(/&(?:nbsp|amp|lt|gt|quot|#39);/gi, decodeLegacyHtmlEntity)
-      .trim();
+    return (
+      node.html
+        .replace(/<\\/(p|div|h[1-6]|li|tr)>/gi, "\\n")
+        .replace(/<br\\s*\\/?\\s*>/gi, "\\n")
+        .replace(/<[^>]*>/g, "")
+        // Decode entities in one pass. Sequential replacements can decode
+        // nested entities twice (for example &amp;lt; into a literal '<').
+        .replace(/&(?:nbsp|amp|lt|gt|quot|#39);/gi, decodeLegacyHtmlEntity)
+        .trim()
+    );
   }
   if (node.type === "text" && typeof node.text === "string") return node.text;
   const children = Array.isArray(node.content) ? node.content : [];
