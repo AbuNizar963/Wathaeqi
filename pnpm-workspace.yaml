@@ -1,6 +1,12 @@
 packages:
   - .
 
+# Enforce a one-day quarantine and dependency trust checks in every install.
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true
+trustPolicy: no-downgrade
+blockExoticSubdeps: true
+
 patchedDependencies:
   wouter@3.7.1: patches/wouter@3.7.1.patch
   picomatch@4.0.7: patches/picomatch@4.0.7.patch
