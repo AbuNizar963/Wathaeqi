@@ -287,6 +287,34 @@ describe("authenticated document HTTP routes", () => {
     });
   });
 
+  it("removes an uploaded file if organization access is revoked before linking", async () => {
+    await withServer(async baseUrl => {
+      mocks.resolveOrganizationScope
+        .mockResolvedValueOnce({
+          userId: 7,
+          organizationId: "org-1",
+          organizationIds: ["org-1"],
+          role: "organization_admin",
+          isOwner: true,
+          canManage: true,
+          canAdministrate: true,
+        })
+        .mockRejectedValueOnce(
+          Object.assign(new Error("membership revoked"), {
+            code: "FORBIDDEN",
+          })
+        );
+
+      const response = await attachmentRequest(baseUrl, validDocx);
+
+      expect(response.status).toBe(403);
+      expect(mocks.addOfficialDocumentAttachment).not.toHaveBeenCalled();
+      expect(mocks.remove).toHaveBeenCalledWith(
+        expect.stringMatching(new RegExp(`^documents/${ownerId}/`))
+      );
+    });
+  });
+
   it("rejects stale document versions before uploading an attachment", async () => {
     await withServer(async baseUrl => {
       const response = await attachmentRequest(
