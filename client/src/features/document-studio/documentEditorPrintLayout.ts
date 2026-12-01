@@ -205,8 +205,7 @@ export function syncDocumentEditorPrintCopiesFromTextareas(
       throw new Error("تعذر العثور على نسخة النص المطابقة للطباعة المتجهية.");
     }
 
-    const inputStyle =
-      input.ownerDocument.defaultView?.getComputedStyle(input);
+    const inputStyle = input.ownerDocument.defaultView?.getComputedStyle(input);
     if (!inputStyle) {
       throw new Error("تعذر قراءة تنسيق نص المحرر للطباعة المتجهية.");
     }
@@ -219,10 +218,7 @@ export function syncDocumentEditorPrintCopiesFromTextareas(
       copy.style[property] = inputStyle[property];
     }
     copy.style.width = `${input.offsetWidth}px`;
-    copy.style.height = `${Math.max(
-      input.scrollHeight,
-      input.offsetHeight
-    )}px`;
+    copy.style.height = `${Math.max(input.scrollHeight, input.offsetHeight)}px`;
     copy.style.minHeight = "0";
     copy.style.display = "block";
     copy.style.visibility = "visible";
