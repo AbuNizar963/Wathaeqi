@@ -48,7 +48,7 @@ async function recordAuditEvent(
     await writeAuditLog(entry);
     return true;
   } catch (error) {
-    console.error(`${operation} audit log failed`, error);
+    console.error("Document Studio audit log failed", { operation, error });
     return false;
   }
 }
