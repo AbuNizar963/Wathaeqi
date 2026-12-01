@@ -144,12 +144,34 @@ export async function renderA4Pages(
     phase: "preparation",
     message: "جارٍ تحميل خطوط الوثيقة…",
   });
+  const editor = element.querySelector<HTMLElement>(".document-editor-input");
+  if (editor) {
+    const editorStyle = window.getComputedStyle(editor);
+    const editorText =
+      editor instanceof HTMLTextAreaElement
+        ? editor.value
+        : editor.textContent ?? "";
+    const editorFont = [
+      editorStyle.fontStyle,
+      editorStyle.fontWeight,
+      editorStyle.fontSize,
+      editorStyle.fontFamily,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    // document.fonts.ready alone does not request a face that has not yet
+    // been used for a painted glyph. Explicitly load the actual editor face
+    // and its Arabic text before asking html-to-image to embed that font.
+    if (editorFont && editorText) {
+      await document.fonts.load(editorFont, editorText);
+    }
+  }
   await document.fonts?.ready;
   throwIfAborted(options.signal);
 
   // html-to-image renders the real DOM through an SVG foreignObject, so Arabic
   // shaping and the letterhead layout match the on-screen page exactly.
-  const { toCanvas } = await import("html-to-image");
+  const { getFontEmbedCSS, toCanvas } = await import("html-to-image");
   const noPrintNodes = Array.from(
     element.querySelectorAll<HTMLElement>(".document-studio-no-print")
   );
@@ -158,6 +180,12 @@ export async function renderA4Pages(
   );
   const hiddenNodes = Array.from(new Set([...noPrintNodes, ...warnings]));
   const previousDisplays = hiddenNodes.map(node => node.style.display);
+
+  // Capture with the exact local document font files used by the live page.
+  // Explicitly reuse one embedded font stylesheet for every A4 page so the
+  // SVG foreignObject renderer cannot silently fall back to a different
+  // Arabic face between the editor and the rasterized PDF.
+  const fontEmbedCSS = await getFontEmbedCSS(element);
   const restorePrintCopies = showDocumentEditorPrintCopies(element);
 
   hiddenNodes.forEach(node => {
@@ -255,6 +283,8 @@ export async function renderA4Pages(
         pageCanvas = await toCanvas(viewport, {
           pixelRatio,
           cacheBust: true,
+          fontEmbedCSS,
+          preferredFontFormat: "truetype",
           width,
           height: pageHeight,
           style: {
