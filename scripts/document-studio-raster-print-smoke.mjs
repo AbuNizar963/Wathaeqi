@@ -221,8 +221,8 @@ try {
   );
   assert.equal(
     result.legacyPrintCopyIsHidden,
-    true,
-    "The legacy div print copy must not replace the native textarea."
+    false,
+    "The synchronized print twin must be visible for faithful PDF capture."
   );
   assert.equal(
     result.restored,
