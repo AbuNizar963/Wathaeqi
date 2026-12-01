@@ -640,7 +640,8 @@ describe.skipIf(!chromiumPath)("multi-page print layout in Chromium", () => {
         ).printSheetsTest;
         const title = '<img id="print-title-injection" src=x onerror=alert(1)>';
         const header = '<script id="print-header-injection">alert(1)</script>';
-        const footer = '<svg id="print-footer-injection" onload=alert(1)></svg>';
+        const footer =
+          '<svg id="print-footer-injection" onload=alert(1)></svg>';
         const svg =
           '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>';
         try {
@@ -673,7 +674,8 @@ describe.skipIf(!chromiumPath)("multi-page print layout in Chromium", () => {
           injectedNodes: root.querySelectorAll(
             "#print-title-injection, #print-header-injection, #print-footer-injection"
           ).length,
-          imageLoaded: (root.querySelector("img") as HTMLImageElement).complete &&
+          imageLoaded:
+            (root.querySelector("img") as HTMLImageElement).complete &&
             (root.querySelector("img") as HTMLImageElement).naturalWidth > 0,
         };
       });
