@@ -180,4 +180,40 @@ describe("document transfer trust boundary", () => {
     ).rejects.toMatchObject({ name: "AbortError" });
     expect(fetch).not.toHaveBeenCalled();
   });
+  it("cleans the timeout when cancellation interrupts a pending fetch", async () => {
+    const controller = new AbortController();
+    const clearTimeoutSpy = vi.spyOn(globalThis, "clearTimeout");
+    vi.mocked(fetch).mockImplementation(
+      (_input, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener(
+            "abort",
+            () => reject(new DOMException("Aborted", "AbortError")),
+            { once: true }
+          );
+        })
+    );
+
+    const transfer = fetchDocumentBlob("/api/file", "fixture.pdf", {
+      signal: controller.signal,
+    });
+    controller.abort();
+
+    await expect(transfer).rejects.toMatchObject({ name: "AbortError" });
+    expect(clearTimeoutSpy).toHaveBeenCalled();
+    clearTimeoutSpy.mockRestore();
+  });
+  it("cleans the timeout when an HTTP error rejects before reading the body", async () => {
+    const clearTimeoutSpy = vi.spyOn(globalThis, "clearTimeout");
+    vi.mocked(fetch).mockResolvedValue(
+      new Response("unavailable", { status: 503 })
+    );
+
+    await expect(fetchDocumentBlob("/api/file", "fixture.pdf")).rejects.toThrow(
+      "تعذر تنزيل الملف"
+    );
+
+    expect(clearTimeoutSpy).toHaveBeenCalled();
+    clearTimeoutSpy.mockRestore();
+  });
 });

@@ -4,7 +4,33 @@ import {
 } from "../document-progress/documentProgress";
 
 export const PRINT_ROOT_ID = "wathaeqi-print-root";
+const PRINT_ASSET_TIMEOUT_MS = 15_000;
 let activeCleanup: (() => void) | undefined;
+
+function withPrintTimeout<T>(promise: Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(
+      () =>
+        reject(
+          new DOMException(
+            "انتهت مهلة تجهيز موارد الطباعة؛ أعد المحاولة.",
+            "TimeoutError"
+          )
+        ),
+      PRINT_ASSET_TIMEOUT_MS
+    );
+    promise.then(
+      value => {
+        window.clearTimeout(timer);
+        resolve(value);
+      },
+      error => {
+        window.clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
 
 /** Scope generated document styles so .grid/.cell/body never alter the app. */
 export function scopePrintCss(css: string): string {
@@ -161,7 +187,9 @@ export async function waitForPrintAssets(
     Array.from(root.querySelectorAll("img")).map(async image => {
       if (!image.complete) {
         await new Promise<void>((resolve, reject) => {
+          let timer = 0;
           const finish = (error?: Error) => {
+            window.clearTimeout(timer);
             image.removeEventListener("load", loaded);
             image.removeEventListener("error", failed);
             options.signal?.removeEventListener("abort", aborted);
@@ -172,6 +200,16 @@ export async function waitForPrintAssets(
             finish(new Error("تعذر تحميل صورة مطلوبة للطباعة"));
           const aborted = () =>
             finish(new DOMException("تم إلغاء تجهيز الطباعة", "AbortError"));
+          timer = window.setTimeout(
+            () =>
+              finish(
+                new DOMException(
+                  "انتهت مهلة تحميل صورة الطباعة؛ أعد المحاولة.",
+                  "TimeoutError"
+                )
+              ),
+            PRINT_ASSET_TIMEOUT_MS
+          );
           image.addEventListener("load", loaded, { once: true });
           image.addEventListener("error", failed, { once: true });
           options.signal?.addEventListener("abort", aborted, { once: true });
@@ -181,10 +219,10 @@ export async function waitForPrintAssets(
       }
       if (image.naturalWidth <= 0)
         throw new Error("صورة الطباعة تالفة أو غير متاحة");
-      await image.decode?.();
+      if (image.decode) await withPrintTimeout(image.decode());
     })
   );
-  await document.fonts?.ready;
+  if (document.fonts?.ready) await withPrintTimeout(document.fonts.ready);
   throwIfAborted(options.signal);
   await new Promise<void>(resolve =>
     requestAnimationFrame(() => requestAnimationFrame(() => resolve()))

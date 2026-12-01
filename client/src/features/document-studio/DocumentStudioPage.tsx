@@ -179,6 +179,7 @@ export default function DocumentStudioPage() {
   const [nativePrintOpen, setNativePrintOpen] = useState(false);
   const documentPageRef = useRef<HTMLDivElement>(null);
   const handledPrintIntentRef = useRef<string | null>(null);
+  const handledPrintDocumentIdRef = useRef<string | null>(null);
   const defaultDetailOpenedRef = useRef(false);
   const [search, setSearch] = useState("");
   const [documentStatusFilter, setDocumentStatusFilter] = useState<
@@ -212,10 +213,25 @@ export default function DocumentStudioPage() {
     const referenceId = params.get("reference") ?? params.get("document");
     if (referenceId) {
       setActiveTab("documents");
-      setSelectedDocumentId(null);
+      const printRequested = params.get("print") === "1";
+      const consumedPrintIntent =
+        handledPrintDocumentIdRef.current === referenceId && !printRequested;
+      if (
+        handledPrintDocumentIdRef.current &&
+        handledPrintDocumentIdRef.current !== referenceId
+      ) {
+        handledPrintDocumentIdRef.current = null;
+      }
+      setSelectedDocumentId(
+        printRequested || consumedPrintIntent ? referenceId : null
+      );
       setPreviewMode(false);
       setNewReferenceDocumentOpen(false);
-      setReferenceDetailDocumentId(referenceId);
+      setReferenceDetailDocumentId(
+        printRequested || consumedPrintIntent ? null : referenceId
+      );
+    } else if (!params.has("print")) {
+      handledPrintDocumentIdRef.current = null;
     }
     if (params.has("tab")) {
       const nextTab = workspaceTabFromSearch(routeSearch);
@@ -399,16 +415,19 @@ export default function DocumentStudioPage() {
       ...signedFileQueryOptions,
     }
   );
-  const openSelectedDocumentPrint = useCallback(() => {
-    if (!selectedDocument) {
+  const openDocumentPrint = useCallback((document: typeof selectedDocument) => {
+    if (!document) {
       toast.error("احفظ أو اختر وثيقة أولاً قبل الطباعة");
       return;
     }
 
     setPreviewMode(true);
-    if (selectedDocument.file) setImportPrintOpen(true);
+    if (document.file) setImportPrintOpen(true);
     else setNativePrintOpen(true);
-  }, [selectedDocument]);
+  }, []);
+  const openSelectedDocumentPrint = useCallback(() => {
+    openDocumentPrint(selectedDocument);
+  }, [openDocumentPrint, selectedDocument]);
   useEffect(() => {
     const params = new URLSearchParams(routeSearch);
     if (params.get("print") !== "1") {
@@ -420,7 +439,10 @@ export default function DocumentStudioPage() {
     const documentId = params.get("document");
     if (!documentId || documentsQuery.isLoading) return;
 
-    if (!selectedDocument || selectedDocument.id !== documentId) {
+    const documentToPrint = userDocuments.find(
+      document => document.id === documentId
+    );
+    if (!documentToPrint) {
       handledPrintIntentRef.current = routeSearch;
       params.delete("print");
       const query = params.toString();
@@ -435,25 +457,8 @@ export default function DocumentStudioPage() {
       return;
     }
 
-    if (selectedDocument.file && importedFileUrlQuery.isLoading) return;
-    if (selectedDocument.file && !importedFileUrlQuery.data?.url) {
-      if (importedFileUrlQuery.isError) {
-        handledPrintIntentRef.current = routeSearch;
-        params.delete("print");
-        const query = params.toString();
-        window.history.replaceState(
-          {},
-          "",
-          query
-            ? `${window.location.pathname}?${query}${window.location.hash}`
-            : `${window.location.pathname}${window.location.hash}`
-        );
-        toast.error("تعذر تجهيز الملف للطباعة. أعد فتح الوثيقة وحاول مجدداً.");
-      }
-      return;
-    }
-
     handledPrintIntentRef.current = routeSearch;
+    handledPrintDocumentIdRef.current = documentId;
     params.delete("print");
     const query = params.toString();
     window.history.replaceState(
@@ -463,16 +468,9 @@ export default function DocumentStudioPage() {
         ? `${window.location.pathname}?${query}${window.location.hash}`
         : `${window.location.pathname}${window.location.hash}`
     );
-    openSelectedDocumentPrint();
-  }, [
-    routeSearch,
-    documentsQuery.isLoading,
-    selectedDocument,
-    importedFileUrlQuery.isLoading,
-    importedFileUrlQuery.data?.url,
-    importedFileUrlQuery.isError,
-    openSelectedDocumentPrint,
-  ]);
+    setSelectedDocumentId(documentId);
+    openDocumentPrint(documentToPrint);
+  }, [routeSearch, documentsQuery.isLoading, userDocuments, openDocumentPrint]);
   const documentOrganizationId =
     selectedDocument?.organizationId ??
     organizationContext.data?.organizationId;

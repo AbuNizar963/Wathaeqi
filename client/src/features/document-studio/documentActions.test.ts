@@ -121,7 +121,7 @@ describe("document actions", () => {
       credentials: "omit",
       cache: "no-store",
       redirect: "error",
-      signal: undefined,
+      signal: expect.any(AbortSignal),
     });
     expect(createElement).toHaveBeenCalledWith("a");
     expect(click).toHaveBeenCalledOnce();

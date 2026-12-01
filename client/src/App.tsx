@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Route, Switch } from "wouter";
+import { Redirect, Route, Switch, useSearch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import DashboardLayout from "./components/DashboardLayout";
 import OwnerUserManagement from "./features/users/OwnerUserManagement";
@@ -26,6 +26,11 @@ function DashboardPage({ children }: { children: React.ReactNode }) {
       <OwnerUserManagement />
     </>
   );
+}
+
+function DocumentWorkspaceRedirect() {
+  const search = useSearch();
+  return <Redirect to={`/documents${search ? `?${search}` : ""}`} />;
 }
 
 function Router() {
@@ -58,14 +63,10 @@ function Router() {
           </DashboardPage>
         </Route>
         <Route path="/studio">
-          <DashboardPage>
-            <DocumentStudioPage />
-          </DashboardPage>
+          <DocumentWorkspaceRedirect />
         </Route>
         <Route path="/dashboard">
-          <DashboardPage>
-            <WorkspacePage section="dashboard" />
-          </DashboardPage>
+          <DocumentWorkspaceRedirect />
         </Route>
         <Route path="/contacts">
           <DashboardPage>
@@ -94,9 +95,7 @@ function Router() {
         </Route>
         <Route path="/terms" component={Terms} />
         <Route path="/">
-          <DashboardPage>
-            <DocumentStudioPage />
-          </DashboardPage>
+          <DocumentWorkspaceRedirect />
         </Route>
         <Route path="/404">
           <DashboardPage>

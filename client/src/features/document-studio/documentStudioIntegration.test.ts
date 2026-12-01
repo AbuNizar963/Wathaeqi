@@ -23,6 +23,27 @@ const referenceDetailSource = readFileSync(
   ),
   "utf8"
 );
+const originalPrintSource = readFileSync(
+  resolve(
+    process.cwd(),
+    "client/src/features/document-library/PrintDialog.tsx"
+  ),
+  "utf8"
+);
+const studioPrintSource = readFileSync(
+  resolve(
+    process.cwd(),
+    "client/src/features/document-studio/DocumentStudioPrintDialog.tsx"
+  ),
+  "utf8"
+);
+const printShellSource = readFileSync(
+  resolve(
+    process.cwd(),
+    "client/src/features/document-library/DocumentPrintDialogShell.tsx"
+  ),
+  "utf8"
+);
 
 describe("Document Studio integration boundaries", () => {
   it("does not mount or import the removed legacy document library page", () => {
@@ -44,6 +65,16 @@ describe("Document Studio integration boundaries", () => {
     expect(pageSource).toContain("<DocumentStudioPrintDialog");
     expect(pageSource).toContain("<PrintDialog");
     expect(pageSource).not.toContain("window.print()");
+  });
+
+  it("uses one shared professional dialog shell for both print source types", () => {
+    expect(originalPrintSource).toContain("<DocumentPrintDialogShell");
+    expect(studioPrintSource).toContain("<DocumentPrintDialogShell");
+    expect(originalPrintSource).not.toContain("<DialogContent");
+    expect(studioPrintSource).not.toContain("<DialogContent");
+    expect(printShellSource).toContain("إعدادات الطباعة الاحترافية");
+    expect(printShellSource).toContain("DocumentOperationProgress");
+    expect(printShellSource).toContain("onCancelOperation");
   });
 
   it("opens the latest saved document details by default on an unqualified documents route", () => {
@@ -70,5 +101,19 @@ describe("Document Studio integration boundaries", () => {
     expect(pageSource).toContain(
       "const openSelectedDocumentPrint = useCallback(() =>"
     );
+    expect(pageSource).not.toContain(
+      "if (selectedDocument.file && importedFileUrlQuery.isLoading) return;"
+    );
+    expect(pageSource).toContain("const documentToPrint = userDocuments.find(");
+    expect(pageSource).toContain("openDocumentPrint(documentToPrint)");
+    expect(pageSource).toContain('params.get("print") === "1"');
+  });
+
+  it("keeps document detail close inside the canonical Document Studio route", () => {
+    expect(pageSource).toContain(
+      'setLocation(query ? `/documents?${query}` : "/documents")'
+    );
+    expect(pageSource).not.toContain("/document-management");
+    expect(pageSource).not.toContain("legacyWorkspaceTarget");
   });
 });

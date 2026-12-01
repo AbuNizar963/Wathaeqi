@@ -46,6 +46,7 @@ import FilePreview from "./FilePreview";
 import PrintDialog from "./PrintDialog";
 import { signedFileQueryOptions } from "./signedFileQueryOptions";
 import { uploadDocumentWithProgress } from "../document-progress/documentUploadProgress";
+import DocumentOperationProgress from "../document-progress/DocumentOperationProgress";
 import { countLocalFilePages } from "./renderPages";
 import { fileKind } from "./types";
 import { useDocumentProgress } from "../document-progress/useDocumentProgress";
@@ -534,8 +535,10 @@ export default function DocumentReferenceDetail({
       )
       .then(() => toast.success("بدأ تجهيز تنزيل الوثيقة"))
       .catch(error => {
-        if (error instanceof DOMException && error.name === "AbortError")
+        if (error instanceof DOMException && error.name === "AbortError") {
+          toast.info("أُلغيت عملية التنزيل");
           return;
+        }
         toast.error(
           error instanceof Error ? error.message : "تعذر تنزيل الوثيقة"
         );
@@ -1082,6 +1085,20 @@ export default function DocumentReferenceDetail({
 
           <section className="reference-action-section">
             <h3 className="reference-actions-title">إجراءات الوثيقة</h3>
+            {downloadOperation.progress ? (
+              <div className="mb-3 space-y-2 rounded-xl border border-white/15 bg-white/5 p-3">
+                <DocumentOperationProgress
+                  progress={downloadOperation.progress}
+                />
+                <button
+                  type="button"
+                  className="rounded-md border border-white/20 px-3 py-2 text-sm font-semibold text-white hover:bg-white/10"
+                  onClick={downloadOperation.cancel}
+                >
+                  إلغاء التنزيل
+                </button>
+              </div>
+            ) : null}
             <div className="reference-actions-grid">
               <ActionButton icon={Printer} label="طباعة" onClick={print} />
               <ActionButton

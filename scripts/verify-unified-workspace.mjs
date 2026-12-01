@@ -11,6 +11,12 @@ const browser = await chromium.launch({
 const context = await browser.newContext({ serviceWorkers: "block" });
 const failures = [];
 let includeDocument = false;
+let holdSignedUrl = false;
+let markSignedUrlRequested;
+let releaseSignedUrlRequest;
+const signedUrlRequested = new Promise(resolve => {
+  markSignedUrlRequested = resolve;
+});
 const pngBase64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGP4DwQACfsD/fteaysAAAAASUVORK5CYII=";
 const testDocument = {
@@ -96,6 +102,12 @@ try {
       const procedures = decodeURIComponent(
         url.pathname.split("/api/trpc/")[1]
       ).split(",");
+      if (holdSignedUrl && procedures.includes("documentStudio.getFileUrl")) {
+        markSignedUrlRequested();
+        await new Promise(resolve => {
+          releaseSignedUrlRequest = resolve;
+        });
+      }
       const payload = procedures.map(procedure => ({
         result: { data: { json: fixture(procedure) } },
       }));
@@ -117,27 +129,25 @@ try {
   for (const path of ["/", "/dashboard", "/studio"]) {
     await page.goto(`${baseUrl}${path}`);
     await page
-      .getByRole("heading", { name: "مساحة الوثائق", exact: true })
+      .locator("#main-content")
+      .getByRole("heading", { name: "إدارة الوثائق", exact: true })
       .waitFor();
     assert.equal(new URL(page.url()).pathname, "/documents");
   }
-  await page.getByRole("button", { name: "القوالب", exact: true }).click();
+  await page.goto(`${baseUrl}/documents`);
+  await page
+    .locator("#main-content")
+    .getByRole("heading", { name: "إدارة الوثائق", exact: true })
+    .waitFor();
+  await page.getByRole("tab", { name: "القوالب", exact: true }).click();
   await page
     .getByRole("heading", { name: "إنشاء نموذج رسمي", exact: true })
     .waitFor();
-  await page.getByRole("button", { name: "الملفات", exact: true }).click();
-  await page.getByRole("heading", { name: "الملفات", exact: true }).waitFor();
+  await page.getByRole("tab", { name: "الملفات المرفقة", exact: true }).click();
   await page
-    .getByRole("button", { name: "إنشاء وثيقة جديدة", exact: true })
-    .click();
-  await page
-    .getByRole("dialog")
-    .filter({
-      has: page.getByRole("heading", { name: "إنشاء وثيقة", exact: true }),
-    })
+    .getByRole("heading", { name: "الملفات المرفقة", exact: true })
     .waitFor();
   assert.equal(new URL(page.url()).pathname, "/documents");
-  await page.keyboard.press("Escape");
   await page.goto(`${baseUrl}/studio?create=1`);
   await page
     .getByRole("dialog")
@@ -145,11 +155,27 @@ try {
       has: page.getByRole("heading", { name: "إنشاء وثيقة", exact: true }),
     })
     .waitFor();
+  assert.equal(new URL(page.url()).pathname, "/documents");
+  assert.equal(new URL(page.url()).searchParams.has("create"), false);
   await page.keyboard.press("Escape");
+  await page.reload();
+  await page
+    .locator("#main-content")
+    .getByRole("heading", { name: "إدارة الوثائق", exact: true })
+    .waitFor();
+  assert.equal(
+    await page
+      .getByRole("heading", { name: "إنشاء وثيقة", exact: true })
+      .count(),
+    0
+  );
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${baseUrl}/documents?tab=files`);
-    await page.getByRole("heading", { name: "الملفات", exact: true }).waitFor();
+    await page
+      .locator("#main-content")
+      .getByRole("heading", { name: "إدارة الوثائق", exact: true })
+      .waitFor();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth
     );
@@ -164,6 +190,45 @@ try {
     (await manifest.json()).routes.some(route => route.path === "/documents")
   );
   includeDocument = true;
+  holdSignedUrl = true;
+  await page.goto(`${baseUrl}/documents?document=test-file&print=1`);
+  const deepLinkPrintDialog = page.getByRole("dialog").filter({
+    has: page.getByRole("heading", {
+      name: "إعدادات الطباعة الاحترافية",
+      exact: true,
+    }),
+  });
+  try {
+    await deepLinkPrintDialog.waitFor({ timeout: 5000 });
+  } catch (error) {
+    console.error("Deep-link print dialog did not open", {
+      url: page.url(),
+      body: (await page.locator("body").innerText()).slice(0, 5000),
+      pageErrors: failures,
+    });
+    throw error;
+  }
+  await signedUrlRequested;
+  assert.equal(
+    await page
+      .getByRole("heading", { name: "تفاصيل الوثيقة الرسمية", exact: true })
+      .count(),
+    0,
+    "A consumed print intent must not reopen the document detail dialog"
+  );
+  assert.equal(
+    await deepLinkPrintDialog
+      .getByRole("button", { name: "طباعة الصورة" })
+      .count(),
+    1,
+    "Print settings must open while the signed file URL is still unresolved"
+  );
+  holdSignedUrl = false;
+  releaseSignedUrlRequest();
+  await deepLinkPrintDialog
+    .getByRole("button", { name: "إغلاق", exact: true })
+    .click();
+
   await page.goto(`${baseUrl}/documents?tab=files`);
   await page.getByText("وثيقة اختبار تنزيل", { exact: true }).first().click();
   const modal = page.getByRole("dialog").filter({
@@ -172,6 +237,18 @@ try {
       exact: true,
     }),
   });
+  await modal.getByRole("button", { name: "طباعة", exact: true }).click();
+  const referencePrintDialog = page.getByRole("dialog").filter({
+    has: page.getByRole("heading", {
+      name: "إعدادات الطباعة الاحترافية",
+      exact: true,
+    }),
+  });
+  await referencePrintDialog.waitFor();
+  await referencePrintDialog
+    .getByRole("button", { name: "إغلاق", exact: true })
+    .click();
+
   await modal.getByRole("button", { name: "تنزيل", exact: true }).click();
   await modal.getByRole("progressbar").waitFor();
   const cancel = modal.getByRole("button", {
@@ -185,9 +262,24 @@ try {
   await cancel.click();
   await modal.getByRole("progressbar").waitFor({ state: "detached" });
   await page.getByText("أُلغيت عملية التنزيل", { exact: true }).waitFor();
+  await modal.getByRole("button", { name: "إغلاق تفاصيل الوثيقة" }).click();
+  await modal.waitFor({ state: "detached" });
+  assert.equal(new URL(page.url()).pathname, "/documents");
+  await page
+    .getByRole("button", { name: `فتح الوثيقة ${testDocument.title}` })
+    .click();
+  await page
+    .getByRole("dialog")
+    .filter({
+      has: page.getByRole("heading", {
+        name: testDocument.title,
+        exact: true,
+      }),
+    })
+    .waitFor();
   assert.deepEqual(failures, [], "Uncaught application errors");
   console.log(
-    "Unified workspace browser checks passed: legacy routes, four sections, same-route creation, 320/390/768/1440px, route manifest, cancellation inside the modal; backend calls mocked."
+    "Unified workspace browser checks passed: legacy routes, four sections, same-route creation, deep-link print before signed URL, shared print shell, 320/390/768/1440px, route manifest, cancellation, detail close/reopen; backend calls mocked."
   );
 } finally {
   await context.close();

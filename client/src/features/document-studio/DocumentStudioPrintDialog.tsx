@@ -1,16 +1,6 @@
 import { useEffect, useState } from "react";
-import { Loader2, Printer } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { openPrintWindow } from "../document-library/printSheets";
-import DocumentOperationProgress from "../document-progress/DocumentOperationProgress";
+import DocumentPrintDialogShell from "../document-library/DocumentPrintDialogShell";
 import { useDocumentProgress } from "../document-progress/useDocumentProgress";
 import {
   measuredProgress,
@@ -401,151 +391,102 @@ export default function DocumentStudioPrintDialog({
   }
 
   return (
-    <Dialog
+    <DocumentPrintDialogShell
       open={open}
       onOpenChange={nextOpen => {
-        if (!nextOpen) {
-          operation.cancel();
-          setError(null);
-        }
+        if (!nextOpen) setError(null);
         onOpenChange(nextOpen);
       }}
+      onCancelOperation={operation.cancel}
+      onPrint={() => void handlePrint()}
+      description={`${title} — اختر الصفحات المختلفة في الورقة أو كرر كل صفحة كنسخ، ثم اضبط اتجاه الورقة والهوامش.`}
+      dialogTestId="document-studio-print-dialog"
+      titleTestId="document-studio-print-title"
+      progress={operation.progress}
+      error={error}
+      loading={loading}
+      printLabel="متابعة الطباعة / حفظ PDF"
+      loadingLabel="جارٍ تجهيز الطباعة..."
     >
-      <DialogContent
-        data-testid="document-studio-print-dialog"
-        className="min-h-0 max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-5xl gap-4 overflow-y-auto p-4 sm:max-h-[calc(100dvh-2rem)] sm:p-6"
-        dir="rtl"
+      <PrintSettingsPanel
+        mode={layoutMode}
+        onModeChange={handleLayoutModeChange}
+        count={layoutMode === "repeat" ? copiesPerSheet : pagesPerSheet}
+        onCountChange={
+          layoutMode === "repeat" ? setCopiesPerSheet : setPagesPerSheet
+        }
+        orientation={orientation}
+        onOrientationChange={setOrientation}
+        marginMm={0}
+        onMarginChange={() => undefined}
+        showMarginControls={false}
+        showPageNumbers={showPageNumbers}
+        onShowPageNumbersChange={setShowPageNumbers}
+        cutMarginMm={cutMarginMm}
+        onCutMarginChange={setCutMarginMm}
+        showCutMarks={showCutMarks}
+        onShowCutMarksChange={setShowCutMarks}
+      />
+      <div
+        className="rounded-lg border bg-muted/30 px-3 py-2 text-sm"
+        aria-label="هوامش الوثيقة المعتمدة"
+        data-testid="document-print-margins"
       >
-        <DialogHeader className="min-w-0 items-start gap-4 text-right">
-          <DialogTitle
-            data-testid="document-studio-print-title"
-            className="break-words text-right leading-snug"
-          >
-            إعداد طباعة الوثيقة
-          </DialogTitle>
-          <DialogDescription
-            data-testid="document-studio-print-description"
-            className="break-words text-right leading-6"
-          >
-            {title} — اختر الصفحات المختلفة في الورقة أو كرر كل صفحة كنسخ، ثم
-            اضبط اتجاه الورقة والهوامش.
-          </DialogDescription>
-        </DialogHeader>
-        <PrintSettingsPanel
-          mode={layoutMode}
-          onModeChange={handleLayoutModeChange}
-          count={layoutMode === "repeat" ? copiesPerSheet : pagesPerSheet}
-          onCountChange={
-            layoutMode === "repeat" ? setCopiesPerSheet : setPagesPerSheet
-          }
-          orientation={orientation}
-          onOrientationChange={setOrientation}
-          marginMm={0}
-          onMarginChange={() => undefined}
-          showMarginControls={false}
-          showPageNumbers={showPageNumbers}
-          onShowPageNumbersChange={setShowPageNumbers}
-          cutMarginMm={cutMarginMm}
-          onCutMarginChange={setCutMarginMm}
-          showCutMarks={showCutMarks}
-          onShowCutMarksChange={setShowCutMarks}
-        />
+        <p className="font-semibold">هوامش الطباعة من إعدادات الوثيقة</p>
         <div
-          className="rounded-lg border bg-muted/30 px-3 py-2 text-sm"
-          aria-label="هوامش الوثيقة المعتمدة"
-          data-testid="document-print-margins"
+          className={[
+            "mt-1 grid grid-cols-2 gap-x-4 gap-y-1",
+            "text-xs text-muted-foreground sm:grid-cols-4",
+          ].join(" ")}
         >
-          <p className="font-semibold">هوامش الطباعة من إعدادات الوثيقة</p>
-          <div
-            className={[
-              "mt-1 grid grid-cols-2 gap-x-4 gap-y-1",
-              "text-xs text-muted-foreground sm:grid-cols-4",
-            ].join(" ")}
-          >
-            {DOCUMENT_MARGIN_LABELS.map(({ key, label }) => (
-              <span key={key}>
-                {label}: {pageMarginsPt[key].toFixed(2)} pt
-              </span>
-            ))}
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            تُستخدم الهوامش نفسها في المعاينة ومربع الكتابة وملف PDF، ولا تُضاف
-            هوامش طباعة مستقلة.
-          </p>
+          {DOCUMENT_MARGIN_LABELS.map(({ key, label }) => (
+            <span key={key}>
+              {label}: {pageMarginsPt[key].toFixed(2)} pt
+            </span>
+          ))}
         </div>
-        <fieldset className="rounded-xl border bg-card p-4">
-          <legend className="px-2 text-sm font-semibold">محتوى الوثيقة</legend>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="flex cursor-pointer items-start gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={showDocumentHeader}
-                onChange={event => setShowDocumentHeader(event.target.checked)}
-                className="mt-1 size-4 accent-primary"
-              />
-              <span>
-                <span className="block font-medium">إظهار الترويسة</span>
-                <span className="block text-xs text-muted-foreground">
-                  الشعار والبيانات ورقم الوثيقة وتاريخها.
-                </span>
+        <p className="mt-1 text-xs text-muted-foreground">
+          تُستخدم الهوامش نفسها في المعاينة ومربع الكتابة وملف PDF، ولا تُضاف
+          هوامش طباعة مستقلة.
+        </p>
+      </div>
+      <fieldset className="rounded-xl border bg-card p-4">
+        <legend className="px-2 text-sm font-semibold">محتوى الوثيقة</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="flex cursor-pointer items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={showDocumentHeader}
+              onChange={event => setShowDocumentHeader(event.target.checked)}
+              className="mt-1 size-4 accent-primary"
+            />
+            <span>
+              <span className="block font-medium">إظهار الترويسة</span>
+              <span className="block text-xs text-muted-foreground">
+                الشعار والبيانات ورقم الوثيقة وتاريخها.
               </span>
-            </label>
-            <label className="flex cursor-pointer items-start gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={showDocumentFooter}
-                onChange={event => setShowDocumentFooter(event.target.checked)}
-                className="mt-1 size-4 accent-primary"
-              />
-              <span>
-                <span className="block font-medium">
-                  إظهار التذييل والتوقيع
-                </span>
-                <span className="block text-xs text-muted-foreground">
-                  بيانات التوقيع والسطور المخصصة أسفل الوثيقة.
-                </span>
+            </span>
+          </label>
+          <label className="flex cursor-pointer items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={showDocumentFooter}
+              onChange={event => setShowDocumentFooter(event.target.checked)}
+              className="mt-1 size-4 accent-primary"
+            />
+            <span>
+              <span className="block font-medium">إظهار التذييل والتوقيع</span>
+              <span className="block text-xs text-muted-foreground">
+                بيانات التوقيع والسطور المخصصة أسفل الوثيقة.
               </span>
-            </label>
-          </div>
-          <p className="mt-3 text-xs leading-5 text-muted-foreground">
-            تتغير معاينة A4 خلف هذا الحوار فوراً، وتُطبّق الخيارات نفسها على
-            الطباعة والحفظ بصيغة PDF.
-          </p>
-        </fieldset>
-        <DocumentOperationProgress progress={operation.progress} />
-        {error ? (
-          <p
-            role="alert"
-            className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
-          >
-            {error}
-          </p>
-        ) : null}
-        <DialogFooter className="gap-2 sm:justify-start">
-          <Button
-            onClick={() => void handlePrint()}
-            disabled={loading}
-            className="min-h-11 w-full gap-2 sm:w-auto"
-          >
-            {loading ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Printer className="size-4" />
-            )}
-            {loading ? "جارٍ تجهيز الطباعة..." : "متابعة الطباعة / حفظ PDF"}
-          </Button>
-          <Button
-            variant="outline"
-            className="min-h-11 w-full sm:w-auto"
-            onClick={() => {
-              operation.cancel();
-              onOpenChange(false);
-            }}
-          >
-            {loading ? "إلغاء التجهيز" : "إغلاق"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            </span>
+          </label>
+        </div>
+        <p className="mt-3 text-xs leading-5 text-muted-foreground">
+          تتغير معاينة A4 خلف هذا الحوار فوراً، وتُطبّق الخيارات نفسها على
+          الطباعة والحفظ بصيغة PDF.
+        </p>
+      </fieldset>
+    </DocumentPrintDialogShell>
   );
 }
