@@ -471,6 +471,7 @@ assert(
     documentStudio.includes("<DocumentReferenceDetail") &&
     documentActions.includes("/documents?reference=") &&
     documentStudio.includes('params.get("reference")') &&
+    documentStudio.includes('params.delete("reference")') &&
     !documentLibraryPage.includes("onEdit={") &&
     !documentStudio.includes("onEdit={") &&
     documentStudio.includes("!item.file &&"),
