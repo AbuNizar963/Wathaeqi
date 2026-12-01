@@ -54,7 +54,11 @@ const adminScope = {
 };
 
 function caller(
-  user = { id: 7, name: "Admin", organizationId: "org-current" }
+  user: Record<string, unknown> = {
+    id: 7,
+    name: "Admin",
+    organizationId: "org-current",
+  }
 ) {
   return organizationRouter.createCaller({ user } as never);
 }
