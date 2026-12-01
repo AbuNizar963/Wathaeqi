@@ -11,6 +11,7 @@ import { getContentSecurityPolicy } from "./_core/csp";
 import { createRateLimit } from "./_core/rateLimit";
 import { getAppwriteAuthenticatedUserFromRequest } from "./_core/appwriteAuth";
 import { getStorageProvider } from "./_core/storageProvider";
+import { parseRawDocumentUploadBody } from "./documentUploadBody";
 import {
   addOfficialDocumentAttachment,
   createOfficialDocument,
@@ -428,12 +429,14 @@ export function createApp(
       const user = res.locals.appwriteUser as NonNullable<
         Awaited<ReturnType<typeof getAppwriteAuthenticatedUserFromRequest>>
       >;
-      const body = req.body;
-      if (!Buffer.isBuffer(body) || body.length < 1) {
-        res.status(400).json({ error: "لم يصل أي ملف" });
+      const parsedBody = parseRawDocumentUploadBody(req.body as unknown);
+      if (!parsedBody || parsedBody.sizeBytes < 1) {
+        res.status(400).json({ error: "لم يصل أي ملف صالح" });
         return;
       }
-      if (body.length > MAX_DOCUMENT_UPLOAD_BYTES) {
+      const body = parsedBody.buffer;
+      const bodySizeBytes = parsedBody.sizeBytes;
+      if (bodySizeBytes > MAX_DOCUMENT_UPLOAD_BYTES) {
         res.status(413).json({ error: "الحد الأقصى لحجم الملف 25 ميغابايت" });
         return;
       }
@@ -509,7 +512,7 @@ export function createApp(
               storageKey,
               fileName,
               mimeType,
-              sizeBytes: body.length,
+              sizeBytes: bodySizeBytes,
               pageCount: metadata.pageCount,
             },
           },
@@ -520,7 +523,7 @@ export function createApp(
             storageKey,
             fileName,
             mimeType,
-            sizeBytes: body.length,
+            sizeBytes: bodySizeBytes,
             pageCount: metadata.pageCount,
           }),
         };
@@ -714,7 +717,7 @@ export function createApp(
       );
       if (
         attachments.length >= 20 ||
-        totalBytes + body.length > 100 * 1024 * 1024
+        totalBytes + bodySizeBytes > 100 * 1024 * 1024
       ) {
         res.status(409).json({
           error:
@@ -736,7 +739,7 @@ export function createApp(
         storageKey,
         fileName,
         mimeType,
-        sizeBytes: body.length,
+        sizeBytes: bodySizeBytes,
         pageCount,
         uploadedAt: new Date().toISOString(),
       };
@@ -786,7 +789,7 @@ export function createApp(
               attachmentId,
               fileName,
               mimeType,
-              sizeBytes: body.length,
+              sizeBytes: bodySizeBytes,
             },
             ipAddress: req.ip,
             userAgent: req.get("user-agent") ?? null,
