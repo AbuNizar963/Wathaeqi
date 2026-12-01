@@ -22,10 +22,42 @@ function createFixture({
   inputPlaceholder?: string;
   copyDisplay?: string;
 } = {}) {
+  const computedStyle = {
+    whiteSpace: "pre-wrap",
+    overflowWrap: "anywhere",
+    boxSizing: "border-box",
+    fontFamily: "Arial",
+    fontSize: "16px",
+    fontWeight: "600",
+    fontStyle: "normal",
+    fontStretch: "normal",
+    fontVariant: "normal",
+    lineHeight: "32px",
+    letterSpacing: "0.2px",
+    wordSpacing: "normal",
+    textAlign: "right",
+    textAlignLast: "auto",
+    textIndent: "0px",
+    textTransform: "none",
+    direction: "rtl",
+    unicodeBidi: "normal",
+    wordBreak: "normal",
+    tabSize: "8",
+    paddingTop: "0px",
+    paddingRight: "0px",
+    paddingBottom: "0px",
+    paddingLeft: "0px",
+  };
   const input = {
     tagName: "TEXTAREA",
     style: { caretColor: inputCaretColor },
     placeholder: inputPlaceholder,
+    scrollHeight: 736,
+    offsetWidth: 620,
+    offsetHeight: 570,
+    ownerDocument: {
+      defaultView: { getComputedStyle: () => computedStyle },
+    },
   } as unknown as HTMLTextAreaElement;
   const copy = {
     style: { display: copyDisplay },
@@ -46,13 +78,18 @@ function createFixture({
 }
 
 describe("document editor print layout", () => {
-  it("captures the live textarea and hides the layout-div substitute", () => {
+  it("synchronizes and displays the print twin using native textarea metrics", () => {
     const { element, input, copy } = createFixture();
     const restore = showDocumentEditorPrintCopies(element);
 
     expect(input.style.caretColor).toBe("transparent");
     expect(input.placeholder).toBe("");
-    expect(copy.style.display).toBe("none");
+    expect(copy.style.display).toBe("block");
+    expect(copy.style.width).toBe("620px");
+    expect(copy.style.height).toBe("736px");
+    expect(copy.style.minHeight).toBe("0");
+    expect(copy.style.whiteSpace).toBe("pre-wrap");
+    expect(copy.style.lineHeight).toBe("32px");
 
     restore();
 
@@ -61,7 +98,7 @@ describe("document editor print layout", () => {
     expect(copy.style.display).toBe("block");
   });
 
-  it("restores existing inline caret and display styles exactly", () => {
+  it("restores existing inline caret and print-twin styles exactly", () => {
     const { element, input, copy } = createFixture({
       inputCaretColor: "red",
       inputPlaceholder: "نص تجريبي",
@@ -71,7 +108,7 @@ describe("document editor print layout", () => {
 
     expect(input.style.caretColor).toBe("transparent");
     expect(input.placeholder).toBe("");
-    expect(copy.style.display).toBe("none");
+    expect(copy.style.display).toBe("block");
 
     restore();
 
