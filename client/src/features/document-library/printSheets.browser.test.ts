@@ -604,6 +604,91 @@ describe.skipIf(!chromiumPath)("multi-page print layout in Chromium", () => {
       await browser.close();
     }
   });
+
+  it("prints untrusted labels as text without invoking an HTML parser", async () => {
+    const bundle = await build({
+      entryPoints: [
+        resolve("client/src/features/document-library/printSheets.ts"),
+      ],
+      bundle: true,
+      write: false,
+      format: "iife",
+      globalName: "printSheetsTest",
+      platform: "browser",
+    });
+    const browser = await chromium.launch({
+      executablePath: chromiumPath,
+      headless: true,
+      args: ["--no-sandbox"],
+    });
+    try {
+      const page = await browser.newPage();
+      await page.goto("data:text/html,<html><body></body></html>");
+      await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
+      const result = await page.evaluate(async () => {
+        window.print = () => undefined;
+        const originalParse = DOMParser.prototype.parseFromString;
+        DOMParser.prototype.parseFromString = () => {
+          throw new Error("HTML parsing must not be used for print content");
+        };
+        const api = (
+          window as unknown as {
+            printSheetsTest: {
+              openPrintWindow: (content: unknown) => Promise<void>;
+            };
+          }
+        ).printSheetsTest;
+        const title = '<img id="print-title-injection" src=x onerror=alert(1)>';
+        const header = '<script id="print-header-injection">alert(1)</script>';
+        const footer = '<svg id="print-footer-injection" onload=alert(1)></svg>';
+        try {
+          await api.openPrintWindow({
+            title,
+            pages: [
+              {
+                src: "javascript:alert(1)",
+                width: 794,
+                height: 1123,
+              },
+            ],
+            options: {
+              pagesPerSheet: 1,
+              marginMm: 8,
+              headerText: header,
+              footerText: footer,
+              showPageNumbers: false,
+              showCutMarks: false,
+            },
+          });
+        } finally {
+          DOMParser.prototype.parseFromString = originalParse;
+        }
+        const root = document.getElementById("wathaeqi-print-root")!;
+        return {
+          title: document.title,
+          header: root.querySelector(".sheet-header")?.textContent,
+          footer: root.querySelector(".sheet-footer span")?.textContent,
+          injectedNodes: root.querySelectorAll(
+            "#print-title-injection, #print-header-injection, #print-footer-injection"
+          ).length,
+          imageSource: root.querySelector("img")?.getAttribute("src"),
+        };
+      });
+      expect(result.title).toBe(
+        '<img id="print-title-injection" src=x onerror=alert(1)>'
+      );
+      expect(result.header).toBe(
+        '<script id="print-header-injection">alert(1)</script>'
+      );
+      expect(result.footer).toBe(
+        '<svg id="print-footer-injection" onload=alert(1)></svg>'
+      );
+      expect(result.injectedNodes).toBe(0);
+      expect(result.imageSource).toBe("");
+    } finally {
+      await browser.close();
+    }
+  });
 });
 
 it.skipIf(!chromiumPath)(
