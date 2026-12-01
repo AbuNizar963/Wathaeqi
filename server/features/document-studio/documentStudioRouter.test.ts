@@ -805,6 +805,36 @@ describe("document studio authorization and API", () => {
     });
   });
 
+  it("never exposes attachment storage keys in document list results", async () => {
+    const attachment = {
+      id: "550e8400-e29b-41d4-a716-446655440012",
+      storageKey: `documents/${ownerId}/550e8400-e29b-41d4-a716-446655440011-report.pdf`,
+      fileName: "report.pdf",
+      mimeType: "application/pdf",
+      sizeBytes: 2048,
+      pageCount: 1,
+      uploadedAt: timestamp,
+    };
+    mocks.listOfficialDocuments.mockResolvedValueOnce([
+      { ...document, attachments: [attachment] },
+    ]);
+    const caller = documentStudioRouter.createCaller(context());
+
+    const result = await caller.listDocuments();
+
+    expect(result[0].attachments).toEqual([
+      {
+        id: attachment.id,
+        fileName: attachment.fileName,
+        mimeType: attachment.mimeType,
+        sizeBytes: attachment.sizeBytes,
+        pageCount: attachment.pageCount,
+        uploadedAt: attachment.uploadedAt,
+      },
+    ]);
+    expect(JSON.stringify(result)).not.toContain("storageKey");
+  });
+
   it("returns short-lived signed URLs for validated document attachments", async () => {
     const attachment = {
       id: "550e8400-e29b-41d4-a716-446655440012",
