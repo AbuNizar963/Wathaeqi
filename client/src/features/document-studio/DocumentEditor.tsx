@@ -30,12 +30,20 @@ function collectText(value: unknown): string {
       .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, "\n")
       .replace(/<br\s*\/?\s*>/gi, "\n")
       .replace(/<[^>]*>/g, "")
-      .replace(/&nbsp;/g, " ")
-      .replace(/&amp;/g, "&")
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      .replace(/&quot;/g, '"')
-      .replace(/&#39;/g, "'")
+      // Decode entities in one pass. Sequential replacements can decode
+      // nested entities twice (for example &amp;lt; into a literal '<').
+      .replace(
+        /&(?:nbsp|amp|lt|gt|quot|#39);/gi,
+        entity =>
+          ({
+            "&nbsp;": " ",
+            "&amp;": "&",
+            "&lt;": "<",
+            "&gt;": ">",
+            "&quot;": '"',
+            "&#39;": "'",
+          })[entity.toLowerCase()] ?? entity
+      )
       .trim();
   }
   if (node.type === "text" && typeof node.text === "string") return node.text;
