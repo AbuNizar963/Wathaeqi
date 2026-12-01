@@ -148,7 +148,9 @@ describe("PDF textarea clone synchronization", () => {
 });
 
 describe("vector print-copy synchronization", () => {
-  it("copies the live Arabic textarea value and measured typography to the detached twin", () => {
+  it(
+    "copies the live Arabic textarea value and measured typography to the detached twin",
+    () => {
     const computedStyle = {
       whiteSpace: "pre-wrap",
       overflowWrap: "break-word",
