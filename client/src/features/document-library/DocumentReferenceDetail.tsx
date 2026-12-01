@@ -859,16 +859,7 @@ export default function DocumentReferenceDetail({
           <section className="reference-action-section">
             <h3 className="reference-actions-title">إجراءات الوثيقة</h3>
             <div className="reference-actions-grid">
-              <ActionButton
-                icon={FilePlus2}
-                label={isAttaching ? "جارٍ الإرفاق" : "إرفاق"}
-                onClick={() => attachmentInputRef.current?.click()}
-                disabled={
-                  currentDocument.status !== "draft" ||
-                  isAttaching ||
-                  (currentDocument.attachments?.length ?? 0) >= 20
-                }
-              />
+
               <ActionButton icon={Printer} label="طباعة" onClick={print} />
               <ActionButton
                 icon={ArrowDownToLine}
