@@ -395,46 +395,84 @@ export default function DocumentReferenceDetail({
 
         <main className="reference-detail-content">
           {editing ? (
-            <section className="reference-inline-editor" aria-label="تحرير الوثيقة">
+            <section
+              className="reference-inline-editor"
+              aria-label="تحرير الوثيقة"
+            >
               <div className="reference-inline-editor__heading">
                 <div>
                   <h3>تحرير الوثيقة داخل مساحة العمل</h3>
-                  <p>تُحفظ التعديلات في سجل الإصدارات مع الاحتفاظ ببيانات الوثيقة.</p>
+                  <p>
+                    تُحفظ التعديلات في سجل الإصدارات مع الاحتفاظ ببيانات الوثيقة.
+                  </p>
                 </div>
-                <Badge className="bg-[#61d7a5]/15 text-[#80e5b8] hover:bg-[#61d7a5]/15">وضع التحرير</Badge>
+                <Badge className="bg-[#61d7a5]/15 text-[#80e5b8] hover:bg-[#61d7a5]/15">
+                  وضع التحرير
+                </Badge>
               </div>
               <label className="reference-edit-field">
                 <span>عنوان الوثيقة</span>
-                <input value={editTitle} onChange={event => setEditTitle(event.target.value)} maxLength={180} />
+                <input
+                  value={editTitle}
+                  onChange={event => setEditTitle(event.target.value)}
+                  maxLength={180}
+                />
               </label>
               <label className="reference-edit-field">
                 <span>الموضوع</span>
-                <textarea value={editSubject} onChange={event => setEditSubject(event.target.value)} rows={2} maxLength={2000} />
+                <textarea
+                  value={editSubject}
+                  onChange={event => setEditSubject(event.target.value)}
+                  rows={2}
+                  maxLength={2000}
+                />
               </label>
               {currentDocument.file ? (
-                <p className="reference-edit-note">هذه وثيقة مرفوعة؛ يمكن تحديث بياناتها هنا، أما تعديل محتوى الملف فيتطلب رفع نسخة ملف جديدة حتى لا يتغير الملف الأصلي دون قصد.</p>
+                <p className="reference-edit-note">
+                  هذه وثيقة مرفوعة؛ يمكن تحديث بياناتها هنا، أما تعديل محتوى
+                  الملف فيتطلب رفع نسخة ملف جديدة حتى لا يتغير الملف الأصلي دون
+                  قصد.
+                </p>
               ) : (
                 <div className="reference-inline-editor__paper">
-                  <DocumentEditor content={editContent} onChange={setEditContent} editable containerClassName="border-0 shadow-none" />
+                  <DocumentEditor
+                    content={editContent}
+                    onChange={setEditContent}
+                    editable
+                    containerClassName="border-0 shadow-none"
+                  />
                 </div>
               )}
               <div className="reference-inline-editor__actions">
-                <button type="button" onClick={() => setEditing(false)} disabled={updateMutation.isPending}>إلغاء</button>
-                <button type="button" onClick={() => {
-                  if (!editTitle.trim()) { toast.error("أدخل عنوان الوثيقة أولاً"); return; }
-                  updateMutation.mutate({
-                    id: currentDocument.id,
-                    expectedUpdatedAt: currentDocument.updatedAt,
-                    title: editTitle.trim(),
-                    category: currentDocument.category,
-                    subject: editSubject,
-                    content: editContent,
-                    fieldValues: currentDocument.fieldValues,
-                    documentDate: currentDocument.documentDate,
-                    templateId: currentDocument.templateId,
-                    templateRevision: currentDocument.templateRevision,
-                  });
-                }} disabled={updateMutation.isPending}>
+                <button
+                  type="button"
+                  onClick={() => setEditing(false)}
+                  disabled={updateMutation.isPending}
+                >
+                  إلغاء
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!editTitle.trim()) {
+                      toast.error("أدخل عنوان الوثيقة أولاً");
+                      return;
+                    }
+                    updateMutation.mutate({
+                      id: currentDocument.id,
+                      expectedUpdatedAt: currentDocument.updatedAt,
+                      title: editTitle.trim(),
+                      category: currentDocument.category,
+                      subject: editSubject,
+                      content: editContent,
+                      fieldValues: currentDocument.fieldValues,
+                      documentDate: currentDocument.documentDate,
+                      templateId: currentDocument.templateId,
+                      templateRevision: currentDocument.templateRevision,
+                    });
+                  }}
+                  disabled={updateMutation.isPending}
+                >
                   {updateMutation.isPending ? "جارٍ الحفظ…" : "حفظ التعديلات"}
                 </button>
               </div>
