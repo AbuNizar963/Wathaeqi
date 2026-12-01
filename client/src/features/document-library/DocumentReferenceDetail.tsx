@@ -212,7 +212,13 @@ export default function DocumentReferenceDetail({
     setEditSubject(currentDocument.subject);
     setEditContent(currentDocument.content);
     setEditing(false);
-  }, [currentDocument.id, currentDocument.updatedAt]);
+  }, [
+    currentDocument.id,
+    currentDocument.updatedAt,
+    currentDocument.title,
+    currentDocument.subject,
+    currentDocument.content,
+  ]);
 
   const versionsQuery = trpc.documentStudio.listDocumentVersions.useQuery({
     id: currentDocument.id,
@@ -415,7 +421,7 @@ export default function DocumentReferenceDetail({
                 <input
                   value={editTitle}
                   onChange={event => setEditTitle(event.target.value)}
-                  maxLength={180}
+                  maxLength={256}
                 />
               </label>
               <label className="reference-edit-field">
@@ -424,7 +430,7 @@ export default function DocumentReferenceDetail({
                   value={editSubject}
                   onChange={event => setEditSubject(event.target.value)}
                   rows={2}
-                  maxLength={2000}
+                  maxLength={256}
                 />
               </label>
               {currentDocument.file ? (
@@ -466,7 +472,9 @@ export default function DocumentReferenceDetail({
                       subject: editSubject,
                       content: editContent,
                       fieldValues: currentDocument.fieldValues,
-                      documentDate: currentDocument.documentDate,
+                      documentDate: currentDocument.documentDate.trim()
+                        ? currentDocument.documentDate
+                        : " ",
                       templateId: currentDocument.templateId,
                       templateRevision: currentDocument.templateRevision,
                     });
