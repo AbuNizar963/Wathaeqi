@@ -70,7 +70,7 @@ function collectText(value: unknown): string {
       if (element.tagName === "BR") return "\n";
 
       const text = Array.from(element.childNodes, extractText).join("");
-      return blockTags.has(element.tagName) ? \`${text}\n\` : text;
+      return blockTags.has(element.tagName) ? text + "\n" : text;
     };
 
     return extractText(parsed.body)
