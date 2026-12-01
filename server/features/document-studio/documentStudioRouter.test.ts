@@ -129,6 +129,7 @@ const document = {
   documentDate: timestamp,
   status: "draft" as const,
   file: null,
+  attachments: [],
   templateId: null,
   templateRevision: null,
   createdAt: timestamp,
