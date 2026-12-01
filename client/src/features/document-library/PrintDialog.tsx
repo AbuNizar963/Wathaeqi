@@ -29,6 +29,8 @@ export default function PrintDialog({
   fileName,
   mimeType,
   getPrintUrl,
+  urlLoading = false,
+  urlError = null,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -37,6 +39,8 @@ export default function PrintDialog({
   fileName: string;
   mimeType: string;
   getPrintUrl?: () => Promise<string>;
+  urlLoading?: boolean;
+  urlError?: string | null;
 }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -160,11 +164,29 @@ export default function PrintDialog({
                   معاينة الملف الأصلي
                 </div>
                 <div className="max-h-[52vh] overflow-auto p-2">
-                  <FilePreview
-                    url={url}
-                    fileName={fileName}
-                    mimeType={mimeType}
-                  />
+                  {url ? (
+                    <FilePreview
+                      url={url}
+                      fileName={fileName}
+                      mimeType={mimeType}
+                    />
+                  ) : (
+                    <div
+                      className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground"
+                      role={urlError ? "alert" : "status"}
+                      aria-live="polite"
+                    >
+                      {urlLoading ? (
+                        <Loader2 className="size-5 animate-spin" />
+                      ) : null}
+                      <span>
+                        {urlError ??
+                          (urlLoading
+                            ? "جارٍ تجهيز الملف للمعاينة…"
+                            : "تعذر تحميل معاينة الملف. يمكنك إعادة المحاولة عند متابعة الطباعة.")}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
               {kind === "image" ? (
