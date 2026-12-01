@@ -630,12 +630,15 @@ export function createApp(
         res.status(415).json({ error: "يجب إرسال الملف كبيانات ثنائية" });
         return;
       }
-      const body = req.body;
-      if (!Buffer.isBuffer(body) || body.length < 1) {
-        res.status(400).json({ error: "لم يصل أي ملف" });
+      const rawBody: unknown = req.body;
+      const parsedBody = parseRawDocumentUploadBody(rawBody);
+      if (!parsedBody || parsedBody.sizeBytes < 1) {
+        res.status(400).json({ error: "لم يصل أي ملف صالح" });
         return;
       }
-      if (body.length > MAX_DOCUMENT_UPLOAD_BYTES) {
+      const body = parsedBody.buffer;
+      const bodySizeBytes = parsedBody.sizeBytes;
+      if (bodySizeBytes > MAX_DOCUMENT_UPLOAD_BYTES) {
         res.status(413).json({ error: "الحد الأقصى لحجم الملف 25 ميغابايت" });
         return;
       }
