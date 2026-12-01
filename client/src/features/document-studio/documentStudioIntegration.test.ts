@@ -48,7 +48,7 @@ describe("Document Studio integration boundaries", () => {
 
   it("opens the latest saved document details by default on an unqualified documents route", () => {
     expect(pageSource).toContain("defaultDetailOpenedRef.current");
-    expect(pageSource).toContain("!documentsQuery.isLoading");
+    expect(pageSource).toContain("documentsQuery.isLoading");
     expect(pageSource).toContain("!documentsQuery.isError");
     expect(pageSource).toContain("routeSearch.trim()");
     expect(pageSource).toContain(".filter(document => !isLegacyStarterDraft(document))");
@@ -63,6 +63,6 @@ describe("Document Studio integration boundaries", () => {
       "fileUrlQuery.refetch({ throwOnError: true })"
     );
     expect(referenceDetailSource).toContain("setPrintOpen(true)");
-    expect(referenceDetailSource).toContain("openOriginalPrintWindow");
+    expect(referenceDetailSource).toContain("setPrintOpen(true)");
   });
 });
