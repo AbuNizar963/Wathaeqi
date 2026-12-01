@@ -2640,7 +2640,8 @@ export default function DocumentStudioPage() {
                 setManualTemplateEditing(false);
                 setVersionHistoryExpanded(false);
                 setPreviewMode(false);
-                setIsCreatingDocument(true);
+                setIsCreatingDocument(false);
+                setNewReferenceDocumentOpen(true);
                 setActiveTab("documents");
               }}
             >
