@@ -12,6 +12,7 @@ import { localizeDigits, normalizeNumberSystem } from "@shared/numberSystem";
 import { validateTemplateFieldValues } from "../../../shared/documentStudio";
 import type {
   DocumentTemplateField,
+  DocumentAttachment,
   OfficialDocument,
   UploadedDocumentFile,
 } from "../../../shared/documentStudio";
@@ -176,15 +177,23 @@ function assertDocumentScope(
   }
 }
 
-type ClientDocument = Omit<OfficialDocument, "file"> & {
+type ClientDocument = Omit<OfficialDocument, "file" | "attachments"> & {
   file: Omit<UploadedDocumentFile, "storageKey"> | null;
+  attachments: Omit<DocumentAttachment, "storageKey">[];
 };
 
 function toClientDocument(document: OfficialDocument): ClientDocument {
-  const { file, ...rest } = document;
-  if (!file) return { ...rest, file: null };
-  const { storageKey: _storageKey, ...publicFile } = file;
-  return { ...rest, file: publicFile };
+  const { file, attachments = [], ...rest } = document;
+  const publicFile = file
+    ? (({ storageKey: _storageKey, ...metadata }) => metadata)(file)
+    : null;
+  return {
+    ...rest,
+    file: publicFile,
+    attachments: attachments.map(
+      ({ storageKey: _storageKey, ...metadata }) => metadata
+    ),
+  };
 }
 
 function throwConflict(error: unknown): never {
@@ -595,6 +604,43 @@ export const documentStudioRouter = router({
       return { url, expiresInSeconds: 300 as const };
     }),
 
+  getAttachmentUrls: authenticatedProcedure
+    .input(z.object({ id: z.string().min(1).max(36) }))
+    .query(async ({ ctx, input }) => {
+      const scope = await requireDocumentScope(ctx.user);
+      const document = await getOfficialDocument(ctx.user.authUserId, input.id);
+      if (!document) throwIfNotFound("الوثيقة غير موجودة");
+      assertDocumentScope(document, scope.organizationId);
+      const storage = getStorageProvider();
+      return Promise.all(
+        (document.attachments ?? []).map(async attachment => {
+          if (
+            !isSafeDocumentStorageKey(
+              attachment.storageKey,
+              ctx.user.authUserId,
+              attachment.fileName
+            ) ||
+            getAllowedDocumentMimeType(attachment.fileName) !==
+              attachment.mimeType ||
+            !Number.isSafeInteger(attachment.sizeBytes) ||
+            attachment.sizeBytes < 1 ||
+            attachment.sizeBytes > MAX_DOCUMENT_UPLOAD_BYTES
+          ) {
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: "بيانات أحد المرفقات غير صالحة.",
+            });
+          }
+          const url = await storage.createSignedUrl(attachment.storageKey, 300);
+          return {
+            id: attachment.id,
+            url,
+            expiresInSeconds: 300 as const,
+          };
+        })
+      );
+    }),
+
   deleteDocument: authenticatedProcedure
     .input(z.object({ id: z.string().min(1).max(36) }))
     .mutation(async ({ ctx, input }) => {
@@ -609,16 +655,22 @@ export const documentStudioRouter = router({
       if (!removed) throwIfNotFound("الوثيقة غير موجودة");
 
       let fileCleanupSucceeded = true;
-      if (removed.file) {
+      const storedFiles = [
+        ...(removed.file ? [removed.file] : []),
+        ...(removed.attachments ?? []),
+      ];
+      if (storedFiles.length > 0) {
         const storage = getStorageProvider();
         if (!storage.remove) {
           fileCleanupSucceeded = false;
         } else {
-          try {
-            await storage.remove(removed.file.storageKey);
-          } catch (error) {
-            fileCleanupSucceeded = false;
-            console.error("Document attachment cleanup failed", error);
+          for (const storedFile of storedFiles) {
+            try {
+              await storage.remove(storedFile.storageKey);
+            } catch (error) {
+              fileCleanupSucceeded = false;
+              console.error("Document attachment cleanup failed", error);
+            }
           }
         }
       }

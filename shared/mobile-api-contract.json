@@ -57,6 +57,7 @@
     "documentStudio.createUploadedDocument",
     "documentStudio.deactivateTemplate",
     "documentStudio.deleteDocument",
+    "documentStudio.getAttachmentUrls",
     "documentStudio.getDocument",
     "documentStudio.getFileUrl",
     "documentStudio.getLetterheadSettings",

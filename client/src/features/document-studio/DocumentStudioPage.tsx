@@ -204,11 +204,12 @@ export default function DocumentStudioPage() {
   const [versionHistoryExpanded, setVersionHistoryExpanded] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(routeSearch);
-    const documentId = params.get("document");
-    if (documentId) {
+    const referenceId = params.get("reference") ?? params.get("document");
+    if (referenceId) {
       setActiveTab("documents");
-      setSelectedDocumentId(documentId);
-      setPreviewMode(true);
+      setSelectedDocumentId(null);
+      setPreviewMode(false);
+      setReferenceDetailDocumentId(referenceId);
     }
     if (params.has("tab")) {
       const nextTab = workspaceTabFromSearch(routeSearch);
@@ -2679,15 +2680,13 @@ export default function DocumentStudioPage() {
             return referenceDocument ? (
               <DocumentReferenceDetail
                 document={referenceDocument}
-                onClose={() => setReferenceDetailDocumentId(null)}
-                onEdit={document => {
+                onClose={() => {
                   setReferenceDetailDocumentId(null);
-                  setIsCreatingDocument(false);
-                  setSelectedDocumentId(document.id);
-                  setPreviewMode(false);
-                  setLocation(
-                    `/documents?document=${encodeURIComponent(document.id)}`
-                  );
+                  const params = new URLSearchParams(window.location.search);
+                  params.delete("reference");
+                  params.delete("document");
+                  const query = params.toString();
+                  setLocation(query ? `/documents?${query}` : "/documents");
                 }}
                 onChanged={() =>
                   void utils.documentStudio.listDocuments.invalidate()

@@ -82,6 +82,7 @@ export interface OfficialDocument {
   status: "draft" | "issued" | "archived";
   /** Present when the document was uploaded as a binary file. */
   file: UploadedDocumentFile | null;
+  attachments?: DocumentAttachment[];
   createdAt: string;
   updatedAt: string;
   issuedAt: string | null;
@@ -136,6 +137,11 @@ export interface UploadedDocumentFile {
   pageCount: number;
 }
 
+export interface DocumentAttachment extends UploadedDocumentFile {
+  id: string;
+  uploadedAt: string;
+}
+
 const TEMPLATE_CONTENT_FORMAT = "wathaeqi-template-v1";
 const DOCUMENT_CONTENT_FORMAT = "wathaeqi-document-v1";
 
@@ -166,6 +172,25 @@ function decodeUploadedFile(value: unknown): UploadedDocumentFile | null {
     sizeBytes,
     pageCount: Math.max(0, pageCount),
   };
+}
+
+function decodeDocumentAttachments(value: unknown): DocumentAttachment[] {
+  if (!Array.isArray(value)) return [];
+  return value.slice(-20).flatMap(item => {
+    if (!isRecord(item)) return [];
+    const file = decodeUploadedFile(item);
+    const id = typeof item.id === "string" ? item.id.trim() : "";
+    const uploadedAt =
+      typeof item.uploadedAt === "string" ? item.uploadedAt : "";
+    if (
+      !file ||
+      !/^[0-9a-f-]{36}$/i.test(id) ||
+      !Number.isFinite(Date.parse(uploadedAt))
+    ) {
+      return [];
+    }
+    return [{ ...file, id, uploadedAt }];
+  });
 }
 
 function parseStoredContent(raw: unknown): unknown {
@@ -285,6 +310,7 @@ export interface DecodedOfficialDocumentContent {
   documentDate: string;
   status: OfficialDocument["status"];
   file: UploadedDocumentFile | null;
+  attachments: DocumentAttachment[];
   templateId: string | null;
   templateRevision: number | null;
   issuedAt: string | null;
@@ -309,6 +335,7 @@ export function encodeOfficialDocumentStorageContent(
     | "documentDate"
     | "status"
     | "file"
+    | "attachments"
     | "templateId"
     | "templateRevision"
     | "issuedAt"
@@ -328,6 +355,7 @@ export function encodeOfficialDocumentStorageContent(
     documentDate: document.documentDate,
     status: document.status,
     file: document.file,
+    attachments: document.attachments ?? [],
     templateId: document.templateId,
     templateRevision: document.templateRevision,
     issuedAt: document.issuedAt,
@@ -408,6 +436,7 @@ export function decodeOfficialDocumentStorageContent(
           : fallbackDocumentDate,
       status,
       file: decodeUploadedFile(parsed.file),
+      attachments: decodeDocumentAttachments(parsed.attachments),
       templateId:
         typeof parsed.templateId === "string" ? parsed.templateId : null,
       templateRevision:
@@ -437,6 +466,7 @@ export function decodeOfficialDocumentStorageContent(
     documentDate: fallbackDocumentDate,
     status: "draft",
     file: null,
+    attachments: [],
     templateId: null,
     templateRevision: null,
     issuedAt: null,

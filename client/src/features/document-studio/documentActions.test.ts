@@ -75,7 +75,7 @@ describe("document actions", () => {
     expect(share).toHaveBeenCalledWith({
       title: "وثيقة سرية",
       text: "المعاينة",
-      url: "https://wathaeqi.example/documents?document=doc%2F42",
+      url: "https://wathaeqi.example/documents?reference=doc%2F42",
     });
   });
 
@@ -88,7 +88,7 @@ describe("document actions", () => {
       shareDocument({ documentId: "private-id", title: "وثيقة" })
     ).resolves.toBe("copied");
     expect(writeText).toHaveBeenCalledWith(
-      "https://wathaeqi.example/documents?document=private-id"
+      "https://wathaeqi.example/documents?reference=private-id"
     );
   });
 
@@ -185,7 +185,7 @@ describe("document actions", () => {
 
   it("uses the canonical documents route even though legacy studio routes remain supported", () => {
     expect(documentStudioUrl("id with spaces")).toBe(
-      "https://wathaeqi.example/documents?document=id%20with%20spaces"
+      "https://wathaeqi.example/documents?reference=id%20with%20spaces"
     );
   });
 });
