@@ -2439,7 +2439,10 @@ html {
   }
 }
 
-/* Inline document workspace: keep editing and preview in the same detail surface. */
+/*
+ * Inline document workspace: keep editing and preview in the same detail
+ * surface.
+ */
 .reference-inline-editor {
   display: grid;
   gap: 0.9rem;
