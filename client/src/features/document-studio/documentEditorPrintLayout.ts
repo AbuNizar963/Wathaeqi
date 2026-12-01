@@ -41,16 +41,12 @@ type PrintCopyState = {
 };
 
 /**
- * Keep the live textarea as the source rendered by the PDF capture.
+ * Synchronize the print twin with the live textarea before PDF capture.
  *
- * A div with copied typography is not a faithful substitute for a textarea:
- * Chromium can wrap Arabic text differently between form controls and normal
- * block elements. html-to-image 1.11.13 preserves textarea values when it
- * clones the DOM, so capturing the real control avoids a second line-layout
- * engine and keeps the final line exactly where the editor placed it.
- *
- * Legacy PNG/vector paths without a native textarea retain the synchronized
- * print-copy fallback, including the original measured dimensions.
+ * The vector-print path intentionally removes form controls from the cloned
+ * document and renders the print-copy div instead. That div must inherit the
+ * textarea's computed typography, box model, width, and live content height;
+ * matching only the font size is insufficient for reliable Arabic wrapping.
  */
 export function showDocumentEditorPrintCopies(
   element: HTMLElement
@@ -95,15 +91,15 @@ export function showDocumentEditorPrintCopies(
     if (state?.input) {
       state.input.style.caretColor = "transparent";
       state.input.placeholder = "";
-      if (copy) copy.style.display = "none";
-      return;
     }
 
     if (!copy) return;
     copy.style.display = "block";
 
-    // Preserve the old print-copy sizing path for vector/legacy callers whose
-    // source is a measured layout element rather than a native textarea.
+    // The vector PDF renderer removes the textarea and prints this twin.
+    // Copy the textarea's *computed* layout and live dimensions before the
+    // clone is made; otherwise the div falls back to its own CSS defaults
+    // and wraps Arabic text at different positions from the editor.
     const measuredInput = candidate as
       | (HTMLElement & {
           scrollHeight?: number;
