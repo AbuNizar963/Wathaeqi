@@ -182,7 +182,8 @@ describe.skipIf(!chromiumPath)("multi-page print layout in Chromium", () => {
           ariaHidden: result.getAttribute("aria-hidden"),
           markCount: result.querySelectorAll(".cut-mark").length,
           verticalCount: result.querySelectorAll(".cut-mark--vertical").length,
-          horizontalCount: result.querySelectorAll(".cut-mark--horizontal").length,
+          horizontalCount: result.querySelectorAll(".cut-mark--horizontal")
+            .length,
           hasScript: result.querySelector("script") !== null,
         };
       });
