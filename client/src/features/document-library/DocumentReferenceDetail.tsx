@@ -472,11 +472,24 @@ export default function DocumentReferenceDetail({
     window.setTimeout(() => setOperation(null), 1050);
   };
 
-  const print = () => {
+  const print = async () => {
     if (currentDocument.file) {
-      showOperation("جارٍ تجهيز الملف للطباعة…");
-      recordPrintMutation.mutate({ id: currentDocument.id });
-      setPrintOpen(true);
+      try {
+        const fileUrl = fileUrlQuery.data?.url
+          ? fileUrlQuery.data.url
+          : (await fileUrlQuery.refetch({ throwOnError: true })).data?.url;
+        if (!fileUrl) {
+          throw new Error("تعذر تجهيز الملف للطباعة. أعد المحاولة.");
+        }
+        recordPrintMutation.mutate({ id: currentDocument.id });
+        setPrintOpen(true);
+      } catch (error) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "تعذر تجهيز الملف للطباعة. أعد المحاولة."
+        );
+      }
       return;
     }
     setNativePrintOpen(true);
