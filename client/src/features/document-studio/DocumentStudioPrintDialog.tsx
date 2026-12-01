@@ -150,7 +150,7 @@ export async function renderA4Pages(
     const editorText =
       editor instanceof HTMLTextAreaElement
         ? editor.value
-        : editor.textContent ?? "";
+        : (editor.textContent ?? "");
     const editorFont = [
       editorStyle.fontStyle,
       editorStyle.fontWeight,
