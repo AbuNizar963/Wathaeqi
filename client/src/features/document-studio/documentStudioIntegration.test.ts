@@ -61,11 +61,15 @@ describe("Document Studio integration boundaries", () => {
     expect(pageSource).toContain("/documents?reference=");
   });
 
-  it("opens the imported-file print settings only after resolving a usable file URL", () => {
-    expect(referenceDetailSource).toContain("const print = async () =>");
-    expect(referenceDetailSource).toContain(
-      "fileUrlQuery.refetch({ throwOnError: true })"
-    );
+  it("opens imported print settings before file URL resolution", () => {
+    expect(referenceDetailSource).toContain("const print = () =>");
     expect(referenceDetailSource).toContain("setPrintOpen(true)");
+    expect(referenceDetailSource).toContain(
+      "urlLoading={fileUrlQuery.isFetching"
+    );
+    expect(pageSource).toContain(
+      "const openSelectedDocumentPrint = useCallback(() =>"
+    );
+    expect(pageSource).not.toContain("await importedFileUrlQuery.refetch");
   });
 });
