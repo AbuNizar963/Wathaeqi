@@ -197,9 +197,9 @@ describe("vector print-copy synchronization", () => {
       const clone = {
         querySelectorAll: vi.fn(() => [copy]),
       } as unknown as HTMLElement;
-  
+
       syncDocumentEditorPrintCopiesFromTextareas(source, clone);
-  
+
       expect(copy.textContent).toBe("آخر سطر عربي حرره المستخدم");
       expect(copy.style.width).toBe("620px");
       expect(copy.style.height).toBe("736px");
