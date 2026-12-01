@@ -36,7 +36,6 @@ jobs:
       - name: Audit workflow files with zizmor
         uses: zizmorcore/zizmor-action@53290badfa369cb0bf7ad16342cb62c2fa47ac7b # v0.8.0
         with:
-          version: v1.32.0
           inputs: .github/workflows
 
   osv-offline:
@@ -123,7 +122,7 @@ jobs:
 
   scorecard:
     name: OpenSSF supply-chain security score
-    if: github.event_name == 'schedule' || github.ref == 'refs/heads/main'
+    if: github.event_name == 'schedule' || github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
