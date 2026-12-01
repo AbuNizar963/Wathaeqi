@@ -268,6 +268,58 @@ describe("authenticated document HTTP routes", () => {
     });
   });
 
+  it("rejects attachment uploads from organization members without document management permission", async () => {
+    await withServer(async baseUrl => {
+      mocks.resolveOrganizationScope.mockResolvedValueOnce({
+        userId: 7,
+        organizationId: "org-1",
+        organizationIds: ["org-1"],
+        role: "member",
+        isOwner: false,
+        canManage: false,
+        canAdministrate: false,
+      });
+
+      const response = await attachmentRequest(baseUrl, validDocx);
+
+      expect(response.status).toBe(403);
+      expect(mocks.getOfficialDocument).not.toHaveBeenCalled();
+      expect(mocks.upload).not.toHaveBeenCalled();
+    });
+  });
+
+  it("cleans up an uploaded attachment if management permission is revoked before linking", async () => {
+    await withServer(async baseUrl => {
+      mocks.resolveOrganizationScope
+        .mockResolvedValueOnce({
+          userId: 7,
+          organizationId: "org-1",
+          organizationIds: ["org-1"],
+          role: "organization_admin",
+          isOwner: false,
+          canManage: true,
+          canAdministrate: true,
+        })
+        .mockResolvedValueOnce({
+          userId: 7,
+          organizationId: "org-1",
+          organizationIds: ["org-1"],
+          role: "member",
+          isOwner: false,
+          canManage: false,
+          canAdministrate: false,
+        });
+
+      const response = await attachmentRequest(baseUrl, validDocx);
+
+      expect(response.status).toBe(403);
+      expect(mocks.addOfficialDocumentAttachment).not.toHaveBeenCalled();
+      expect(mocks.remove).toHaveBeenCalledWith(
+        expect.stringMatching(new RegExp(`^documents/${ownerId}/`))
+      );
+    });
+  });
+
   it("rejects attachments to issued documents and other organizations", async () => {
     await withServer(async baseUrl => {
       mocks.getOfficialDocument.mockResolvedValueOnce({
