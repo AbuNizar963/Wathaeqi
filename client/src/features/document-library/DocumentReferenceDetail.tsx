@@ -634,6 +634,9 @@ export default function DocumentReferenceDetail({
                 icon={Pencil}
                 label="تعديل"
                 onClick={() => setEditing(true)}
+                disabled={
+                  currentDocument.status !== "draft" || updateMutation.isPending
+                }
               />
               <ActionButton
                 icon={RotateCcw}
