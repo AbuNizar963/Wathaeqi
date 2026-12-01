@@ -1,8 +1,30 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import sparticuzChromium from "@sparticuz/chromium";
 import { chromium } from "playwright-core";
 
 const baseUrl = process.env.DOCUMENT_STUDIO_TEST_URL ?? "http://127.0.0.1:4174";
-const browser = await chromium.launch({ headless: true });
+const playwrightChromiumPath = chromium.executablePath();
+const systemChromiumPath =
+  process.env.CHROMIUM_PATH ??
+  (existsSync("/usr/bin/chromium")
+    ? "/usr/bin/chromium"
+    : existsSync(playwrightChromiumPath)
+      ? playwrightChromiumPath
+      : undefined);
+const useBundledChromium =
+  !systemChromiumPath && process.platform === "linux" && process.arch === "x64";
+const browser = await chromium.launch({
+  ...(systemChromiumPath
+    ? { executablePath: systemChromiumPath, args: ["--no-sandbox"] }
+    : useBundledChromium
+      ? {
+          executablePath: await sparticuzChromium.executablePath(),
+          args: sparticuzChromium.args,
+        }
+      : {}),
+  headless: true,
+});
 const context = await browser.newContext({
   serviceWorkers: "block",
   viewport: { width: 390, height: 844 },
@@ -200,8 +222,8 @@ try {
     .locator(".document-a4-preview-page")
     .evaluate(element => Math.ceil(element.getBoundingClientRect().height));
   await page.setViewportSize({
-    width: 390,
-    height: Math.max(844, previewPageHeight + 100),
+    width: 1440,
+    height: Math.max(1800, previewPageHeight + 100),
   });
   const dottedInputImage = await input.screenshot({ animations: "disabled" });
   const previewPageImage = await page
@@ -355,7 +377,7 @@ try {
         bottom:
           ((editorRect.bottom - sourceRect.top) / sourceRect.height) * height,
       };
-      const readBands = (bitmap, isPreview) => {
+      const readBands = bitmap => {
         context.clearRect(0, 0, width, height);
         context.drawImage(bitmap, 0, 0, bitmap.width, bitmap.height, 0, 0, width, height);
 
@@ -374,9 +396,9 @@ try {
             const offset = (y * width + x) * 4;
             if (
               pixels[offset + 3] > 0 &&
-              pixels[offset] < (isPreview ? 220 : 180) &&
-              pixels[offset + 1] < (isPreview ? 220 : 180) &&
-              pixels[offset + 2] < (isPreview ? 220 : 180)
+              pixels[offset] < 180 &&
+              pixels[offset + 1] < 180 &&
+              pixels[offset + 2] < 180
             ) {
               counts[y] += 1;
             }
@@ -387,7 +409,7 @@ try {
         let first = -1;
         let last = -1;
         for (let y = firstRow; y < lastRow; y += 1) {
-          if (counts[y] >= (isPreview ? 40 : 3)) {
+          if (counts[y] >= 3) {
             if (first < 0) first = y;
             last = y;
           } else if (first >= 0 && y - last > 2) {
@@ -416,9 +438,9 @@ try {
               const offset = (y * width + x) * 4;
               if (
                 pixels[offset + 3] > 0 &&
-                pixels[offset] < (isPreview ? 220 : 180) &&
-                pixels[offset + 1] < (isPreview ? 220 : 180) &&
-                pixels[offset + 2] < (isPreview ? 220 : 180)
+                pixels[offset] < 180 &&
+                pixels[offset + 1] < 180 &&
+                pixels[offset + 2] < 180
               ) {
                 minX = Math.min(minX, x);
                 maxX = Math.max(maxX, x);
@@ -436,8 +458,8 @@ try {
         });
       };
 
-      const previewBands = readBands(previewBitmap, true);
-      const printBands = readBands(printBitmap, false);
+      const previewBands = readBands(previewBitmap);
+      const printBands = readBands(printBitmap);
       previewBitmap.close();
       inputBitmap.close();
       printBitmap.close();
