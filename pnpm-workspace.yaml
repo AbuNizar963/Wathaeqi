@@ -1,9 +1,9 @@
 packages:
   - .
 
-# Enforce a one-day quarantine and dependency trust checks in every install.
-minimumReleaseAge: 1440
-minimumReleaseAgeStrict: true
+# Quarantine newly published versions for seven days while preserving frozen-lockfile installs.
+minimumReleaseAge: 10080
+minimumReleaseAgeStrict: false
 trustPolicy: no-downgrade
 blockExoticSubdeps: true
 
