@@ -249,19 +249,18 @@ export default function DocumentReferenceDetail({
     },
     onError: error => toast.error(error.message),
   });
-  const createReissueMutation =
-    trpc.documentStudio.createDocument.useMutation({
-      onSuccess: async saved => {
-        await utils.documentStudio.listDocuments.invalidate();
-        setActiveDocumentId(saved.id);
-        setEditing(false);
-        toast.success(
-          "تم إنشاء مسودة جديدة لإعادة الإصدار؛ راجعها ثم أصدرها عند الجاهزية."
-        );
-        onChanged?.();
-      },
-      onError: error => toast.error(error.message),
-    });
+  const createReissueMutation = trpc.documentStudio.createDocument.useMutation({
+    onSuccess: async saved => {
+      await utils.documentStudio.listDocuments.invalidate();
+      setActiveDocumentId(saved.id);
+      setEditing(false);
+      toast.success(
+        "تم إنشاء مسودة جديدة لإعادة الإصدار؛ راجعها ثم أصدرها عند الجاهزية."
+      );
+      onChanged?.();
+    },
+    onError: error => toast.error(error.message),
+  });
   const updateMutation = trpc.documentStudio.updateDocument.useMutation({
     onSuccess: async saved => {
       await Promise.all([
@@ -407,9 +406,7 @@ export default function DocumentReferenceDetail({
               </h2>
             </div>
           </div>
-          <Badge
-            className="shrink-0 bg-[#61d7a5]/15 text-[#80e5b8] hover:bg-[#61d7a5]/15"
-          >
+          <Badge className="shrink-0 bg-[#61d7a5]/15 text-[#80e5b8] hover:bg-[#61d7a5]/15">
             {statusLabel(currentDocument.status)}
           </Badge>
         </header>
@@ -428,9 +425,7 @@ export default function DocumentReferenceDetail({
                     الوثيقة.
                   </p>
                 </div>
-                <Badge
-                  className="bg-[#61d7a5]/15 text-[#80e5b8] hover:bg-[#61d7a5]/15"
-                >
+                <Badge className="bg-[#61d7a5]/15 text-[#80e5b8] hover:bg-[#61d7a5]/15">
                   وضع التحرير
                 </Badge>
               </div>
@@ -531,9 +526,7 @@ export default function DocumentReferenceDetail({
                     documentId={currentDocument.id}
                   />
                 ) : (
-                  <div
-                    className="flex min-h-64 items-center justify-center text-sm text-slate-500"
-                  >
+                  <div className="flex min-h-64 items-center justify-center text-sm text-slate-500">
                     جارٍ تجهيز المعاينة…
                   </div>
                 )
@@ -595,9 +588,7 @@ export default function DocumentReferenceDetail({
           />
 
           <section className="reference-detail-section">
-            <div
-              className="reference-section-heading reference-section-heading--static"
-            >
+            <div className="reference-section-heading reference-section-heading--static">
               <span className="flex items-center gap-2">
                 <History className="size-5 text-[#61d7a5]" /> سجل التدقيق
                 والإجراءات
