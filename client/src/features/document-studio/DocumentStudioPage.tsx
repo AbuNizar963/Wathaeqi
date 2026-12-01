@@ -2627,6 +2627,8 @@ export default function DocumentStudioPage() {
                 setCreationDialogOpen(false);
                 setIsCreatingDocument(false);
                 setSelectedDocumentId(null);
+                setPreviewMode(false);
+                setActiveTab("documents");
                 setReferenceDetailDocumentId(null);
                 setNewReferenceDocumentOpen(true);
               }}
