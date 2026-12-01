@@ -616,8 +616,7 @@ export function createApp(
         Awaited<ReturnType<typeof getAppwriteAuthenticatedUserFromRequest>>
       >;
       const rawDocumentId = req.params.documentId;
-      const documentId =
-        typeof rawDocumentId === "string" ? rawDocumentId : "";
+      const documentId = typeof rawDocumentId === "string" ? rawDocumentId : "";
       if (!/^[A-Za-z0-9._-]{1,36}$/.test(documentId)) {
         res.status(400).json({ error: "معرّف الوثيقة غير صالح" });
         return;
@@ -712,7 +711,8 @@ export function createApp(
         totalBytes + body.length > 100 * 1024 * 1024
       ) {
         res.status(409).json({
-          error: "تجاوزت الوثيقة الحد المسموح للمرفقات (20 ملفًا أو 100 ميغابايت).",
+          error:
+            "تجاوزت الوثيقة الحد المسموح للمرفقات (20 ملفًا أو 100 ميغابايت).",
         });
         return;
       }
@@ -790,10 +790,7 @@ export function createApp(
         let recovered: Awaited<ReturnType<typeof getOfficialDocument>> = null;
         if (uploaded) {
           try {
-            recovered = await getOfficialDocument(
-              user.authUserId,
-              documentId
-            );
+            recovered = await getOfficialDocument(user.authUserId, documentId);
           } catch {
             console.error(
               "[documents/attachments] record reconciliation failed"
