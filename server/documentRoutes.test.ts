@@ -48,6 +48,8 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   getOfficialDocument: vi.fn(),
   createOfficialDocument: vi.fn(),
+  addOfficialDocumentAttachment: vi.fn(),
+  DocumentStudioConflictError: class extends Error {},
   resolveOrganizationScope: vi.fn(),
   renderDocxToPdf: vi.fn(),
 }));
@@ -69,6 +71,11 @@ vi.mock("./_core/storageProvider", () => ({
 vi.mock("./features/document-studio/documentStudioRepository", () => ({
   createOfficialDocument: mocks.createOfficialDocument,
   getOfficialDocument: mocks.getOfficialDocument,
+  addOfficialDocumentAttachment: mocks.addOfficialDocumentAttachment,
+  DocumentStudioConflictError: mocks.DocumentStudioConflictError,
+}));
+vi.mock("./features/audit/appwriteAuditRepository", () => ({
+  writeAuditLog: vi.fn(),
 }));
 vi.mock("./features/organizations/organizationAccess", () => ({
   resolveOrganizationScope: mocks.resolveOrganizationScope,
@@ -114,6 +121,29 @@ async function withServer<T>(
   }
 }
 
+function attachmentRequest(
+  baseUrl: string,
+  body: Buffer,
+  documentId = "document-1",
+  name = fileName,
+  headers: Record<string, string> = {}
+) {
+  return fetch(
+    `${baseUrl}/api/documents/${documentId}/attachments/upload`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/octet-stream",
+        "x-file-name": encodeURIComponent(name),
+        "x-document-updated-at": "2026-11-20T12:00:00.000Z",
+        "x-file-page-count": "2",
+        ...headers,
+      },
+      body,
+    }
+  );
+}
+
 function uploadRequest(
   baseUrl: string,
   body: Buffer,
@@ -152,6 +182,9 @@ function ownedDocument() {
       sizeBytes: validDocx.length,
       pageCount: 0,
     },
+    status: "draft",
+    updatedAt: "2026-11-20T12:00:00.000Z",
+    attachments: [],
   };
 }
 
@@ -189,7 +222,82 @@ describe("authenticated document HTTP routes", () => {
       contentType: docxMimeType,
     });
     mocks.getOfficialDocument.mockResolvedValue(ownedDocument());
+    mocks.addOfficialDocumentAttachment.mockImplementation(
+      async (_ownerId, _documentId, _expectedUpdatedAt, attachment) => ({
+        ...ownedDocument(),
+        updatedAt: "2026-11-20T12:05:00.000Z",
+        attachments: [attachment],
+      })
+    );
     mocks.renderDocxToPdf.mockResolvedValue(Buffer.from("%PDF-1.7\nvalid PDF"));
+  });
+
+  it("attaches a validated file to an owned draft and hides its storage key", async () => {
+    await withServer(async baseUrl => {
+      const response = await attachmentRequest(baseUrl, validDocx);
+
+      expect(response.status).toBe(201);
+      const result = (await response.json()) as {
+        attachment: Record<string, unknown>;
+        updatedAt: string;
+        auditLogRecorded: boolean;
+      };
+      expect(result.attachment).toMatchObject({
+        fileName,
+        mimeType: docxMimeType,
+        sizeBytes: validDocx.length,
+        pageCount: 2,
+      });
+      expect(result.attachment).toHaveProperty("id");
+      expect(result.attachment).not.toHaveProperty("storageKey");
+      expect(result.updatedAt).toBe("2026-11-20T12:05:00.000Z");
+      expect(mocks.upload).toHaveBeenCalledWith(
+        expect.stringMatching(new RegExp(`^documents/${ownerId}/`)),
+        validDocx,
+        expect.objectContaining({ contentType: docxMimeType })
+      );
+      expect(mocks.addOfficialDocumentAttachment).toHaveBeenCalledWith(
+        ownerId,
+        "document-1",
+        "2026-11-20T12:00:00.000Z",
+        expect.objectContaining({
+          fileName,
+          storageKey: expect.stringMatching(
+            new RegExp(`^documents/${ownerId}/`)
+          ),
+        })
+      );
+      expect(result.auditLogRecorded).toBe(true);
+    });
+  });
+
+  it("rejects attachments to issued documents and other organizations", async () => {
+    await withServer(async baseUrl => {
+      mocks.getOfficialDocument.mockResolvedValueOnce({
+        ...ownedDocument(),
+        status: "issued",
+      });
+      const issued = await attachmentRequest(baseUrl, validDocx);
+      expect(issued.status).toBe(409);
+
+      mocks.getOfficialDocument.mockResolvedValueOnce({
+        ...ownedDocument(),
+        organizationId: "another-org",
+      });
+      const foreign = await attachmentRequest(baseUrl, validDocx);
+      expect(foreign.status).toBe(404);
+      expect(mocks.upload).not.toHaveBeenCalled();
+    });
+  });
+
+  it("rejects stale document versions before uploading an attachment", async () => {
+    await withServer(async baseUrl => {
+      const response = await attachmentRequest(baseUrl, validDocx, "document-1", fileName, {
+        "x-document-updated-at": "2026-11-19T12:00:00.000Z",
+      });
+      expect(response.status).toBe(409);
+      expect(mocks.upload).not.toHaveBeenCalled();
+    });
   });
 
   it("rejects unauthenticated and cross-origin uploads before storage access", async () => {
