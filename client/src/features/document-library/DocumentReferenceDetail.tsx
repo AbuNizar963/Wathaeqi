@@ -291,7 +291,9 @@ export default function DocumentReferenceDetail({
     currentDocument.fieldValues ?? {}
   );
   const documentPreviewTitle = isNew ? editTitle : currentDocument.title;
-  const documentPreviewSubject = isNew ? editSubject : currentDocument.subject;
+  const documentPreviewSubject = isNew
+    ? editSubject
+    : currentDocument.subject;
   const documentPreviewDate = isNew
     ? editDocumentDate
     : currentDocument.documentDate;
