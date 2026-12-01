@@ -37,7 +37,9 @@ const optionalAndNonFiniteNumberArbitrary = fc.oneof(
 );
 
 describe("document print layout property fuzzing", () => {
-  it("groups pages without losing, duplicating, or reordering source pages", () => {
+  it(
+    "groups pages without losing, duplicating, or reordering source pages",
+    () => {
     fc.assert(
       fc.property(
         pagesArbitrary,
