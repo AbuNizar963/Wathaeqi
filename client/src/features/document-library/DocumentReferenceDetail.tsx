@@ -353,7 +353,8 @@ export default function DocumentReferenceDetail({
     },
     onError: error => toast.error(error.message),
   });
-  const createDocumentMutation = trpc.documentStudio.createDocument.useMutation({
+  const createDocumentMutation =
+    trpc.documentStudio.createDocument.useMutation({
     onSuccess: async saved => {
       await Promise.all([
         utils.documentStudio.listDocuments.invalidate(),
@@ -657,7 +658,8 @@ export default function DocumentReferenceDetail({
                 id="reference-detail-title"
                 className="truncate text-lg font-bold sm:text-xl"
               >
-                {currentDocument.title || (isNew ? "وثيقة جديدة" : "بدون عنوان")}
+                {currentDocument.title ||
+                  (isNew ? "وثيقة جديدة" : "بدون عنوان")}
               </h2>
             </div>
           </div>
@@ -712,7 +714,9 @@ export default function DocumentReferenceDetail({
                     <input
                       type="date"
                       value={editDocumentDate}
-                      onChange={event => setEditDocumentDate(event.target.value)}
+                      onChange={event =>
+                        setEditDocumentDate(event.target.value)
+                      }
                     />
                   </label>
                 </>
@@ -746,7 +750,9 @@ export default function DocumentReferenceDetail({
                 <button
                   type="button"
                   onClick={() => (isNew ? onClose() : setEditing(false))}
-                  disabled={updateMutation.isPending || createDocumentMutation.isPending}
+                  disabled={
+                    updateMutation.isPending || createDocumentMutation.isPending
+                  }
                 >
                   إلغاء
                 </button>
@@ -761,7 +767,10 @@ export default function DocumentReferenceDetail({
                       const normalizedDate = editDocumentDate
                         ? new Date(`${editDocumentDate}T00:00:00.000Z`)
                         : null;
-                      if (normalizedDate && !Number.isFinite(normalizedDate.getTime())) {
+                      if (
+                        normalizedDate &&
+                        !Number.isFinite(normalizedDate.getTime())
+                      ) {
                         toast.error("أدخل تاريخاً صالحاً أو اترك الحقل فارغاً");
                         return;
                       }
@@ -951,84 +960,84 @@ export default function DocumentReferenceDetail({
                 <span className="flex items-center gap-2">
                   <FilePlus2 className="size-5 text-[#61d7a5]" />
                   المرفقات الإضافية
-                <Badge className="bg-white/10 text-white hover:bg-white/10">
-                  {currentDocument.attachments?.length ?? 0}
-                </Badge>
-              </span>
-              <button
-                type="button"
-                className="rounded-md border border-white/15 px-3 py-1.5 text-xs font-semibold text-[#80e5b8] hover:bg-white/5 disabled:opacity-50"
-                onClick={() => attachmentInputRef.current?.click()}
-                disabled={
-                  currentDocument.status !== "draft" ||
-                  isAttaching ||
-                  (currentDocument.attachments?.length ?? 0) >= 20
-                }
-              >
-                {isAttaching ? "جارٍ الإرفاق…" : "إضافة ملف"}
-              </button>
-            </div>
-            <div className="reference-section-body">
-              {(currentDocument.attachments?.length ?? 0) === 0 ? (
-                <p className="text-sm text-white/60">
-                  لا توجد مرفقات إضافية. يمكنك إضافة ملفات Word أو PDF أو صور
-                  إلى المسودة الحالية.
-                </p>
-              ) : (
-                (currentDocument.attachments ?? []).map(attachment => (
-                  <div key={attachment.id} className="reference-version-row">
-                    <FileText className="size-4 shrink-0 text-[#61d7a5]" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">
-                        {attachment.fileName}
-                      </p>
-                      <p className="text-xs text-white/55">
-                        {formatBytes(attachment.sizeBytes)} ·{" "}
-                        {attachment.pageCount > 0
-                          ? `${attachment.pageCount} صفحة · `
-                          : ""}
-                        {formatDate(attachment.uploadedAt)}
-                      </p>
+                  <Badge className="bg-white/10 text-white hover:bg-white/10">
+                    {currentDocument.attachments?.length ?? 0}
+                  </Badge>
+                </span>
+                <button
+                  type="button"
+                  className="rounded-md border border-white/15 px-3 py-1.5 text-xs font-semibold text-[#80e5b8] hover:bg-white/5 disabled:opacity-50"
+                  onClick={() => attachmentInputRef.current?.click()}
+                  disabled={
+                    currentDocument.status !== "draft" ||
+                    isAttaching ||
+                    (currentDocument.attachments?.length ?? 0) >= 20
+                  }
+                >
+                  {isAttaching ? "جارٍ الإرفاق…" : "إضافة ملف"}
+                </button>
+              </div>
+              <div className="reference-section-body">
+                {(currentDocument.attachments?.length ?? 0) === 0 ? (
+                  <p className="text-sm text-white/60">
+                    لا توجد مرفقات إضافية. يمكنك إضافة ملفات Word أو PDF أو صور
+                    إلى المسودة الحالية.
+                  </p>
+                ) : (
+                  (currentDocument.attachments ?? []).map(attachment => (
+                    <div key={attachment.id} className="reference-version-row">
+                      <FileText className="size-4 shrink-0 text-[#61d7a5]" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">
+                          {attachment.fileName}
+                        </p>
+                        <p className="text-xs text-white/55">
+                          {formatBytes(attachment.sizeBytes)} ·{" "}
+                          {attachment.pageCount > 0
+                            ? `${attachment.pageCount} صفحة · `
+                            : ""}
+                          {formatDate(attachment.uploadedAt)}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        className="rounded-md border border-white/15 px-2 py-1 text-xs font-semibold text-[#80e5b8] hover:bg-white/5 disabled:opacity-50"
+                        onClick={() => downloadAttachment(attachment)}
+                        disabled={
+                          !attachmentUrlsQuery.data?.some(
+                            item => item.id === attachment.id
+                          ) || Boolean(downloadOperation.progress)
+                        }
+                      >
+                        تنزيل
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      className="rounded-md border border-white/15 px-2 py-1 text-xs font-semibold text-[#80e5b8] hover:bg-white/5 disabled:opacity-50"
-                      onClick={() => downloadAttachment(attachment)}
-                      disabled={
-                        !attachmentUrlsQuery.data?.some(
-                          item => item.id === attachment.id
-                        ) || Boolean(downloadOperation.progress)
-                      }
-                    >
-                      تنزيل
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
+                  ))
+                )}
+              </div>
             </section>
           ) : null}
 
           {!isNew ? (
             <VersionSection
-            versions={versionsQuery.data ?? []}
-            isLoading={versionsQuery.isLoading}
-            canRestore={currentDocument.status === "draft"}
-            isRestoring={restoreVersionMutation.isPending}
-            onRestore={version => {
-              if (
-                window.confirm(
-                  `استعادة النسخة ${version}؟ سيتم حفظ الحالة الحالية في سجل الإصدارات.`
-                )
-              ) {
-                restoreVersionMutation.mutate({
-                  id: currentDocument.id,
-                  version,
-                  expectedUpdatedAt: currentDocument.updatedAt,
-                });
-              }
-            }}
-          />
+              versions={versionsQuery.data ?? []}
+              isLoading={versionsQuery.isLoading}
+              canRestore={currentDocument.status === "draft"}
+              isRestoring={restoreVersionMutation.isPending}
+              onRestore={version => {
+                if (
+                  window.confirm(
+                    `استعادة النسخة ${version}؟ سيتم حفظ الحالة الحالية في سجل الإصدارات.`
+                  )
+                ) {
+                  restoreVersionMutation.mutate({
+                    id: currentDocument.id,
+                    version,
+                    expectedUpdatedAt: currentDocument.updatedAt,
+                  });
+                }
+              }}
+            />
           ) : null}
 
           {!isNew ? (
