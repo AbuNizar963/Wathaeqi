@@ -426,7 +426,9 @@ export default function DocumentReferenceDetail({
                     الوثيقة.
                   </p>
                 </div>
-                <Badge className="bg-[#61d7a5]/15 text-[#80e5b8] hover:bg-[#61d7a5]/15">
+                <Badge
+                  className="bg-[#61d7a5]/15 text-[#80e5b8] hover:bg-[#61d7a5]/15"
+                >
                   وضع التحرير
                 </Badge>
               </div>
