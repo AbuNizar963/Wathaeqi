@@ -4,7 +4,6 @@ import { useLocation } from "wouter";
 import {
   Archive,
   Bookmark,
-  Download,
   FileImage,
   FileText,
   FileType2,
@@ -13,12 +12,8 @@ import {
   Layers,
   Loader2,
   MessageSquarePlus,
-  Pencil,
   Plus,
-  Printer,
   Search,
-  Share2,
-  Trash2,
   UploadCloud,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -40,17 +35,8 @@ import {
   type SavedDocumentView,
 } from "./savedViews";
 import { toast } from "sonner";
-import FilePreview from "./FilePreview";
-import PrintDialog from "./PrintDialog";
 import UploadDialog from "./UploadDialog";
-import { signedFileQueryOptions } from "./signedFileQueryOptions";
-import DocumentOperationProgress from "../document-progress/DocumentOperationProgress";
-import { useDocumentProgress } from "../document-progress/useDocumentProgress";
-import {
-  documentFileUrl,
-  downloadDocumentFile,
-  shareDocument,
-} from "../document-studio/documentActions";
+import DocumentReferenceDetail from "./DocumentReferenceDetail";
 import {
   DOCUMENT_CATEGORIES,
   fileKind,
@@ -93,7 +79,6 @@ export default function DocumentLibraryPage({
 }: { embedded?: boolean } = {}) {
   const [, navigate] = useLocation();
   const { user } = useAuth();
-  const downloadOperation = useDocumentProgress();
   const utils = trpc.useUtils();
   const documentsQuery = trpc.documentStudio.listDocuments.useQuery();
   const [search, setSearch] = useState("");
@@ -106,7 +91,6 @@ export default function DocumentLibraryPage({
   const [uploadOpen, setUploadOpen] = useState(false);
   const [creationOpen, setCreationOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [printOpen, setPrintOpen] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -185,30 +169,6 @@ export default function DocumentLibraryPage({
     );
     return { total: documents.length, pages, bytes };
   }, [documents]);
-
-  const selected =
-    documents.find(document => document.id === selectedId) ?? null;
-  const fileUrlQuery = trpc.documentStudio.getFileUrl.useQuery(
-    { id: selectedId ?? "" },
-    {
-      enabled: Boolean(selectedId && selected?.file),
-      ...signedFileQueryOptions,
-    }
-  );
-
-  const deleteDocument = trpc.documentStudio.deleteDocument.useMutation({
-    onSuccess: result => {
-      setSelectedId(null);
-      void utils.documentStudio.listDocuments.invalidate();
-      if (!result.fileCleanupSucceeded && !result.auditLogRecorded) {
-        toast.warning("حُذف السجل، وتعذر حذف الملف وتسجيل العملية.");
-      } else if (!result.fileCleanupSucceeded) {
-        toast.warning("حُذف السجل، لكن تعذر حذف الملف من التخزين.");
-      } else if (!result.auditLogRecorded) {
-        toast.warning("حُذفت الوثيقة، لكن تعذر تسجيل العملية.");
-      }
-    },
-  });
 
   return (
     <div className="document-library-shell space-y-5" dir="rtl">
@@ -563,202 +523,27 @@ export default function DocumentLibraryPage({
         }}
       />
 
-      <Dialog
-        open={Boolean(selectedId)}
-        onOpenChange={open => {
-          if (!open) {
-            downloadOperation.cancel();
-            setSelectedId(null);
-          }
-        }}
-      >
-        <DialogContent
-          className={[
-            "document-file-dialog h-[100dvh] w-screen max-w-none max-h-none",
-            "overflow-y-auto rounded-none border-0 p-3 sm:p-6",
-          ].join(" ")}
-          dir="rtl"
-        >
-          {selected && selected.file ? (
-            <>
-              {downloadOperation.progress ? (
-                <div className="mb-3 w-full max-w-lg rounded-2xl border bg-card p-3 shadow-sm">
-                  <DocumentOperationProgress
-                    progress={downloadOperation.progress}
-                  />
-                  <Button
-                    className="mt-2"
-                    variant="outline"
-                    onClick={downloadOperation.cancel}
-                  >
-                    إلغاء التنزيل
-                  </Button>
-                </div>
-              ) : null}
-              <DialogHeader>
-                <div className="document-file-dialog-header flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <DialogTitle className="text-right text-lg">
-                      {selected.title}
-                    </DialogTitle>
-                    <DialogDescription className="mt-1 text-right">
-                      {categoryLabel(selected.category)} ·{" "}
-                      {selected.file.pageCount.toLocaleString("ar")} صفحة ·{" "}
-                      {formatBytes(selected.file.sizeBytes)} ·{" "}
-                      {formatDate(selected.documentDate)}
-                    </DialogDescription>
-                  </div>
-                  <div className="flex justify-end gap-2">
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="text-destructive"
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            `حذف «${selected.title}» نهائيًا من المكتبة؟`
-                          )
-                        ) {
-                          deleteDocument.mutate({ id: selected.id });
-                        }
-                      }}
-                      disabled={deleteDocument.isPending}
-                      title="حذف الوثيقة"
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
-                  </div>
-                </div>
-              </DialogHeader>
-
-              {selected.subject ? (
-                <p className="rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-                  {selected.subject}
-                </p>
-              ) : null}
-
-              {fileUrlQuery.isLoading ? (
-                <div className="flex items-center justify-center gap-2 py-20 text-sm text-muted-foreground">
-                  <Loader2 className="size-4 animate-spin" /> جارٍ تجهيز
-                  المعاينة…
-                </div>
-              ) : fileUrlQuery.data?.url ? (
-                <FilePreview
-                  url={fileUrlQuery.data.url}
-                  fileName={selected.file.fileName}
-                  mimeType={selected.file.mimeType}
-                  documentId={selected.id}
-                />
-              ) : (
-                <div className="rounded-lg border border-dashed px-6 py-12 text-center text-sm text-muted-foreground">
-                  تعذر تجهيز رابط المعاينة. أعد فتح الوثيقة.
-                </div>
-              )}
-
-              {fileUrlQuery.data?.url ? (
-                <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl border bg-card p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:grid-cols-3 sm:pb-3">
-                  <Button
-                    variant="outline"
-                    className="h-12 gap-2"
-                    disabled={Boolean(downloadOperation.progress)}
-                    onClick={() => {
-                      void downloadOperation
-                        .run(options =>
-                          downloadDocumentFile(
-                            documentFileUrl(selected.id),
-                            selected.file!.fileName,
-                            options
-                          )
-                        )
-                        .catch(downloadError => {
-                          if (
-                            downloadError instanceof DOMException &&
-                            downloadError.name === "AbortError"
-                          ) {
-                            toast.info("أُلغيت عملية التنزيل");
-                            return;
-                          }
-                          toast.error(
-                            downloadError instanceof Error
-                              ? downloadError.message
-                              : "تعذر تنزيل الوثيقة"
-                          );
-                        });
-                    }}
-                  >
-                    <Download className="size-4" />
-                    تنزيل
-                  </Button>
-                  <Button
-                    className="h-12 gap-2"
-                    onClick={() => setPrintOpen(true)}
-                  >
-                    <Printer className="size-4" />
-                    طباعة
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="h-12 gap-2"
-                    onClick={() =>
-                      void shareDocument({
-                        documentId: selected.id,
-                        title: selected.title,
-                        text: selected.subject || selected.title,
-                      })
-                    }
-                  >
-                    <Share2 className="size-4" />
-                    مشاركة
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="h-12 gap-2"
-                    onClick={() =>
-                      navigate(
-                        `/documents?document=${encodeURIComponent(selected.id)}`
-                      )
-                    }
-                  >
-                    <Pencil className="size-4" />
-                    تعديل
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="h-12 gap-2"
-                    onClick={() => setUploadOpen(true)}
-                  >
-                    <UploadCloud className="size-4" />
-                    استيراد ملف
-                  </Button>
-                </div>
-              ) : null}
-
-              {fileUrlQuery.data?.url ? (
-                <PrintDialog
-                  open={printOpen}
-                  onOpenChange={setPrintOpen}
-                  title={selected.title}
-                  url={fileUrlQuery.data.url}
-                  fileName={selected.file.fileName}
-                  mimeType={selected.file.mimeType}
-                  getPrintUrl={async () => {
-                    const { data } = await fileUrlQuery.refetch({
-                      throwOnError: true,
-                    });
-                    if (!data?.url)
-                      throw new Error("تعذر تجديد رابط الملف للطباعة");
-                    return data.url;
-                  }}
-                />
-              ) : null}
-            </>
-          ) : (
-            <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" /> جارٍ التحميل…
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      {selectedId
+        ? (() => {
+            const selectedDocument = documents.find(
+              document => document.id === selectedId
+            );
+            return selectedDocument ? (
+              <DocumentReferenceDetail
+                document={selectedDocument}
+                onClose={() => setSelectedId(null)}
+                onEdit={document =>
+                  navigate(
+                    `/documents?document=${encodeURIComponent(document.id)}`
+                  )
+                }
+                onChanged={() =>
+                  void utils.documentStudio.listDocuments.invalidate()
+                }
+              />
+            ) : null;
+          })()
+        : null}
 
       <div className="flex items-center gap-2 rounded-lg border bg-muted/20 px-3 py-2 text-[11px] text-muted-foreground">
         <Archive className="size-3.5" />

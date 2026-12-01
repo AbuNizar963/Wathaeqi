@@ -1,0 +1,571 @@
+import { useMemo, useRef, useState } from "react";
+import {
+  Archive,
+  ArrowDownToLine,
+  CheckCircle2,
+  Clock3,
+  FilePlus2,
+  FileText,
+  History,
+  Pencil,
+  Printer,
+  RotateCcw,
+  Send,
+  Share2,
+  ShieldCheck,
+  Trash2,
+  X,
+  type LucideIcon,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
+import { trpc } from "@/lib/trpc";
+import type {
+  DocumentVersionSummary,
+  OfficialDocument,
+} from "../../../../shared/documentStudio";
+import DocumentEditor from "../document-studio/DocumentEditor";
+import DocumentLetterhead from "../document-studio/DocumentLetterhead";
+import DocumentSignatureBlock from "../document-studio/DocumentSignatureBlock";
+import ResponsiveA4Preview from "../document-studio/ResponsiveA4Preview";
+import {
+  documentFileUrl,
+  downloadDocumentFile,
+  shareDocument,
+} from "../document-studio/documentActions";
+import FilePreview from "./FilePreview";
+import PrintDialog from "./PrintDialog";
+import { signedFileQueryOptions } from "./signedFileQueryOptions";
+import { useDocumentProgress } from "../document-progress/useDocumentProgress";
+
+function statusLabel(status: OfficialDocument["status"]): string {
+  if (status === "issued") return "صادرة";
+  if (status === "archived") return "مؤرشفة";
+  return "مسودة";
+}
+
+function formatDate(value: string | null | undefined): string {
+  if (!value) return "—";
+  return new Date(value).toLocaleString("ar", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} بايت`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} كيلوبايت`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} ميغابايت`;
+}
+
+type ReferenceDocument = Omit<OfficialDocument, "file"> & {
+  file: Omit<NonNullable<OfficialDocument["file"]>, "storageKey"> | null;
+};
+
+type ActionButtonProps = {
+  icon: LucideIcon;
+  label: string;
+  onClick?: () => void;
+  disabled?: boolean;
+  danger?: boolean;
+};
+
+function ActionButton({
+  icon: Icon,
+  label,
+  onClick,
+  disabled,
+  danger,
+}: ActionButtonProps) {
+  return (
+    <button
+      type="button"
+      className={`reference-action-button ${danger ? "reference-action-button--danger" : ""}`}
+      onClick={onClick}
+      disabled={disabled}
+      title={label}
+    >
+      <Icon className="size-5" aria-hidden="true" />
+      <span>{label}</span>
+    </button>
+  );
+}
+
+function ProgressCard({
+  progress,
+  message,
+}: {
+  progress: number | null;
+  message: string;
+}) {
+  return (
+    <section className="reference-progress-card" aria-live="polite">
+      <div className="reference-progress-percent">
+        {progress === null ? "…" : `${progress}%`}
+      </div>
+      <div className="reference-progress-copy">
+        <strong>جارٍ تجهيز الوثيقة</strong>
+        <span>{message}</span>
+        <div
+          className={
+            progress === null
+              ? "reference-progress-track reference-progress-track--indeterminate"
+              : "reference-progress-track"
+          }
+        >
+          <span
+            style={progress === null ? undefined : { width: `${progress}%` }}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function VersionSection({
+  versions,
+  isLoading,
+}: {
+  versions: DocumentVersionSummary[];
+  isLoading: boolean;
+}) {
+  const [expanded, setExpanded] = useState(true);
+  return (
+    <section className="reference-detail-section">
+      <button
+        type="button"
+        className="reference-section-heading"
+        onClick={() => setExpanded(value => !value)}
+        aria-expanded={expanded}
+      >
+        <span className="flex items-center gap-2">
+          <History className="size-5 text-[#61d7a5]" />
+          إصدارات الوثيقة
+          <Badge className="bg-white/10 text-white hover:bg-white/10">
+            {isLoading ? "جارٍ التحميل" : versions.length}
+          </Badge>
+        </span>
+        <span className="text-xs text-white/60">
+          {expanded ? "إخفاء" : "عرض"}
+        </span>
+      </button>
+      {expanded ? (
+        <div className="reference-section-body">
+          {isLoading ? (
+            <p className="text-sm text-white/60">جارٍ تحميل سجل الإصدارات…</p>
+          ) : versions.length === 0 ? (
+            <p className="text-sm text-white/60">
+              لا توجد إصدارات سابقة لهذه الوثيقة.
+            </p>
+          ) : (
+            versions.map(version => (
+              <div key={version.version} className="reference-version-row">
+                <span className="reference-version-dot" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">
+                    النسخة {version.version} · {version.title}
+                  </p>
+                  <p className="text-xs text-white/55">
+                    {formatDate(version.savedAt)}
+                  </p>
+                </div>
+                <span className="text-xs text-white/55">محفوظة</span>
+              </div>
+            ))
+          )}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+export type DocumentReferenceDetailProps = {
+  document: ReferenceDocument;
+  onClose: () => void;
+  onEdit: (document: ReferenceDocument) => void;
+  onChanged?: () => void;
+};
+
+export default function DocumentReferenceDetail({
+  document: initialDocument,
+  onClose,
+  onEdit,
+  onChanged,
+}: DocumentReferenceDetailProps) {
+  const utils = trpc.useUtils();
+  const [printOpen, setPrintOpen] = useState(false);
+  const [operation, setOperation] = useState<{
+    progress: number;
+    message: string;
+  } | null>(null);
+  const paperRef = useRef<HTMLDivElement | null>(null);
+  const downloadOperation = useDocumentProgress();
+  const documentQuery = trpc.documentStudio.getDocument.useQuery({
+    id: initialDocument.id,
+  });
+  const currentDocument = documentQuery.data ?? initialDocument;
+  const versionsQuery = trpc.documentStudio.listDocumentVersions.useQuery({
+    id: currentDocument.id,
+  });
+  const fileUrlQuery = trpc.documentStudio.getFileUrl.useQuery(
+    { id: currentDocument.id },
+    { enabled: Boolean(currentDocument.file), ...signedFileQueryOptions }
+  );
+  const deleteMutation = trpc.documentStudio.deleteDocument.useMutation({
+    onSuccess: () => {
+      toast.success("تم حذف الوثيقة نهائيًا");
+      void utils.documentStudio.listDocuments.invalidate();
+      onChanged?.();
+      onClose();
+    },
+    onError: error => toast.error(error.message),
+  });
+  const issueMutation = trpc.documentStudio.issueDocument.useMutation({
+    onSuccess: result => {
+      toast.success(
+        result.alreadyIssued ? "الوثيقة صادرة مسبقًا" : "تم إصدار الوثيقة"
+      );
+      void utils.documentStudio.getDocument.invalidate({
+        id: currentDocument.id,
+      });
+      void utils.documentStudio.listDocuments.invalidate();
+      onChanged?.();
+    },
+    onError: error => toast.error(error.message),
+  });
+  const archiveMutation = trpc.documentStudio.archiveDocument.useMutation({
+    onSuccess: () => {
+      toast.success("تمت أرشفة الوثيقة");
+      void utils.documentStudio.getDocument.invalidate({
+        id: currentDocument.id,
+      });
+      void utils.documentStudio.listDocuments.invalidate();
+      onChanged?.();
+    },
+    onError: error => toast.error(error.message),
+  });
+  const recordPrintMutation = trpc.documentStudio.recordPrint.useMutation();
+
+  const auditEvents = useMemo(() => {
+    const events = [
+      {
+        label: "إنشاء الوثيقة",
+        date: currentDocument.createdAt,
+        icon: FilePlus2,
+      },
+      { label: "آخر تحديث", date: currentDocument.updatedAt, icon: Pencil },
+    ];
+    if (currentDocument.issuedAt)
+      events.push({
+        label: "إصدار الوثيقة",
+        date: currentDocument.issuedAt,
+        icon: CheckCircle2,
+      });
+    if (currentDocument.archivedAt)
+      events.push({
+        label: "أرشفة الوثيقة",
+        date: currentDocument.archivedAt,
+        icon: Archive,
+      });
+    return events.filter(event => Boolean(event.date));
+  }, [currentDocument]);
+
+  const showOperation = (message: string) => {
+    setOperation({ progress: 18, message });
+    window.setTimeout(() => setOperation({ progress: 64, message }), 220);
+    window.setTimeout(
+      () => setOperation({ progress: 100, message: "اكتمل تجهيز العملية" }),
+      520
+    );
+    window.setTimeout(() => setOperation(null), 1050);
+  };
+
+  const print = () => {
+    showOperation("جارٍ تجهيز نسخة الطباعة…");
+    recordPrintMutation.mutate({ id: currentDocument.id });
+    if (currentDocument.file) setPrintOpen(true);
+    else window.setTimeout(() => window.print(), 500);
+  };
+
+  const progressCard =
+    operation ??
+    (downloadOperation.progress
+      ? { progress: null, message: downloadOperation.progress.message }
+      : null);
+
+  const share = () => {
+    showOperation("جارٍ تجهيز رابط المشاركة…");
+    void shareDocument({
+      documentId: currentDocument.id,
+      title: currentDocument.title,
+      text: currentDocument.subject || currentDocument.title,
+    }).then(result =>
+      toast.success(
+        result === "copied" ? "تم نسخ رابط الوثيقة" : "تمت مشاركة الوثيقة"
+      )
+    );
+  };
+
+  const download = () => {
+    if (!currentDocument.file) {
+      toast.info(
+        "التنزيل المباشر متاح للملفات المرفقة؛ استخدم الطباعة لحفظ الوثيقة الرسمية."
+      );
+      return;
+    }
+    void downloadOperation
+      .run(options =>
+        downloadDocumentFile(
+          documentFileUrl(currentDocument.id),
+          currentDocument.file!.fileName,
+          options
+        )
+      )
+      .catch(error => {
+        if (error instanceof DOMException && error.name === "AbortError")
+          return;
+        toast.error(
+          error instanceof Error ? error.message : "تعذر تنزيل الوثيقة"
+        );
+      });
+  };
+
+  const confirmDelete = () => {
+    if (window.confirm(`حذف «${currentDocument.title}» نهائيًا؟`)) {
+      deleteMutation.mutate({ id: currentDocument.id });
+    }
+  };
+
+  return (
+    <div
+      className="reference-detail-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="reference-detail-title"
+      dir="rtl"
+    >
+      <div className="reference-detail-shell">
+        <header className="reference-detail-header">
+          <div className="flex min-w-0 items-center gap-3">
+            <button
+              type="button"
+              className="reference-close-button"
+              onClick={onClose}
+              aria-label="إغلاق تفاصيل الوثيقة"
+            >
+              <X className="size-5" />
+            </button>
+            <div className="min-w-0">
+              <p className="reference-eyebrow">تفاصيل الوثيقة الرسمية</p>
+              <h2
+                id="reference-detail-title"
+                className="truncate text-lg font-bold sm:text-xl"
+              >
+                {currentDocument.title}
+              </h2>
+            </div>
+          </div>
+          <Badge className="shrink-0 bg-[#61d7a5]/15 text-[#80e5b8] hover:bg-[#61d7a5]/15">
+            {statusLabel(currentDocument.status)}
+          </Badge>
+        </header>
+
+        <main className="reference-detail-content">
+          <section className="reference-document-card">
+            <div className="reference-document-meta">
+              <div>
+                <h3>{currentDocument.title}</h3>
+                <p>
+                  {currentDocument.serialCode || "بدون رقم صادر"} ·{" "}
+                  {formatDate(currentDocument.documentDate)}
+                </p>
+              </div>
+              <span className="reference-verified">
+                <ShieldCheck className="size-4" /> وثيقة موثقة
+              </span>
+            </div>
+            {currentDocument.subject ? (
+              <p className="reference-subject">{currentDocument.subject}</p>
+            ) : null}
+            <div className="reference-paper-wrap">
+              {currentDocument.file ? (
+                fileUrlQuery.data?.url ? (
+                  <FilePreview
+                    url={fileUrlQuery.data.url}
+                    fileName={currentDocument.file.fileName}
+                    mimeType={currentDocument.file.mimeType}
+                    documentId={currentDocument.id}
+                  />
+                ) : (
+                  <div className="flex min-h-64 items-center justify-center text-sm text-slate-500">
+                    جارٍ تجهيز المعاينة…
+                  </div>
+                )
+              ) : (
+                <ResponsiveA4Preview pageRef={paperRef}>
+                  <DocumentLetterhead
+                    logoUrl={null}
+                    dividerColor="#1f8c65"
+                    serial={currentDocument.serialCode}
+                    date={currentDocument.documentDate}
+                  />
+                  <div className="px-[12mm] py-8">
+                    <DocumentEditor
+                      content={currentDocument.content}
+                      onChange={() => undefined}
+                      editable={false}
+                      containerClassName="border-0 shadow-none"
+                    />
+                    <DocumentSignatureBlock
+                      organizationName=""
+                      unitName=""
+                      chiefRank=""
+                      chiefName=""
+                    />
+                  </div>
+                </ResponsiveA4Preview>
+              )}
+            </div>
+            <div className="reference-document-facts">
+              <span>
+                <FileText className="size-4" />{" "}
+                {currentDocument.file
+                  ? currentDocument.file.fileName
+                  : "وثيقة رسمية A4"}
+              </span>
+              <span>
+                <Clock3 className="size-4" /> آخر تحديث{" "}
+                {formatDate(currentDocument.updatedAt)}
+              </span>
+              {currentDocument.file ? (
+                <span>
+                  {formatBytes(currentDocument.file.sizeBytes)} ·{" "}
+                  {currentDocument.file.pageCount} صفحة
+                </span>
+              ) : null}
+            </div>
+          </section>
+
+          {progressCard ? (
+            <ProgressCard
+              progress={progressCard.progress}
+              message={progressCard.message}
+            />
+          ) : null}
+
+          <VersionSection
+            versions={versionsQuery.data ?? []}
+            isLoading={versionsQuery.isLoading}
+          />
+
+          <section className="reference-detail-section">
+            <div className="reference-section-heading reference-section-heading--static">
+              <span className="flex items-center gap-2">
+                <History className="size-5 text-[#61d7a5]" /> سجل التدقيق
+                والإجراءات
+              </span>
+            </div>
+            <div className="reference-section-body">
+              {auditEvents.map(event => {
+                const Icon = event.icon;
+                return (
+                  <div
+                    key={`${event.label}-${event.date}`}
+                    className="reference-audit-row"
+                  >
+                    <Icon className="size-4 text-[#61d7a5]" />
+                    <span className="flex-1">{event.label}</span>
+                    <time>{formatDate(event.date)}</time>
+                  </div>
+                );
+              })}
+              {auditEvents.length === 0 ? (
+                <p className="text-sm text-white/60">
+                  لا توجد إجراءات مسجلة بعد.
+                </p>
+              ) : null}
+            </div>
+          </section>
+
+          <section className="reference-action-section">
+            <h3 className="reference-actions-title">إجراءات الوثيقة</h3>
+            <div className="reference-actions-grid">
+              <ActionButton
+                icon={FilePlus2}
+                label="إرفاق"
+                onClick={() => toast.info("الإرفاق متاح من شاشة تعديل الوثيقة")}
+              />
+              <ActionButton icon={Printer} label="طباعة" onClick={print} />
+              <ActionButton
+                icon={ArrowDownToLine}
+                label="تنزيل"
+                onClick={download}
+                disabled={Boolean(downloadOperation.progress)}
+              />
+              <ActionButton icon={Share2} label="مشاركة" onClick={share} />
+              <ActionButton
+                icon={Pencil}
+                label="تعديل"
+                onClick={() => onEdit(currentDocument)}
+              />
+              <ActionButton
+                icon={RotateCcw}
+                label="إعادة إصدار"
+                onClick={() => onEdit(currentDocument)}
+              />
+              <ActionButton
+                icon={Send}
+                label={
+                  currentDocument.status === "draft" ? "إصدار" : "إعادة إصدار"
+                }
+                onClick={() =>
+                  issueMutation.mutate({
+                    id: currentDocument.id,
+                    expectedUpdatedAt: currentDocument.updatedAt,
+                  })
+                }
+                disabled={
+                  currentDocument.status !== "draft" || issueMutation.isPending
+                }
+              />
+              <ActionButton
+                icon={Archive}
+                label="أرشفة"
+                onClick={() =>
+                  archiveMutation.mutate({
+                    id: currentDocument.id,
+                    expectedUpdatedAt: currentDocument.updatedAt,
+                  })
+                }
+                disabled={
+                  currentDocument.status === "archived" ||
+                  archiveMutation.isPending
+                }
+              />
+              <ActionButton
+                icon={Trash2}
+                label="حذف نهائي"
+                onClick={confirmDelete}
+                disabled={deleteMutation.isPending}
+                danger
+              />
+            </div>
+          </section>
+        </main>
+      </div>
+      {currentDocument.file && fileUrlQuery.data?.url ? (
+        <PrintDialog
+          open={printOpen}
+          onOpenChange={setPrintOpen}
+          title={currentDocument.title}
+          url={fileUrlQuery.data.url}
+          fileName={currentDocument.file.fileName}
+          mimeType={currentDocument.file.mimeType}
+          getPrintUrl={async () =>
+            (await fileUrlQuery.refetch({ throwOnError: true })).data?.url ?? ""
+          }
+        />
+      ) : null}
+    </div>
+  );
+}

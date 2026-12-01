@@ -63,6 +63,7 @@ import type {
 import FilePreview from "../document-library/FilePreview";
 import PrintDialog from "../document-library/PrintDialog";
 import UploadDialog from "../document-library/UploadDialog";
+import DocumentReferenceDetail from "../document-library/DocumentReferenceDetail";
 import { signedFileQueryOptions } from "../document-library/signedFileQueryOptions";
 import DocumentOperationProgress from "../document-progress/DocumentOperationProgress";
 import { useDocumentProgress } from "../document-progress/useDocumentProgress";
@@ -197,6 +198,9 @@ export default function DocumentStudioPage() {
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(
     null
   );
+  const [referenceDetailDocumentId, setReferenceDetailDocumentId] = useState<
+    string | null
+  >(null);
   const [versionHistoryExpanded, setVersionHistoryExpanded] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(routeSearch);
@@ -1558,14 +1562,7 @@ export default function DocumentStudioPage() {
                           key={document.id}
                           type="button"
                           onClick={() => {
-                            setIsCreatingDocument(false);
-                            setSelectedDocumentId(document.id);
-                            // Selecting a document is the primary edit action. The
-                            // explicit preview button remains available for read-only
-                            // viewing and shared links still open in preview mode.
-                            setPreviewMode(
-                              window.matchMedia("(max-width: 767px)").matches
-                            );
+                            setReferenceDetailDocumentId(document.id);
                           }}
                           className={`w-full rounded-lg border p-3 text-right transition-colors ${selectedDocumentId === document.id ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}
                         >
@@ -2674,6 +2671,31 @@ export default function DocumentStudioPage() {
           }}
         />
       ) : null}
+      {referenceDetailDocumentId
+        ? (() => {
+            const referenceDocument = userDocuments.find(
+              document => document.id === referenceDetailDocumentId
+            );
+            return referenceDocument ? (
+              <DocumentReferenceDetail
+                document={referenceDocument}
+                onClose={() => setReferenceDetailDocumentId(null)}
+                onEdit={document => {
+                  setReferenceDetailDocumentId(null);
+                  setIsCreatingDocument(false);
+                  setSelectedDocumentId(document.id);
+                  setPreviewMode(false);
+                  setLocation(
+                    `/documents?document=${encodeURIComponent(document.id)}`
+                  );
+                }}
+                onChanged={() =>
+                  void utils.documentStudio.listDocuments.invalidate()
+                }
+              />
+            ) : null;
+          })()
+        : null}
     </div>
   );
 }
