@@ -84,7 +84,7 @@
 - [x] دمج الاستوديو والمكتبة في «مساحة الوثائق» وتحديث التنقل والمسارات في الفرعين، مع الحفاظ على الإنشاء والقوالب والأرشيف والبحث وإدارة الملفات.
 - [x] توحيد لوحة الألوان والمسميات والأيقونات والتدفق على الويب وFlutter مع الإبقاء على Appwrite.
 - [x] الفحوص المستقلة: الويب (check/lint، 414 اختباراً في 68 ملفاً، responsive shell، production build، Appwrite bundle) وFlutter (79 ملف format دون تغييرات، analyze، 209 اختبارات، Android debug APK موقّع). اجتازت اختبارات الويب عند تحديد `--maxWorkers=2` لتجنب timeout عابر لاختبار Chromium تحت التوازي الافتراضي؛ التفاصيل في تقرير المساحة الموحدة.
-- [ ] تحديث/نشر Appwrite Function بعد اعتماد الكود لتفعيل endpoint مصادق عليه يحول DOCX إلى PDF لميزة الطباعة في Flutter. لم يُنفذ نشر إنتاجي ضمن هذه المهمة.
+- [x] نشر Appwrite Function بمسار مصادق عليه لتحويل DOCX إلى PDF. تحقق المسار الحي `POST /api/documents/:documentId/print-pdf` برد 401 عند استدعائه بلا جلسة، قبل اختبار أي وثيقة فعلية؛ وظيفة API النشطة `6b0d8caa3a93c6301def`.
 - [x] بقي `police-telegrams-platform` للقراءة فقط، وتأكدت مطابقة 1,027 بصمة لملفاته دون اختلاف.
 - [x] المرجع police-telegrams-platform نسخة قراءة فقط بلا Git أو remote؛ لا تعديل أو Commit أو Push عليه.
 
