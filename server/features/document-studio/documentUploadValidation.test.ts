@@ -64,7 +64,9 @@ describe("document upload validation", () => {
     expect(getAllowedDocumentMimeType("scan.webp")).toBe("image/webp");
     expect(getAllowedDocumentMimeType("payload.svg")).toBeNull();
     expect(getAllowedDocumentMimeType(["report.docx"])).toBeNull();
-    expect(getAllowedDocumentMimeType({ split: () => ["report", "docx"] })).toBeNull();
+    expect(
+      getAllowedDocumentMimeType({ split: () => ["report", "docx"] })
+    ).toBeNull();
   });
 
   it("accepts a structurally valid DOCX package, not an arbitrary ZIP", async () => {
@@ -80,8 +82,14 @@ describe("document upload validation", () => {
 
   it("rejects tampered runtime types before parsing upload data", async () => {
     expect(await isValidDocumentFile(validDocx, ["report.docx"])).toBe(false);
-    expect(await isValidDocumentFile({ length: validDocx.length }, "report.docx")).toBe(false);
-    expect(await isValidDocumentFile(validDocx, { toString: () => "report.docx" })).toBe(false);
+    expect(
+      await isValidDocumentFile({ length: validDocx.length }, "report.docx")
+    ).toBe(false);
+    expect(
+      await isValidDocumentFile(validDocx, {
+        toString: () => "report.docx",
+      })
+    ).toBe(false);
   });
 
   it("parses PDFs and rejects files that only copy the PDF header", async () => {
