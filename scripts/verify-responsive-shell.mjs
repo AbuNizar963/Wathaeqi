@@ -368,8 +368,8 @@ assert(
       '["issued", "صادرة"]',
       '["archived", "مؤرشفة"]',
     ].every(filter => documentStudio.includes(filter)) &&
-    documentStudio.includes("xl:grid-cols-[360px_minmax(0,1fr)]"),
-  "The document workspace must expose the four status filters and a 360px desktop list."
+    documentStudio.includes("xl:grid-cols-[280px_minmax(0,1fr)]"),
+  "The document workspace must expose the four status filters and a balanced desktop list."
 );
 
 assert(
