@@ -289,6 +289,7 @@ export default function DocumentReferenceDetail({
     onSuccess: async saved => {
       await utils.documentStudio.listDocuments.invalidate();
       setActiveDocumentId(saved.id);
+      setLocation(`/documents?reference=${encodeURIComponent(saved.id)}`);
       setEditing(false);
       toast.success(
         "تم إنشاء مسودة جديدة لإعادة الإصدار؛ راجعها ثم أصدرها عند الجاهزية."
