@@ -97,7 +97,6 @@ beforeEach(() => {
   });
 });
 
-
 describe("organizations.provisionAccount authorization", () => {
   const input = {
     organizationId: "org-current",
