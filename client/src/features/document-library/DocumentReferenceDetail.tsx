@@ -22,9 +22,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
-import {
-  applyDocumentTemplateVariables,
-} from "../../../../shared/documentTemplateVariables";
+import { applyDocumentTemplateVariables } from "../../../../shared/documentTemplateVariables";
 import type {
   DocumentAttachment,
   DocumentVersionSummary,
