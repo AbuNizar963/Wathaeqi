@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   documentUploadTarget,
+  legacyWorkspaceTarget,
   templateImportTarget,
   workspaceTabFromSearch,
   workspaceTabs,
@@ -15,9 +16,12 @@ describe("unified document workspace routes", () => {
       "files",
     ]);
   });
-  it("uses Document Studio as the only workspace destination", () => {
-    expect(documentUploadTarget()).toMatch(/^\/documents\?/);
-    expect(templateImportTarget()).toMatch(/^\/documents\?/);
+  it("preserves legacy document IDs and one-shot creation commands", () => {
+    expect(legacyWorkspaceTarget("?document=doc-123")).toBe(
+      "/documents?document=doc-123"
+    );
+    expect(legacyWorkspaceTarget("?create=1")).toBe("/documents?create=1");
+    expect(legacyWorkspaceTarget("")).toBe("/documents");
   });
   it("builds safe deep links for upload and template library actions", () => {
     expect(documentUploadTarget()).toBe("/documents?upload=1");

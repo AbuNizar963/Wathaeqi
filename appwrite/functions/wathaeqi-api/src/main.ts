@@ -113,7 +113,9 @@ function toLambdaEvent(req: AppwriteFunctionRequest): LambdaEvent {
   const url = new URL(req.url);
   const headers = Object.fromEntries(
     Object.entries(req.headers)
-      .filter(([name]) => !["origin", "referer"].includes(name.toLowerCase()))
+      .filter(
+        ([name]) => !["origin", "referer"].includes(name.toLowerCase())
+      )
       .map(([name, value]) => [name.toLowerCase(), value])
   );
   const multiValueQueryStringParameters = getMultiValueQueryParameters(

@@ -2,7 +2,6 @@ import { ID, Query } from "node-appwrite";
 import type {
   DocumentTemplate,
   DocumentTemplateField,
-  DocumentAttachment,
   OfficialDocument,
   UploadedDocumentFile,
   DocumentVersionSnapshot,
@@ -57,7 +56,6 @@ export type DocumentWriteInput = {
   templateRevision: number | null;
   templateFieldsSnapshot: DocumentTemplateField[];
   file?: UploadedDocumentFile | null;
-  attachments?: DocumentAttachment[];
 };
 
 function rowData(row: AppwriteRow): Record<string, unknown> {
@@ -150,7 +148,6 @@ function mapDocumentRow(row: AppwriteRow): OfficialDocument {
     documentDate: decoded.documentDate,
     status: decoded.status,
     file: decoded.file,
-    attachments: decoded.attachments,
     createdAt,
     updatedAt: rowUpdatedAt(row, data),
     issuedAt: decoded.issuedAt,
@@ -370,79 +367,6 @@ export async function getOfficialDocument(
   return mapDocumentRow(row);
 }
 
-export async function addOfficialDocumentAttachment(
-  ownerId: string,
-  documentId: string,
-  expectedUpdatedAt: string,
-  attachment: DocumentAttachment
-): Promise<OfficialDocument | null> {
-  return withTableTransaction(async transactionId => {
-    const row = await getRowOrNull(
-      DOCUMENTS_TABLE_ID,
-      documentId,
-      transactionId
-    );
-    if (!row || rowData(row).ownerId !== ownerId) return null;
-
-    const existing = mapDocumentRow(row);
-    if (existing.updatedAt !== expectedUpdatedAt) {
-      throw new DocumentStudioConflictError(
-        "تم تحديث الوثيقة أثناء رفع المرفق. حدّث الصفحة ثم أعد المحاولة."
-      );
-    }
-    if (existing.status !== "draft") {
-      throw new DocumentStudioConflictError(
-        "يمكن إرفاق ملفات إضافية بالمسودات فقط؛ الوثائق الصادرة محمية."
-      );
-    }
-
-    const attachments = existing.attachments ?? [];
-    if (attachments.length >= 20) {
-      throw new DocumentStudioConflictError(
-        "وصلت الوثيقة إلى الحد الأقصى البالغ 20 مرفقًا."
-      );
-    }
-    if (attachments.some(item => item.id === attachment.id)) {
-      throw new DocumentStudioConflictError("هذا المرفق مسجل مسبقًا.");
-    }
-
-    const now = new Date().toISOString();
-    const updated = await getAppwriteTablesDB().updateRow({
-      databaseId: getAppwriteDatabaseId(),
-      tableId: DOCUMENTS_TABLE_ID,
-      rowId: documentId,
-      transactionId,
-      data: {
-        updatedAt: now,
-        content: encodeOfficialDocumentStorageContent(
-          {
-            content: existing.content,
-            organizationId: existing.organizationId,
-            templateFieldsSnapshot: existing.templateFieldsSnapshot,
-            subject: existing.subject,
-            fieldValues: existing.fieldValues,
-            serialNumber: existing.serialNumber,
-            serialCode: existing.serialCode,
-            documentDate: existing.documentDate,
-            status: existing.status,
-            file: existing.file,
-            attachments: [...attachments, attachment],
-            templateId: existing.templateId,
-            templateRevision: existing.templateRevision,
-            issuedAt: existing.issuedAt,
-            archivedAt: existing.archivedAt,
-          },
-          decodeOfficialDocumentStorageContent(
-            rowData(row).content,
-            existing.createdAt
-          ).versions
-        ),
-      },
-    });
-    return mapDocumentRow(updated as AppwriteRow);
-  });
-}
-
 export async function createOfficialDocument(
   ownerId: string,
   input: DocumentWriteInput,
@@ -469,7 +393,6 @@ export async function createOfficialDocument(
         documentDate: input.documentDate,
         status: "draft",
         file: input.file ?? null,
-        attachments: input.attachments ?? [],
         templateId: input.templateId,
         templateRevision: input.templateRevision,
         issuedAt: null,
@@ -567,7 +490,6 @@ export async function updateOfficialDocument(
             documentDate: input.documentDate,
             status: existing.status,
             file: existing.file,
-            attachments: existing.attachments ?? [],
             templateId: input.templateId,
             templateRevision: input.templateRevision,
             issuedAt: existing.issuedAt,
@@ -634,7 +556,6 @@ export async function issueOfficialDocument(
             documentDate: existing.documentDate,
             status: "issued",
             file: existing.file,
-            attachments: existing.attachments ?? [],
             templateId: existing.templateId,
             templateRevision: existing.templateRevision,
             issuedAt: input.issuedAt,
@@ -743,7 +664,6 @@ export async function restoreOfficialDocumentVersion(
             documentDate: target.documentDate,
             status: existing.status,
             file: existing.file,
-            attachments: existing.attachments ?? [],
             templateId: target.templateId,
             templateRevision: target.templateRevision,
             issuedAt: existing.issuedAt,
@@ -807,7 +727,6 @@ export async function archiveOfficialDocument(
             documentDate: existing.documentDate,
             status: "archived",
             file: existing.file,
-            attachments: existing.attachments ?? [],
             templateId: existing.templateId,
             templateRevision: existing.templateRevision,
             issuedAt: existing.issuedAt,

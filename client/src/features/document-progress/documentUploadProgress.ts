@@ -72,21 +72,13 @@ export function uploadDocumentWithProgress(
         return;
       }
       if (xhr.status < 200 || xhr.status >= 300) {
-        let message =
-          xhr.status === 401 || xhr.status === 403
-            ? "تعذر رفع الوثيقة؛ تحقق من الجلسة والصلاحيات"
-            : "تعذر رفع الوثيقة";
-        try {
-          const payload = JSON.parse(xhr.responseText) as {
-            error?: unknown;
-          };
-          if (typeof payload.error === "string" && payload.error.trim()) {
-            message = payload.error;
-          }
-        } catch {
-          // Keep the safe status-based message for non-JSON responses.
-        }
-        fail(new Error(message));
+        fail(
+          new Error(
+            xhr.status === 401 || xhr.status === 403
+              ? "تعذر رفع الوثيقة؛ تحقق من الجلسة والصلاحيات"
+              : "تعذر رفع الوثيقة"
+          )
+        );
         return;
       }
       let result: unknown;

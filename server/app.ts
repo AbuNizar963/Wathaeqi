@@ -11,14 +11,10 @@ import { getContentSecurityPolicy } from "./_core/csp";
 import { createRateLimit } from "./_core/rateLimit";
 import { getAppwriteAuthenticatedUserFromRequest } from "./_core/appwriteAuth";
 import { getStorageProvider } from "./_core/storageProvider";
-import { parseRawDocumentUploadBody } from "./documentUploadBody";
 import {
-  addOfficialDocumentAttachment,
   createOfficialDocument,
-  DocumentStudioConflictError,
   getOfficialDocument,
 } from "./features/document-studio/documentStudioRepository";
-import { writeAuditLog } from "./features/audit/appwriteAuditRepository";
 import {
   getOrganizationLogoUrl,
   saveOrganizationLogo,
@@ -429,15 +425,12 @@ export function createApp(
       const user = res.locals.appwriteUser as NonNullable<
         Awaited<ReturnType<typeof getAppwriteAuthenticatedUserFromRequest>>
       >;
-      const rawBody: unknown = req.body;
-      const parsedBody = parseRawDocumentUploadBody(rawBody);
-      if (!parsedBody || parsedBody.sizeBytes < 1) {
-        res.status(400).json({ error: "لم يصل أي ملف صالح" });
+      const body = req.body;
+      if (!Buffer.isBuffer(body) || body.length < 1) {
+        res.status(400).json({ error: "لم يصل أي ملف" });
         return;
       }
-      const body = parsedBody.buffer;
-      const bodySizeBytes = parsedBody.sizeBytes;
-      if (bodySizeBytes > MAX_DOCUMENT_UPLOAD_BYTES) {
+      if (body.length > MAX_DOCUMENT_UPLOAD_BYTES) {
         res.status(413).json({ error: "الحد الأقصى لحجم الملف 25 ميغابايت" });
         return;
       }
@@ -513,7 +506,7 @@ export function createApp(
               storageKey,
               fileName,
               mimeType,
-              sizeBytes: bodySizeBytes,
+              sizeBytes: body.length,
               pageCount: metadata.pageCount,
             },
           },
@@ -524,7 +517,7 @@ export function createApp(
             storageKey,
             fileName,
             mimeType,
-            sizeBytes: bodySizeBytes,
+            sizeBytes: body.length,
             pageCount: metadata.pageCount,
           }),
         };
@@ -582,310 +575,6 @@ export function createApp(
 
   app.use(
     "/api/documents/upload",
-    (
-      error: unknown,
-      _req: express.Request,
-      res: express.Response,
-      next: express.NextFunction
-    ) => {
-      if (res.headersSent) {
-        next(error);
-        return;
-      }
-      const status =
-        error && typeof error === "object" && "status" in error
-          ? Number((error as { status?: unknown }).status)
-          : 0;
-      if (status === 413) {
-        res.status(413).json({ error: "الحد الأقصى لحجم الملف 25 ميغابايت" });
-        return;
-      }
-      res.status(400).json({ error: "تعذر قراءة بيانات الملف" });
-    }
-  );
-
-  app.post(
-    "/api/documents/:documentId/attachments/upload",
-    createRateLimit({
-      windowMs: 60_000,
-      maxRequests: 10,
-      message: "محاولات إرفاق كثيرة؛ أعد المحاولة بعد قليل",
-    }),
-    requireActiveAppwriteUser,
-    express.raw({ type: () => true, limit: "26mb" }),
-    async (req, res) => {
-      res.setHeader("Cache-Control", "private, no-store");
-      res.setHeader("X-Content-Type-Options", "nosniff");
-      const user = res.locals.appwriteUser as NonNullable<
-        Awaited<ReturnType<typeof getAppwriteAuthenticatedUserFromRequest>>
-      >;
-      const rawDocumentId = req.params.documentId;
-      const documentId = typeof rawDocumentId === "string" ? rawDocumentId : "";
-      if (!/^[A-Za-z0-9._-]{1,36}$/.test(documentId)) {
-        res.status(400).json({ error: "معرّف الوثيقة غير صالح" });
-        return;
-      }
-
-      if (!req.is("application/octet-stream")) {
-        res.status(415).json({ error: "يجب إرسال الملف كبيانات ثنائية" });
-        return;
-      }
-      const rawBody: unknown = req.body;
-      const parsedBody = parseRawDocumentUploadBody(rawBody);
-      if (!parsedBody || parsedBody.sizeBytes < 1) {
-        res.status(400).json({ error: "لم يصل أي ملف صالح" });
-        return;
-      }
-      const body = parsedBody.buffer;
-      const bodySizeBytes = parsedBody.sizeBytes;
-      if (bodySizeBytes > MAX_DOCUMENT_UPLOAD_BYTES) {
-        res.status(413).json({ error: "الحد الأقصى لحجم الملف 25 ميغابايت" });
-        return;
-      }
-
-      const rawName = req.get("x-file-name") ?? "";
-      let fileName = "";
-      try {
-        fileName = safeUploadName(decodeURIComponent(rawName));
-      } catch {
-        fileName = safeUploadName(rawName);
-      }
-      const mimeType = getAllowedDocumentMimeType(fileName);
-      if (!mimeType) {
-        res.status(415).json({
-          error: "الصيغ المدعومة: Word (docx)، PDF، وصور PNG/JPG/WEBP",
-        });
-        return;
-      }
-      if (!(await isValidDocumentFile(body, fileName))) {
-        res.status(415).json({
-          error: "محتوى الملف لا يطابق امتداده أو أنه تالف",
-        });
-        return;
-      }
-
-      const expectedUpdatedAt = req.get("x-document-updated-at") ?? "";
-      if (
-        !expectedUpdatedAt ||
-        !Number.isFinite(Date.parse(expectedUpdatedAt)) ||
-        new Date(expectedUpdatedAt).toISOString() !== expectedUpdatedAt
-      ) {
-        res.status(400).json({ error: "إصدار الوثيقة المرسل غير صالح" });
-        return;
-      }
-      const rawPageCount = Number(req.get("x-file-page-count") ?? 0);
-      const pageCount =
-        Number.isSafeInteger(rawPageCount) &&
-        rawPageCount >= 0 &&
-        rawPageCount <= 5000
-          ? rawPageCount
-          : 0;
-
-      let existing: Awaited<ReturnType<typeof getOfficialDocument>>;
-      let organizationId: string;
-      try {
-        const scope = await resolveOrganizationScope(user);
-        if (!scope.canManage) {
-          res.status(403).json({
-            error: "لا تملك صلاحية إرفاق ملفات في مساحة مستندات الجهة.",
-          });
-          return;
-        }
-        organizationId = scope.organizationId;
-        existing = await getOfficialDocument(user.authUserId, documentId);
-        if (!existing || existing.organizationId !== organizationId) {
-          res.status(404).json({ error: "الوثيقة غير موجودة" });
-          return;
-        }
-      } catch (error) {
-        const code =
-          error && typeof error === "object" && "code" in error
-            ? String((error as { code?: unknown }).code)
-            : "";
-        res
-          .status(code === "FORBIDDEN" ? 404 : 503)
-          .json({ error: "تعذر التحقق من صلاحية الوثيقة" });
-        return;
-      }
-
-      if (existing.status !== "draft") {
-        res.status(409).json({
-          error: "يمكن إرفاق الملفات بالمسودات فقط؛ الوثائق الصادرة محمية.",
-        });
-        return;
-      }
-      const attachments = existing.attachments ?? [];
-      const totalBytes = attachments.reduce(
-        (total, item) => total + item.sizeBytes,
-        0
-      );
-      if (
-        attachments.length >= 20 ||
-        totalBytes + bodySizeBytes > 100 * 1024 * 1024
-      ) {
-        res.status(409).json({
-          error:
-            "تجاوزت الوثيقة الحد المسموح للمرفقات (20 ملفًا أو 100 ميغابايت).",
-        });
-        return;
-      }
-      if (existing.updatedAt !== expectedUpdatedAt) {
-        res.status(409).json({
-          error: "تم تحديث الوثيقة. حدّث التفاصيل ثم أعد رفع المرفق.",
-        });
-        return;
-      }
-
-      const attachmentId = randomUUID();
-      const storageKey = `documents/${user.authUserId}/${randomUUID()}-${fileName}`;
-      const attachment = {
-        id: attachmentId,
-        storageKey,
-        fileName,
-        mimeType,
-        sizeBytes: bodySizeBytes,
-        pageCount,
-        uploadedAt: new Date().toISOString(),
-      };
-      const storage = getStorageProvider();
-      let uploaded = false;
-      try {
-        await storage.upload(storageKey, body, {
-          contentType: mimeType,
-          cacheControl: "private, max-age=0, no-store",
-        });
-        uploaded = true;
-
-        const latestScope = await resolveOrganizationScope(user);
-        if (
-          !latestScope.canManage ||
-          latestScope.organizationId !== organizationId
-        ) {
-          throw Object.assign(
-            new Error("تغيرت صلاحيات الجهة أثناء رفع المرفق."),
-            { code: 403 }
-          );
-        }
-
-        const updated = await addOfficialDocumentAttachment(
-          user.authUserId,
-          documentId,
-          expectedUpdatedAt,
-          attachment
-        );
-        if (!updated) {
-          throw new DocumentStudioConflictError(
-            "تعذر ربط الملف بالوثيقة؛ حدّث الصفحة ثم أعد المحاولة."
-          );
-        }
-
-        let auditLogRecorded = true;
-        try {
-          await writeAuditLog({
-            actorUserId: user.id,
-            actorName: user.name ?? user.email ?? "مستخدم",
-            actorRole: user.role ?? null,
-            organizationId,
-            action: "document.attachment_added",
-            entityType: "document",
-            entityId: documentId,
-            metadata: {
-              attachmentId,
-              fileName,
-              mimeType,
-              sizeBytes: bodySizeBytes,
-            },
-            ipAddress: req.ip,
-            userAgent: req.get("user-agent") ?? null,
-          });
-        } catch {
-          auditLogRecorded = false;
-          console.error("[documents/attachments] audit log failed");
-        }
-
-        const { storageKey: _storageKey, ...publicAttachment } = attachment;
-        res.status(201).json({
-          id: attachmentId,
-          attachment: publicAttachment,
-          updatedAt: updated.updatedAt,
-          auditLogRecorded,
-        });
-      } catch (error) {
-        let recovered: Awaited<ReturnType<typeof getOfficialDocument>> = null;
-        if (uploaded) {
-          try {
-            recovered = await getOfficialDocument(user.authUserId, documentId);
-          } catch {
-            console.error(
-              "[documents/attachments] record reconciliation failed"
-            );
-          }
-        }
-        const recoveredAttachment = (recovered?.attachments ?? []).find(
-          item => item.id === attachmentId && item.storageKey === storageKey
-        );
-        if (recoveredAttachment) {
-          const { storageKey: _storageKey, ...publicAttachment } =
-            recoveredAttachment;
-          res.status(201).json({
-            id: attachmentId,
-            attachment: publicAttachment,
-            updatedAt: recovered?.updatedAt,
-            auditLogRecorded: false,
-          });
-          return;
-        }
-
-        const definitiveRejection =
-          error instanceof DocumentStudioConflictError ||
-          (error &&
-            typeof error === "object" &&
-            "code" in error &&
-            (String((error as { code?: unknown }).code) === "FORBIDDEN" ||
-              (Number((error as { code?: unknown }).code) >= 400 &&
-                Number((error as { code?: unknown }).code) < 500)));
-        if (uploaded && definitiveRejection) {
-          try {
-            await storage.remove?.(storageKey);
-          } catch {
-            console.error("[documents/attachments] orphan cleanup failed");
-          }
-        } else if (uploaded) {
-          console.error(
-            "[documents/attachments] link result uncertain; object retained"
-          );
-        } else {
-          try {
-            await storage.remove?.(storageKey);
-          } catch {
-            console.error("[documents/attachments] upload cleanup failed");
-          }
-        }
-
-        if (error instanceof DocumentStudioConflictError) {
-          res.status(409).json({ error: error.message });
-          return;
-        }
-        if (
-          error &&
-          typeof error === "object" &&
-          "code" in error &&
-          (String((error as { code?: unknown }).code) === "FORBIDDEN" ||
-            Number((error as { code?: unknown }).code) === 403)
-        ) {
-          res.status(403).json({
-            error: "لم تعد تملك صلاحية إرفاق ملف بهذه الوثيقة.",
-          });
-          return;
-        }
-        console.error("[documents/attachments] upload failed");
-        res.status(502).json({ error: "تعذر إرفاق الملف بالوثيقة" });
-      }
-    }
-  );
-
-  app.use(
-    "/api/documents/:documentId/attachments/upload",
     (
       error: unknown,
       _req: express.Request,

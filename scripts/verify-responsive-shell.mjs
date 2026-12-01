@@ -27,11 +27,8 @@ const [
   appRoutes,
   settingsPage,
   documentStudio,
-  documentStudioFilesPanel,
-  documentReferenceDetail,
-  documentActions,
+  documentLibraryPage,
   documentStudioPrintDialog,
-  documentPrintDialogShell,
   documentPrintSections,
   documentLetterhead,
   documentSignatureBlock,
@@ -56,11 +53,8 @@ const [
     "client/src/App.tsx",
     "client/src/features/platform-settings/PlatformDocumentSettingsPage.tsx",
     "client/src/features/document-studio/DocumentStudioPage.tsx",
-    "client/src/features/document-studio/DocumentStudioFilesPanel.tsx",
-    "client/src/features/document-library/DocumentReferenceDetail.tsx",
-    "client/src/features/document-studio/documentActions.ts",
+    "client/src/features/document-library/DocumentLibraryPage.tsx",
     "client/src/features/document-studio/DocumentStudioPrintDialog.tsx",
-    "client/src/features/document-library/DocumentPrintDialogShell.tsx",
     "client/src/features/document-studio/documentPrintSections.ts",
     "client/src/features/document-studio/DocumentLetterhead.tsx",
     "client/src/features/document-studio/DocumentSignatureBlock.tsx",
@@ -379,8 +373,7 @@ assert(
 );
 
 assert(
-  documentStudio.includes('import { useIsMobile } from "@/hooks/useMobile";') &&
-    documentStudio.includes("const isMobile = useIsMobile();") &&
+  documentStudio.includes('window.matchMedia("(max-width: 767px)").matches') &&
     documentStudio.includes("العودة إلى قائمة الوثائق") &&
     documentStudio.includes("document-preview-actions") &&
     /\.document-preview-actions\s*\{[^}]*position:\s*static/s.test(
@@ -460,28 +453,20 @@ assert(
     documentStudio.includes(
       'className="hidden md:inline-flex"\n                        onClick={() => setCreationDialogOpen(true)}'
     ) &&
-    documentStudioFilesPanel.includes(
-      'data-testid="document-studio-files-panel"'
-    ),
+    documentLibraryPage.includes("{!embedded ? ("),
   "The mobile dashboard and document workspace must not duplicate global create/navigation actions or repeat a preview button."
 );
 
 assert(
-  countOccurrences(documentReferenceDetail, "setPrintOpen(true)") === 1 &&
-    countOccurrences(documentReferenceDetail, "deleteMutation.mutate") === 1 &&
-    documentReferenceDetail.includes('label="حذف نهائي"') &&
-    documentReferenceDetail.includes('label="طباعة"') &&
-    documentStudioFilesPanel.includes("<DocumentReferenceDetail") &&
-    documentStudio.includes("<DocumentReferenceDetail") &&
-    documentActions.includes("/documents?reference=") &&
-    documentStudio.includes(
-      'params.get("reference") ?? params.get("document")'
-    ) &&
-    documentStudio.includes('params.delete("reference")') &&
-    !documentStudioFilesPanel.includes("onEdit={") &&
-    !documentStudio.includes("onEdit={") &&
-    documentStudio.includes("!item.file &&"),
-  "Document actions must remain in the shared reference workspace with one print and delete action and no legacy edit redirect."
+  countOccurrences(documentLibraryPage, "setPrintOpen(true)") === 1 &&
+    countOccurrences(documentLibraryPage, "deleteDocument.mutate") === 1 &&
+    documentStudio.includes("!item.file &&") &&
+    documentLibraryPage.includes('title="حذف الوثيقة"') &&
+    documentLibraryPage.includes('className="flex justify-end gap-2"') &&
+    documentLibraryPage.includes('className="mt-4 grid grid-cols-2') &&
+    !documentLibraryPage.includes("sticky bottom-0") &&
+    !documentLibraryPage.includes("document-library-fab group fixed"),
+  "The document file preview must expose one print action and one delete action, without duplicate controls in the header and action dock."
 );
 
 assert(
@@ -571,18 +556,9 @@ assert(
 );
 
 assert(
-  documentStudioPrintDialog.includes(
-    'dialogTestId="document-studio-print-dialog"'
-  ) &&
-    documentStudioPrintDialog.includes(
-      'titleTestId="document-studio-print-title"'
-    ) &&
-    documentPrintDialogShell.includes("data-testid={dialogTestId}") &&
-    documentPrintDialogShell.includes("data-testid={titleTestId}") &&
-    documentPrintDialogShell.includes("max-h-[calc(100dvh-1rem)]") &&
-    documentPrintDialogShell.includes(
-      "min-w-0 break-words text-right leading-snug"
-    ) &&
+  documentStudioPrintDialog.includes("document-studio-print-dialog") &&
+    documentStudioPrintDialog.includes("document-studio-print-title") &&
+    documentStudioPrintDialog.includes("max-h-[calc(100dvh-1rem)]") &&
     dashboardLayout.includes("app-header-status hidden") &&
     dashboardLayout.includes("app-header-quick-search hidden") &&
     globalStyles.includes(
@@ -592,26 +568,6 @@ assert(
   "Print headers must have room for the close control, while the shell header and accent line remain restrained and responsive."
 );
 
-assert(
-  documentStudio.includes("setNewReferenceDocumentOpen(true)") &&
-    documentStudio.includes("isNewDocument") &&
-    documentReferenceDetail.includes("createDocumentMutation.mutate({") &&
-    /const documentPreviewContent = isNew\s+\? editContent/.test(
-      documentReferenceDetail
-    ) &&
-    /const documentPreviewSubject = isNew\s+\? editSubject/.test(
-      documentReferenceDetail
-    ) &&
-    documentReferenceDetail.includes("content={documentPreviewContent}") &&
-    documentReferenceDetail.includes(
-      'title={documentPreviewTitle || "وثيقة جديدة"}'
-    ) &&
-    /date={formatDocumentDate\(\s*documentPreviewDate/.test(
-      documentReferenceDetail
-    ),
-  "A new blank document must open the reference workspace, save through createDocument, and preview the current unsaved title, subject, date, and editor content for print/PDF."
-);
-
 console.log(
-  "Responsive shell, document creation, live preview, print dialog, version history, and navigation checks passed."
+  "Responsive shell, version history, recent documents, print dialog, overlay navigation, and single-organization checks passed."
 );

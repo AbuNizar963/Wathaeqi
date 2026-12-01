@@ -117,7 +117,7 @@ const template = {
 const document = {
   id: "document-1",
   ownerId,
-  organizationId: "org-1",
+  organizationId: null,
   templateFieldsSnapshot: [],
   title: "كتاب تكليف",
   category: "personnel",
@@ -129,7 +129,6 @@ const document = {
   documentDate: timestamp,
   status: "draft" as const,
   file: null,
-  attachments: [],
   templateId: null,
   templateRevision: null,
   createdAt: timestamp,
@@ -299,30 +298,6 @@ describe("document studio authorization and API", () => {
     expect(mocks.listOfficialDocuments).toHaveBeenCalledWith(
       "organization-user-8"
     );
-  });
-
-  it("blocks a document from another organization before returning it", async () => {
-    mocks.getOfficialDocument.mockResolvedValueOnce({
-      ...document,
-      organizationId: "org-2",
-    });
-    const caller = documentStudioRouter.createCaller(context());
-
-    await expect(caller.getDocument({ id: document.id })).rejects.toMatchObject(
-      {
-        code: "FORBIDDEN",
-      }
-    );
-  });
-
-  it("does not query documents when the active organization scope is denied", async () => {
-    dbMocks.resolveOrganizationScope.mockRejectedValueOnce(
-      new Error("membership inactive")
-    );
-    const caller = documentStudioRouter.createCaller(nonOwnerContext());
-
-    await expect(caller.listDocuments()).rejects.toThrow("membership inactive");
-    expect(mocks.listOfficialDocuments).not.toHaveBeenCalled();
   });
 
   it("revalidates uploaded DOCX ownership and bytes and hides storage keys", async () => {
@@ -805,95 +780,6 @@ describe("document studio authorization and API", () => {
     });
   });
 
-  it("never exposes attachment storage keys in document list results", async () => {
-    const attachment = {
-      id: "550e8400-e29b-41d4-a716-446655440012",
-      storageKey: `documents/${ownerId}/550e8400-e29b-41d4-a716-446655440011-report.pdf`,
-      fileName: "report.pdf",
-      mimeType: "application/pdf",
-      sizeBytes: 2048,
-      pageCount: 1,
-      uploadedAt: timestamp,
-    };
-    mocks.listOfficialDocuments.mockResolvedValueOnce([
-      { ...document, attachments: [attachment] },
-    ]);
-    const caller = documentStudioRouter.createCaller(context());
-
-    const result = await caller.listDocuments();
-
-    expect(result[0].attachments).toEqual([
-      {
-        id: attachment.id,
-        fileName: attachment.fileName,
-        mimeType: attachment.mimeType,
-        sizeBytes: attachment.sizeBytes,
-        pageCount: attachment.pageCount,
-        uploadedAt: attachment.uploadedAt,
-      },
-    ]);
-    expect(JSON.stringify(result)).not.toContain("storageKey");
-  });
-
-  it("returns short-lived signed URLs for validated document attachments", async () => {
-    const attachment = {
-      id: "550e8400-e29b-41d4-a716-446655440012",
-      storageKey: `documents/${ownerId}/550e8400-e29b-41d4-a716-446655440011-report.pdf`,
-      fileName: "report.pdf",
-      mimeType: "application/pdf",
-      sizeBytes: 2048,
-      pageCount: 1,
-      uploadedAt: timestamp,
-    };
-    mocks.getOfficialDocument.mockResolvedValueOnce({
-      ...document,
-      attachments: [attachment],
-    });
-    storageMocks.createSignedUrl.mockResolvedValueOnce(
-      "https://storage.example/signed-file"
-    );
-    const caller = documentStudioRouter.createCaller(context());
-
-    const result = await caller.getAttachmentUrls({ id: document.id });
-
-    expect(result).toEqual([
-      {
-        id: attachment.id,
-        url: "https://storage.example/signed-file",
-        expiresInSeconds: 300,
-      },
-    ]);
-    expect(storageMocks.createSignedUrl).toHaveBeenCalledWith(
-      attachment.storageKey,
-      300
-    );
-    expect(JSON.stringify(result)).not.toContain("storageKey");
-  });
-
-  it("does not sign attachment URLs for another organization", async () => {
-    mocks.getOfficialDocument.mockResolvedValueOnce({
-      ...document,
-      organizationId: "another-organization",
-      attachments: [
-        {
-          id: "550e8400-e29b-41d4-a716-446655440012",
-          storageKey: `documents/${ownerId}/550e8400-e29b-41d4-a716-446655440011-report.pdf`,
-          fileName: "report.pdf",
-          mimeType: "application/pdf",
-          sizeBytes: 2048,
-          pageCount: 1,
-          uploadedAt: timestamp,
-        },
-      ],
-    });
-    const caller = documentStudioRouter.createCaller(context());
-
-    await expect(
-      caller.getAttachmentUrls({ id: document.id })
-    ).rejects.toMatchObject({ code: "FORBIDDEN" });
-    expect(storageMocks.createSignedUrl).not.toHaveBeenCalled();
-  });
-
   it("audits an owned document deletion and reports successful cleanup", async () => {
     mocks.deleteOfficialDocument.mockResolvedValueOnce(document);
     const caller = documentStudioRouter.createCaller(context());
@@ -921,30 +807,6 @@ describe("document studio authorization and API", () => {
       auditLogRecorded: true,
       fileCleanupSucceeded: true,
     });
-  });
-
-  it("removes every additional attachment when its document is deleted", async () => {
-    const attachmentStorageKey = `documents/${ownerId}/550e8400-e29b-41d4-a716-446655440011-report.pdf`;
-    mocks.deleteOfficialDocument.mockResolvedValueOnce({
-      ...document,
-      attachments: [
-        {
-          id: "550e8400-e29b-41d4-a716-446655440012",
-          storageKey: attachmentStorageKey,
-          fileName: "report.pdf",
-          mimeType: "application/pdf",
-          sizeBytes: 2048,
-          pageCount: 1,
-          uploadedAt: timestamp,
-        },
-      ],
-    });
-    const caller = documentStudioRouter.createCaller(context());
-
-    const result = await caller.deleteDocument({ id: document.id });
-
-    expect(result.fileCleanupSucceeded).toBe(true);
-    expect(storageMocks.remove).toHaveBeenCalledWith(attachmentStorageKey);
   });
 
   it("reports failed attachment cleanup without hiding the deletion result", async () => {

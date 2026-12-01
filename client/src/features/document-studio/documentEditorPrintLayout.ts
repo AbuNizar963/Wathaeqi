@@ -171,61 +171,6 @@ export function showDocumentEditorPrintCopies(
 }
 
 /**
- * Synchronize the detached vector-PDF print twin from the live textarea.
- *
- * Raster PNG/PDF capture deliberately keeps the native textarea because a
- * textarea and a div can wrap Arabic glyphs differently. The browser-native
- * vector path removes form controls before printing, so its cloned div must
- * receive the current value and the textarea's measured layout explicitly.
- * This operates only on the detached clone; the live editor is never restyled.
- */
-export function syncDocumentEditorPrintCopiesFromTextareas(
-  source: HTMLElement,
-  clone: HTMLElement
-): void {
-  const sourceInputs = Array.from(
-    source.querySelectorAll<HTMLElement>(".document-editor-input")
-  );
-  if (sourceInputs.length === 0) return;
-
-  const clonedCopies = Array.from(
-    clone.querySelectorAll<HTMLElement>(".document-editor-print-copy")
-  );
-  if (sourceInputs.length !== clonedCopies.length) {
-    throw new Error("تعذر مزامنة نسخة الطباعة المتجهية مع نص المحرر.");
-  }
-
-  sourceInputs.forEach((candidate, index) => {
-    if (candidate.tagName !== "TEXTAREA") {
-      throw new Error("نوع حقل المحرر غير مدعوم في الطباعة المتجهية.");
-    }
-    const input = candidate as HTMLTextAreaElement;
-    const copy = clonedCopies[index];
-    if (!copy) {
-      throw new Error("تعذر العثور على نسخة النص المطابقة للطباعة المتجهية.");
-    }
-
-    const inputStyle = input.ownerDocument.defaultView?.getComputedStyle(input);
-    if (!inputStyle) {
-      throw new Error("تعذر قراءة تنسيق نص المحرر للطباعة المتجهية.");
-    }
-
-    copy.textContent = input.value;
-    copy.style.whiteSpace = inputStyle.whiteSpace;
-    copy.style.overflowWrap = inputStyle.overflowWrap;
-    copy.style.boxSizing = inputStyle.boxSizing;
-    for (const property of PRINT_TYPOGRAPHY_PROPERTIES) {
-      copy.style[property] = inputStyle[property];
-    }
-    copy.style.width = `${input.offsetWidth}px`;
-    copy.style.height = `${Math.max(input.scrollHeight, input.offsetHeight)}px`;
-    copy.style.minHeight = "0";
-    copy.style.display = "block";
-    copy.style.visibility = "visible";
-  });
-}
-
-/**
  * DOM cloneNode does not consistently preserve a textarea's live value.
  * Synchronize the detached page clone before html-to-image clones it again;
  * otherwise the PDF can silently render the textarea's original/default text.
