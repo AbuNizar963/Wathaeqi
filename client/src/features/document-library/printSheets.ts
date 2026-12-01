@@ -307,7 +307,7 @@ export function buildPrintHtml(
 }
 
 /** Print generated markup in an isolated root within the current page. */
-export async function printHtmlDocument(
+async function printGeneratedHtmlDocument(
   targetWindow: Window,
   html: string,
   options: DocumentOperationOptions = {},
@@ -382,7 +382,7 @@ export async function openPrintWindow(
     urls.forEach(url => URL.revokeObjectURL(url));
   };
   try {
-    await printHtmlDocument(targetWindow, titledHtml, content, release);
+    await printGeneratedHtmlDocument(targetWindow, titledHtml, content, release);
   } catch (error) {
     release();
     throw error;
