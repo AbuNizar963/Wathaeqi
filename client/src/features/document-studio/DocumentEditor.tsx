@@ -61,10 +61,7 @@ function collectText(value: unknown): string {
       if (current.nodeType !== Node.ELEMENT_NODE) return "";
 
       const element = current as Element;
-      if (
-        element.tagName === "SCRIPT" ||
-        element.tagName === "STYLE"
-      ) {
+      if (element.tagName === "SCRIPT" || element.tagName === "STYLE") {
         return "";
       }
       if (element.tagName === "BR") return "\n";
@@ -73,9 +70,7 @@ function collectText(value: unknown): string {
       return blockTags.has(element.tagName) ? text + "\n" : text;
     };
 
-    return extractText(parsed.body)
-      .replace(/\n{3,}/g, "\n\n")
-      .trim();
+    return extractText(parsed.body).replace(/\n{3,}/g, "\n\n").trim();
   }
   if (node.type === "text" && typeof node.text === "string") return node.text;
   const children = Array.isArray(node.content) ? node.content : [];
