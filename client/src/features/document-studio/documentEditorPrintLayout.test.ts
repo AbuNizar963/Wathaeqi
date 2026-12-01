@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   showDocumentEditorPrintCopies,
+  syncDocumentEditorPrintCopiesFromTextareas,
   syncDocumentEditorTextareaValues,
 } from "./documentEditorPrintLayout";
 
