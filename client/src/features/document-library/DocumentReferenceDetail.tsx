@@ -769,7 +769,7 @@ export default function DocumentReferenceDetail({
                   })
                 }
                 disabled={
-                  currentDocument.status === "archived" ||
+                  currentDocument.status !== "issued" ||
                   archiveMutation.isPending
                 }
               />
