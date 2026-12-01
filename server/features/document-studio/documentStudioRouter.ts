@@ -151,6 +151,31 @@ function throwIfNotFound(message: string): never {
   throw new TRPCError({ code: "NOT_FOUND", message });
 }
 
+async function requireDocumentScope(
+  user: Parameters<typeof resolveOrganizationScope>[0]
+) {
+  const scope = await resolveOrganizationScope(user);
+  if (!scope.canManage) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "لا تملك صلاحية الوصول إلى مساحة مستندات الجهة.",
+    });
+  }
+  return scope;
+}
+
+function assertDocumentScope(
+  document: Pick<OfficialDocument, "organizationId">,
+  organizationId: string
+): void {
+  if (document.organizationId !== organizationId) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "لا تملك صلاحية الوصول إلى وثيقة تابعة لجهة أخرى.",
+    });
+  }
+}
+
 type ClientDocument = Omit<OfficialDocument, "file"> & {
   file: Omit<UploadedDocumentFile, "storageKey"> | null;
 };
@@ -257,13 +282,15 @@ export const documentStudioRouter = router({
         timezone: settings.timezone,
       };
     }),
-  listTemplates: authenticatedProcedure.query(({ ctx }) =>
-    listDocumentTemplates(ctx.user.authUserId)
-  ),
+  listTemplates: authenticatedProcedure.query(async ({ ctx }) => {
+    await requireDocumentScope(ctx.user);
+    return listDocumentTemplates(ctx.user.authUserId);
+  }),
 
   getTemplate: authenticatedProcedure
     .input(z.object({ id: z.string().min(1).max(36) }))
     .query(async ({ ctx, input }) => {
+      await requireDocumentScope(ctx.user);
       const template = await getDocumentTemplate(ctx.user.authUserId, input.id);
       if (!template) throwIfNotFound("النموذج غير موجود");
       return template;
@@ -272,6 +299,7 @@ export const documentStudioRouter = router({
   createTemplate: authenticatedProcedure
     .input(templateWriteSchema)
     .mutation(async ({ ctx, input }) => {
+      await requireDocumentScope(ctx.user);
       const saved = await createDocumentTemplate(ctx.user.authUserId, {
         ...input,
         description: input.description ?? null,
@@ -310,6 +338,7 @@ export const documentStudioRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
+      await requireDocumentScope(ctx.user);
       const existing = await getDocumentTemplate(ctx.user.authUserId, input.id);
       if (!existing) throwIfNotFound("النموذج غير موجود");
       try {
@@ -369,6 +398,7 @@ export const documentStudioRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
+      await requireDocumentScope(ctx.user);
       const existing = await getDocumentTemplate(ctx.user.authUserId, input.id);
       if (!existing) throwIfNotFound("النموذج غير موجود");
       try {
@@ -410,21 +440,30 @@ export const documentStudioRouter = router({
       }
     }),
 
-  listDocuments: authenticatedProcedure.query(async ({ ctx }) =>
-    (await listOfficialDocuments(ctx.user.authUserId)).map(toClientDocument)
-  ),
+  listDocuments: authenticatedProcedure.query(async ({ ctx }) => {
+    const scope = await requireDocumentScope(ctx.user);
+    return (await listOfficialDocuments(ctx.user.authUserId))
+      .filter(document => document.organizationId === scope.organizationId)
+      .map(toClientDocument);
+  }),
 
   getDocument: authenticatedProcedure
     .input(z.object({ id: z.string().min(1).max(36) }))
     .query(async ({ ctx, input }) => {
+      const scope = await requireDocumentScope(ctx.user);
       const document = await getOfficialDocument(ctx.user.authUserId, input.id);
       if (!document) throwIfNotFound("الوثيقة غير موجودة");
+      assertDocumentScope(document, scope.organizationId);
       return toClientDocument(document);
     }),
 
   listDocumentVersions: authenticatedProcedure
     .input(z.object({ id: z.string().min(1).max(36) }))
     .query(async ({ ctx, input }) => {
+      const scope = await requireDocumentScope(ctx.user);
+      const document = await getOfficialDocument(ctx.user.authUserId, input.id);
+      if (!document) throwIfNotFound("الوثيقة غير موجودة");
+      assertDocumentScope(document, scope.organizationId);
       const versions = await listOfficialDocumentVersions(
         ctx.user.authUserId,
         input.id
@@ -442,6 +481,10 @@ export const documentStudioRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
+      const scope = await requireDocumentScope(ctx.user);
+      const existing = await getOfficialDocument(ctx.user.authUserId, input.id);
+      if (!existing) throwIfNotFound("الوثيقة غير موجودة");
+      assertDocumentScope(existing, scope.organizationId);
       try {
         const restored = await restoreOfficialDocumentVersion(
           ctx.user.authUserId,
@@ -535,8 +578,10 @@ export const documentStudioRouter = router({
   getFileUrl: authenticatedProcedure
     .input(z.object({ id: z.string().min(1).max(36) }))
     .query(async ({ ctx, input }) => {
+      const scope = await requireDocumentScope(ctx.user);
       const document = await getOfficialDocument(ctx.user.authUserId, input.id);
       if (!document) throwIfNotFound("الوثيقة غير موجودة");
+      assertDocumentScope(document, scope.organizationId);
       if (!document.file) {
         throw new TRPCError({
           code: "BAD_REQUEST",
@@ -553,6 +598,10 @@ export const documentStudioRouter = router({
   deleteDocument: authenticatedProcedure
     .input(z.object({ id: z.string().min(1).max(36) }))
     .mutation(async ({ ctx, input }) => {
+      const scope = await requireDocumentScope(ctx.user);
+      const existing = await getOfficialDocument(ctx.user.authUserId, input.id);
+      if (!existing) throwIfNotFound("الوثيقة غير موجودة");
+      assertDocumentScope(existing, scope.organizationId);
       const removed = await deleteOfficialDocument(
         ctx.user.authUserId,
         input.id
@@ -652,8 +701,10 @@ export const documentStudioRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
+      const scope = await requireDocumentScope(ctx.user);
       const existing = await getOfficialDocument(ctx.user.authUserId, input.id);
       if (!existing) throwIfNotFound("الوثيقة غير موجودة");
+      assertDocumentScope(existing, scope.organizationId);
 
       let snapshot: {
         templateId: string | null;
@@ -727,8 +778,10 @@ export const documentStudioRouter = router({
   recordPrint: authenticatedProcedure
     .input(z.object({ id: z.string().min(1).max(36) }))
     .mutation(async ({ ctx, input }) => {
+      const scope = await requireDocumentScope(ctx.user);
       const document = await getOfficialDocument(ctx.user.authUserId, input.id);
       if (!document) throwIfNotFound("الوثيقة غير موجودة");
+      assertDocumentScope(document, scope.organizationId);
       await writeAuditLog({
         ...getRequestAuditContext(ctx.req),
         actorUserId: ctx.user.id,
@@ -755,8 +808,10 @@ export const documentStudioRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
+      const scope = await requireDocumentScope(ctx.user);
       const existing = await getOfficialDocument(ctx.user.authUserId, input.id);
       if (!existing) throwIfNotFound("الوثيقة غير موجودة");
+      assertDocumentScope(existing, scope.organizationId);
       try {
         const saved = await archiveOfficialDocument(
           ctx.user.authUserId,
