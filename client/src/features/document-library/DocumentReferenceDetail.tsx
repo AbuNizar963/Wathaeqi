@@ -70,7 +70,7 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} ميغابايت`;
 }
 
-type ReferenceDocument = Omit<OfficialDocument, "file" | "attachments"> & {
+export type ReferenceDocument = Omit<OfficialDocument, "file" | "attachments"> & {
   file: Omit<NonNullable<OfficialDocument["file"]>, "storageKey"> | null;
   attachments: Omit<DocumentAttachment, "storageKey">[];
 };
