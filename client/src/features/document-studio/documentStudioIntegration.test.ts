@@ -16,6 +16,13 @@ const filesPanelSource = readFileSync(
   ),
   "utf8"
 );
+const referenceDetailSource = readFileSync(
+  resolve(
+    process.cwd(),
+    "client/src/features/document-library/DocumentReferenceDetail.tsx"
+  ),
+  "utf8"
+);
 
 describe("Document Studio integration boundaries", () => {
   it("does not mount or import the removed legacy document library page", () => {
@@ -37,5 +44,28 @@ describe("Document Studio integration boundaries", () => {
     expect(pageSource).toContain("<DocumentStudioPrintDialog");
     expect(pageSource).toContain("<PrintDialog");
     expect(pageSource).not.toContain("window.print()");
+  });
+
+  it("opens the latest saved document details by default on an unqualified documents route", () => {
+    expect(pageSource).toContain("defaultDetailOpenedRef.current");
+    expect(pageSource).toContain("documentsQuery.isLoading");
+    expect(pageSource).toContain("documentsQuery.isError");
+    expect(pageSource).toContain("routeSearch.trim()");
+    expect(pageSource).toContain(
+      ".filter(document => !isLegacyStarterDraft(document))"
+    );
+    expect(pageSource).toContain("new Date(right.updatedAt).getTime()");
+    expect(pageSource).toContain(
+      "setReferenceDetailDocumentId(latestDocument.id)"
+    );
+    expect(pageSource).toContain("/documents?reference=");
+  });
+
+  it("opens the imported-file print settings only after resolving a usable file URL", () => {
+    expect(referenceDetailSource).toContain("const print = async () =>");
+    expect(referenceDetailSource).toContain(
+      "fileUrlQuery.refetch({ throwOnError: true })"
+    );
+    expect(referenceDetailSource).toContain("setPrintOpen(true)");
   });
 });
