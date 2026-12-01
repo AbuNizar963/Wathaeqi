@@ -290,8 +290,14 @@ export default function DocumentReferenceDetail({
   const recipientLine = getDocumentRecipientLine(
     currentDocument.fieldValues ?? {}
   );
-  const documentPreviewContent =
-    currentDocument.status !== "draft"
+  const documentPreviewTitle = isNew ? editTitle : currentDocument.title;
+  const documentPreviewSubject = isNew ? editSubject : currentDocument.subject;
+  const documentPreviewDate = isNew
+    ? editDocumentDate
+    : currentDocument.documentDate;
+  const documentPreviewContent = isNew
+    ? editContent
+    : currentDocument.status !== "draft"
       ? applyDocumentTemplateVariables(currentDocument.content, {
           number: currentDocument.serialCode,
         })
@@ -662,8 +668,7 @@ export default function DocumentReferenceDetail({
                 id="reference-detail-title"
                 className="truncate text-lg font-bold sm:text-xl"
               >
-                {currentDocument.title ||
-                  (isNew ? "وثيقة جديدة" : "بدون عنوان")}
+                {documentPreviewTitle || (isNew ? "وثيقة جديدة" : "بدون عنوان")}
               </h2>
             </div>
           </div>
@@ -824,10 +829,10 @@ export default function DocumentReferenceDetail({
           <section className="reference-document-card">
             <div className="reference-document-meta">
               <div>
-                <h3>{currentDocument.title || "وثيقة جديدة"}</h3>
+                <h3>{documentPreviewTitle || "وثيقة جديدة"}</h3>
                 <p>
                   {currentDocument.serialCode || "بدون رقم صادر"} ·{" "}
-                  {formatDate(currentDocument.documentDate)}
+                  {formatDate(documentPreviewDate)}
                 </p>
               </div>
               <span className="reference-verified">
@@ -835,8 +840,8 @@ export default function DocumentReferenceDetail({
                 {isNew ? "مسودة غير محفوظة" : "وثيقة موثقة"}
               </span>
             </div>
-            {currentDocument.subject ? (
-              <p className="reference-subject">{currentDocument.subject}</p>
+            {documentPreviewSubject ? (
+              <p className="reference-subject">{documentPreviewSubject}</p>
             ) : null}
             <div className="reference-paper-wrap">
               {currentDocument.file ? (
@@ -884,7 +889,7 @@ export default function DocumentReferenceDetail({
                     headerSettings={platformDocumentSettings.data}
                     serial={currentDocument.serialCode || undefined}
                     date={formatDocumentDate(
-                      currentDocument.documentDate,
+                      documentPreviewDate,
                       platformDocumentSettings.data?.documentDateFormat
                     )}
                   />
@@ -1192,7 +1197,7 @@ export default function DocumentReferenceDetail({
         <DocumentStudioPrintDialog
           open={nativePrintOpen}
           onOpenChange={setNativePrintOpen}
-          title={currentDocument.title || "وثيقة جديدة"}
+          title={documentPreviewTitle || "وثيقة جديدة"}
           pageElement={paperRef.current}
           settings={platformDocumentSettings.data}
           onBeforePrint={async () => {
