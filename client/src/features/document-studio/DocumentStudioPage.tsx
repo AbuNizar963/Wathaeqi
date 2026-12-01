@@ -1394,7 +1394,9 @@ export default function DocumentStudioPage() {
       ) : null}
 
       {activeTab === "files" ? (
-        <DocumentStudioFilesPanel onCreateDocument={() => setCreationDialogOpen(true)} />
+        <DocumentStudioFilesPanel
+          onCreateDocument={() => setCreationDialogOpen(true)}
+        />
       ) : (
         <>
           {activeTab === "documents" || activeTab === "archive" ? (

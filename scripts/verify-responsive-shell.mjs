@@ -458,7 +458,9 @@ assert(
     documentStudio.includes(
       'className="hidden md:inline-flex"\n                        onClick={() => setCreationDialogOpen(true)}'
     ) &&
-    documentStudioFilesPanel.includes("data-testid=\"document-studio-files-panel\""),
+    documentStudioFilesPanel.includes(
+      'data-testid="document-studio-files-panel"'
+    ),
   "The mobile dashboard and document workspace must not duplicate global create/navigation actions or repeat a preview button."
 );
 
