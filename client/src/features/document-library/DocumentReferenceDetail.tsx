@@ -775,10 +775,7 @@ export default function DocumentReferenceDetail({
                 </p>
               ) : (
                 (currentDocument.attachments ?? []).map(attachment => (
-                  <div
-                    key={attachment.id}
-                    className="reference-version-row"
-                  >
+                  <div key={attachment.id} className="reference-version-row">
                     <FileText className="size-4 shrink-0 text-[#61d7a5]" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">
