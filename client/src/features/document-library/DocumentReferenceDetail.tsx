@@ -472,24 +472,9 @@ export default function DocumentReferenceDetail({
     window.setTimeout(() => setOperation(null), 1050);
   };
 
-  const print = async () => {
+  const print = () => {
     if (currentDocument.file) {
-      try {
-        const fileUrl = fileUrlQuery.data?.url
-          ? fileUrlQuery.data.url
-          : (await fileUrlQuery.refetch({ throwOnError: true })).data?.url;
-        if (!fileUrl) {
-          throw new Error("تعذر تجهيز الملف للطباعة. أعد المحاولة.");
-        }
-        recordPrintMutation.mutate({ id: currentDocument.id });
-        setPrintOpen(true);
-      } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : "تعذر تجهيز الملف للطباعة. أعد المحاولة."
-        );
-      }
+      setPrintOpen(true);
       return;
     }
     setNativePrintOpen(true);
@@ -1193,14 +1178,20 @@ export default function DocumentReferenceDetail({
           </section>
         </main>
       </div>
-      {!isNew && currentDocument.file && fileUrlQuery.data?.url ? (
+      {!isNew && currentDocument.file ? (
         <PrintDialog
           open={printOpen}
           onOpenChange={setPrintOpen}
           title={currentDocument.title}
-          url={fileUrlQuery.data.url}
+          url={fileUrlQuery.data?.url ?? ""}
           fileName={currentDocument.file.fileName}
           mimeType={currentDocument.file.mimeType}
+          urlLoading={fileUrlQuery.isFetching && !fileUrlQuery.data?.url}
+          urlError={
+            fileUrlQuery.isError && !fileUrlQuery.data?.url
+              ? "تعذر تجهيز الملف. يمكنك إعادة المحاولة عند متابعة الطباعة."
+              : null
+          }
           getPrintUrl={async () =>
             (await fileUrlQuery.refetch({ throwOnError: true })).data?.url ?? ""
           }
