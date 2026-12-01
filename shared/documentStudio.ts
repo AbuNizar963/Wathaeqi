@@ -176,23 +176,21 @@ function decodeUploadedFile(value: unknown): UploadedDocumentFile | null {
 
 function decodeDocumentAttachments(value: unknown): DocumentAttachment[] {
   if (!Array.isArray(value)) return [];
-  return value
-    .slice(-20)
-    .flatMap(item => {
-      if (!isRecord(item)) return [];
-      const file = decodeUploadedFile(item);
-      const id = typeof item.id === "string" ? item.id.trim() : "";
-      const uploadedAt =
-        typeof item.uploadedAt === "string" ? item.uploadedAt : "";
-      if (
-        !file ||
-        !/^[0-9a-f-]{36}$/i.test(id) ||
-        !Number.isFinite(Date.parse(uploadedAt))
-      ) {
-        return [];
-      }
-      return [{ ...file, id, uploadedAt }];
-    });
+  return value.slice(-20).flatMap(item => {
+    if (!isRecord(item)) return [];
+    const file = decodeUploadedFile(item);
+    const id = typeof item.id === "string" ? item.id.trim() : "";
+    const uploadedAt =
+      typeof item.uploadedAt === "string" ? item.uploadedAt : "";
+    if (
+      !file ||
+      !/^[0-9a-f-]{36}$/i.test(id) ||
+      !Number.isFinite(Date.parse(uploadedAt))
+    ) {
+      return [];
+    }
+    return [{ ...file, id, uploadedAt }];
+  });
 }
 
 function parseStoredContent(raw: unknown): unknown {
