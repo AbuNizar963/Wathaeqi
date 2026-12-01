@@ -2625,12 +2625,23 @@ export default function DocumentStudioPage() {
               className="h-auto w-full justify-start gap-3 p-4 text-right"
               onClick={() => {
                 setCreationDialogOpen(false);
-                setIsCreatingDocument(false);
-                setSelectedDocumentId(null);
-                setPreviewMode(false);
-                setActiveTab("documents");
                 setReferenceDetailDocumentId(null);
-                setNewReferenceDocumentOpen(true);
+                setNewReferenceDocumentOpen(false);
+                setSelectedDocumentId(null);
+                setSelectedTemplateId(null);
+                setSelectedTemplateRevision(null);
+                setDocumentTitle("");
+                setDocumentCategory("general");
+                setDocumentSubject("");
+                setDocumentDate("");
+                setDocumentContent(EMPTY_DOCUMENT_CONTENT);
+                setDocumentFieldValues({});
+                setTemplateValuesApplied(false);
+                setManualTemplateEditing(false);
+                setVersionHistoryExpanded(false);
+                setPreviewMode(false);
+                setIsCreatingDocument(true);
+                setActiveTab("documents");
               }}
             >
               <PenLine className="size-5 shrink-0" />
