@@ -51,8 +51,7 @@ describe("document print layout property fuzzing", () => {
               (sheet, index) =>
                 sheet.length > 0 &&
                 sheet.length <= pagesPerSheet &&
-                (index === sheets.length - 1 ||
-                  sheet.length === pagesPerSheet)
+                (index === sheets.length - 1 || sheet.length === pagesPerSheet)
             )
           ).toBe(true);
         }
@@ -89,9 +88,9 @@ describe("document print layout property fuzzing", () => {
               Array.from({ length: copiesPerSheet }, () => page)
             )
           );
-          expect(
-            sheets.every(sheet => sheet.length === copiesPerSheet)
-          ).toBe(true);
+          expect(sheets.every(sheet => sheet.length === copiesPerSheet)).toBe(
+            true
+          );
         }
       ),
       { numRuns: 500 }
