@@ -180,6 +180,59 @@ export function createCutMarksMarkup(
     : "";
 }
 
+/** Build cut guides with DOM APIs for the live print document. */
+export function createCutMarksElement(
+  pageCount: number,
+  pagesPerSheet: PagesPerSheet,
+  orientation: PrintOrientation,
+  cutMarginMm: number,
+  ownerDocument: Document = document
+): HTMLDivElement | null {
+  const gap = normalizeCutMarginMm(cutMarginMm);
+  if (pageCount < 2 || pagesPerSheet < 2 || gap <= 0) return null;
+
+  const { columns, rows } = getPrintGridDimensions(pagesPerSheet, orientation);
+  const actualPageCount = Math.min(pageCount, pagesPerSheet);
+  const rowHeight = gridAxisLength(rows, gap);
+  const columnWidth = gridAxisLength(columns, gap);
+  const container = ownerDocument.createElement("div");
+  container.className = "cut-marks";
+  container.setAttribute("aria-hidden", "true");
+
+  for (let index = 0; index < actualPageCount; index += 1) {
+    const row = Math.floor(index / columns);
+    const column = index % columns;
+
+    if (column < columns - 1 && index + 1 < actualPageCount) {
+      const mark = ownerDocument.createElement("span");
+      mark.className = "cut-mark cut-mark--vertical";
+      mark.style.left = gridAxisPosition(
+        (column + 1) / columns,
+        (column + 1) / columns - 0.5,
+        gap
+      );
+      mark.style.top = gridAxisPosition(row / rows, row / rows, gap);
+      mark.style.height = rowHeight;
+      container.append(mark);
+    }
+
+    if (row < rows - 1 && index + columns < actualPageCount) {
+      const mark = ownerDocument.createElement("span");
+      mark.className = "cut-mark cut-mark--horizontal";
+      mark.style.left = gridAxisPosition(column / columns, column / columns, gap);
+      mark.style.top = gridAxisPosition(
+        (row + 1) / rows,
+        (row + 1) / rows - 0.5,
+        gap
+      );
+      mark.style.width = columnWidth;
+      container.append(mark);
+    }
+  }
+
+  return container.childElementCount > 0 ? container : null;
+}
+
 export function buildPrintHtml(
   pages: SourcePage[],
   options: PrintOptions
