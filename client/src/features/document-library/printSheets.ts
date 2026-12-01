@@ -382,7 +382,12 @@ export async function openPrintWindow(
     urls.forEach(url => URL.revokeObjectURL(url));
   };
   try {
-    await printGeneratedHtmlDocument(targetWindow, titledHtml, content, release);
+    await printGeneratedHtmlDocument(
+      targetWindow,
+      titledHtml,
+      content,
+      release
+    );
   } catch (error) {
     release();
     throw error;
