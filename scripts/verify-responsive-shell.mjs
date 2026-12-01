@@ -579,6 +579,26 @@ assert(
   "Print headers must have room for the close control, while the shell header and accent line remain restrained and responsive."
 );
 
+assert(
+  documentStudio.includes("setNewReferenceDocumentOpen(true)") &&
+    documentStudio.includes("isNewDocument") &&
+    documentReferenceDetail.includes("createDocumentMutation.mutate({") &&
+    /const documentPreviewContent = isNew\s+\? editContent/.test(
+      documentReferenceDetail
+    ) &&
+    /const documentPreviewSubject = isNew\s+\? editSubject/.test(
+      documentReferenceDetail
+    ) &&
+    documentReferenceDetail.includes("content={documentPreviewContent}") &&
+    documentReferenceDetail.includes(
+      'title={documentPreviewTitle || "وثيقة جديدة"}'
+    ) &&
+    /date={formatDocumentDate\(\s*documentPreviewDate/.test(
+      documentReferenceDetail
+    ),
+  "A new blank document must open the reference workspace, save through createDocument, and preview the current unsaved title, subject, date, and editor content for print/PDF."
+);
+
 console.log(
-  "Responsive shell, version history, recent documents, print dialog, overlay navigation, and single-organization checks passed."
+  "Responsive shell, document creation, live preview, print dialog, version history, and navigation checks passed."
 );

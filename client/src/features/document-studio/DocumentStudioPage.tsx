@@ -63,7 +63,9 @@ import type {
 import FilePreview from "../document-library/FilePreview";
 import PrintDialog from "../document-library/PrintDialog";
 import UploadDialog from "../document-library/UploadDialog";
-import DocumentReferenceDetail from "../document-library/DocumentReferenceDetail";
+import DocumentReferenceDetail, {
+  type ReferenceDocument,
+} from "../document-library/DocumentReferenceDetail";
 import { signedFileQueryOptions } from "../document-library/signedFileQueryOptions";
 import DocumentOperationProgress from "../document-progress/DocumentOperationProgress";
 import { useDocumentProgress } from "../document-progress/useDocumentProgress";
@@ -201,6 +203,8 @@ export default function DocumentStudioPage() {
   const [referenceDetailDocumentId, setReferenceDetailDocumentId] = useState<
     string | null
   >(null);
+  const [newReferenceDocumentOpen, setNewReferenceDocumentOpen] =
+    useState(false);
   const [versionHistoryExpanded, setVersionHistoryExpanded] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(routeSearch);
@@ -209,6 +213,7 @@ export default function DocumentStudioPage() {
       setActiveTab("documents");
       setSelectedDocumentId(null);
       setPreviewMode(false);
+      setNewReferenceDocumentOpen(false);
       setReferenceDetailDocumentId(referenceId);
     }
     if (params.has("tab")) {
@@ -304,6 +309,32 @@ export default function DocumentStudioPage() {
     () => documents.filter(document => !isLegacyStarterDraft(document)),
     [documents]
   );
+  const newReferenceDocument = useMemo<ReferenceDocument>(() => {
+    const now = new Date().toISOString();
+    return {
+      id: "",
+      ownerId: "",
+      organizationId: organizationContext.data?.organizationId ?? null,
+      templateId: null,
+      templateRevision: null,
+      templateFieldsSnapshot: [],
+      title: "",
+      category: "general",
+      subject: "",
+      content: EMPTY_DOCUMENT_CONTENT,
+      fieldValues: {},
+      serialNumber: 0,
+      serialCode: "",
+      documentDate: " ",
+      status: "draft",
+      file: null,
+      attachments: [],
+      createdAt: now,
+      updatedAt: now,
+      issuedAt: null,
+      archivedAt: null,
+    };
+  }, [organizationContext.data?.organizationId]);
   const templates = templatesQuery.data ?? [];
   const selectedDocument = useMemo(
     () => userDocuments.find(item => item.id === selectedDocumentId) ?? null,
@@ -639,23 +670,6 @@ export default function DocumentStudioPage() {
       },
       onError: error => toast.error(error.message),
     });
-
-  function startNewDocument() {
-    setIsCreatingDocument(true);
-    setSelectedDocumentId(null);
-    setSelectedTemplateId(null);
-    setSelectedTemplateRevision(null);
-    setPreviewMode(false);
-    setDocumentTitle("");
-    setDocumentCategory("general");
-    setDocumentSubject("");
-    setDocumentDate("");
-    setDocumentContent(EMPTY_DOCUMENT_CONTENT);
-    setDocumentFieldValues({});
-    setTemplateValuesApplied(false);
-    setManualTemplateEditing(false);
-    setActiveTab("documents");
-  }
 
   function useTemplate(template: DocumentTemplate) {
     setIsCreatingDocument(true);
@@ -2611,7 +2625,24 @@ export default function DocumentStudioPage() {
               className="h-auto w-full justify-start gap-3 p-4 text-right"
               onClick={() => {
                 setCreationDialogOpen(false);
-                startNewDocument();
+                setReferenceDetailDocumentId(null);
+                setNewReferenceDocumentOpen(false);
+                setSelectedDocumentId(null);
+                setSelectedTemplateId(null);
+                setSelectedTemplateRevision(null);
+                setDocumentTitle("");
+                setDocumentCategory("general");
+                setDocumentSubject("");
+                setDocumentDate("");
+                setDocumentContent(EMPTY_DOCUMENT_CONTENT);
+                setDocumentFieldValues({});
+                setTemplateValuesApplied(false);
+                setManualTemplateEditing(false);
+                setVersionHistoryExpanded(false);
+                setPreviewMode(false);
+                setIsCreatingDocument(false);
+                setNewReferenceDocumentOpen(true);
+                setActiveTab("documents");
               }}
             >
               <PenLine className="size-5 shrink-0" />
@@ -2669,6 +2700,20 @@ export default function DocumentStudioPage() {
             });
             if (!data?.url) throw new Error("تعذر تجديد رابط الملف للطباعة");
             return data.url;
+          }}
+        />
+      ) : null}
+      {newReferenceDocumentOpen ? (
+        <DocumentReferenceDetail
+          document={newReferenceDocument}
+          isNewDocument
+          onClose={() => setNewReferenceDocumentOpen(false)}
+          onCreated={documentId => {
+            setNewReferenceDocumentOpen(false);
+            setReferenceDetailDocumentId(documentId);
+            setLocation(
+              `/documents?reference=${encodeURIComponent(documentId)}`
+            );
           }}
         />
       ) : null}

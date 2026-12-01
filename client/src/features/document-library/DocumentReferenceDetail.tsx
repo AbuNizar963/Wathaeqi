@@ -32,6 +32,7 @@ import DocumentEditor from "../document-studio/DocumentEditor";
 import DocumentLetterhead from "../document-studio/DocumentLetterhead";
 import DocumentSignatureBlock from "../document-studio/DocumentSignatureBlock";
 import DocumentWatermark from "../document-studio/DocumentWatermark";
+import DocumentStudioPrintDialog from "../document-studio/DocumentStudioPrintDialog";
 import ResponsiveA4Preview from "../document-studio/ResponsiveA4Preview";
 import { formatDocumentDate } from "../document-studio/formatDocumentDate";
 import { getDocumentRecipientLine } from "../document-studio/documentRecipient";
@@ -56,7 +57,7 @@ function statusLabel(status: OfficialDocument["status"]): string {
 }
 
 function formatDate(value: string | null | undefined): string {
-  if (!value) return "—";
+  if (!value || !value.trim()) return "—";
   return new Date(value).toLocaleString("ar", {
     dateStyle: "medium",
     timeStyle: "short",
@@ -69,7 +70,10 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} ميغابايت`;
 }
 
-type ReferenceDocument = Omit<OfficialDocument, "file" | "attachments"> & {
+export type ReferenceDocument = Omit<
+  OfficialDocument,
+  "file" | "attachments"
+> & {
   file: Omit<NonNullable<OfficialDocument["file"]>, "storageKey"> | null;
   attachments: Omit<DocumentAttachment, "storageKey">[];
 };
@@ -210,21 +214,33 @@ function VersionSection({
 
 export type DocumentReferenceDetailProps = {
   document: ReferenceDocument;
+  isNewDocument?: boolean;
   onClose: () => void;
   onChanged?: () => void;
+  onCreated?: (documentId: string) => void;
 };
 
 export default function DocumentReferenceDetail({
   document: initialDocument,
+  isNewDocument = false,
   onClose,
   onChanged,
+  onCreated,
 }: DocumentReferenceDetailProps) {
   const utils = trpc.useUtils();
   const [, setLocation] = useLocation();
   const [printOpen, setPrintOpen] = useState(false);
+  const [nativePrintOpen, setNativePrintOpen] = useState(false);
+  const [isNew, setIsNew] = useState(isNewDocument);
   const [activeDocumentId, setActiveDocumentId] = useState(initialDocument.id);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(isNewDocument);
   const [editTitle, setEditTitle] = useState(initialDocument.title);
+  const [editCategory, setEditCategory] = useState(initialDocument.category);
+  const [editDocumentDate, setEditDocumentDate] = useState(
+    initialDocument.documentDate.trim()
+      ? initialDocument.documentDate.slice(0, 10)
+      : ""
+  );
   const [editSubject, setEditSubject] = useState(initialDocument.subject);
   const [editContent, setEditContent] = useState(initialDocument.content);
   const [operation, setOperation] = useState<{
@@ -236,9 +252,10 @@ export default function DocumentReferenceDetail({
   const [isAttaching, setIsAttaching] = useState(false);
   const downloadOperation = useDocumentProgress();
   const attachmentOperation = useDocumentProgress();
-  const documentQuery = trpc.documentStudio.getDocument.useQuery({
-    id: activeDocumentId,
-  });
+  const documentQuery = trpc.documentStudio.getDocument.useQuery(
+    { id: activeDocumentId },
+    { enabled: Boolean(activeDocumentId) && !isNew }
+  );
   const currentDocument = documentQuery.data ?? initialDocument;
   const organizationContext = trpc.organizations.context.useQuery();
   const platformDocumentSettings = trpc.platformDocumentSettings.get.useQuery();
@@ -273,28 +290,45 @@ export default function DocumentReferenceDetail({
   const recipientLine = getDocumentRecipientLine(
     currentDocument.fieldValues ?? {}
   );
-  const documentPreviewContent =
-    currentDocument.status !== "draft"
+  const documentPreviewTitle = isNew ? editTitle : currentDocument.title;
+  const documentPreviewSubject = isNew ? editSubject : currentDocument.subject;
+  const documentPreviewDate = isNew
+    ? editDocumentDate
+    : currentDocument.documentDate;
+  const documentPreviewContent = isNew
+    ? editContent
+    : currentDocument.status !== "draft"
       ? applyDocumentTemplateVariables(currentDocument.content, {
           number: currentDocument.serialCode,
         })
       : currentDocument.content;
   useEffect(() => {
+    if (isNew) return;
     setEditTitle(currentDocument.title);
+    setEditCategory(currentDocument.category);
+    setEditDocumentDate(
+      currentDocument.documentDate.trim()
+        ? currentDocument.documentDate.slice(0, 10)
+        : ""
+    );
     setEditSubject(currentDocument.subject);
     setEditContent(currentDocument.content);
     setEditing(false);
   }, [
+    isNew,
     currentDocument.id,
     currentDocument.updatedAt,
     currentDocument.title,
+    currentDocument.category,
+    currentDocument.documentDate,
     currentDocument.subject,
     currentDocument.content,
   ]);
 
-  const versionsQuery = trpc.documentStudio.listDocumentVersions.useQuery({
-    id: currentDocument.id,
-  });
+  const versionsQuery = trpc.documentStudio.listDocumentVersions.useQuery(
+    { id: currentDocument.id },
+    { enabled: !isNew }
+  );
   const fileUrlQuery = trpc.documentStudio.getFileUrl.useQuery(
     { id: currentDocument.id },
     { enabled: Boolean(currentDocument.file), ...signedFileQueryOptions }
@@ -328,6 +362,26 @@ export default function DocumentReferenceDetail({
     },
     onError: error => toast.error(error.message),
   });
+  const createDocumentMutation = trpc.documentStudio.createDocument.useMutation(
+    {
+      onSuccess: async saved => {
+        await Promise.all([
+          utils.documentStudio.listDocuments.invalidate(),
+          utils.documentStudio.getDocument.invalidate({ id: saved.id }),
+        ]);
+        toast.success("تم حفظ الوثيقة بنجاح");
+        if (onCreated) {
+          onCreated(saved.id);
+        } else {
+          setIsNew(false);
+          setActiveDocumentId(saved.id);
+          setEditing(false);
+          onChanged?.();
+        }
+      },
+      onError: error => toast.error(error.message),
+    }
+  );
   const createReissueMutation = trpc.documentStudio.createDocument.useMutation({
     onSuccess: async saved => {
       await utils.documentStudio.listDocuments.invalidate();
@@ -419,10 +473,13 @@ export default function DocumentReferenceDetail({
   };
 
   const print = () => {
-    showOperation("جارٍ تجهيز نسخة الطباعة…");
-    recordPrintMutation.mutate({ id: currentDocument.id });
-    if (currentDocument.file) setPrintOpen(true);
-    else window.setTimeout(() => window.print(), 500);
+    if (currentDocument.file) {
+      showOperation("جارٍ تجهيز الملف للطباعة…");
+      recordPrintMutation.mutate({ id: currentDocument.id });
+      setPrintOpen(true);
+      return;
+    }
+    setNativePrintOpen(true);
   };
 
   const progressCard =
@@ -604,12 +661,14 @@ export default function DocumentReferenceDetail({
               <X className="size-5" />
             </button>
             <div className="min-w-0">
-              <p className="reference-eyebrow">تفاصيل الوثيقة الرسمية</p>
+              <p className="reference-eyebrow">
+                {isNew ? "مساحة إنشاء وثيقة جديدة" : "تفاصيل الوثيقة الرسمية"}
+              </p>
               <h2
                 id="reference-detail-title"
                 className="truncate text-lg font-bold sm:text-xl"
               >
-                {currentDocument.title}
+                {documentPreviewTitle || (isNew ? "وثيقة جديدة" : "بدون عنوان")}
               </h2>
             </div>
           </div>
@@ -642,8 +701,35 @@ export default function DocumentReferenceDetail({
                   value={editTitle}
                   onChange={event => setEditTitle(event.target.value)}
                   maxLength={256}
+                  placeholder="أدخل عنوان الوثيقة"
                 />
               </label>
+              {isNew ? (
+                <>
+                  <label className="reference-edit-field">
+                    <span>التصنيف</span>
+                    <select
+                      value={editCategory}
+                      onChange={event => setEditCategory(event.target.value)}
+                    >
+                      <option value="general">عام</option>
+                      <option value="administrative">إداري</option>
+                      <option value="personnel">شؤون الموظفين</option>
+                      <option value="correspondence">مراسلات</option>
+                    </select>
+                  </label>
+                  <label className="reference-edit-field">
+                    <span>التاريخ (اختياري)</span>
+                    <input
+                      type="date"
+                      value={editDocumentDate}
+                      onChange={event =>
+                        setEditDocumentDate(event.target.value)
+                      }
+                    />
+                  </label>
+                </>
+              ) : null}
               <label className="reference-edit-field">
                 <span>الموضوع</span>
                 <textarea
@@ -672,8 +758,10 @@ export default function DocumentReferenceDetail({
               <div className="reference-inline-editor__actions">
                 <button
                   type="button"
-                  onClick={() => setEditing(false)}
-                  disabled={updateMutation.isPending}
+                  onClick={() => (isNew ? onClose() : setEditing(false))}
+                  disabled={
+                    updateMutation.isPending || createDocumentMutation.isPending
+                  }
                 >
                   إلغاء
                 </button>
@@ -682,6 +770,31 @@ export default function DocumentReferenceDetail({
                   onClick={() => {
                     if (!editTitle.trim()) {
                       toast.error("أدخل عنوان الوثيقة أولاً");
+                      return;
+                    }
+                    if (isNew) {
+                      const normalizedDate = editDocumentDate
+                        ? new Date(`${editDocumentDate}T00:00:00.000Z`)
+                        : null;
+                      if (
+                        normalizedDate &&
+                        !Number.isFinite(normalizedDate.getTime())
+                      ) {
+                        toast.error("أدخل تاريخاً صالحاً أو اترك الحقل فارغاً");
+                        return;
+                      }
+                      createDocumentMutation.mutate({
+                        title: editTitle.trim(),
+                        category: editCategory,
+                        subject: editSubject.trim(),
+                        content: editContent,
+                        fieldValues: {},
+                        documentDate: normalizedDate
+                          ? normalizedDate.toISOString()
+                          : " ",
+                        templateId: null,
+                        templateRevision: null,
+                      });
                       return;
                     }
                     updateMutation.mutate({
@@ -699,9 +812,15 @@ export default function DocumentReferenceDetail({
                       templateRevision: currentDocument.templateRevision,
                     });
                   }}
-                  disabled={updateMutation.isPending}
+                  disabled={
+                    updateMutation.isPending || createDocumentMutation.isPending
+                  }
                 >
-                  {updateMutation.isPending ? "جارٍ الحفظ…" : "حفظ التعديلات"}
+                  {createDocumentMutation.isPending || updateMutation.isPending
+                    ? "جارٍ الحفظ…"
+                    : isNew
+                      ? "حفظ الوثيقة"
+                      : "حفظ التعديلات"}
                 </button>
               </div>
             </section>
@@ -710,18 +829,19 @@ export default function DocumentReferenceDetail({
           <section className="reference-document-card">
             <div className="reference-document-meta">
               <div>
-                <h3>{currentDocument.title}</h3>
+                <h3>{documentPreviewTitle || "وثيقة جديدة"}</h3>
                 <p>
                   {currentDocument.serialCode || "بدون رقم صادر"} ·{" "}
-                  {formatDate(currentDocument.documentDate)}
+                  {formatDate(documentPreviewDate)}
                 </p>
               </div>
               <span className="reference-verified">
-                <ShieldCheck className="size-4" /> وثيقة موثقة
+                <ShieldCheck className="size-4" />
+                {isNew ? "مسودة غير محفوظة" : "وثيقة موثقة"}
               </span>
             </div>
-            {currentDocument.subject ? (
-              <p className="reference-subject">{currentDocument.subject}</p>
+            {documentPreviewSubject ? (
+              <p className="reference-subject">{documentPreviewSubject}</p>
             ) : null}
             <div className="reference-paper-wrap">
               {currentDocument.file ? (
@@ -769,7 +889,7 @@ export default function DocumentReferenceDetail({
                     headerSettings={platformDocumentSettings.data}
                     serial={currentDocument.serialCode || undefined}
                     date={formatDocumentDate(
-                      currentDocument.documentDate,
+                      documentPreviewDate,
                       platformDocumentSettings.data?.documentDateFormat
                     )}
                   />
@@ -845,116 +965,122 @@ export default function DocumentReferenceDetail({
             />
           ) : null}
 
-          <section className="reference-detail-section">
-            <div className="reference-section-heading reference-section-heading--static">
-              <span className="flex items-center gap-2">
-                <FilePlus2 className="size-5 text-[#61d7a5]" />
-                المرفقات الإضافية
-                <Badge className="bg-white/10 text-white hover:bg-white/10">
-                  {currentDocument.attachments?.length ?? 0}
-                </Badge>
-              </span>
-              <button
-                type="button"
-                className="rounded-md border border-white/15 px-3 py-1.5 text-xs font-semibold text-[#80e5b8] hover:bg-white/5 disabled:opacity-50"
-                onClick={() => attachmentInputRef.current?.click()}
-                disabled={
-                  currentDocument.status !== "draft" ||
-                  isAttaching ||
-                  (currentDocument.attachments?.length ?? 0) >= 20
-                }
-              >
-                {isAttaching ? "جارٍ الإرفاق…" : "إضافة ملف"}
-              </button>
-            </div>
-            <div className="reference-section-body">
-              {(currentDocument.attachments?.length ?? 0) === 0 ? (
-                <p className="text-sm text-white/60">
-                  لا توجد مرفقات إضافية. يمكنك إضافة ملفات Word أو PDF أو صور
-                  إلى المسودة الحالية.
-                </p>
-              ) : (
-                (currentDocument.attachments ?? []).map(attachment => (
-                  <div key={attachment.id} className="reference-version-row">
-                    <FileText className="size-4 shrink-0 text-[#61d7a5]" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">
-                        {attachment.fileName}
-                      </p>
-                      <p className="text-xs text-white/55">
-                        {formatBytes(attachment.sizeBytes)} ·{" "}
-                        {attachment.pageCount > 0
-                          ? `${attachment.pageCount} صفحة · `
-                          : ""}
-                        {formatDate(attachment.uploadedAt)}
-                      </p>
+          {!isNew ? (
+            <section className="reference-detail-section">
+              <div className="reference-section-heading reference-section-heading--static">
+                <span className="flex items-center gap-2">
+                  <FilePlus2 className="size-5 text-[#61d7a5]" />
+                  المرفقات الإضافية
+                  <Badge className="bg-white/10 text-white hover:bg-white/10">
+                    {currentDocument.attachments?.length ?? 0}
+                  </Badge>
+                </span>
+                <button
+                  type="button"
+                  className="rounded-md border border-white/15 px-3 py-1.5 text-xs font-semibold text-[#80e5b8] hover:bg-white/5 disabled:opacity-50"
+                  onClick={() => attachmentInputRef.current?.click()}
+                  disabled={
+                    currentDocument.status !== "draft" ||
+                    isAttaching ||
+                    (currentDocument.attachments?.length ?? 0) >= 20
+                  }
+                >
+                  {isAttaching ? "جارٍ الإرفاق…" : "إضافة ملف"}
+                </button>
+              </div>
+              <div className="reference-section-body">
+                {(currentDocument.attachments?.length ?? 0) === 0 ? (
+                  <p className="text-sm text-white/60">
+                    لا توجد مرفقات إضافية. يمكنك إضافة ملفات Word أو PDF أو صور
+                    إلى المسودة الحالية.
+                  </p>
+                ) : (
+                  (currentDocument.attachments ?? []).map(attachment => (
+                    <div key={attachment.id} className="reference-version-row">
+                      <FileText className="size-4 shrink-0 text-[#61d7a5]" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">
+                          {attachment.fileName}
+                        </p>
+                        <p className="text-xs text-white/55">
+                          {formatBytes(attachment.sizeBytes)} ·{" "}
+                          {attachment.pageCount > 0
+                            ? `${attachment.pageCount} صفحة · `
+                            : ""}
+                          {formatDate(attachment.uploadedAt)}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        className="rounded-md border border-white/15 px-2 py-1 text-xs font-semibold text-[#80e5b8] hover:bg-white/5 disabled:opacity-50"
+                        onClick={() => downloadAttachment(attachment)}
+                        disabled={
+                          !attachmentUrlsQuery.data?.some(
+                            item => item.id === attachment.id
+                          ) || Boolean(downloadOperation.progress)
+                        }
+                      >
+                        تنزيل
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      className="rounded-md border border-white/15 px-2 py-1 text-xs font-semibold text-[#80e5b8] hover:bg-white/5 disabled:opacity-50"
-                      onClick={() => downloadAttachment(attachment)}
-                      disabled={
-                        !attachmentUrlsQuery.data?.some(
-                          item => item.id === attachment.id
-                        ) || Boolean(downloadOperation.progress)
-                      }
+                  ))
+                )}
+              </div>
+            </section>
+          ) : null}
+
+          {!isNew ? (
+            <VersionSection
+              versions={versionsQuery.data ?? []}
+              isLoading={versionsQuery.isLoading}
+              canRestore={currentDocument.status === "draft"}
+              isRestoring={restoreVersionMutation.isPending}
+              onRestore={version => {
+                if (
+                  window.confirm(
+                    `استعادة النسخة ${version}؟ سيتم حفظ الحالة الحالية في سجل الإصدارات.`
+                  )
+                ) {
+                  restoreVersionMutation.mutate({
+                    id: currentDocument.id,
+                    version,
+                    expectedUpdatedAt: currentDocument.updatedAt,
+                  });
+                }
+              }}
+            />
+          ) : null}
+
+          {!isNew ? (
+            <section className="reference-detail-section">
+              <div className="reference-section-heading reference-section-heading--static">
+                <span className="flex items-center gap-2">
+                  <History className="size-5 text-[#61d7a5]" /> سجل التدقيق
+                  والإجراءات
+                </span>
+              </div>
+              <div className="reference-section-body">
+                {auditEvents.map(event => {
+                  const Icon = event.icon;
+                  return (
+                    <div
+                      key={`${event.label}-${event.date}`}
+                      className="reference-audit-row"
                     >
-                      تنزيل
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          </section>
-
-          <VersionSection
-            versions={versionsQuery.data ?? []}
-            isLoading={versionsQuery.isLoading}
-            canRestore={currentDocument.status === "draft"}
-            isRestoring={restoreVersionMutation.isPending}
-            onRestore={version => {
-              if (
-                window.confirm(
-                  `استعادة النسخة ${version}؟ سيتم حفظ الحالة الحالية في سجل الإصدارات.`
-                )
-              ) {
-                restoreVersionMutation.mutate({
-                  id: currentDocument.id,
-                  version,
-                  expectedUpdatedAt: currentDocument.updatedAt,
-                });
-              }
-            }}
-          />
-
-          <section className="reference-detail-section">
-            <div className="reference-section-heading reference-section-heading--static">
-              <span className="flex items-center gap-2">
-                <History className="size-5 text-[#61d7a5]" /> سجل التدقيق
-                والإجراءات
-              </span>
-            </div>
-            <div className="reference-section-body">
-              {auditEvents.map(event => {
-                const Icon = event.icon;
-                return (
-                  <div
-                    key={`${event.label}-${event.date}`}
-                    className="reference-audit-row"
-                  >
-                    <Icon className="size-4 text-[#61d7a5]" />
-                    <span className="flex-1">{event.label}</span>
-                    <time>{formatDate(event.date)}</time>
-                  </div>
-                );
-              })}
-              {auditEvents.length === 0 ? (
-                <p className="text-sm text-white/60">
-                  لا توجد إجراءات مسجلة بعد.
-                </p>
-              ) : null}
-            </div>
-          </section>
+                      <Icon className="size-4 text-[#61d7a5]" />
+                      <span className="flex-1">{event.label}</span>
+                      <time>{formatDate(event.date)}</time>
+                    </div>
+                  );
+                })}
+                {auditEvents.length === 0 ? (
+                  <p className="text-sm text-white/60">
+                    لا توجد إجراءات مسجلة بعد.
+                  </p>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
 
           <section className="reference-action-section">
             <h3 className="reference-actions-title">إجراءات الوثيقة</h3>
@@ -966,89 +1092,95 @@ export default function DocumentReferenceDetail({
                 onClick={download}
                 disabled={Boolean(downloadOperation.progress)}
               />
-              <ActionButton icon={Share2} label="مشاركة" onClick={share} />
-              <ActionButton
-                icon={Pencil}
-                label="تعديل"
-                onClick={() => setEditing(true)}
-                disabled={
-                  currentDocument.status !== "draft" || updateMutation.isPending
-                }
-              />
-              <ActionButton
-                icon={RotateCcw}
-                label="إعادة إصدار"
-                onClick={() => {
-                  if (currentDocument.file) {
-                    toast.info(
-                      "إعادة إصدار الملفات المرفوعة تتطلب إنشاء وثيقة جديدة من الملف الأصلي."
-                    );
-                    return;
-                  }
-                  if (
-                    !window.confirm(
-                      "سيتم إنشاء مسودة مستقلة من محتوى هذه الوثيقة برقم صادر جديد عند إصدارها. هل تريد المتابعة؟"
-                    )
-                  ) {
-                    return;
-                  }
-                  createReissueMutation.mutate({
-                    title: `${currentDocument.title} - إعادة إصدار`.slice(
-                      0,
-                      256
-                    ),
-                    category: currentDocument.category,
-                    subject: currentDocument.subject,
-                    content: currentDocument.content,
-                    fieldValues: currentDocument.fieldValues,
-                    documentDate: currentDocument.documentDate.trim()
-                      ? currentDocument.documentDate
-                      : " ",
-                    templateId: null,
-                    templateRevision: null,
-                  });
-                }}
-                disabled={createReissueMutation.isPending}
-              />
-              <ActionButton
-                icon={Send}
-                label="إصدار"
-                onClick={() =>
-                  issueMutation.mutate({
-                    id: currentDocument.id,
-                    expectedUpdatedAt: currentDocument.updatedAt,
-                  })
-                }
-                disabled={
-                  currentDocument.status !== "draft" || issueMutation.isPending
-                }
-              />
-              <ActionButton
-                icon={Archive}
-                label="أرشفة"
-                onClick={() =>
-                  archiveMutation.mutate({
-                    id: currentDocument.id,
-                    expectedUpdatedAt: currentDocument.updatedAt,
-                  })
-                }
-                disabled={
-                  currentDocument.status !== "issued" ||
-                  archiveMutation.isPending
-                }
-              />
-              <ActionButton
-                icon={Trash2}
-                label="حذف نهائي"
-                onClick={confirmDelete}
-                disabled={deleteMutation.isPending}
-                danger
-              />
+              {!isNew ? (
+                <>
+                  <ActionButton icon={Share2} label="مشاركة" onClick={share} />
+                  <ActionButton
+                    icon={Pencil}
+                    label="تعديل"
+                    onClick={() => setEditing(true)}
+                    disabled={
+                      currentDocument.status !== "draft" ||
+                      updateMutation.isPending
+                    }
+                  />
+                  <ActionButton
+                    icon={RotateCcw}
+                    label="إعادة إصدار"
+                    onClick={() => {
+                      if (currentDocument.file) {
+                        toast.info(
+                          "إعادة إصدار الملفات المرفوعة تتطلب إنشاء وثيقة جديدة من الملف الأصلي."
+                        );
+                        return;
+                      }
+                      if (
+                        !window.confirm(
+                          "سيتم إنشاء مسودة مستقلة من محتوى هذه الوثيقة برقم صادر جديد عند إصدارها. هل تريد المتابعة؟"
+                        )
+                      ) {
+                        return;
+                      }
+                      createReissueMutation.mutate({
+                        title: `${currentDocument.title} - إعادة إصدار`.slice(
+                          0,
+                          256
+                        ),
+                        category: currentDocument.category,
+                        subject: currentDocument.subject,
+                        content: currentDocument.content,
+                        fieldValues: currentDocument.fieldValues,
+                        documentDate: currentDocument.documentDate.trim()
+                          ? currentDocument.documentDate
+                          : " ",
+                        templateId: null,
+                        templateRevision: null,
+                      });
+                    }}
+                    disabled={createReissueMutation.isPending}
+                  />
+                  <ActionButton
+                    icon={Send}
+                    label="إصدار"
+                    onClick={() =>
+                      issueMutation.mutate({
+                        id: currentDocument.id,
+                        expectedUpdatedAt: currentDocument.updatedAt,
+                      })
+                    }
+                    disabled={
+                      currentDocument.status !== "draft" ||
+                      issueMutation.isPending
+                    }
+                  />
+                  <ActionButton
+                    icon={Archive}
+                    label="أرشفة"
+                    onClick={() =>
+                      archiveMutation.mutate({
+                        id: currentDocument.id,
+                        expectedUpdatedAt: currentDocument.updatedAt,
+                      })
+                    }
+                    disabled={
+                      currentDocument.status !== "issued" ||
+                      archiveMutation.isPending
+                    }
+                  />
+                  <ActionButton
+                    icon={Trash2}
+                    label="حذف نهائي"
+                    onClick={confirmDelete}
+                    disabled={deleteMutation.isPending}
+                    danger
+                  />
+                </>
+              ) : null}
             </div>
           </section>
         </main>
       </div>
-      {currentDocument.file && fileUrlQuery.data?.url ? (
+      {!isNew && currentDocument.file && fileUrlQuery.data?.url ? (
         <PrintDialog
           open={printOpen}
           onOpenChange={setPrintOpen}
@@ -1059,6 +1191,20 @@ export default function DocumentReferenceDetail({
           getPrintUrl={async () =>
             (await fileUrlQuery.refetch({ throwOnError: true })).data?.url ?? ""
           }
+        />
+      ) : null}
+      {!currentDocument.file ? (
+        <DocumentStudioPrintDialog
+          open={nativePrintOpen}
+          onOpenChange={setNativePrintOpen}
+          title={documentPreviewTitle || "وثيقة جديدة"}
+          pageElement={paperRef.current}
+          settings={platformDocumentSettings.data}
+          onBeforePrint={async () => {
+            if (!isNew && currentDocument.id) {
+              await recordPrintMutation.mutateAsync({ id: currentDocument.id });
+            }
+          }}
         />
       ) : null}
     </div>
