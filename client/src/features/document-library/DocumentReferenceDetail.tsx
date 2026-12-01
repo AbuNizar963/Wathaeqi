@@ -650,12 +650,14 @@ export default function DocumentReferenceDetail({
               <X className="size-5" />
             </button>
             <div className="min-w-0">
-              <p className="reference-eyebrow">تفاصيل الوثيقة الرسمية</p>
+              <p className="reference-eyebrow">
+                {isNew ? "مساحة إنشاء وثيقة جديدة" : "تفاصيل الوثيقة الرسمية"}
+              </p>
               <h2
                 id="reference-detail-title"
                 className="truncate text-lg font-bold sm:text-xl"
               >
-                {currentDocument.title}
+                {currentDocument.title || (isNew ? "وثيقة جديدة" : "بدون عنوان")}
               </h2>
             </div>
           </div>
@@ -688,6 +690,7 @@ export default function DocumentReferenceDetail({
                   value={editTitle}
                   onChange={event => setEditTitle(event.target.value)}
                   maxLength={256}
+                  placeholder="أدخل عنوان الوثيقة"
                 />
               </label>
               {isNew ? (
@@ -806,14 +809,15 @@ export default function DocumentReferenceDetail({
           <section className="reference-document-card">
             <div className="reference-document-meta">
               <div>
-                <h3>{currentDocument.title}</h3>
+                <h3>{currentDocument.title || "وثيقة جديدة"}</h3>
                 <p>
                   {currentDocument.serialCode || "بدون رقم صادر"} ·{" "}
                   {formatDate(currentDocument.documentDate)}
                 </p>
               </div>
               <span className="reference-verified">
-                <ShieldCheck className="size-4" /> وثيقة موثقة
+                <ShieldCheck className="size-4" />
+                {isNew ? "مسودة غير محفوظة" : "وثيقة موثقة"}
               </span>
             </div>
             {currentDocument.subject ? (
