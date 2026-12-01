@@ -2680,15 +2680,6 @@ export default function DocumentStudioPage() {
               <DocumentReferenceDetail
                 document={referenceDocument}
                 onClose={() => setReferenceDetailDocumentId(null)}
-                onEdit={document => {
-                  setReferenceDetailDocumentId(null);
-                  setIsCreatingDocument(false);
-                  setSelectedDocumentId(document.id);
-                  setPreviewMode(false);
-                  setLocation(
-                    `/documents?document=${encodeURIComponent(document.id)}`
-                  );
-                }}
                 onChanged={() =>
                   void utils.documentStudio.listDocuments.invalidate()
                 }
