@@ -26,6 +26,9 @@ function collectText(value: unknown): string {
   if (node.type === "legacy-text" && typeof node.text === "string")
     return node.text;
   if (node.type === "legacy-html" && typeof node.html === "string") {
+    // Server-side rendering has no DOM parser; keep the value as plain React text.
+    if (typeof DOMParser === "undefined") return node.html;
+
     // Parse legacy markup in an inert document and extract text nodes only.
     // DOMParser decodes entities once; no HTML string is inserted into the live DOM.
     const parsed = new DOMParser().parseFromString(node.html, "text/html");
