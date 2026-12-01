@@ -3,7 +3,10 @@ import {
   invokePagePrint,
   waitForPrintAssets,
 } from "../document-library/printDom";
-import { showDocumentEditorPrintCopies } from "./documentEditorPrintLayout";
+import {
+  showDocumentEditorPrintCopies,
+  syncDocumentEditorPrintCopiesFromTextareas,
+} from "./documentEditorPrintLayout";
 import {
   throwIfAborted,
   type DocumentOperationOptions,
@@ -574,6 +577,7 @@ export function createDocumentStudioVectorPrintClone(
 
   try {
     const clone = source.cloneNode(true) as HTMLElement;
+    syncDocumentEditorPrintCopiesFromTextareas(source, clone);
     const sourceStyle = window.getComputedStyle(source);
     clone.classList.add("document-studio-vector-root");
     clone.removeAttribute("aria-hidden");
