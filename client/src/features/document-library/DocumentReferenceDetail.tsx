@@ -291,9 +291,7 @@ export default function DocumentReferenceDetail({
     currentDocument.fieldValues ?? {}
   );
   const documentPreviewTitle = isNew ? editTitle : currentDocument.title;
-  const documentPreviewSubject = isNew
-    ? editSubject
-    : currentDocument.subject;
+  const documentPreviewSubject = isNew ? editSubject : currentDocument.subject;
   const documentPreviewDate = isNew
     ? editDocumentDate
     : currentDocument.documentDate;
@@ -670,8 +668,7 @@ export default function DocumentReferenceDetail({
                 id="reference-detail-title"
                 className="truncate text-lg font-bold sm:text-xl"
               >
-                {documentPreviewTitle ||
-                  (isNew ? "وثيقة جديدة" : "بدون عنوان")}
+                {documentPreviewTitle || (isNew ? "وثيقة جديدة" : "بدون عنوان")}
               </h2>
             </div>
           </div>
