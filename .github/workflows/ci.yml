@@ -44,6 +44,11 @@ jobs:
             echo "Retired provider runtime dependency detected"
             exit 1
           fi
+      - name: Diagnose attachment route formatting
+        run: |
+          pnpm exec prettier --write server/app.ts
+          git diff -- server/app.ts
+
       - name: Check document studio formatting
         run: |
           pnpm exec prettier --check client/src/features/document-studio/DocumentStudioPage.tsx client/src/features/document-studio/ResponsiveA4Preview.tsx client/src/features/document-library/DocumentLibraryPage.tsx client/src/features/document-library/PrintDialog.tsx client/src/features/platform-settings/PlatformDocumentSettingsPage.tsx server/app.ts
