@@ -28,6 +28,7 @@ const [
   settingsPage,
   documentStudio,
   documentLibraryPage,
+  documentReferenceDetail,
   documentStudioPrintDialog,
   documentPrintSections,
   documentLetterhead,
@@ -54,6 +55,7 @@ const [
     "client/src/features/platform-settings/PlatformDocumentSettingsPage.tsx",
     "client/src/features/document-studio/DocumentStudioPage.tsx",
     "client/src/features/document-library/DocumentLibraryPage.tsx",
+    "client/src/features/document-library/DocumentReferenceDetail.tsx",
     "client/src/features/document-studio/DocumentStudioPrintDialog.tsx",
     "client/src/features/document-studio/documentPrintSections.ts",
     "client/src/features/document-studio/DocumentLetterhead.tsx",
@@ -459,15 +461,16 @@ assert(
 );
 
 assert(
-  countOccurrences(documentLibraryPage, "setPrintOpen(true)") === 1 &&
-    countOccurrences(documentLibraryPage, "deleteDocument.mutate") === 1 &&
-    documentStudio.includes("!item.file &&") &&
-    documentLibraryPage.includes('title="حذف الوثيقة"') &&
-    documentLibraryPage.includes('className="flex justify-end gap-2"') &&
-    documentLibraryPage.includes('className="mt-4 grid grid-cols-2') &&
-    !documentLibraryPage.includes("sticky bottom-0") &&
-    !documentLibraryPage.includes("document-library-fab group fixed"),
-  "The document file preview must expose one print action and one delete action, without duplicate controls in the header and action dock."
+  countOccurrences(documentReferenceDetail, "setPrintOpen(true)") === 1 &&
+    countOccurrences(documentReferenceDetail, "deleteMutation.mutate") === 1 &&
+    documentReferenceDetail.includes('label="حذف نهائي"') &&
+    documentReferenceDetail.includes('label="طباعة"') &&
+    documentLibraryPage.includes("<DocumentReferenceDetail") &&
+    documentStudio.includes("<DocumentReferenceDetail") &&
+    !documentLibraryPage.includes("onEdit={") &&
+    !documentStudio.includes("onEdit={") &&
+    documentStudio.includes("!item.file &&"),
+  "Document actions must remain in the shared reference workspace with one print and delete action and no legacy edit redirect."
 );
 
 assert(
