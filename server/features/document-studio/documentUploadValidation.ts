@@ -16,7 +16,8 @@ const DOCUMENT_MIME_TYPES: Readonly<Record<string, string>> = {
   webp: "image/webp",
 };
 
-export function getAllowedDocumentMimeType(fileName: string): string | null {
+export function getAllowedDocumentMimeType(fileName: unknown): string | null {
+  if (typeof fileName !== "string" || fileName.length > 256) return null;
   const extension = fileName.split(".").pop()?.toLowerCase() ?? "";
   return DOCUMENT_MIME_TYPES[extension] ?? null;
 }
@@ -27,31 +28,45 @@ export function getAllowedDocumentMimeType(fileName: string): string | null {
  * not the safety of every compressed pixel stream.
  */
 export async function isValidDocumentFile(
-  bytes: Uint8Array,
-  fileName: string
+  bytes: unknown,
+  fileName: unknown
 ): Promise<boolean> {
   if (
     !(bytes instanceof Uint8Array) ||
-    bytes.byteLength === 0 ||
-    bytes.byteLength > MAX_DOCUMENT_UPLOAD_BYTES
+    !ArrayBuffer.isView(bytes) ||
+    typeof fileName !== "string"
   ) {
     return false;
   }
+
+  let validatedBytes: Buffer;
+  try {
+    validatedBytes = Buffer.from(bytes);
+  } catch {
+    return false;
+  }
+  if (
+    validatedBytes.byteLength === 0 ||
+    validatedBytes.byteLength > MAX_DOCUMENT_UPLOAD_BYTES
+  ) {
+    return false;
+  }
+
   const mimeType = getAllowedDocumentMimeType(fileName);
   if (!mimeType) return false;
 
   if (mimeType === DOCX_MIME_TYPE) {
     try {
-      validateDocxBytes(bytes);
+      validateDocxBytes(validatedBytes);
       return true;
     } catch {
       return false;
     }
   }
-  if (mimeType === "application/pdf") return validatePdf(bytes);
-  if (mimeType === "image/png") return validatePng(bytes);
-  if (mimeType === "image/jpeg") return validateJpeg(bytes);
-  if (mimeType === "image/webp") return validateWebp(bytes);
+  if (mimeType === "application/pdf") return validatePdf(validatedBytes);
+  if (mimeType === "image/png") return validatePng(validatedBytes);
+  if (mimeType === "image/jpeg") return validateJpeg(validatedBytes);
+  if (mimeType === "image/webp") return validateWebp(validatedBytes);
   return false;
 }
 

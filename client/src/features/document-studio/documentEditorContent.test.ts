@@ -11,6 +11,7 @@ import {
 
 type ElementProps = {
   children?: unknown;
+  className?: string;
   value?: string;
   onChange?: (event: { target: { value: string } }) => void;
 };
@@ -44,6 +45,21 @@ describe("Document Studio safe content editing", () => {
         { type: "paragraph" },
       ],
     });
+  });
+
+  it("keeps legacy HTML as inert text when the DOM parser is unavailable", () => {
+    const { children } = editorChildren({
+      type: "legacy-html",
+      html: "<p>&amp;lt; &amp;amp;lt;</p>",
+    });
+    const preview = children.find(
+      child =>
+        isValidElement(child) &&
+        typeof child.props.className === "string" &&
+        child.props.className.includes("document-editor-copy")
+    ) as ReactElement<ElementProps> | undefined;
+
+    expect(preview?.props.children).toBe("<p>&amp;lt; &amp;amp;lt;</p>");
   });
 
   it("allows plain paragraphs to be edited without losing newlines", () => {

@@ -1,6 +1,16 @@
 packages:
   - .
 
+# Quarantine newly published versions for seven days while preserving frozen-lockfile installs.
+minimumReleaseAge: 10080
+minimumReleaseAgeStrict: true
+minimumReleaseAgeExclude:
+  # Explicitly allow the freshly published security fixes replacing vulnerable versions.
+  - websocket-driver@0.8.2
+  - websocket-extensions@0.3.0
+trustPolicy: no-downgrade
+blockExoticSubdeps: true
+
 patchedDependencies:
   wouter@3.7.1: patches/wouter@3.7.1.patch
   picomatch@4.0.7: patches/picomatch@4.0.7.patch
@@ -31,6 +41,7 @@ overrides:
   esbuild@0.18.20: 0.25.12
   rimraf@5.0.10: 6.1.4
   postcss-selector-parser@6.0.10: 6.1.6
+  websocket-driver: 0.8.2
 
 allowBuilds:
   "@firebase/util": true

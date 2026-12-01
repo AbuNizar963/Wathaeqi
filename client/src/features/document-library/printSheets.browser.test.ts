@@ -140,6 +140,66 @@ describe.skipIf(!chromiumPath)("multi-page print layout in Chromium", () => {
     90_000
   );
 
+  it("creates live cut-mark nodes without parsing HTML", async () => {
+    const bundle = await build({
+      entryPoints: [
+        resolve("client/src/features/document-library/printSheets.ts"),
+      ],
+      bundle: true,
+      write: false,
+      format: "iife",
+      globalName: "printSheetsTest",
+      platform: "browser",
+    });
+    const browser = await chromium.launch({
+      executablePath: chromiumPath,
+      headless: true,
+      args: ["--no-sandbox"],
+    });
+    try {
+      const page = await browser.newPage();
+      await page.goto("data:text/html,<html><body></body></html>");
+      await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
+      const marks = await page.evaluate(() => {
+        const api = (
+          window as unknown as {
+            printSheetsTest: {
+              createCutMarksElement: (
+                pageCount: number,
+                pagesPerSheet: number,
+                orientation: "portrait" | "landscape",
+                cutMarginMm: number,
+                ownerDocument: Document
+              ) => HTMLElement | null;
+            };
+          }
+        ).printSheetsTest;
+        const result = api.createCutMarksElement(4, 4, "portrait", 3, document);
+        if (!result) return null;
+        document.body.append(result);
+        return {
+          tagName: result.tagName,
+          ariaHidden: result.getAttribute("aria-hidden"),
+          markCount: result.querySelectorAll(".cut-mark").length,
+          verticalCount: result.querySelectorAll(".cut-mark--vertical").length,
+          horizontalCount: result.querySelectorAll(".cut-mark--horizontal")
+            .length,
+          hasScript: result.querySelector("script") !== null,
+        };
+      });
+      expect(marks).toEqual({
+        tagName: "DIV",
+        ariaHidden: "true",
+        markCount: 4,
+        verticalCount: 2,
+        horizontalCount: 2,
+        hasScript: false,
+      });
+    } finally {
+      await browser.close();
+    }
+  });
+
   it("keeps four-up pages evenly spaced on a mobile A4 print root", async () => {
     const bundle = await build({
       entryPoints: [
@@ -489,16 +549,37 @@ describe.skipIf(!chromiumPath)("multi-page print layout in Chromium", () => {
         const api = (
           window as unknown as {
             printSheetsTest: {
-              printHtmlDocument: (
-                target: Window,
-                html: string
+              openPrintWindow: (
+                content: unknown,
+                target?: Window
               ) => Promise<void>;
             };
           }
         ).printSheetsTest;
-        await api.printHtmlDocument(
-          window,
-          "<!doctype html><html><head><title>Print fixture</title></head><body><h1>Ready to print</h1></body></html>"
+        const svg =
+          '<svg xmlns="http://www.w3.org/2000/svg" width="794" height="1123"><rect width="794" height="1123" fill="white"/></svg>';
+        await api.openPrintWindow(
+          {
+            pages: [
+              {
+                src: `data:image/svg+xml;base64,${btoa(svg)}`,
+                width: 794,
+                height: 1123,
+              },
+            ],
+            options: {
+              pagesPerSheet: 1,
+              layoutMode: "sequential",
+              orientation: "portrait",
+              marginMm: 0,
+              headerText: "Ready to print",
+              footerText: "",
+              showPageNumbers: false,
+              showCutMarks: false,
+            },
+            title: "Print fixture",
+          },
+          window
         );
       });
       await printPromise;
@@ -508,7 +589,9 @@ describe.skipIf(!chromiumPath)("multi-page print layout in Chromium", () => {
       );
       expect(await page.locator("#wathaeqi-print-root").count()).toBe(1);
       expect(await page.title()).toBe("Print fixture");
-      expect(await page.locator("h1").textContent()).toBe("Ready to print");
+      expect(await page.locator(".sheet-header").textContent()).toBe(
+        "Ready to print"
+      );
       expect(
         await page.evaluate(
           () =>
