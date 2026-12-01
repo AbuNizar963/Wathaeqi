@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   getOrganizationLogoUrl: vi.fn(),
   ensureDepartmentSettings: vi.fn(),
   updateDepartmentSettings: vi.fn(),
+  createManagedUser: vi.fn(),
   writeAuditLog: vi.fn(),
 }));
 
@@ -35,6 +36,11 @@ vi.mock("../audit/appwriteAuditRepository", () => ({
   writeAuditLog: mocks.writeAuditLog,
 }));
 
+vi.mock("../users/userService", () => ({
+  createManagedUser: mocks.createManagedUser,
+  listManagedUsers: vi.fn(),
+}));
+
 import { organizationRouter } from "./organizationRouter";
 
 const adminScope = {
@@ -47,10 +53,8 @@ const adminScope = {
   canAdministrate: true,
 };
 
-function caller() {
-  return organizationRouter.createCaller({
-    user: { id: 7, name: "Admin", organizationId: "org-current" },
-  } as never);
+function caller(user = { id: 7, name: "Admin", organizationId: "org-current" }) {
+  return organizationRouter.createCaller({ user } as never);
 }
 
 beforeEach(() => {
@@ -84,6 +88,57 @@ beforeEach(() => {
     timeFormat: "24",
     numberSystem: "latin",
     logoUrl: null,
+  });
+});
+
+
+describe("organizations.provisionAccount authorization", () => {
+  const input = {
+    organizationId: "org-current",
+    name: "مستخدم جديد",
+    username: "new.user",
+    email: "new.user@example.test",
+    password: "LongPassword123!",
+  };
+
+  it("rejects a non-owner before creating an Appwrite account", async () => {
+    await expect(
+      caller({
+        id: 7,
+        name: "Regular user",
+        username: "regular.user",
+        role: "user",
+        isPlatformOwner: false,
+        organizationId: "org-current",
+      }).provisionAccount(input)
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    expect(mocks.createManagedUser).not.toHaveBeenCalled();
+  });
+
+  it("allows the platform owner to provision an account in the fixed organization", async () => {
+    mocks.createManagedUser.mockResolvedValue({ id: 99, username: "new.user" });
+
+    await expect(
+      caller({
+        id: 7,
+        name: "Platform owner",
+        username: "owner",
+        role: "admin",
+        isPlatformOwner: true,
+        organizationId: "org-current",
+      }).provisionAccount(input)
+    ).resolves.toEqual({ id: 99, username: "new.user" });
+
+    expect(mocks.createManagedUser).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organizationId: "org-current",
+        username: "new.user",
+        role: "user",
+        membershipRole: "member",
+        mustChangePassword: true,
+      })
+    );
   });
 });
 
