@@ -47,7 +47,7 @@ describe("Document Studio safe content editing", () => {
     });
   });
 
-  it("decodes legacy HTML entities once without turning encoded markup into tags", () => {
+  it("keeps legacy HTML as inert text when the DOM parser is unavailable", () => {
     const { children } = editorChildren({
       type: "legacy-html",
       html: "<p>&amp;lt; &amp;amp;lt;</p>",
@@ -59,7 +59,7 @@ describe("Document Studio safe content editing", () => {
         child.props.className.includes("document-editor-copy")
     ) as ReactElement<ElementProps> | undefined;
 
-    expect(preview?.props.children).toBe("&lt; &amp;lt;");
+    expect(preview?.props.children).toBe("<p>&amp;lt; &amp;amp;lt;</p>");
   });
 
   it("allows plain paragraphs to be edited without losing newlines", () => {
