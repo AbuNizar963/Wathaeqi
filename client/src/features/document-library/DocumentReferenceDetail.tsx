@@ -241,13 +241,13 @@ export default function DocumentReferenceDetail({
   const currentDocument = documentQuery.data ?? initialDocument;
   const organizationContext = trpc.organizations.context.useQuery();
   const documentOrganizationId =
-    currentDocument.organizationId ?? organizationContext.data?.organizationId;
+    currentDocument.organizationId ??
+    organizationContext.data?.organizationId;
   const letterheadSettings = trpc.documentStudio.getLetterheadSettings.useQuery(
     { organizationId: documentOrganizationId },
     { enabled: Boolean(documentOrganizationId) }
   );
-  const platformDocumentSettings =
-    trpc.platformDocumentSettings.get.useQuery();
+  const platformDocumentSettings = trpc.platformDocumentSettings.get.useQuery();
   const documentSettings = platformDocumentSettings.data;
   const letterhead = letterheadSettings.data;
   const organizationName =
@@ -735,15 +735,21 @@ export default function DocumentReferenceDetail({
                       documentSettings?.watermarkText?.replace(/^وثائقي$/, "") ??
                       ""
                     }
-                    opacityPercent={documentSettings?.watermarkOpacityPercent ?? 12}
-                    scalePercent={documentSettings?.watermarkScalePercent ?? 100}
+                    opacityPercent={
+                      documentSettings?.watermarkOpacityPercent ?? 12
+                    }
+                    scalePercent={
+                      documentSettings?.watermarkScalePercent ?? 100
+                    }
                     showMinistryText={
                       documentSettings?.showMinistryWatermarkText ?? true
                     }
                   />
                   <DocumentLetterhead
                     logoUrl={logoUrl}
-                    dividerColor={documentSettings?.headerDividerColor ?? "#334155"}
+                    dividerColor={
+                      documentSettings?.headerDividerColor ?? "#334155"
+                    }
                     headerSettings={documentSettings}
                     serial={currentDocument.serialCode}
                     date={formatDocumentDate(
@@ -763,8 +769,11 @@ export default function DocumentReferenceDetail({
                         style={{
                           fontFamily:
                             documentSettings?.recipientFontFamily ?? "Cairo",
-                          fontSize: `${documentSettings?.recipientFontSizePt ?? 12}pt`,
-                          fontWeight: documentSettings?.recipientFontWeight ?? 600,
+                          fontSize: `${
+                            documentSettings?.recipientFontSizePt ?? 12
+                          }pt`,
+                          fontWeight:
+                            documentSettings?.recipientFontWeight ?? 600,
                           color: documentSettings?.recipientFontColor ?? "#0f172a",
                         }}
                       >
