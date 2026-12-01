@@ -6,6 +6,14 @@ import {
 } from "./documentEditorContent";
 
 type EditorContentValue = Record<string, unknown>;
+const LEGACY_HTML_ENTITIES: Readonly<Record<string, string>> = {
+  "&nbsp;": " ",
+  "&amp;": "&",
+  "&lt;": "<",
+  "&gt;": ">",
+  "&quot;": '"',
+  "&#39;": "'",
+};
 const EDITOR_TEXTAREA_CLASS_NAME =
   "min-h-[570px] resize-none overflow-hidden rounded-none border-0 bg-transparent p-0 text-right text-[16px] leading-[2] shadow-none focus-visible:ring-0";
 
@@ -34,15 +42,7 @@ function collectText(value: unknown): string {
       // nested entities twice (for example &amp;lt; into a literal '<').
       .replace(
         /&(?:nbsp|amp|lt|gt|quot|#39);/gi,
-        entity =>
-          ({
-            "&nbsp;": " ",
-            "&amp;": "&",
-            "&lt;": "<",
-            "&gt;": ">",
-            "&quot;": '"',
-            "&#39;": "'",
-          })[entity.toLowerCase()] ?? entity
+        entity => LEGACY_HTML_ENTITIES[entity.toLowerCase()] ?? entity
       )
       .trim();
   }
