@@ -26,11 +26,11 @@ function collectText(value: unknown): string {
   if (node.type === "legacy-text" && typeof node.text === "string")
     return node.text;
   if (node.type === "legacy-html" && typeof node.html === "string") {
-    // Server-side rendering has no DOM parser; keep the value as plain React text.
+    // Server rendering has no DOM parser; retain the value as plain React text.
     if (typeof DOMParser === "undefined") return node.html;
 
-    // Parse legacy markup in an inert document and extract text nodes only.
-    // DOMParser decodes entities once; no HTML string is inserted into the live DOM.
+    // Parse in an inert document and extract text nodes only.
+    // DOMParser decodes entities once without inserting HTML into the live DOM.
     const parsed = new DOMParser().parseFromString(node.html, "text/html");
     const blockTags = new Set([
       "ADDRESS",
@@ -55,18 +55,27 @@ function collectText(value: unknown): string {
       "UL",
     ]);
     const extractText = (current: Node): string => {
-      if (current.nodeType === Node.TEXT_NODE) return current.nodeValue ?? "";
+      if (current.nodeType === Node.TEXT_NODE) {
+        return current.nodeValue ?? "";
+      }
       if (current.nodeType !== Node.ELEMENT_NODE) return "";
 
       const element = current as Element;
-      if (element.tagName === "SCRIPT" || element.tagName === "STYLE") return "";
-      if (element.tagName === "BR") return "\\n";
+      if (
+        element.tagName === "SCRIPT" ||
+        element.tagName === "STYLE"
+      ) {
+        return "";
+      }
+      if (element.tagName === "BR") return "\n";
 
       const text = Array.from(element.childNodes, extractText).join("");
-      return blockTags.has(element.tagName) ? `${text}\\n` : text;
+      return blockTags.has(element.tagName) ? \`${text}\n\` : text;
     };
 
-    return extractText(parsed.body).replace(/\\n{3,}/g, "\\n\\n").trim();
+    return extractText(parsed.body)
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
   }
   if (node.type === "text" && typeof node.text === "string") return node.text;
   const children = Array.isArray(node.content) ? node.content : [];
