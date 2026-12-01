@@ -620,7 +620,7 @@ export default function DocumentReferenceDetail({
               <ActionButton
                 icon={FilePlus2}
                 label="إرفاق"
-                onClick={() => toast.info("الإرفاق متاح من شاشة تعديل الوثيقة")}
+                onClick={() => toast.info("الإرفاق ملف بوثيقة موجودة لم يُفعّل بعد في الخادم؛ لم يتم رفع ملف أو إنشاء سجل منفصل.")}
               />
               <ActionButton icon={Printer} label="طباعة" onClick={print} />
               <ActionButton
