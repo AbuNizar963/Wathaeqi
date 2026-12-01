@@ -1,13 +1,12 @@
 import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Redirect, Route, Switch, useSearch } from "wouter";
+import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import DashboardLayout from "./components/DashboardLayout";
 import OwnerUserManagement from "./features/users/OwnerUserManagement";
 import PlatformDocumentSettingsPage from "./features/platform-settings/PlatformDocumentSettingsPage";
 import WorkspacePage from "./features/workspace/WorkspacePage";
-import { legacyWorkspaceTarget } from "./features/document-studio/workspaceRoutes";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { PwaInstallProvider } from "./contexts/PwaInstallContext";
 
@@ -26,13 +25,6 @@ function DashboardPage({ children }: { children: React.ReactNode }) {
       <DashboardLayout>{children}</DashboardLayout>
       <OwnerUserManagement />
     </>
-  );
-}
-
-function LegacyWorkspaceRoute() {
-  const search = useSearch();
-  return (
-    <Redirect to={legacyWorkspaceTarget(search ? `?${search}` : "")} replace />
   );
 }
 
@@ -65,7 +57,11 @@ function Router() {
             <DocumentStudioPage />
           </DashboardPage>
         </Route>
-        <Route path="/studio" component={LegacyWorkspaceRoute} />
+        <Route path="/studio">
+          <DashboardPage>
+            <DocumentStudioPage />
+          </DashboardPage>
+        </Route>
         <Route path="/dashboard">
           <DashboardPage>
             <WorkspacePage section="dashboard" />
@@ -97,7 +93,11 @@ function Router() {
           </DashboardPage>
         </Route>
         <Route path="/terms" component={Terms} />
-        <Route path="/" component={LegacyWorkspaceRoute} />
+        <Route path="/">
+          <DashboardPage>
+            <DocumentStudioPage />
+          </DashboardPage>
+        </Route>
         <Route path="/404">
           <DashboardPage>
             <NotFound />
