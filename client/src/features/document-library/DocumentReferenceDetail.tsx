@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
   ArrowDownToLine,
@@ -194,6 +194,10 @@ export default function DocumentReferenceDetail({
 }: DocumentReferenceDetailProps) {
   const utils = trpc.useUtils();
   const [printOpen, setPrintOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editTitle, setEditTitle] = useState(initialDocument.title);
+  const [editSubject, setEditSubject] = useState(initialDocument.subject);
+  const [editContent, setEditContent] = useState(initialDocument.content);
   const [operation, setOperation] = useState<{
     progress: number;
     message: string;
@@ -204,6 +208,13 @@ export default function DocumentReferenceDetail({
     id: initialDocument.id,
   });
   const currentDocument = documentQuery.data ?? initialDocument;
+  useEffect(() => {
+    setEditTitle(currentDocument.title);
+    setEditSubject(currentDocument.subject);
+    setEditContent(currentDocument.content);
+    setEditing(false);
+  }, [currentDocument.id, currentDocument.updatedAt]);
+
   const versionsQuery = trpc.documentStudio.listDocumentVersions.useQuery({
     id: currentDocument.id,
   });
@@ -229,6 +240,19 @@ export default function DocumentReferenceDetail({
         id: currentDocument.id,
       });
       void utils.documentStudio.listDocuments.invalidate();
+      onChanged?.();
+    },
+    onError: error => toast.error(error.message),
+  });
+  const updateMutation = trpc.documentStudio.updateDocument.useMutation({
+    onSuccess: async saved => {
+      await Promise.all([
+        utils.documentStudio.getDocument.invalidate({ id: saved.id }),
+        utils.documentStudio.listDocuments.invalidate(),
+        utils.documentStudio.listDocumentVersions.invalidate({ id: saved.id }),
+      ]);
+      setEditing(false);
+      toast.success("تم حفظ تعديلات الوثيقة");
       onChanged?.();
     },
     onError: error => toast.error(error.message),
@@ -371,6 +395,53 @@ export default function DocumentReferenceDetail({
         </header>
 
         <main className="reference-detail-content">
+          {editing ? (
+            <section className="reference-inline-editor" aria-label="تحرير الوثيقة">
+              <div className="reference-inline-editor__heading">
+                <div>
+                  <h3>تحرير الوثيقة داخل مساحة العمل</h3>
+                  <p>تُحفظ التعديلات في سجل الإصدارات مع الاحتفاظ ببيانات الوثيقة.</p>
+                </div>
+                <Badge className="bg-[#61d7a5]/15 text-[#80e5b8] hover:bg-[#61d7a5]/15">وضع التحرير</Badge>
+              </div>
+              <label className="reference-edit-field">
+                <span>عنوان الوثيقة</span>
+                <input value={editTitle} onChange={event => setEditTitle(event.target.value)} maxLength={180} />
+              </label>
+              <label className="reference-edit-field">
+                <span>الموضوع</span>
+                <textarea value={editSubject} onChange={event => setEditSubject(event.target.value)} rows={2} maxLength={2000} />
+              </label>
+              {currentDocument.file ? (
+                <p className="reference-edit-note">هذه وثيقة مرفوعة؛ يمكن تحديث بياناتها هنا، أما تعديل محتوى الملف فيتطلب رفع نسخة ملف جديدة حتى لا يتغير الملف الأصلي دون قصد.</p>
+              ) : (
+                <div className="reference-inline-editor__paper">
+                  <DocumentEditor content={editContent} onChange={setEditContent} editable containerClassName="border-0 shadow-none" />
+                </div>
+              )}
+              <div className="reference-inline-editor__actions">
+                <button type="button" onClick={() => setEditing(false)} disabled={updateMutation.isPending}>إلغاء</button>
+                <button type="button" onClick={() => {
+                  if (!editTitle.trim()) { toast.error("أدخل عنوان الوثيقة أولاً"); return; }
+                  updateMutation.mutate({
+                    id: currentDocument.id,
+                    expectedUpdatedAt: currentDocument.updatedAt,
+                    title: editTitle.trim(),
+                    category: currentDocument.category,
+                    subject: editSubject,
+                    content: editContent,
+                    fieldValues: currentDocument.fieldValues,
+                    documentDate: currentDocument.documentDate,
+                    templateId: currentDocument.templateId,
+                    templateRevision: currentDocument.templateRevision,
+                  });
+                }} disabled={updateMutation.isPending}>
+                  {updateMutation.isPending ? "جارٍ الحفظ…" : "حفظ التعديلات"}
+                </button>
+              </div>
+            </section>
+          ) : null}
+
           <section className="reference-document-card">
             <div className="reference-document-meta">
               <div>
@@ -506,12 +577,12 @@ export default function DocumentReferenceDetail({
               <ActionButton
                 icon={Pencil}
                 label="تعديل"
-                onClick={() => onEdit(currentDocument)}
+                onClick={() => setEditing(true)}
               />
               <ActionButton
                 icon={RotateCcw}
                 label="إعادة إصدار"
-                onClick={() => onEdit(currentDocument)}
+                onClick={() => setEditing(true)}
               />
               <ActionButton
                 icon={Send}
