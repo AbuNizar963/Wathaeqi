@@ -306,7 +306,7 @@ export const organizationRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      requireOwner(ctx);
+      await requireOwner(ctx);
       const scope = await resolveOrganizationScope(ctx.user);
       if (input.organizationId !== scope.organizationId) {
         throw new TRPCError({
