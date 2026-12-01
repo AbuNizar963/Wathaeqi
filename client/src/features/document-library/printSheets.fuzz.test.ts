@@ -37,9 +37,7 @@ const optionalAndNonFiniteNumberArbitrary = fc.oneof(
 );
 
 describe("document print layout property fuzzing", () => {
-  it(
-    "groups pages without losing, duplicating, or reordering source pages",
-    () => {
+  it("preserves grouping order and all source pages", () => {
     fc.assert(
       fc.property(
         pagesArbitrary,
@@ -63,7 +61,7 @@ describe("document print layout property fuzzing", () => {
     );
   });
 
-  it("keeps sequential print sheets equivalent to source-page grouping", () => {
+  it("keeps sequential sheets equivalent to grouping", () => {
     fc.assert(
       fc.property(
         pagesArbitrary,
@@ -78,7 +76,7 @@ describe("document print layout property fuzzing", () => {
     );
   });
 
-  it("repeats each source page exactly the requested number of times", () => {
+  it("repeats each page exactly the requested count", () => {
     fc.assert(
       fc.property(
         pagesArbitrary,
@@ -100,7 +98,7 @@ describe("document print layout property fuzzing", () => {
     );
   });
 
-  it("normalizes physical print margins to the supported range", () => {
+  it("clamps physical margins to the supported range", () => {
     fc.assert(
       fc.property(optionalAndNonFiniteNumberArbitrary, value => {
         const normalized = normalizePrintMarginMm(value);
@@ -114,7 +112,7 @@ describe("document print layout property fuzzing", () => {
     );
   });
 
-  it("normalizes cut margins to the supported range", () => {
+  it("clamps cut margins to the supported range", () => {
     fc.assert(
       fc.property(optionalAndNonFiniteNumberArbitrary, value => {
         const normalized = normalizeCutMarginMm(value);
@@ -128,7 +126,7 @@ describe("document print layout property fuzzing", () => {
     );
   });
 
-  it("returns a minimal positive grid for every supported sheet count", () => {
+  it("creates a minimal positive grid for each sheet count", () => {
     fc.assert(
       fc.property(
         pagesPerSheetArbitrary,
