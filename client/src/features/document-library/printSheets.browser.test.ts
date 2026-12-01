@@ -140,6 +140,65 @@ describe.skipIf(!chromiumPath)("multi-page print layout in Chromium", () => {
     90_000
   );
 
+  it("creates live cut-mark nodes without parsing HTML", async () => {
+    const bundle = await build({
+      entryPoints: [
+        resolve("client/src/features/document-library/printSheets.ts"),
+      ],
+      bundle: true,
+      write: false,
+      format: "iife",
+      globalName: "printSheetsTest",
+      platform: "browser",
+    });
+    const browser = await chromium.launch({
+      executablePath: chromiumPath,
+      headless: true,
+      args: ["--no-sandbox"],
+    });
+    try {
+      const page = await browser.newPage();
+      await page.goto("data:text/html,<html><body></body></html>");
+      await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
+      const marks = await page.evaluate(() => {
+        const api = (
+          window as unknown as {
+            printSheetsTest: {
+              createCutMarksElement: (
+                pageCount: number,
+                pagesPerSheet: number,
+                orientation: "portrait" | "landscape",
+                cutMarginMm: number,
+                ownerDocument: Document
+              ) => HTMLElement | null;
+            };
+          }
+        ).printSheetsTest;
+        const result = api.createCutMarksElement(4, 4, "portrait", 3, document);
+        if (!result) return null;
+        document.body.append(result);
+        return {
+          tagName: result.tagName,
+          ariaHidden: result.getAttribute("aria-hidden"),
+          markCount: result.querySelectorAll(".cut-mark").length,
+          verticalCount: result.querySelectorAll(".cut-mark--vertical").length,
+          horizontalCount: result.querySelectorAll(".cut-mark--horizontal").length,
+          hasScript: result.querySelector("script") !== null,
+        };
+      });
+      expect(marks).toEqual({
+        tagName: "DIV",
+        ariaHidden: "true",
+        markCount: 4,
+        verticalCount: 2,
+        horizontalCount: 2,
+        hasScript: false,
+      });
+    } finally {
+      await browser.close();
+    }
+  });
+
   it("keeps four-up pages evenly spaced on a mobile A4 print root", async () => {
     const bundle = await build({
       entryPoints: [
