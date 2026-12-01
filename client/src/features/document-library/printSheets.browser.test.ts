@@ -489,11 +489,15 @@ describe.skipIf(!chromiumPath)("multi-page print layout in Chromium", () => {
         const api = (
           window as unknown as {
             printSheetsTest: {
-              openPrintWindow: (content: unknown, target?: Window) => Promise<void>;
+              openPrintWindow: (
+                content: unknown,
+                target?: Window
+              ) => Promise<void>;
             };
           }
         ).printSheetsTest;
-        const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="794" height="1123"><rect width="794" height="1123" fill="white"/></svg>';
+        const svg =
+          '<svg xmlns="http://www.w3.org/2000/svg" width="794" height="1123"><rect width="794" height="1123" fill="white"/></svg>';
         await api.openPrintWindow(
           {
             pages: [
@@ -525,7 +529,9 @@ describe.skipIf(!chromiumPath)("multi-page print layout in Chromium", () => {
       );
       expect(await page.locator("#wathaeqi-print-root").count()).toBe(1);
       expect(await page.title()).toBe("Print fixture");
-      expect(await page.locator(".sheet-header").textContent()).toBe("Ready to print");
+      expect(await page.locator(".sheet-header").textContent()).toBe(
+        "Ready to print"
+      );
       expect(
         await page.evaluate(
           () =>
