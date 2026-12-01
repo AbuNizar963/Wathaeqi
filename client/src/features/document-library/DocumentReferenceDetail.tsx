@@ -761,8 +761,8 @@ export default function DocumentReferenceDetail({
                       100
                     }
                     showMinistryText={
-                      platformDocumentSettings.data?.showMinistryWatermarkText ??
-                      true
+                      platformDocumentSettings.data
+                        ?.showMinistryWatermarkText ?? true
                     }
                   />
                   <DocumentLetterhead
