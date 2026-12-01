@@ -51,9 +51,13 @@ describe("Document Studio integration boundaries", () => {
     expect(pageSource).toContain("documentsQuery.isLoading");
     expect(pageSource).toContain("documentsQuery.isError");
     expect(pageSource).toContain("routeSearch.trim()");
-    expect(pageSource).toContain(".filter(document => !isLegacyStarterDraft(document))");
+    expect(pageSource).toContain(
+      ".filter(document => !isLegacyStarterDraft(document))"
+    );
     expect(pageSource).toContain("new Date(right.updatedAt).getTime()");
-    expect(pageSource).toContain("setReferenceDetailDocumentId(latestDocument.id)");
+    expect(pageSource).toContain(
+      "setReferenceDetailDocumentId(latestDocument.id)"
+    );
     expect(pageSource).toContain("/documents?reference=");
   });
 
