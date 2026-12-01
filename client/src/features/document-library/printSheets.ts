@@ -219,7 +219,11 @@ export function createCutMarksElement(
     if (row < rows - 1 && index + columns < actualPageCount) {
       const mark = ownerDocument.createElement("span");
       mark.className = "cut-mark cut-mark--horizontal";
-      mark.style.left = gridAxisPosition(column / columns, column / columns, gap);
+      mark.style.left = gridAxisPosition(
+        column / columns,
+        column / columns,
+        gap
+      );
       mark.style.top = gridAxisPosition(
         (row + 1) / rows,
         (row + 1) / rows - 0.5,
