@@ -241,15 +241,13 @@ export default function DocumentReferenceDetail({
   });
   const currentDocument = documentQuery.data ?? initialDocument;
   const organizationContext = trpc.organizations.context.useQuery();
-  const platformDocumentSettings =
-    trpc.platformDocumentSettings.get.useQuery();
+  const platformDocumentSettings = trpc.platformDocumentSettings.get.useQuery();
   const documentOrganizationId =
     currentDocument.organizationId ?? organizationContext.data?.organizationId;
-  const letterheadSettings =
-    trpc.documentStudio.getLetterheadSettings.useQuery(
-      { organizationId: documentOrganizationId },
-      { enabled: Boolean(documentOrganizationId) }
-    );
+  const letterheadSettings = trpc.documentStudio.getLetterheadSettings.useQuery(
+    { organizationId: documentOrganizationId },
+    { enabled: Boolean(documentOrganizationId) }
+  );
   const documentHeader = letterheadSettings.data;
   const organizationName =
     documentHeader?.departmentName ??
