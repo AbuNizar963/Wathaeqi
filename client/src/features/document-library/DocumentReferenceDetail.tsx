@@ -751,8 +751,8 @@ export default function DocumentReferenceDetail({
                       ) ?? ""
                     }
                     opacityPercent={
-                      platformDocumentSettings.data
-                        ?.watermarkOpacityPercent ?? 12
+                      platformDocumentSettings.data?.watermarkOpacityPercent ??
+                      12
                     }
                     scalePercent={
                       platformDocumentSettings.data?.watermarkScalePercent ??
