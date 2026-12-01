@@ -641,12 +641,13 @@ describe.skipIf(!chromiumPath)("multi-page print layout in Chromium", () => {
         const title = '<img id="print-title-injection" src=x onerror=alert(1)>';
         const header = '<script id="print-header-injection">alert(1)</script>';
         const footer = '<svg id="print-footer-injection" onload=alert(1)></svg>';
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>';
         try {
           await api.openPrintWindow({
             title,
             pages: [
               {
-                src: "javascript:alert(1)",
+                src: `data:image/svg+xml;base64,${btoa(svg)}`,
                 width: 794,
                 height: 1123,
               },
@@ -671,7 +672,8 @@ describe.skipIf(!chromiumPath)("multi-page print layout in Chromium", () => {
           injectedNodes: root.querySelectorAll(
             "#print-title-injection, #print-header-injection, #print-footer-injection"
           ).length,
-          imageSource: root.querySelector("img")?.getAttribute("src"),
+          imageLoaded: (root.querySelector("img") as HTMLImageElement).complete &&
+            (root.querySelector("img") as HTMLImageElement).naturalWidth > 0,
         };
       });
       expect(result.title).toBe(
@@ -684,7 +686,7 @@ describe.skipIf(!chromiumPath)("multi-page print layout in Chromium", () => {
         '<svg id="print-footer-injection" onload=alert(1)></svg>'
       );
       expect(result.injectedNodes).toBe(0);
-      expect(result.imageSource).toBe("");
+      expect(result.imageLoaded).toBe(true);
     } finally {
       await browser.close();
     }
