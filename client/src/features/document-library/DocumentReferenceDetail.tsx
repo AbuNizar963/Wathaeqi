@@ -341,11 +341,17 @@ export default function DocumentReferenceDetail({
       documentId: currentDocument.id,
       title: currentDocument.title,
       text: currentDocument.subject || currentDocument.title,
-    }).then(result =>
-      toast.success(
-        result === "copied" ? "تم نسخ رابط الوثيقة" : "تمت مشاركة الوثيقة"
+    })
+      .then(result =>
+        toast.success(
+          result === "copied" ? "تم نسخ رابط الوثيقة" : "تمت مشاركة الوثيقة"
+        )
       )
-    );
+      .catch(error =>
+        toast.error(
+          error instanceof Error ? error.message : "تعذرت مشاركة الوثيقة"
+        )
+      );
   };
 
   const download = () => {
