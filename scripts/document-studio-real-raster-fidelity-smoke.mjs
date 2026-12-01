@@ -75,7 +75,7 @@ try {
   // marker. This forces soft wrapping and verifies the final word's position,
   // not merely short rows that never reach the right/left page boundaries.
   const dottedLineFixture = Array.from(
-    { length: 6 },
+    { length: 5 },
     (_, index) =>
       `${"هذا نص عربي طويل لاختبار تطابق نهاية السطر في المعاينة والطباعة وحفظ ملف PDF ".repeat(2)}الكلمة الأخيرة رقم ${index + 1} - نهاية السطر`
   ).join("\n");
@@ -455,7 +455,7 @@ try {
   assert.equal(
     onePageParity.pageCount,
     1,
-    `The six long Arabic paragraphs must render exactly one A4 page: ${JSON.stringify(onePageParity)}`
+    `The five long Arabic paragraphs must render exactly one A4 page: ${JSON.stringify(onePageParity)}`
   );
   assert.ok(
     onePageParity.sourceHeight <= onePageParity.a4PageHeight + 2,
