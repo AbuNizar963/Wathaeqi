@@ -15,7 +15,7 @@
     "check": "tsc --noEmit",
     "check:responsive-shell": "node scripts/verify-responsive-shell.mjs",
     "test:overlay-ui": "node scripts/overlay-ui.browser.test.mjs",
-    "lint": "prettier --check \"client/**/*.{ts,tsx,css,json,md}\" \"server/**/*.ts\" \"shared/**/*.ts\" \"scripts/**/*.mjs\" package.json",
+    "lint": "prettier --check \"client/**/*.{ts,tsx,css,json,md}\" \"server/**/*.ts\" \"shared/**/*.ts\" \"scripts/**/*.mjs\" \"appwrite/functions/**/*.{ts,js,mjs,json}\" package.json",
     "format": "prettier --write .",
     "test": "vitest run",
     "appwrite:schema:check": "tsx scripts/appwrite-schema.ts --check",
