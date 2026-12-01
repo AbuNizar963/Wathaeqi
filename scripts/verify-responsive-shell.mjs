@@ -541,7 +541,7 @@ assert(
   documentVersionHistory.includes("aria-expanded={expanded}") &&
     documentVersionHistory.includes("max-h-56") &&
     documentVersionHistory.includes("overflow-y-auto") &&
-    documentVersionHistory.includes("لا يُحفظ المحتوى تلقائيًا") &&
+    documentVersionHistory.includes("تُحفظ التعديلات الفعلية فقط") &&
     documentVersionHistory.includes("احفظ التغييرات الحالية"),
   "Version history must remain collapsed by default, compact and internally scrollable, with clear manual-save and restore states."
 );
