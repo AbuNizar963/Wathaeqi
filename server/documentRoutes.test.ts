@@ -128,20 +128,17 @@ function attachmentRequest(
   name = fileName,
   headers: Record<string, string> = {}
 ) {
-  return fetch(
-    `${baseUrl}/api/documents/${documentId}/attachments/upload`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/octet-stream",
-        "x-file-name": encodeURIComponent(name),
-        "x-document-updated-at": "2026-11-20T12:00:00.000Z",
-        "x-file-page-count": "2",
-        ...headers,
-      },
-      body,
-    }
-  );
+  return fetch(`${baseUrl}/api/documents/${documentId}/attachments/upload`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/octet-stream",
+      "x-file-name": encodeURIComponent(name),
+      "x-document-updated-at": "2026-11-20T12:00:00.000Z",
+      "x-file-page-count": "2",
+      ...headers,
+    },
+    body,
+  });
 }
 
 function uploadRequest(
@@ -292,9 +289,15 @@ describe("authenticated document HTTP routes", () => {
 
   it("rejects stale document versions before uploading an attachment", async () => {
     await withServer(async baseUrl => {
-      const response = await attachmentRequest(baseUrl, validDocx, "document-1", fileName, {
-        "x-document-updated-at": "2026-11-19T12:00:00.000Z",
-      });
+      const response = await attachmentRequest(
+        baseUrl,
+        validDocx,
+        "document-1",
+        fileName,
+        {
+          "x-document-updated-at": "2026-11-19T12:00:00.000Z",
+        }
+      );
       expect(response.status).toBe(409);
       expect(mocks.upload).not.toHaveBeenCalled();
     });
