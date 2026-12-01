@@ -743,6 +743,14 @@ export function createApp(
         });
         uploaded = true;
 
+        const latestScope = await resolveOrganizationScope(user);
+        if (latestScope.organizationId !== organizationId) {
+          throw Object.assign(
+            new Error("تغيرت صلاحيات الجهة أثناء رفع المرفق."),
+            { code: 403 }
+          );
+        }
+
         const updated = await addOfficialDocumentAttachment(
           user.authUserId,
           documentId,
@@ -817,8 +825,9 @@ export function createApp(
           (error &&
             typeof error === "object" &&
             "code" in error &&
-            Number((error as { code?: unknown }).code) >= 400 &&
-            Number((error as { code?: unknown }).code) < 500);
+            (String((error as { code?: unknown }).code) === "FORBIDDEN" ||
+              (Number((error as { code?: unknown }).code) >= 400 &&
+                Number((error as { code?: unknown }).code) < 500)));
         if (uploaded && definitiveRejection) {
           try {
             await storage.remove?.(storageKey);
@@ -839,6 +848,17 @@ export function createApp(
 
         if (error instanceof DocumentStudioConflictError) {
           res.status(409).json({ error: error.message });
+          return;
+        }
+        if (
+          error &&
+          typeof error === "object" &&
+          "code" in error &&
+          String((error as { code?: unknown }).code) === "FORBIDDEN"
+        ) {
+          res.status(403).json({
+            error: "لم تعد تملك صلاحية إرفاق ملف بهذه الوثيقة.",
+          });
           return;
         }
         console.error("[documents/attachments] upload failed");
