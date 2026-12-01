@@ -30,6 +30,7 @@ import DocumentSignatureBlock from "../document-studio/DocumentSignatureBlock";
 import ResponsiveA4Preview from "../document-studio/ResponsiveA4Preview";
 import {
   documentFileUrl,
+  downloadA4PageAsPng,
   downloadDocumentFile,
   shareDocument,
 } from "../document-studio/documentActions";
@@ -348,20 +349,29 @@ export default function DocumentReferenceDetail({
   };
 
   const download = () => {
-    if (!currentDocument.file) {
-      toast.info(
-        "التنزيل المباشر متاح للملفات المرفقة؛ استخدم الطباعة لحفظ الوثيقة الرسمية."
-      );
+    const fileName = currentDocument.file
+      ? currentDocument.file.fileName
+      : `${(currentDocument.title || "وثيقة")
+          .replace(/[\\/:*?"<>|]+/g, "-")
+          .trim() || "وثيقة"}.png`;
+    const page = paperRef.current;
+
+    if (!currentDocument.file && !page) {
+      toast.error("تعذر العثور على صفحة الوثيقة الحالية");
       return;
     }
+
     void downloadOperation
       .run(options =>
-        downloadDocumentFile(
-          documentFileUrl(currentDocument.id),
-          currentDocument.file!.fileName,
-          options
-        )
+        currentDocument.file
+          ? downloadDocumentFile(
+              documentFileUrl(currentDocument.id),
+              fileName,
+              options
+            )
+          : downloadA4PageAsPng(page!, fileName, options)
       )
+      .then(() => toast.success("بدأ تجهيز تنزيل الوثيقة"))
       .catch(error => {
         if (error instanceof DOMException && error.name === "AbortError")
           return;
@@ -669,7 +679,7 @@ export default function DocumentReferenceDetail({
                     category: currentDocument.category,
                     subject: currentDocument.subject,
                     content: currentDocument.content,
-                    fieldValues: {},
+                    fieldValues: currentDocument.fieldValues,
                     documentDate: currentDocument.documentDate.trim()
                       ? currentDocument.documentDate
                       : " ",
