@@ -399,38 +399,16 @@ export default function DocumentStudioPage() {
       ...signedFileQueryOptions,
     }
   );
-  const openSelectedDocumentPrint = useCallback(async () => {
+  const openSelectedDocumentPrint = useCallback(() => {
     if (!selectedDocument) {
       toast.error("احفظ أو اختر وثيقة أولاً قبل الطباعة");
       return;
     }
 
-    if (selectedDocument.file && !importedFileUrlQuery.data?.url) {
-      try {
-        const { data } = await importedFileUrlQuery.refetch({
-          throwOnError: true,
-        });
-        if (!data?.url) {
-          throw new Error("تعذر تجهيز الملف للطباعة. أعد المحاولة.");
-        }
-      } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : "تعذر تجهيز الملف للطباعة. أعد المحاولة."
-        );
-        return;
-      }
-    }
-
     setPreviewMode(true);
     if (selectedDocument.file) setImportPrintOpen(true);
     else setNativePrintOpen(true);
-  }, [
-    selectedDocument,
-    importedFileUrlQuery.data?.url,
-    importedFileUrlQuery.refetch,
-  ]);
+  }, [selectedDocument]);
   useEffect(() => {
     const params = new URLSearchParams(routeSearch);
     if (params.get("print") !== "1") {
@@ -1183,10 +1161,6 @@ export default function DocumentStudioPage() {
                           className="hidden md:inline-flex"
                           size="sm"
                           variant="outline"
-                          disabled={Boolean(
-                            selectedDocument?.file &&
-                            !importedFileUrlQuery.data?.url
-                          )}
                           onClick={openSelectedDocumentPrint}
                         >
                           <Printer className="ml-2 h-4 w-4" />
@@ -1251,10 +1225,6 @@ export default function DocumentStudioPage() {
                                   type="button"
                                   variant="ghost"
                                   className="h-12 w-full justify-between rounded-xl px-3"
-                                  disabled={Boolean(
-                                    selectedDocument?.file &&
-                                    !importedFileUrlQuery.data?.url
-                                  )}
                                   onClick={openSelectedDocumentPrint}
                                 >
                                   <span>طباعة / PDF</span>
@@ -1324,10 +1294,6 @@ export default function DocumentStudioPage() {
                             </DropdownMenuLabel>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
-                              disabled={Boolean(
-                                selectedDocument?.file &&
-                                !importedFileUrlQuery.data?.url
-                              )}
                               onSelect={openSelectedDocumentPrint}
                             >
                               <Printer className="size-4" />
@@ -1435,9 +1401,6 @@ export default function DocumentStudioPage() {
             variant={isPrintTabActive ? "default" : "ghost"}
             role="tab"
             aria-selected={isPrintTabActive}
-            disabled={Boolean(
-              selectedDocument?.file && !importedFileUrlQuery.data?.url
-            )}
             onClick={openSelectedDocumentPrint}
           >
             <Printer className="size-4" />
@@ -2579,10 +2542,6 @@ export default function DocumentStudioPage() {
                         type="button"
                         variant="outline"
                         className="h-16 flex-col gap-1"
-                        disabled={Boolean(
-                          selectedDocument.file &&
-                          !importedFileUrlQuery.data?.url
-                        )}
                         onClick={openSelectedDocumentPrint}
                       >
                         <Printer className="h-5 w-5" />
@@ -2734,14 +2693,20 @@ export default function DocumentStudioPage() {
           toast.success("تم استيراد الملف وإضافته إلى الوثائق");
         }}
       />
-      {selectedDocument?.file && importedFileUrlQuery.data?.url ? (
+      {selectedDocument?.file ? (
         <PrintDialog
           open={importPrintOpen}
           onOpenChange={setImportPrintOpen}
           title={selectedDocument.title}
-          url={importedFileUrlQuery.data.url}
+          url={importedFileUrlQuery.data?.url ?? ""}
           fileName={selectedDocument.file.fileName}
           mimeType={selectedDocument.file.mimeType}
+          urlLoading={importedFileUrlQuery.isFetching && !importedFileUrlQuery.data?.url}
+          urlError={
+            importedFileUrlQuery.isError && !importedFileUrlQuery.data?.url
+              ? "تعذر تجهيز الملف. يمكنك إعادة المحاولة عند متابعة الطباعة."
+              : null
+          }
           getPrintUrl={async () => {
             const { data } = await importedFileUrlQuery.refetch({
               throwOnError: true,
