@@ -3,7 +3,7 @@
   "description": "نظام وثائقي احترافي لإدارة الوثائق الرسمية ورفع ملفات Word وPDF والطباعة المرنة.",
   "version": "1.0.0",
   "type": "module",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "engines": {
     "node": "24.x"
   },
