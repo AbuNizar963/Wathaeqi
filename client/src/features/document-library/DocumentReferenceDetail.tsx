@@ -189,7 +189,6 @@ export type DocumentReferenceDetailProps = {
 export default function DocumentReferenceDetail({
   document: initialDocument,
   onClose,
-  onEdit,
   onChanged,
 }: DocumentReferenceDetailProps) {
   const utils = trpc.useUtils();
