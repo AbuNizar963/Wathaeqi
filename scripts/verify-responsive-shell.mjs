@@ -29,6 +29,7 @@ const [
   documentStudio,
   documentLibraryPage,
   documentReferenceDetail,
+  documentActions,
   documentStudioPrintDialog,
   documentPrintSections,
   documentLetterhead,
@@ -56,6 +57,7 @@ const [
     "client/src/features/document-studio/DocumentStudioPage.tsx",
     "client/src/features/document-library/DocumentLibraryPage.tsx",
     "client/src/features/document-library/DocumentReferenceDetail.tsx",
+    "client/src/features/document-studio/documentActions.ts",
     "client/src/features/document-studio/DocumentStudioPrintDialog.tsx",
     "client/src/features/document-studio/documentPrintSections.ts",
     "client/src/features/document-studio/DocumentLetterhead.tsx",
@@ -467,6 +469,8 @@ assert(
     documentReferenceDetail.includes('label="طباعة"') &&
     documentLibraryPage.includes("<DocumentReferenceDetail") &&
     documentStudio.includes("<DocumentReferenceDetail") &&
+    documentActions.includes("/documents?reference=") &&
+    documentStudio.includes('params.get("reference")') &&
     !documentLibraryPage.includes("onEdit={") &&
     !documentStudio.includes("onEdit={") &&
     documentStudio.includes("!item.file &&"),
