@@ -179,6 +179,7 @@ export default function DocumentStudioPage() {
   const [nativePrintOpen, setNativePrintOpen] = useState(false);
   const documentPageRef = useRef<HTMLDivElement>(null);
   const handledPrintIntentRef = useRef<string | null>(null);
+  const defaultDetailOpenedRef = useRef(false);
   const [search, setSearch] = useState("");
   const [documentStatusFilter, setDocumentStatusFilter] = useState<
     "all" | "draft" | "issued" | "archived"
@@ -305,6 +306,39 @@ export default function DocumentStudioPage() {
   const platformDocumentSettings = trpc.platformDocumentSettings.get.useQuery();
 
   const documents = documentsQuery.data ?? [];
+
+  useEffect(() => {
+    if (
+      defaultDetailOpenedRef.current ||
+      documentsQuery.isLoading ||
+      documentsQuery.isError ||
+      routeSearch.trim()
+    ) {
+      return;
+    }
+
+    const latestDocument = [...documents]
+      .filter(document => !isLegacyStarterDraft(document))
+      .sort(
+        (left, right) =>
+          new Date(right.updatedAt).getTime() -
+          new Date(left.updatedAt).getTime()
+      )[0];
+
+    if (!latestDocument) return;
+
+    defaultDetailOpenedRef.current = true;
+    setReferenceDetailDocumentId(latestDocument.id);
+    setLocation(
+      `/documents?reference=${encodeURIComponent(latestDocument.id)}`
+    );
+  }, [
+    documents,
+    documentsQuery.isError,
+    documentsQuery.isLoading,
+    routeSearch,
+    setLocation,
+  ]);
   const userDocuments = useMemo(
     () => documents.filter(document => !isLegacyStarterDraft(document)),
     [documents]
