@@ -82,14 +82,12 @@ describe("document print layout property fuzzing", () => {
         pagesArbitrary,
         pagesPerSheetArbitrary,
         (pages, copiesPerSheet) => {
-          const sheets = buildPrintSheets(
-            pages,
-            "repeat",
-            copiesPerSheet
-          );
+          const sheets = buildPrintSheets(pages, "repeat", copiesPerSheet);
 
           expect(sheets).toEqual(
-            pages.map(page => Array.from({ length: copiesPerSheet }, () => page))
+            pages.map(page =>
+              Array.from({ length: copiesPerSheet }, () => page)
+            )
           );
           expect(sheets.every(sheet => sheet.length === copiesPerSheet)).toBe(
             true
