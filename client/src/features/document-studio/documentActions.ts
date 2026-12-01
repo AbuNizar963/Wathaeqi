@@ -8,7 +8,6 @@ import {
   DEFAULT_PRINT_PIXEL_RATIO,
   getBoundedPixelRatio,
 } from "../document-library/renderQuality";
-import { showDocumentEditorPrintCopies } from "./documentEditorPrintLayout";
 import {
   getDocumentExportStyle,
   measureDocumentExportPage,
@@ -81,15 +80,13 @@ export async function downloadA4PageAsPng(
   // geometry; html-to-image serializes the real DOM into an SVG foreignObject,
   // so the export matches the browser rendering exactly.
   const { toBlob } = await import("html-to-image");
-  // Keep the live textarea as the rendered text source, just like PDF export.
-  // showDocumentEditorPrintCopies hides its print-only fallback when it exists.
+  // Keep the live textarea as the rendered text source for PNG export.
   const hidden = Array.from(
     element.querySelectorAll<HTMLElement>(
       ".document-studio-no-print, .document-editor-warning"
     )
   );
   const previousHidden = hidden.map(node => node.style.display);
-  const restorePrintCopies = showDocumentEditorPrintCopies(element);
   hidden.forEach(node => {
     node.style.display = "none";
   });
@@ -121,7 +118,6 @@ export async function downloadA4PageAsPng(
     hidden.forEach((node, index) => {
       node.style.display = previousHidden[index] ?? "";
     });
-    restorePrintCopies();
   }
 }
 
