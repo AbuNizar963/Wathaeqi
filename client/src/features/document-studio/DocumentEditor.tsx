@@ -6,24 +6,6 @@ import {
 } from "./documentEditorContent";
 
 type EditorContentValue = Record<string, unknown>;
-function decodeLegacyHtmlEntity(entity: string): string {
-  switch (entity.toLowerCase()) {
-    case "&nbsp;":
-      return " ";
-    case "&amp;":
-      return "&";
-    case "&lt;":
-      return "<";
-    case "&gt;":
-      return ">";
-    case "&quot;":
-      return '"';
-    case "&#39;":
-      return "'";
-    default:
-      return entity;
-  }
-}
 const EDITOR_TEXTAREA_CLASS_NAME =
   "min-h-[570px] resize-none overflow-hidden rounded-none border-0 bg-transparent p-0 text-right text-[16px] leading-[2] shadow-none focus-visible:ring-0";
 
@@ -44,16 +26,44 @@ function collectText(value: unknown): string {
   if (node.type === "legacy-text" && typeof node.text === "string")
     return node.text;
   if (node.type === "legacy-html" && typeof node.html === "string") {
-    return (
-      node.html
-        .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, "\n")
-        .replace(/<br\s*\/?\s*>/gi, "\n")
-        .replace(/<[^>]*>/g, "")
-        // Decode entities in one pass. Sequential replacements can decode
-        // nested entities twice (for example &amp;lt; into a literal '<').
-        .replace(/&(?:nbsp|amp|lt|gt|quot|#39);/gi, decodeLegacyHtmlEntity)
-        .trim()
-    );
+    // Parse legacy markup in an inert document and extract text nodes only.
+    // DOMParser decodes entities once; no HTML string is inserted into the live DOM.
+    const parsed = new DOMParser().parseFromString(node.html, "text/html");
+    const blockTags = new Set([
+      "ADDRESS",
+      "ARTICLE",
+      "BLOCKQUOTE",
+      "DD",
+      "DIV",
+      "DL",
+      "DT",
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "LI",
+      "OL",
+      "P",
+      "SECTION",
+      "TABLE",
+      "TR",
+      "UL",
+    ]);
+    const extractText = (current: Node): string => {
+      if (current.nodeType === Node.TEXT_NODE) return current.nodeValue ?? "";
+      if (current.nodeType !== Node.ELEMENT_NODE) return "";
+
+      const element = current as Element;
+      if (element.tagName === "SCRIPT" || element.tagName === "STYLE") return "";
+      if (element.tagName === "BR") return "\\n";
+
+      const text = Array.from(element.childNodes, extractText).join("");
+      return blockTags.has(element.tagName) ? `${text}\\n` : text;
+    };
+
+    return extractText(parsed.body).replace(/\\n{3,}/g, "\\n\\n").trim();
   }
   if (node.type === "text" && typeof node.text === "string") return node.text;
   const children = Array.isArray(node.content) ? node.content : [];
