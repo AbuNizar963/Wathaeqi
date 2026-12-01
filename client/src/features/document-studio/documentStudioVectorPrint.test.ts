@@ -474,7 +474,8 @@ describe("Document Studio vector print DOM clone", () => {
         .mockReturnValueOnce([{ remove }])
         .mockReturnValueOnce([printCopy])
         .mockReturnValueOnce([{ remove: removeLaterWatermark }])
-        .mockReturnValueOnce([frame]),
+        .mockReturnValueOnce([frame])
+        .mockReturnValue([]),
     };
     const input = {
       scrollHeight: 160,
@@ -491,7 +492,8 @@ describe("Document Studio vector print DOM clone", () => {
       querySelectorAll: vi
         .fn()
         .mockReturnValueOnce([input])
-        .mockReturnValueOnce([sourcePrintCopy]),
+        .mockReturnValueOnce([sourcePrintCopy])
+        .mockReturnValue([]),
       scrollHeight: 1200,
       offsetHeight: 1123,
       getBoundingClientRect: vi.fn(() => ({ height: 1123 })),

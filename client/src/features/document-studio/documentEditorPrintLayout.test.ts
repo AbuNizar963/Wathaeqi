@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   showDocumentEditorPrintCopies,
+  syncDocumentEditorPrintCopiesFromTextareas,
   syncDocumentEditorTextareaValues,
 } from "./documentEditorPrintLayout";
 
@@ -143,5 +144,96 @@ describe("PDF textarea clone synchronization", () => {
     expect(() => syncDocumentEditorTextareaValues(source, clone)).toThrow(
       "تعذر مزامنة نص المحرر مع نسخة PDF."
     );
+  });
+});
+
+describe("vector print-copy synchronization", () => {
+  it("copies live Arabic text and typography to the vector print twin", () => {
+    const computedStyle = {
+      whiteSpace: "pre-wrap",
+      overflowWrap: "break-word",
+      boxSizing: "border-box",
+      fontFamily: '"Amiri", serif',
+      fontSize: "16px",
+      fontWeight: "600",
+      fontStyle: "normal",
+      fontStretch: "normal",
+      fontVariant: "normal",
+      lineHeight: "32px",
+      letterSpacing: "0.2px",
+      wordSpacing: "normal",
+      textAlign: "right",
+      textAlignLast: "auto",
+      textIndent: "0px",
+      textTransform: "none",
+      direction: "rtl",
+      unicodeBidi: "normal",
+      wordBreak: "normal",
+      tabSize: "8",
+      paddingTop: "0px",
+      paddingRight: "0px",
+      paddingBottom: "0px",
+      paddingLeft: "0px",
+    };
+    const input = {
+      tagName: "TEXTAREA",
+      value: "آخر سطر عربي حرره المستخدم",
+      offsetWidth: 620,
+      offsetHeight: 570,
+      scrollHeight: 736,
+      ownerDocument: {
+        defaultView: { getComputedStyle: vi.fn(() => computedStyle) },
+      },
+    } as unknown as HTMLTextAreaElement;
+    const copy = {
+      textContent: "النص القديم",
+      style: {} as Record<string, string>,
+    } as unknown as HTMLElement;
+    const source = {
+      querySelectorAll: vi.fn(() => [input]),
+    } as unknown as HTMLElement;
+    const clone = {
+      querySelectorAll: vi.fn(() => [copy]),
+    } as unknown as HTMLElement;
+
+    syncDocumentEditorPrintCopiesFromTextareas(source, clone);
+
+    expect(copy.textContent).toBe("آخر سطر عربي حرره المستخدم");
+    expect(copy.style.width).toBe("620px");
+    expect(copy.style.height).toBe("736px");
+    expect(copy.style.minHeight).toBe("0");
+    expect(copy.style.whiteSpace).toBe("pre-wrap");
+    expect(copy.style.overflowWrap).toBe("break-word");
+    expect(copy.style.fontFamily).toBe('"Amiri", serif');
+    expect(copy.style.lineHeight).toBe("32px");
+    expect(copy.style.direction).toBe("rtl");
+    expect(copy.style.display).toBe("block");
+    expect(copy.style.visibility).toBe("visible");
+  });
+  it("fails closed when a live textarea has no matching print twin", () => {
+    const input = { tagName: "TEXTAREA" } as HTMLTextAreaElement;
+    const source = {
+      querySelectorAll: vi.fn(() => [input]),
+    } as unknown as HTMLElement;
+    const clone = {
+      querySelectorAll: vi.fn(() => []),
+    } as unknown as HTMLElement;
+
+    expect(() =>
+      syncDocumentEditorPrintCopiesFromTextareas(source, clone)
+    ).toThrow("تعذر مزامنة نسخة الطباعة المتجهية مع نص المحرر.");
+  });
+
+  it("leaves legacy non-editable previews unchanged", () => {
+    const source = {
+      querySelectorAll: vi.fn(() => []),
+    } as unknown as HTMLElement;
+    const clone = {
+      querySelectorAll: vi.fn(() => []),
+    } as unknown as HTMLElement;
+
+    expect(() =>
+      syncDocumentEditorPrintCopiesFromTextareas(source, clone)
+    ).not.toThrow();
   });
 });
