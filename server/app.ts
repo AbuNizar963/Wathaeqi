@@ -429,7 +429,8 @@ export function createApp(
       const user = res.locals.appwriteUser as NonNullable<
         Awaited<ReturnType<typeof getAppwriteAuthenticatedUserFromRequest>>
       >;
-      const parsedBody = parseRawDocumentUploadBody(req.body as unknown);
+      const rawBody: unknown = req.body;
+      const parsedBody = parseRawDocumentUploadBody(rawBody);
       if (!parsedBody || parsedBody.sizeBytes < 1) {
         res.status(400).json({ error: "لم يصل أي ملف صالح" });
         return;
