@@ -1186,6 +1186,9 @@ export default function DocumentReferenceDetail({
           url={fileUrlQuery.data?.url ?? ""}
           fileName={currentDocument.file.fileName}
           mimeType={currentDocument.file.mimeType}
+          onBeforePrint={async () => {
+            await recordPrintMutation.mutateAsync({ id: currentDocument.id });
+          }}
           urlLoading={fileUrlQuery.isFetching && !fileUrlQuery.data?.url}
           urlError={
             fileUrlQuery.isError && !fileUrlQuery.data?.url
