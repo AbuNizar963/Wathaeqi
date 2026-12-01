@@ -2701,9 +2701,6 @@ export default function DocumentStudioPage() {
               `/documents?reference=${encodeURIComponent(documentId)}`
             );
           }}
-          onChanged={() =>
-            void utils.documentStudio.listDocuments.invalidate()
-          }
         />
       ) : null}
       {referenceDetailDocumentId
