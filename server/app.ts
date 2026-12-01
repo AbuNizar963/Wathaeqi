@@ -678,6 +678,12 @@ export function createApp(
       let organizationId: string;
       try {
         const scope = await resolveOrganizationScope(user);
+        if (!scope.canManage) {
+          res.status(403).json({
+            error: "لا تملك صلاحية إرفاق ملفات في مساحة مستندات الجهة.",
+          });
+          return;
+        }
         organizationId = scope.organizationId;
         existing = await getOfficialDocument(user.authUserId, documentId);
         if (!existing || existing.organizationId !== organizationId) {
@@ -744,7 +750,10 @@ export function createApp(
         uploaded = true;
 
         const latestScope = await resolveOrganizationScope(user);
-        if (latestScope.organizationId !== organizationId) {
+        if (
+          !latestScope.canManage ||
+          latestScope.organizationId !== organizationId
+        ) {
           throw Object.assign(
             new Error("تغيرت صلاحيات الجهة أثناء رفع المرفق."),
             { code: 403 }
