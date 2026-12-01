@@ -2701,7 +2701,9 @@ export default function DocumentStudioPage() {
           url={importedFileUrlQuery.data?.url ?? ""}
           fileName={selectedDocument.file.fileName}
           mimeType={selectedDocument.file.mimeType}
-          urlLoading={importedFileUrlQuery.isFetching && !importedFileUrlQuery.data?.url}
+          urlLoading={
+            importedFileUrlQuery.isFetching && !importedFileUrlQuery.data?.url
+          }
           urlError={
             importedFileUrlQuery.isError && !importedFileUrlQuery.data?.url
               ? "تعذر تجهيز الملف. يمكنك إعادة المحاولة عند متابعة الطباعة."
