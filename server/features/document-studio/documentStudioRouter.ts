@@ -631,10 +631,7 @@ export const documentStudioRouter = router({
               message: "بيانات أحد المرفقات غير صالحة.",
             });
           }
-          const url = await storage.createSignedUrl(
-            attachment.storageKey,
-            300
-          );
+          const url = await storage.createSignedUrl(attachment.storageKey, 300);
           return {
             id: attachment.id,
             url,
