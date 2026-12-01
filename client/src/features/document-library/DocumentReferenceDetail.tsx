@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "wouter";
 import {
   Archive,
   ArrowDownToLine,
@@ -209,6 +210,7 @@ export default function DocumentReferenceDetail({
   onChanged,
 }: DocumentReferenceDetailProps) {
   const utils = trpc.useUtils();
+  const [, setLocation] = useLocation();
   const [printOpen, setPrintOpen] = useState(false);
   const [activeDocumentId, setActiveDocumentId] = useState(initialDocument.id);
   const [editing, setEditing] = useState(false);
