@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { appwriteApiUrl } from "@/lib/appwriteApi";
 import { useLocation } from "wouter";
 import {
   Archive,
@@ -22,6 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import type {
+  DocumentAttachment,
   DocumentVersionSummary,
   OfficialDocument,
 } from "../../../../shared/documentStudio";
@@ -38,6 +40,9 @@ import {
 import FilePreview from "./FilePreview";
 import PrintDialog from "./PrintDialog";
 import { signedFileQueryOptions } from "./signedFileQueryOptions";
+import { uploadDocumentWithProgress } from "../document-progress/documentUploadProgress";
+import { countLocalFilePages } from "./renderPages";
+import { fileKind } from "./types";
 import { useDocumentProgress } from "../document-progress/useDocumentProgress";
 
 function statusLabel(status: OfficialDocument["status"]): string {
@@ -60,8 +65,9 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} ميغابايت`;
 }
 
-type ReferenceDocument = Omit<OfficialDocument, "file"> & {
+type ReferenceDocument = Omit<OfficialDocument, "file" | "attachments"> & {
   file: Omit<NonNullable<OfficialDocument["file"]>, "storageKey"> | null;
+  attachments: Omit<DocumentAttachment, "storageKey">[];
 };
 
 type ActionButtonProps = {
@@ -222,7 +228,10 @@ export default function DocumentReferenceDetail({
     message: string;
   } | null>(null);
   const paperRef = useRef<HTMLDivElement | null>(null);
+  const attachmentInputRef = useRef<HTMLInputElement | null>(null);
+  const [isAttaching, setIsAttaching] = useState(false);
   const downloadOperation = useDocumentProgress();
+  const attachmentOperation = useDocumentProgress();
   const documentQuery = trpc.documentStudio.getDocument.useQuery({
     id: activeDocumentId,
   });
@@ -246,6 +255,13 @@ export default function DocumentReferenceDetail({
   const fileUrlQuery = trpc.documentStudio.getFileUrl.useQuery(
     { id: currentDocument.id },
     { enabled: Boolean(currentDocument.file), ...signedFileQueryOptions }
+  );
+  const attachmentUrlsQuery = trpc.documentStudio.getAttachmentUrls.useQuery(
+    { id: currentDocument.id },
+    {
+      enabled: (currentDocument.attachments?.length ?? 0) > 0,
+      ...signedFileQueryOptions,
+    }
   );
   const deleteMutation = trpc.documentStudio.deleteDocument.useMutation({
     onSuccess: () => {
@@ -369,7 +385,9 @@ export default function DocumentReferenceDetail({
     operation ??
     (downloadOperation.progress
       ? { progress: null, message: downloadOperation.progress.message }
-      : null);
+      : attachmentOperation.progress
+        ? { progress: null, message: attachmentOperation.progress.message }
+        : null);
 
   const share = () => {
     showOperation("جارٍ تجهيز رابط المشاركة…");
@@ -425,6 +443,88 @@ export default function DocumentReferenceDetail({
       });
   };
 
+  const attachFile = async (file: File | null) => {
+    if (!file) return;
+    if (currentDocument.status !== "draft") {
+      toast.error("يمكن إرفاق الملفات بالمسودات فقط");
+      return;
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      toast.error("الحد الأقصى لحجم الملف 25 ميغابايت");
+      return;
+    }
+    if (!fileKind(file.name, file.type)) {
+      toast.error("الصيغ المدعومة: Word (docx)، PDF، وصور PNG/JPG/WEBP");
+      return;
+    }
+
+    setIsAttaching(true);
+    try {
+      let pageCount = 0;
+      try {
+        pageCount = await countLocalFilePages(file);
+      } catch {
+        pageCount = 0;
+      }
+      await attachmentOperation.run(options =>
+        uploadDocumentWithProgress(
+          appwriteApiUrl(
+            `/api/documents/${currentDocument.id}/attachments/upload`
+          ),
+          file,
+          {
+            "Content-Type": "application/octet-stream",
+            "x-file-name": encodeURIComponent(file.name),
+            "x-document-updated-at": currentDocument.updatedAt,
+            "x-file-page-count": String(pageCount),
+          },
+          options
+        )
+      );
+      await Promise.all([
+        utils.documentStudio.getDocument.invalidate({
+          id: currentDocument.id,
+        }),
+        utils.documentStudio.getAttachmentUrls.invalidate({
+          id: currentDocument.id,
+        }),
+        utils.documentStudio.listDocuments.invalidate(),
+      ]);
+      toast.success("تم إرفاق الملف بالوثيقة بنجاح");
+      onChanged?.();
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      toast.error(
+        error instanceof Error ? error.message : "تعذر إرفاق الملف بالوثيقة"
+      );
+    } finally {
+      setIsAttaching(false);
+      if (attachmentInputRef.current) attachmentInputRef.current.value = "";
+    }
+  };
+
+  const downloadAttachment = (attachment: DocumentAttachment) => {
+    const signedUrl = attachmentUrlsQuery.data?.find(
+      item => item.id === attachment.id
+    )?.url;
+    if (!signedUrl) {
+      toast.error("رابط تنزيل المرفق غير جاهز؛ أعد المحاولة");
+      return;
+    }
+    void downloadOperation
+      .run(options =>
+        downloadDocumentFile(signedUrl, attachment.fileName, options)
+      )
+      .then(() => toast.success("تم تجهيز تنزيل المرفق"))
+      .catch(error => {
+        if (error instanceof DOMException && error.name === "AbortError")
+          return;
+        toast.error(
+          error instanceof Error ? error.message : "تعذر تنزيل المرفق"
+        );
+      });
+  };
+
   const confirmDelete = () => {
     if (window.confirm(`حذف «${currentDocument.title}» نهائيًا؟`)) {
       deleteMutation.mutate({ id: currentDocument.id });
@@ -439,6 +539,13 @@ export default function DocumentReferenceDetail({
       aria-labelledby="reference-detail-title"
       dir="rtl"
     >
+      <input
+        ref={attachmentInputRef}
+        type="file"
+        accept=".docx,.pdf,.png,.jpg,.jpeg,.webp"
+        className="hidden"
+        onChange={event => void attachFile(event.target.files?.[0] ?? null)}
+      />
       <div className="reference-detail-shell">
         <header className="reference-detail-header">
           <div className="flex min-w-0 items-center gap-3">
@@ -636,6 +743,71 @@ export default function DocumentReferenceDetail({
             />
           ) : null}
 
+          <section className="reference-detail-section">
+            <div className="reference-section-heading reference-section-heading--static">
+              <span className="flex items-center gap-2">
+                <FilePlus2 className="size-5 text-[#61d7a5]" />
+                المرفقات الإضافية
+                <Badge className="bg-white/10 text-white hover:bg-white/10">
+                  {currentDocument.attachments?.length ?? 0}
+                </Badge>
+              </span>
+              <button
+                type="button"
+                className="rounded-md border border-white/15 px-3 py-1.5 text-xs font-semibold text-[#80e5b8] hover:bg-white/5 disabled:opacity-50"
+                onClick={() => attachmentInputRef.current?.click()}
+                disabled={
+                  currentDocument.status !== "draft" ||
+                  isAttaching ||
+                  (currentDocument.attachments?.length ?? 0) >= 20
+                }
+              >
+                {isAttaching ? "جارٍ الإرفاق…" : "إضافة ملف"}
+              </button>
+            </div>
+            <div className="reference-section-body">
+              {(currentDocument.attachments?.length ?? 0) === 0 ? (
+                <p className="text-sm text-white/60">
+                  لا توجد مرفقات إضافية. يمكنك إضافة ملفات Word أو PDF أو صور
+                  إلى المسودة الحالية.
+                </p>
+              ) : (
+                (currentDocument.attachments ?? []).map(attachment => (
+                  <div
+                    key={attachment.id}
+                    className="reference-version-row"
+                  >
+                    <FileText className="size-4 shrink-0 text-[#61d7a5]" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">
+                        {attachment.fileName}
+                      </p>
+                      <p className="text-xs text-white/55">
+                        {formatBytes(attachment.sizeBytes)} ·{" "}
+                        {attachment.pageCount > 0
+                          ? `${attachment.pageCount} صفحة · `
+                          : ""}
+                        {formatDate(attachment.uploadedAt)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="rounded-md border border-white/15 px-2 py-1 text-xs font-semibold text-[#80e5b8] hover:bg-white/5 disabled:opacity-50"
+                      onClick={() => downloadAttachment(attachment)}
+                      disabled={
+                        !attachmentUrlsQuery.data?.some(
+                          item => item.id === attachment.id
+                        ) || Boolean(downloadOperation.progress)
+                      }
+                    >
+                      تنزيل
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+
           <VersionSection
             versions={versionsQuery.data ?? []}
             isLoading={versionsQuery.isLoading}
@@ -690,11 +862,12 @@ export default function DocumentReferenceDetail({
             <div className="reference-actions-grid">
               <ActionButton
                 icon={FilePlus2}
-                label="إرفاق"
-                onClick={() =>
-                  toast.info(
-                    "ميزة إرفاق ملف بوثيقة موجودة لم تُفعّل بعد في الخادم. لم يتم رفع الملف أو إنشاء سجل منفصل."
-                  )
+                label={isAttaching ? "جارٍ الإرفاق" : "إرفاق"}
+                onClick={() => attachmentInputRef.current?.click()}
+                disabled={
+                  currentDocument.status !== "draft" ||
+                  isAttaching ||
+                  (currentDocument.attachments?.length ?? 0) >= 20
                 }
               />
               <ActionButton icon={Printer} label="طباعة" onClick={print} />
