@@ -407,7 +407,9 @@ export default function DocumentReferenceDetail({
               </h2>
             </div>
           </div>
-          <Badge className="shrink-0 bg-[#61d7a5]/15 text-[#80e5b8] hover:bg-[#61d7a5]/15">
+          <Badge
+            className="shrink-0 bg-[#61d7a5]/15 text-[#80e5b8] hover:bg-[#61d7a5]/15"
+          >
             {statusLabel(currentDocument.status)}
           </Badge>
         </header>
@@ -529,7 +531,9 @@ export default function DocumentReferenceDetail({
                     documentId={currentDocument.id}
                   />
                 ) : (
-                  <div className="flex min-h-64 items-center justify-center text-sm text-slate-500">
+                  <div
+                    className="flex min-h-64 items-center justify-center text-sm text-slate-500"
+                  >
                     جارٍ تجهيز المعاينة…
                   </div>
                 )
@@ -591,7 +595,9 @@ export default function DocumentReferenceDetail({
           />
 
           <section className="reference-detail-section">
-            <div className="reference-section-heading reference-section-heading--static">
+            <div
+              className="reference-section-heading reference-section-heading--static"
+            >
               <span className="flex items-center gap-2">
                 <History className="size-5 text-[#61d7a5]" /> سجل التدقيق
                 والإجراءات
