@@ -192,6 +192,7 @@ export default function DocumentReferenceDetail({
 }: DocumentReferenceDetailProps) {
   const utils = trpc.useUtils();
   const [printOpen, setPrintOpen] = useState(false);
+  const [activeDocumentId, setActiveDocumentId] = useState(initialDocument.id);
   const [editing, setEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(initialDocument.title);
   const [editSubject, setEditSubject] = useState(initialDocument.subject);
@@ -203,7 +204,7 @@ export default function DocumentReferenceDetail({
   const paperRef = useRef<HTMLDivElement | null>(null);
   const downloadOperation = useDocumentProgress();
   const documentQuery = trpc.documentStudio.getDocument.useQuery({
-    id: initialDocument.id,
+    id: activeDocumentId,
   });
   const currentDocument = documentQuery.data ?? initialDocument;
   useEffect(() => {
@@ -248,6 +249,17 @@ export default function DocumentReferenceDetail({
     },
     onError: error => toast.error(error.message),
   });
+  const createReissueMutation =
+    trpc.documentStudio.createDocument.useMutation({
+      onSuccess: async saved => {
+        await utils.documentStudio.listDocuments.invalidate();
+        setActiveDocumentId(saved.id);
+        setEditing(false);
+        toast.success("تم إنشاء مسودة جديدة لإعادة الإصدار؛ راجعها ثم أصدرها عند الجاهزية.");
+        onChanged?.();
+      },
+      onError: error => toast.error(error.message),
+    });
   const updateMutation = trpc.documentStudio.updateDocument.useMutation({
     onSuccess: async saved => {
       await Promise.all([
@@ -626,7 +638,32 @@ export default function DocumentReferenceDetail({
               <ActionButton
                 icon={RotateCcw}
                 label="إعادة إصدار"
-                onClick={() => setEditing(true)}
+                onClick={() => {
+                  if (currentDocument.file) {
+                    toast.info("إعادة إصدار الملفات المرفوعة تتطلب إنشاء وثيقة جديدة من الملف الأصلي.");
+                    return;
+                  }
+                  if (
+                    !window.confirm(
+                      "سيتم إنشاء مسودة مستقلة من محتوى هذه الوثيقة برقم صادر جديد عند إصدارها. هل تريد المتابعة؟"
+                    )
+                  ) {
+                    return;
+                  }
+                  createReissueMutation.mutate({
+                    title: (currentDocument.title + " - إعادة إصدار").slice(0, 256),
+                    category: currentDocument.category,
+                    subject: currentDocument.subject,
+                    content: currentDocument.content,
+                    fieldValues: {},
+                    documentDate: currentDocument.documentDate.trim()
+                      ? currentDocument.documentDate
+                      : " ",
+                    templateId: null,
+                    templateRevision: null,
+                  });
+                }}
+                disabled={createReissueMutation.isPending}
               />
               <ActionButton
                 icon={Send}
