@@ -70,7 +70,9 @@ function collectText(value: unknown): string {
       return blockTags.has(element.tagName) ? text + "\n" : text;
     };
 
-    return extractText(parsed.body).replace(/\n{3,}/g, "\n\n").trim();
+    return extractText(parsed.body)
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
   }
   if (node.type === "text" && typeof node.text === "string") return node.text;
   const children = Array.isArray(node.content) ? node.content : [];
