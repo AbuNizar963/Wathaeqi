@@ -356,22 +356,22 @@ export default function DocumentReferenceDetail({
   const createDocumentMutation =
     trpc.documentStudio.createDocument.useMutation({
       onSuccess: async saved => {
-      await Promise.all([
-        utils.documentStudio.listDocuments.invalidate(),
-        utils.documentStudio.getDocument.invalidate({ id: saved.id }),
-      ]);
-      toast.success("تم حفظ الوثيقة بنجاح");
-      onChanged?.();
-      if (onCreated) {
-        onCreated(saved.id);
-      } else {
-        setIsNew(false);
-        setActiveDocumentId(saved.id);
-        setEditing(false);
-      }
-    },
-    onError: error => toast.error(error.message),
-  });
+        await Promise.all([
+          utils.documentStudio.listDocuments.invalidate(),
+          utils.documentStudio.getDocument.invalidate({ id: saved.id }),
+        ]);
+        toast.success("تم حفظ الوثيقة بنجاح");
+        if (onCreated) {
+          onCreated(saved.id);
+        } else {
+          setIsNew(false);
+          setActiveDocumentId(saved.id);
+          setEditing(false);
+          onChanged?.();
+        }
+      },
+      onError: error => toast.error(error.message),
+    });
   const createReissueMutation = trpc.documentStudio.createDocument.useMutation({
     onSuccess: async saved => {
       await utils.documentStudio.listDocuments.invalidate();
