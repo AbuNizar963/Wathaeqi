@@ -3,7 +3,11 @@ packages:
 
 # Quarantine newly published versions for seven days while preserving frozen-lockfile installs.
 minimumReleaseAge: 10080
-minimumReleaseAgeStrict: false
+minimumReleaseAgeStrict: true
+minimumReleaseAgeExclude:
+  # Explicitly allow the freshly published security fixes replacing vulnerable versions.
+  - websocket-driver@0.8.2
+  - websocket-extensions@0.3.0
 trustPolicy: no-downgrade
 blockExoticSubdeps: true
 
