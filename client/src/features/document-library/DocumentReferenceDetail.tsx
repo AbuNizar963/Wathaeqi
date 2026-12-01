@@ -860,7 +860,6 @@ export default function DocumentReferenceDetail({
           <section className="reference-action-section">
             <h3 className="reference-actions-title">إجراءات الوثيقة</h3>
             <div className="reference-actions-grid">
-
               <ActionButton icon={Printer} label="طباعة" onClick={print} />
               <ActionButton
                 icon={ArrowDownToLine}
