@@ -53,7 +53,9 @@ const adminScope = {
   canAdministrate: true,
 };
 
-function caller(user = { id: 7, name: "Admin", organizationId: "org-current" }) {
+function caller(
+  user = { id: 7, name: "Admin", organizationId: "org-current" }
+) {
   return organizationRouter.createCaller({ user } as never);
 }
 
