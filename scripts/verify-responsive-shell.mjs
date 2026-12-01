@@ -27,7 +27,7 @@ const [
   appRoutes,
   settingsPage,
   documentStudio,
-  documentLibraryPage,
+  documentStudioFilesPanel,
   documentReferenceDetail,
   documentActions,
   documentStudioPrintDialog,
@@ -55,7 +55,7 @@ const [
     "client/src/App.tsx",
     "client/src/features/platform-settings/PlatformDocumentSettingsPage.tsx",
     "client/src/features/document-studio/DocumentStudioPage.tsx",
-    "client/src/features/document-library/DocumentLibraryPage.tsx",
+    "client/src/features/document-studio/DocumentStudioFilesPanel.tsx",
     "client/src/features/document-library/DocumentReferenceDetail.tsx",
     "client/src/features/document-studio/documentActions.ts",
     "client/src/features/document-studio/DocumentStudioPrintDialog.tsx",
@@ -458,7 +458,7 @@ assert(
     documentStudio.includes(
       'className="hidden md:inline-flex"\n                        onClick={() => setCreationDialogOpen(true)}'
     ) &&
-    documentLibraryPage.includes("{!embedded ? ("),
+    documentStudioFilesPanel.includes("data-testid=\"document-studio-files-panel\""),
   "The mobile dashboard and document workspace must not duplicate global create/navigation actions or repeat a preview button."
 );
 
@@ -467,14 +467,14 @@ assert(
     countOccurrences(documentReferenceDetail, "deleteMutation.mutate") === 1 &&
     documentReferenceDetail.includes('label="حذف نهائي"') &&
     documentReferenceDetail.includes('label="طباعة"') &&
-    documentLibraryPage.includes("<DocumentReferenceDetail") &&
+    documentStudioFilesPanel.includes("<DocumentReferenceDetail") &&
     documentStudio.includes("<DocumentReferenceDetail") &&
     documentActions.includes("/documents?reference=") &&
     documentStudio.includes(
       'params.get("reference") ?? params.get("document")'
     ) &&
     documentStudio.includes('params.delete("reference")') &&
-    !documentLibraryPage.includes("onEdit={") &&
+    !documentStudioFilesPanel.includes("onEdit={") &&
     !documentStudio.includes("onEdit={") &&
     documentStudio.includes("!item.file &&"),
   "Document actions must remain in the shared reference workspace with one print and delete action and no legacy edit redirect."

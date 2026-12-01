@@ -93,7 +93,7 @@ import { applyDocumentTemplateVariables } from "../../../../shared/documentTempl
 import { importDocxTemplate } from "./docxTemplateImporter";
 import ResponsiveA4Preview from "./ResponsiveA4Preview";
 import WorkspaceWelcome from "./WorkspaceWelcome";
-import DocumentLibraryPage from "../document-library/DocumentLibraryPage";
+import DocumentStudioFilesPanel from "./DocumentStudioFilesPanel";
 import { workspaceTabFromSearch, type WorkspaceTab } from "./workspaceRoutes";
 import DocumentStudioPrintDialog from "./DocumentStudioPrintDialog";
 import DocumentVersionHistory from "./DocumentVersionHistory";
@@ -365,6 +365,19 @@ export default function DocumentStudioPage() {
       ...signedFileQueryOptions,
     }
   );
+  const openSelectedDocumentPrint = useCallback(() => {
+    if (!selectedDocument) {
+      toast.error("احفظ أو اختر وثيقة أولاً قبل الطباعة");
+      return;
+    }
+    if (selectedDocument.file && !importedFileUrlQuery.data?.url) {
+      toast.info("جارٍ تجهيز الملف للطباعة…");
+      return;
+    }
+    setPreviewMode(true);
+    if (selectedDocument.file) setImportPrintOpen(true);
+    else setNativePrintOpen(true);
+  }, [selectedDocument, importedFileUrlQuery.data?.url]);
   useEffect(() => {
     const params = new URLSearchParams(routeSearch);
     if (params.get("print") !== "1") {
@@ -419,9 +432,7 @@ export default function DocumentStudioPage() {
         ? `${window.location.pathname}?${query}${window.location.hash}`
         : `${window.location.pathname}${window.location.hash}`
     );
-    setPreviewMode(false);
-    if (selectedDocument.file) setImportPrintOpen(true);
-    else setNativePrintOpen(true);
+    openSelectedDocumentPrint();
   }, [
     routeSearch,
     documentsQuery.isLoading,
@@ -429,6 +440,7 @@ export default function DocumentStudioPage() {
     importedFileUrlQuery.isLoading,
     importedFileUrlQuery.data?.url,
     importedFileUrlQuery.isError,
+    openSelectedDocumentPrint,
   ]);
   const documentOrganizationId =
     selectedDocument?.organizationId ??
@@ -1122,11 +1134,7 @@ export default function DocumentStudioPage() {
                             selectedDocument?.file &&
                             !importedFileUrlQuery.data?.url
                           )}
-                          onClick={() => {
-                            if (selectedDocument?.file)
-                              setImportPrintOpen(true);
-                            else setNativePrintOpen(true);
-                          }}
+                          onClick={openSelectedDocumentPrint}
                         >
                           <Printer className="ml-2 h-4 w-4" />
                           طباعة / PDF
@@ -1194,11 +1202,7 @@ export default function DocumentStudioPage() {
                                     selectedDocument?.file &&
                                     !importedFileUrlQuery.data?.url
                                   )}
-                                  onClick={() => {
-                                    if (selectedDocument?.file)
-                                      setImportPrintOpen(true);
-                                    else setNativePrintOpen(true);
-                                  }}
+                                  onClick={openSelectedDocumentPrint}
                                 >
                                   <span>طباعة / PDF</span>
                                   <Printer
@@ -1271,11 +1275,7 @@ export default function DocumentStudioPage() {
                                 selectedDocument?.file &&
                                 !importedFileUrlQuery.data?.url
                               )}
-                              onSelect={() => {
-                                if (selectedDocument?.file)
-                                  setImportPrintOpen(true);
-                                else setNativePrintOpen(true);
-                              }}
+                              onSelect={openSelectedDocumentPrint}
                             >
                               <Printer className="size-4" />
                               طباعة / PDF
@@ -1385,11 +1385,7 @@ export default function DocumentStudioPage() {
             disabled={Boolean(
               selectedDocument?.file && !importedFileUrlQuery.data?.url
             )}
-            onClick={() => {
-              setPreviewMode(true);
-              if (selectedDocument?.file) setImportPrintOpen(true);
-              else setNativePrintOpen(true);
-            }}
+            onClick={openSelectedDocumentPrint}
           >
             <Printer className="size-4" />
             الطباعة
@@ -1398,7 +1394,7 @@ export default function DocumentStudioPage() {
       ) : null}
 
       {activeTab === "files" ? (
-        <DocumentLibraryPage embedded />
+        <DocumentStudioFilesPanel onCreateDocument={() => setCreationDialogOpen(true)} />
       ) : (
         <>
           {activeTab === "documents" || activeTab === "archive" ? (
@@ -2532,10 +2528,7 @@ export default function DocumentStudioPage() {
                           selectedDocument.file &&
                           !importedFileUrlQuery.data?.url
                         )}
-                        onClick={() => {
-                          if (selectedDocument.file) setImportPrintOpen(true);
-                          else setNativePrintOpen(true);
-                        }}
+                        onClick={openSelectedDocumentPrint}
                       >
                         <Printer className="h-5 w-5" />
                         <span className="text-xs">طباعة</span>
