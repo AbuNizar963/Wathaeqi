@@ -71,31 +71,33 @@ describe("Document Studio integration boundaries", () => {
   it(
     "opens imported-file print settings immediately while the signed URL loads",
     () => {
-    expect(referenceDetailSource).toContain("const print = () =>");
-    expect(referenceDetailSource).toContain("setPrintOpen(true)");
-    expect(referenceDetailSource).toContain(
-      "urlLoading={fileUrlQuery.isFetching"
-    );
-    expect(referenceDetailSource).toContain(
-      'url={fileUrlQuery.data?.url ?? ""}'
-    );
-    expect(printDialogSource).toContain("urlLoading = false");
-    expect(printDialogSource).toContain("جارٍ تجهيز الملف للمعاينة…");
-    expect(printDialogSource).toContain("getPrintUrl?: () => Promise<string>");
+      expect(referenceDetailSource).toContain("const print = () =>");
+      expect(referenceDetailSource).toContain("setPrintOpen(true)");
+      expect(referenceDetailSource).toContain(
+        "urlLoading={fileUrlQuery.isFetching"
+      );
+      expect(referenceDetailSource).toContain(
+        'url={fileUrlQuery.data?.url ?? ""}'
+      );
+      expect(printDialogSource).toContain("urlLoading = false");
+      expect(printDialogSource).toContain("جارٍ تجهيز الملف للمعاينة…");
+      expect(printDialogSource).toContain(
+        "getPrintUrl?: () => Promise<string>"
+      );
     }
   );
 
   it(
     "does not block Document Studio print actions on the imported-file URL query",
     () => {
-    expect(pageSource).toContain(
-      "const openSelectedDocumentPrint = useCallback(() =>"
-    );
-    expect(pageSource).toContain("setImportPrintOpen(true)");
-    expect(pageSource).toContain(
-      "urlLoading={importedFileUrlQuery.isFetching"
-    );
-    expect(pageSource).not.toContain("await importedFileUrlQuery.refetch");
+      expect(pageSource).toContain(
+        "const openSelectedDocumentPrint = useCallback(() =>"
+      );
+      expect(pageSource).toContain("setImportPrintOpen(true)");
+      expect(pageSource).toContain(
+        "urlLoading={importedFileUrlQuery.isFetching"
+      );
+      expect(pageSource).not.toContain("await importedFileUrlQuery.refetch");
     }
   );
 });
