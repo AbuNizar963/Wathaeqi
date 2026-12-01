@@ -32,7 +32,8 @@ import {
   renderDocxToPdf,
 } from "./features/document-studio/docxPdfRenderer";
 
-function safeUploadName(value: string): string {
+function safeUploadName(value: unknown): string {
+  if (typeof value !== "string") return "document";
   const base = value.split(/[\\/]/).pop() ?? "document";
   const cleaned = base
     .normalize("NFKC")
@@ -442,7 +443,8 @@ export function createApp(
         res.status(413).json({ error: "الحد الأقصى لحجم الملف 25 ميغابايت" });
         return;
       }
-      const rawName = req.get("x-file-name") ?? "";
+      const rawNameHeader: unknown = req.get("x-file-name");
+      const rawName = typeof rawNameHeader === "string" ? rawNameHeader : "";
       let fileName = "";
       try {
         fileName = safeUploadName(decodeURIComponent(rawName));
