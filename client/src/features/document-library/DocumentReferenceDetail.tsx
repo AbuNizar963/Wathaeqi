@@ -126,9 +126,15 @@ function ProgressCard({
 function VersionSection({
   versions,
   isLoading,
+  canRestore,
+  isRestoring,
+  onRestore,
 }: {
   versions: DocumentVersionSummary[];
   isLoading: boolean;
+  canRestore: boolean;
+  isRestoring: boolean;
+  onRestore: (version: number) => void;
 }) {
   const [expanded, setExpanded] = useState(true);
   return (
@@ -170,7 +176,18 @@ function VersionSection({
                     {formatDate(version.savedAt)}
                   </p>
                 </div>
-                <span className="text-xs text-white/55">محفوظة</span>
+                {canRestore ? (
+                  <button
+                    type="button"
+                    className="rounded-md border border-white/15 px-2 py-1 text-xs font-semibold text-[#80e5b8] hover:bg-white/5 disabled:opacity-50"
+                    onClick={() => onRestore(version.version)}
+                    disabled={isRestoring}
+                  >
+                    استعادة
+                  </button>
+                ) : (
+                  <span className="text-xs text-white/55">محفوظة</span>
+                )}
               </div>
             ))
           )}
@@ -275,6 +292,19 @@ export default function DocumentReferenceDetail({
     },
     onError: error => toast.error(error.message),
   });
+  const restoreVersionMutation =
+    trpc.documentStudio.restoreDocumentVersion.useMutation({
+      onSuccess: async saved => {
+        await Promise.all([
+          utils.documentStudio.getDocument.invalidate({ id: saved.id }),
+          utils.documentStudio.listDocuments.invalidate(),
+          utils.documentStudio.listDocumentVersions.invalidate({ id: saved.id }),
+        ]);
+        toast.success("تمت استعادة النسخة وحفظ الحالة السابقة في سجل الإصدارات");
+        onChanged?.();
+      },
+      onError: error => toast.error(error.message),
+    });
   const archiveMutation = trpc.documentStudio.archiveDocument.useMutation({
     onSuccess: () => {
       toast.success("تمت أرشفة الوثيقة");
@@ -601,6 +631,21 @@ export default function DocumentReferenceDetail({
           <VersionSection
             versions={versionsQuery.data ?? []}
             isLoading={versionsQuery.isLoading}
+            canRestore={currentDocument.status === "draft"}
+            isRestoring={restoreVersionMutation.isPending}
+            onRestore={version => {
+              if (
+                window.confirm(
+                  `استعادة النسخة ${version}؟ سيتم حفظ الحالة الحالية في سجل الإصدارات.`
+                )
+              ) {
+                restoreVersionMutation.mutate({
+                  id: currentDocument.id,
+                  version,
+                  expectedUpdatedAt: currentDocument.updatedAt,
+                });
+              }
+            }}
           />
 
           <section className="reference-detail-section">
