@@ -231,7 +231,8 @@ export async function renderA4Pages(
       // textarea's original/default child text. html-to-image preserves the
       // live value of the node it receives, so sync this intermediate clone.
       syncDocumentEditorTextareaValues(element, pageClone);
-      const pageTop = sourcePageBounds[pageIndex]!.top;
+      const sourcePage = sourcePageBounds[pageIndex]!;
+      const pageTop = sourcePage.top;
       Object.assign(
         pageClone.style,
         getDocumentExportStyle(element, { width, height }),
@@ -248,6 +249,25 @@ export async function renderA4Pages(
         }
       );
       viewport.appendChild(pageClone);
+      // A line-aware page break may sit above the nominal A4 edge. The capture
+      // viewport stays a full sheet, so mask the unused tail or the next line
+      // would leak onto this page and appear partially duplicated.
+      const hiddenTailHeight = pageHeight - sourcePage.height;
+      if (hiddenTailHeight > 0) {
+        const pageTail = document.createElement("div");
+        pageTail.setAttribute("aria-hidden", "true");
+        pageTail.style.cssText = [
+          "position:absolute",
+          "left:0",
+          `top:${sourcePage.height}px`,
+          `width:${width}px`,
+          `height:${hiddenTailHeight}px`,
+          "z-index:2147483647",
+          "background:#ffffff",
+          "pointer-events:none",
+        ].join(";");
+        viewport.appendChild(pageTail);
+      }
       document.body.appendChild(viewport);
 
       let pageCanvas: HTMLCanvasElement | null = null;

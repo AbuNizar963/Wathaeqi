@@ -79,6 +79,15 @@ describe("document preview page layout", () => {
     );
   });
 
+  it("moves a page break before a line starting within the final pixel", () => {
+    expect(
+      getA4SourcePageBounds(180, 100, [{ top: 99.5, bottom: 108 }])
+    ).toEqual([
+      { top: 0, bottom: 99.5, height: 99.5 },
+      { top: 99.5, bottom: 180, height: 80.5 },
+    ]);
+  });
+
   it("keeps short, exact-boundary, and multi-page content bounded", () => {
     expect(getA4SourcePageBounds(80, 100)).toEqual([
       { top: 0, bottom: 80, height: 80 },

@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 
 const baseUrl = process.env.DOCUMENT_STUDIO_TEST_URL ?? "http://127.0.0.1:4174";
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({
+  headless: true,
+  ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH
+    ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH }
+    : {}),
+});
 const context = await browser.newContext({
   serviceWorkers: "block",
   viewport: { width: 390, height: 844 },
@@ -1131,6 +1136,137 @@ try {
   console.log(
     "Real Document Studio Arabic raster fidelity acceptance passed:",
     JSON.stringify({ sourceMetrics, nativeCaptureState, capture })
+  );
+  const a4BoundaryCapture = await page.evaluate(async () => {
+    const { renderA4Pages } =
+      await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
+    const pageWidth = (210 * 96) / 25.4;
+    const pageHeight = (pageWidth * 297) / 210;
+    const source = document.createElement("div");
+    source.className = "document-a4-page document-a4-preview-page";
+    Object.assign(source.style, {
+      boxSizing: "border-box",
+      position: "relative",
+      width: `${pageWidth}px`,
+      minWidth: `${pageWidth}px`,
+      maxWidth: "none",
+      height: `${pageHeight}px`,
+      minHeight: `${pageHeight}px`,
+      padding: "0",
+      margin: "0",
+      overflow: "visible",
+      background: "#ffffff",
+      color: "#000000",
+      direction: "ltr",
+      transform: "none",
+    });
+
+    const editor = document.createElement("textarea");
+    editor.className = "document-editor-input";
+    editor.value = "PAGE_EDGE_LAST_LINE_MARKER\nFOLLOWING_LINE_MARKER";
+    Object.assign(editor.style, {
+      position: "absolute",
+      left: "12px",
+      top: `${pageHeight - 8}px`,
+      width: "700px",
+      height: "64px",
+      boxSizing: "border-box",
+      margin: "0",
+      padding: "0",
+      border: "0",
+      resize: "none",
+      fontFamily: "Arial, sans-serif",
+      fontSize: "16px",
+      lineHeight: "32px",
+      whiteSpace: "pre-wrap",
+      overflowWrap: "anywhere",
+      color: "#000000",
+      background: "transparent",
+    });
+    const copy = document.createElement("div");
+    copy.className = "document-editor-print-copy";
+    copy.textContent = editor.value;
+    source.append(editor, copy);
+    document.body.append(source);
+
+    let pages = [];
+    try {
+      await document.fonts.ready;
+      pages = await renderA4Pages(source);
+      const bitmaps = await Promise.all(
+        pages.map(async page =>
+          createImageBitmap(
+            await fetch(page.src).then(response => response.blob())
+          )
+        )
+      );
+      const darkPixelsInCssRect = (bitmap, top, bottom) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        if (!context) throw new Error("Unable to inspect the A4 edge capture.");
+        context.drawImage(bitmap, 0, 0);
+        const pixels = context.getImageData(
+          0,
+          0,
+          bitmap.width,
+          bitmap.height
+        ).data;
+        const scale = bitmap.height / pageHeight;
+        const firstY = Math.max(0, Math.floor(top * scale));
+        const lastY = Math.min(bitmap.height, Math.ceil(bottom * scale));
+        const lastX = Math.min(bitmap.width, Math.ceil(320 * scale));
+        let count = 0;
+        for (let y = firstY; y < lastY; y += 1) {
+          for (let x = 0; x < lastX; x += 1) {
+            const offset = (y * bitmap.width + x) * 4;
+            if (
+              pixels[offset + 3] > 0 &&
+              pixels[offset] < 180 &&
+              pixels[offset + 1] < 180 &&
+              pixels[offset + 2] < 180
+            ) {
+              count += 1;
+            }
+          }
+        }
+        return count;
+      };
+      const result = {
+        pageCount: pages.length,
+        firstPageTailDarkPixels: darkPixelsInCssRect(
+          bitmaps[0],
+          pageHeight - 32,
+          pageHeight
+        ),
+        secondPageTopDarkPixels: darkPixelsInCssRect(bitmaps[1], 0, 64),
+        pageSizes: bitmaps.map(bitmap => [bitmap.width, bitmap.height]),
+      };
+      bitmaps.forEach(bitmap => bitmap.close());
+      return result;
+    } finally {
+      pages.forEach(page => URL.revokeObjectURL(page.src));
+      source.remove();
+    }
+  });
+  assert.equal(
+    a4BoundaryCapture.pageCount,
+    2,
+    `A line crossing the A4 edge must continue on a second page: ${JSON.stringify(a4BoundaryCapture)}`
+  );
+  assert.equal(
+    a4BoundaryCapture.firstPageTailDarkPixels,
+    0,
+    `The crossing line must not be partially duplicated at the bottom of the first page: ${JSON.stringify(a4BoundaryCapture)}`
+  );
+  assert.ok(
+    a4BoundaryCapture.secondPageTopDarkPixels > 10,
+    `The moved line must remain visible at the top of the next page: ${JSON.stringify(a4BoundaryCapture)}`
+  );
+  console.log(
+    "A4 page-edge line preservation acceptance passed:",
+    JSON.stringify(a4BoundaryCapture)
   );
   await page.emulateMedia({ media: "print" });
   const printSurface = await page.evaluate(async () => {

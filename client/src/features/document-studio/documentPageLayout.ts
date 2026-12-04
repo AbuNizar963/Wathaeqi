@@ -83,9 +83,7 @@ export function getA4SourcePageBounds(
         line.bottom <= safeContentHeight + A4_PAGE_ROUNDING_TOLERANCE_PX
     );
     const bottom =
-      crossingLine &&
-      crossingLine.top > top + 1 &&
-      crossingLine.top < nominalBottom - 1
+      crossingLine && crossingLine.top > top + 1
         ? crossingLine.top
         : nominalBottom;
     const remainingHeight = safeContentHeight - bottom;
