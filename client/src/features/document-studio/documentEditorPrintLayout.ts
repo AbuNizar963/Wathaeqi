@@ -180,10 +180,14 @@ export function syncDocumentEditorTextareaValues(
   clone: HTMLElement
 ): void {
   const sourceInputs = Array.from(
-    source.querySelectorAll<HTMLTextAreaElement>(".document-editor-input")
+    source.querySelectorAll<HTMLTextAreaElement>(
+      "textarea.document-editor-input"
+    )
   );
   const clonedInputs = Array.from(
-    clone.querySelectorAll<HTMLTextAreaElement>(".document-editor-input")
+    clone.querySelectorAll<HTMLTextAreaElement>(
+      "textarea.document-editor-input"
+    )
   );
 
   if (sourceInputs.length !== clonedInputs.length) {

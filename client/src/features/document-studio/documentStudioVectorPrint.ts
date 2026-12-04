@@ -427,7 +427,7 @@ export function buildDocumentStudioVectorPrintCss(
     }
 
     .document-studio-vector-root .document-studio-no-print,
-    .document-studio-vector-root .document-editor-input,
+    .document-studio-vector-root textarea.document-editor-input,
     .document-studio-vector-root .document-editor-warning {
       display: none !important;
     }
@@ -602,7 +602,7 @@ export function createDocumentStudioVectorPrintClone(
 
     clone
       .querySelectorAll(
-        ".document-studio-no-print, .document-editor-input, .document-editor-warning"
+        ".document-studio-no-print, textarea.document-editor-input, .document-editor-warning"
       )
       .forEach(node => node.remove());
 

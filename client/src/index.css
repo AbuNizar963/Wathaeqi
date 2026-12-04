@@ -1013,6 +1013,63 @@
   overflow-wrap: anywhere;
 }
 
+.document-page-aware-input {
+  min-height: 570px;
+  outline: none;
+  font-size: 16px;
+  text-align: right;
+  line-height: 2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.document-page-aware-input p {
+  margin: 0;
+  line-height: 2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.document-page-aware-input p[data-text-align="right"] {
+  text-align: right;
+}
+
+.document-page-aware-input p[data-text-align="center"] {
+  text-align: center;
+}
+
+.document-page-aware-input p[data-text-align="left"] {
+  text-align: left;
+}
+
+.document-page-aware-input p[data-text-align="justify"] {
+  text-align: justify;
+}
+
+.document-page-aware-input p[data-line-height="loose"] {
+  line-height: 2.25;
+}
+
+.document-page-aware-input p[data-block-type="heading"] {
+  font-weight: 700;
+}
+
+.document-page-aware-input p.is-editor-empty:first-child::before {
+  color: #94a3b8;
+  content: attr(data-placeholder);
+  float: right;
+  height: 0;
+  pointer-events: none;
+}
+
+.document-page-break-gap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
 /* Imported Word pages keep their native width. FilePreview owns the visual
    scale, so the docx-preview wrapper must remain aligned to the page rather
    than expanding to its internal max-content width (which displaces floating
@@ -1066,7 +1123,6 @@
     max-width: none;
     min-height: 297mm;
     margin: 0;
-    padding: 10mm;
     overflow: visible;
   }
   .document-a4-page .document-editor-warning {

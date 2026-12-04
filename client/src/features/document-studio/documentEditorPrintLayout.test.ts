@@ -132,6 +132,22 @@ describe("PDF textarea clone synchronization", () => {
     expect(sourceInput.value).toBe("آخر نص حرره المستخدم");
   });
 
+  it("does not treat a ProseMirror editor element as a textarea value", () => {
+    const editor = { textContent: "نص المحرر" } as unknown as HTMLElement;
+    const sourceQuery = vi.fn((selector: string) =>
+      selector === "textarea.document-editor-input" ? [] : [editor]
+    );
+    const cloneQuery = vi.fn((selector: string) =>
+      selector === "textarea.document-editor-input" ? [] : [editor]
+    );
+    const source = { querySelectorAll: sourceQuery } as unknown as HTMLElement;
+    const clone = { querySelectorAll: cloneQuery } as unknown as HTMLElement;
+
+    expect(() => syncDocumentEditorTextareaValues(source, clone)).not.toThrow();
+    expect(sourceQuery).toHaveBeenCalledWith("textarea.document-editor-input");
+    expect(cloneQuery).toHaveBeenCalledWith("textarea.document-editor-input");
+  });
+
   it("rejects a page clone that lost an editable textarea", () => {
     const source = {
       querySelectorAll: () => [{}],

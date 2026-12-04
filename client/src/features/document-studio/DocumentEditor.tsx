@@ -4,6 +4,7 @@ import {
   editablePlainText,
   updatePlainTextDocument,
 } from "./documentEditorContent";
+import PaginatedPlainTextEditor from "./PaginatedPlainTextEditor";
 
 type EditorContentValue = Record<string, unknown>;
 const EDITOR_TEXTAREA_CLASS_NAME =
@@ -303,6 +304,20 @@ export default function DocumentEditor({
   const canEditText = editable && plainText !== null;
   const text = plainText ?? collectText(content);
 
+  if (plainText !== null) {
+    return (
+      <PaginatedPlainTextEditor
+        content={content}
+        text={plainText}
+        onChange={onChange}
+        editable={editable}
+        placeholder={placeholder}
+        containerClassName={containerClassName}
+        textStyle={textStyle}
+      />
+    );
+  }
+
   return (
     <div
       className={`document-plain-editor rounded-xl border border-slate-200 bg-transparent ${containerClassName}`}
@@ -344,7 +359,7 @@ export default function DocumentEditor({
         </div>
       ) : (
         <div
-          className="document-editor-copy p-3 text-right text-[16px] leading-[2]"
+          className="document-editor-copy p-0 text-right text-[16px] leading-[2]"
           style={textStyle}
         >
           {content.type === "doc" ? previewParagraphs(content) : text}

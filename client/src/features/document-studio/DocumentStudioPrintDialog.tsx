@@ -66,7 +66,9 @@ function collectA4LineBoxes(element: HTMLElement): A4LineBox[] {
   // pagination guides from the native control's own measured line metrics so
   // page breaks remain aligned after capturing the textarea itself.
   const textareas = Array.from(
-    element.querySelectorAll<HTMLTextAreaElement>(".document-editor-input")
+    element.querySelectorAll<HTMLTextAreaElement>(
+      "textarea.document-editor-input"
+    )
   );
   for (const textarea of textareas) {
     const style = window.getComputedStyle(textarea);
@@ -448,7 +450,7 @@ export default function DocumentStudioPrintDialog({
             className="break-words text-right leading-6"
           >
             {title} — اختر الصفحات المختلفة في الورقة أو كرر كل صفحة كنسخ، ثم
-            اضبط اتجاه الورقة والهوامش.
+            اضبط اتجاه الورقة. تُؤخذ الهوامش من إعدادات الوثيقة.
           </DialogDescription>
         </DialogHeader>
         <PrintSettingsPanel
@@ -489,8 +491,8 @@ export default function DocumentStudioPrintDialog({
             ))}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            تُستخدم الهوامش نفسها في المعاينة ومربع الكتابة وملف PDF، ولا تُضاف
-            هوامش طباعة مستقلة.
+            يُستخدم تخطيط A4 وهوامش الوثيقة المحفوظة في ملف PDF؛ ولا تُضاف هوامش
+            مستقلة من نافذة الطباعة.
           </p>
         </div>
         <fieldset className="rounded-xl border bg-card p-4">
