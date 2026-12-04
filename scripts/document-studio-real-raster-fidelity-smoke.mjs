@@ -176,18 +176,60 @@ try {
     "Async content hydration/mobile A4 layout acceptance:",
     JSON.stringify(asyncHydrationMetrics)
   );
-  // Reproduce the user's one-page dotted-line form before the longer
-  // pagination fixture. Compare the visible A4 preview against the actual
-  // raster page that is embedded in the PDF print document.
-  const dottedLineFixture = Array.from(
-    { length: 22 },
-    () => "............................................................"
-  ).join("\n");
+  // Reproduce the live draft's unbroken 3,129-dot line with its A4 width,
+  // Amiri typography, and compact margins. Compare the visible preview with
+  // the actual raster page embedded in the PDF print document.
+  const dottedLineOriginalStyles = await input.evaluate(element => {
+    const page = element.closest(".document-a4-preview-page");
+    const editorShell = element.closest(".document-plain-editor");
+    const header = page?.querySelector(".document-letterhead");
+    const signature = page?.querySelector(".document-signature-block");
+    const footer = page?.querySelector(
+      '[data-testid="document-studio-live-footer"]'
+    );
+    if (!page || !editorShell || !header || !signature || !footer) {
+      throw new Error(
+        "The production-shaped dotted-line fixture is incomplete."
+      );
+    }
+    return {
+      input: element.style.cssText,
+      padding: page.style.padding,
+      editorShell: editorShell.style.cssText,
+      header: header.style.cssText,
+      signature: signature.style.cssText,
+      footer: footer.style.cssText,
+    };
+  });
+  const dottedLineFixture = ".".repeat(3129);
   await input.fill(dottedLineFixture);
   await input.evaluate(element => {
     element.blur();
-    element.style.fontSize = "12px";
-    element.style.lineHeight = "20px";
+    element.style.fontFamily = "Amiri, serif";
+    element.style.fontSize = "16px";
+    element.style.lineHeight = "32px";
+    const page = element.closest(".document-a4-preview-page");
+    const editorShell = element.closest(".document-plain-editor");
+    const header = page?.querySelector(".document-letterhead");
+    const signature = page?.querySelector(".document-signature-block");
+    const footer = page?.querySelector(
+      '[data-testid="document-studio-live-footer"]'
+    );
+    if (!page || !editorShell || !header || !signature || !footer) {
+      throw new Error(
+        "The production-shaped dotted-line fixture is incomplete."
+      );
+    }
+    page.style.padding = "5mm";
+    editorShell.style.border = "0";
+    editorShell.style.borderRadius = "0";
+    header.style.height = "100px";
+    header.style.maxHeight = "100px";
+    header.style.overflow = "hidden";
+    signature.style.height = "58px";
+    signature.style.overflow = "hidden";
+    footer.style.height = "48px";
+    footer.style.overflow = "hidden";
   });
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -522,16 +564,21 @@ try {
   assert.equal(
     onePageParity.pageCount,
     1,
-    `The 22-line dotted-line fixture must render exactly one A4 page: ${JSON.stringify(onePageParity)}`
+    `The live 3,129-dot fixture must render exactly one A4 page: ${JSON.stringify(onePageParity)}`
   );
   assert.ok(
     onePageParity.sourceHeight <= onePageParity.a4PageHeight + 2,
     `The preview must release obsolete page height after content is shortened: ${JSON.stringify(onePageParity)}`
   );
+  const expectedDottedRows = Math.ceil(
+    onePageParity.editorBox.scrollHeight /
+      Number.parseFloat(onePageParity.editorBox.lineHeight)
+  );
   assert.ok(
-    onePageParity.previewBands.length === 22 &&
-      onePageParity.printBands.length === 22,
-    `The visible preview and final raster must each contain all 22 lines: ${JSON.stringify(onePageParity)}`
+    expectedDottedRows >= 15 &&
+      onePageParity.previewBands.length === expectedDottedRows &&
+      onePageParity.printBands.length === expectedDottedRows,
+    `Preview and final raster must contain every soft-wrapped row of the live 3,129-dot fixture: ${JSON.stringify(onePageParity)}`
   );
   assert.ok(
     onePageParity.maxXStartDelta <= 8 &&
@@ -548,6 +595,33 @@ try {
   console.log(
     "A4 visible-preview/final-raster line geometry acceptance:",
     JSON.stringify(onePageParity)
+  );
+
+  await input.evaluate((element, original) => {
+    const page = element.closest(".document-a4-preview-page");
+    const editorShell = element.closest(".document-plain-editor");
+    const header = page?.querySelector(".document-letterhead");
+    const signature = page?.querySelector(".document-signature-block");
+    const footer = page?.querySelector(
+      '[data-testid="document-studio-live-footer"]'
+    );
+    if (!page || !editorShell || !header || !signature || !footer) {
+      throw new Error(
+        "The production-shaped dotted-line fixture is incomplete."
+      );
+    }
+    element.style.cssText = original.input;
+    page.style.padding = original.padding;
+    editorShell.style.cssText = original.editorShell;
+    header.style.cssText = original.header;
+    signature.style.cssText = original.signature;
+    footer.style.cssText = original.footer;
+  }, dottedLineOriginalStyles);
+  await page.evaluate(
+    () =>
+      new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      )
   );
 
   const fixtureText = Array.from({ length: 26 }, (_, index) => {
