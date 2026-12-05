@@ -85,6 +85,7 @@ import {
   makeDocumentNumber,
   normalizeTemplateFieldValues,
   parseDocumentDate,
+  restoreDocumentDateInputValue,
 } from "./documentFormState";
 import { applyDocumentTemplateVariables } from "../../../../shared/documentTemplateVariables";
 import { importDocxTemplate } from "./docxTemplateImporter";
@@ -135,9 +136,7 @@ function formatArabicDate(value: string): string {
 }
 
 function dateInputValue(value: string): string {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "";
-  return date.toISOString().slice(0, 10);
+  return restoreDocumentDateInputValue(value);
 }
 
 function makeDocumentDate(value: string): string {

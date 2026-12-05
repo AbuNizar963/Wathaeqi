@@ -25,6 +25,17 @@ export function makeDocumentNumber(value: string): string {
   return value.trim();
 }
 
+/**
+ * Restore a saved date into the editor without losing the intentional
+ * whitespace-only placeholder used to keep the date row visible.
+ */
+export function restoreDocumentDateInputValue(value: string): string {
+  if (value.length > 0 && !value.trim()) return " ";
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "";
+  return date.toISOString().slice(0, 10);
+}
+
 export function parseDocumentDate(value: string): string | null {
   const normalized = value
     .trim()
@@ -54,9 +65,12 @@ export function isDocumentFormDirty(
   form: DocumentForm
 ): boolean {
   const date = new Date(saved.documentDate);
-  const savedDate = Number.isFinite(date.getTime())
-    ? date.toISOString().slice(0, 10)
-    : "";
+  const savedDate =
+    saved.documentDate.length > 0 && !saved.documentDate.trim()
+      ? " "
+      : Number.isFinite(date.getTime())
+        ? date.toISOString().slice(0, 10)
+        : "";
   return (
     saved.title !== form.title ||
     saved.category !== form.category ||
