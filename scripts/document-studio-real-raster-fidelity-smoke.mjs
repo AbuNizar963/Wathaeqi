@@ -393,7 +393,9 @@ try {
           rasterSizes: pages.map(({ width, height }) => [width, height]),
         });
       }
-      finally { pages.forEach(({ src }) => URL.revokeObjectURL(src)); }
+      } finally {
+        pages.forEach(({ src }) => URL.revokeObjectURL(src));
+      }
     }
     return results;
   });

@@ -130,7 +130,7 @@ function getEditorLineCharacterCounts(page: HTMLElement): number[] {
       const codePoint = value.codePointAt(offset);
       const length = codePoint !== undefined && codePoint > 0xffff ? 2 : 1;
       const character = value.slice(offset, offset + length);
-      if (!/\\s/u.test(character)) {
+      if (!/\s/u.test(character)) {
         range.setStart(node, offset);
         range.setEnd(node, offset + length);
         const rect = range.getBoundingClientRect();
