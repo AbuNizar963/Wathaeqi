@@ -446,7 +446,6 @@ try {
       )
   );
 
-
   await page.setViewportSize({ width: 1440, height: 1200 });
   await page.evaluate(
     () =>
