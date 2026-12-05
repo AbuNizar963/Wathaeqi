@@ -411,10 +411,6 @@ try {
   // Exact regression probe for the reported 1,192 / 1,199 consecutive-dot
   // documents. Check every source glyph against the raster and print sheet.
   const dotRasterCases = [];
-  console.log(
-    "Production typography and margins verified:",
-    JSON.stringify(productionTypography)
-  );
   // Switch from the asymmetric pagination stress fixture to the exact
   // production page margins before measuring the 1,192 / 1,199 dot cases.
   const productionTypography = await page.evaluate(async () => {
@@ -423,6 +419,9 @@ try {
     if (!source || !editor) {
       throw new Error("The production A4 page or editor is missing.");
     }
+    // Restore the actual settings-driven page padding after the asymmetric
+    // pagination stress test; never force the expected margin into the test.
+    source.style.removeProperty("padding");
     const loadedAmiriFonts = await document.fonts.load('12pt "Amiri"');
     await document.fonts.ready;
     await new Promise(resolve =>
@@ -460,6 +459,10 @@ try {
       margins,
     };
   });
+  console.log(
+    "Production typography and margins verified:",
+    JSON.stringify(productionTypography)
+  );
   // prettier-ignore
   for (const count of [1192, 1199]) {
     await editor.click();
