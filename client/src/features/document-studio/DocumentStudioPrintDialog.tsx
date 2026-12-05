@@ -491,8 +491,8 @@ export default function DocumentStudioPrintDialog({
             ))}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            تُستخدم الهوامش نفسها في المعاينة ومربع الكتابة وملف PDF، ولا تُضاف
-            هوامش طباعة مستقلة.
+            يُستخدم تخطيط A4 وهوامش الوثيقة المحفوظة في ملف PDF؛ ولا تُضاف هوامش
+            مستقلة من نافذة الطباعة.
           </p>
         </div>
         <fieldset className="rounded-xl border bg-card p-4">

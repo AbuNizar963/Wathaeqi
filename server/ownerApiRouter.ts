@@ -323,10 +323,10 @@ const ownerPlatformDocumentSettingsRouter = router({
             })
           )
           .max(12),
-        pageMarginTopMm: z.number().int().min(0).max(MAX_PAGE_MARGIN_MM),
-        pageMarginRightMm: z.number().int().min(0).max(MAX_PAGE_MARGIN_MM),
-        pageMarginBottomMm: z.number().int().min(0).max(MAX_PAGE_MARGIN_MM),
-        pageMarginLeftMm: z.number().int().min(0).max(MAX_PAGE_MARGIN_MM),
+        pageMarginTopMm: z.number().min(0).max(MAX_PAGE_MARGIN_MM),
+        pageMarginRightMm: z.number().min(0).max(MAX_PAGE_MARGIN_MM),
+        pageMarginBottomMm: z.number().min(0).max(MAX_PAGE_MARGIN_MM),
+        pageMarginLeftMm: z.number().min(0).max(MAX_PAGE_MARGIN_MM),
         frameStyle: z.custom<DocumentFrameStyle>(isDocumentFrameStyle, {
           message: "صيغة إطار الوثيقة غير صالحة",
         }),

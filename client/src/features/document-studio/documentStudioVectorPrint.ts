@@ -480,8 +480,7 @@ function createDocumentStudioPaginationTable(
   /*
    * Chromium does not consistently repeat a table header when the entire
    * document is placed in one table row whose cell is split over pages.
-   * The editor's print twin stores paragraph breaks as newline characters,
-   * so expose those existing semantic breaks as independent table rows.
+   * The print copy exposes semantic paragraph breaks as independent rows.
    * Clone the ancestor shells for each row to retain the editor's typography,
    * direction, and surrounding layout without mutating the source preview.
    */
@@ -490,6 +489,21 @@ function createDocumentStudioPaginationTable(
       node instanceof HTMLElement &&
       node.classList.contains("document-editor-print-copy")
     ) {
+      if (node.classList.contains("document-page-aware-input")) {
+        const paragraphs = Array.from(node.children).filter(
+          child => child.tagName === "P"
+        );
+        if (paragraphs.length > 0) {
+          return paragraphs.map(paragraph => {
+            const copy = node.cloneNode(false) as HTMLElement;
+            copy.style.height = "auto";
+            copy.style.minHeight = "0";
+            copy.style.maxHeight = "none";
+            copy.append(paragraph.cloneNode(true));
+            return copy;
+          });
+        }
+      }
       return (node.textContent ?? "").split(/\r?\n/).map(line => {
         const paragraph = node.cloneNode(false) as HTMLElement;
         // The live print twin inherits the full textarea height so wrapped and
@@ -568,8 +582,8 @@ export function createDocumentStudioVectorPrintClone(
     );
   }
 
-  // Synchronize the print-only text twin before cloning so wrapped and trailing
-  // textarea lines keep their measured height in the vector document.
+  // Synchronize any legacy print twin before cloning so its measured height is
+  // available to the vector document.
   const restorePrintCopies = showDocumentEditorPrintCopies(source);
 
   try {
@@ -601,10 +615,24 @@ export function createDocumentStudioVectorPrintClone(
     );
 
     clone
-      .querySelectorAll(
-        ".document-studio-no-print, textarea.document-editor-input, .document-editor-warning"
+      .querySelectorAll<HTMLElement>(
+        ".document-studio-no-print, textarea.document-editor-input, .document-editor-warning, .document-page-aware-input"
       )
-      .forEach(node => node.remove());
+      .forEach(node => {
+        if (node.classList?.contains("document-page-aware-input")) {
+          node
+            .querySelectorAll(".document-page-break-gap")
+            .forEach(gap => gap.remove());
+          node.classList.remove("document-editor-input");
+          node.classList.add("document-editor-print-copy");
+          node.removeAttribute("contenteditable");
+          node.removeAttribute("aria-readonly");
+          node.removeAttribute("spellcheck");
+          node.removeAttribute("tabindex");
+          return;
+        }
+        node.remove();
+      });
 
     clone
       .querySelectorAll<HTMLElement>(".document-editor-print-copy")

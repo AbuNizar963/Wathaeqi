@@ -29,6 +29,13 @@ export default function DocumentStudioPrintHarness() {
   const pageRef = useRef<HTMLDivElement>(null);
   const [content, setContent] = useState(ACCEPTANCE_CONTENT);
   const [result, setResult] = useState("ready");
+  if (typeof window !== "undefined") {
+    (
+      window as Window & {
+        __wathaeqiDocumentStudioHarnessContent?: Record<string, unknown>;
+      }
+    ).__wathaeqiDocumentStudioHarnessContent = content;
+  }
   const settings = {
     ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
     headerTitle: "SIGNATURE_NAME_MARKER",

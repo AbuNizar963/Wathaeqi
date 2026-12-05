@@ -12,7 +12,6 @@ import {
 type ElementProps = {
   children?: unknown;
   className?: string;
-
   content?: Record<string, unknown>;
   text?: string;
 };
