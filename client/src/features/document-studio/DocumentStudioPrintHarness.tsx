@@ -36,22 +36,61 @@ export default function DocumentStudioPrintHarness() {
       }
     ).__wathaeqiDocumentStudioHarnessContent = content;
   }
-  const settings = {
-    ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
-    headerTitle: "SIGNATURE_NAME_MARKER",
-    headerSubtitle: "SIGNATURE_ROLE_MARKER",
-    headerChiefRank: "مدير الإدارة",
-    headerChiefName: "اسم تجريبي",
-    pageHeaderRows: [
-      {
-        right: "REPEATING_HEADER_MARKER الجهة اليمنى",
-        left: "Official Office",
-      },
-    ],
-    frameStyle: "box" as const,
-    frameColor: "#334155",
-    frameWidthPt: 1,
-  };
+  const productionProfile =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("profile") === "production";
+  const settings = productionProfile
+    ? {
+        ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+        headerTitle: "المقدم",
+        headerSubtitle: "غسان صالح كنو",
+        headerChiefRank: "رئيس",
+        headerChiefName: "قسم شرطة الشهباء",
+        headerShowLogo: true,
+        headerLogoSize: 80,
+        headerTopPaddingMm: 0,
+        headerHorizontalPaddingMm: 0,
+        headerBottomPaddingMm: 0,
+        headerAlignment: "spread" as const,
+        headerDividerStyle: "tricolor-stars" as const,
+        headerDividerWidthPt: 2.25,
+        pageHeaderRows: [
+          { right: "الجمهوريه العربيه السوريه", left: "Syrian Arab Republic" },
+          { right: "وزارة الداخلية", left: "Ministry of Interior" },
+          {
+            right: "قيادة الأمن الداخلي في محافظة حلب",
+            left: "Internal Security Command in Aleppo Governorate",
+          },
+          { right: "قسم شرطة الشهباء", left: "Shahba Police Station" },
+        ],
+        pageMarginTopMm: 5,
+        pageMarginRightMm: 5,
+        pageMarginBottomMm: 5,
+        pageMarginLeftMm: 5,
+        frameStyle: "none" as const,
+        documentFontFamily: "Amiri" as const,
+        documentFontSizePt: 12,
+        documentFontWeight: 400 as const,
+        documentFontColor: "#0f172a",
+        recipientFontFamily: "Amiri" as const,
+        recipientFontSizePt: 12,
+      }
+    : {
+        ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+        headerTitle: "SIGNATURE_NAME_MARKER",
+        headerSubtitle: "SIGNATURE_ROLE_MARKER",
+        headerChiefRank: "مدير الإدارة",
+        headerChiefName: "اسم تجريبي",
+        pageHeaderRows: [
+          {
+            right: "REPEATING_HEADER_MARKER الجهة اليمنى",
+            left: "Official Office",
+          },
+        ],
+        frameStyle: "box" as const,
+        frameColor: "#334155",
+        frameWidthPt: 1,
+      };
 
   const printVectorDocument = async (
     orientation: "portrait" | "landscape" = "portrait",
@@ -128,9 +167,9 @@ export default function DocumentStudioPrintHarness() {
         <ResponsiveA4Preview pageRef={pageRef} settings={settings}>
           <DocumentWatermark
             logoUrl={null}
-            watermarkText="وثائقي"
+            watermarkText={productionProfile ? "وزارة الداخلية" : "وثائقي"}
             opacityPercent={12}
-            scalePercent={100}
+            scalePercent={productionProfile ? 65 : 100}
             showMinistryText
           />
           <DocumentLetterhead
@@ -146,8 +185,11 @@ export default function DocumentStudioPrintHarness() {
               onChange={setContent}
               editable
               textStyle={{
-                fontFamily: "Cairo, sans-serif",
+                fontFamily: productionProfile
+                  ? "Amiri, serif"
+                  : "Cairo, sans-serif",
                 fontSize: "12pt",
+                fontWeight: productionProfile ? 400 : undefined,
                 color: "#0f172a",
               }}
             />
