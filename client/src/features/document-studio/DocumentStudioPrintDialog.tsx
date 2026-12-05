@@ -138,7 +138,7 @@ function getEditorLineCharacterCounts(page: HTMLElement): number[] {
         range.setEnd(node, offset + length);
         const rect = range.getBoundingClientRect();
         if (rect.width > 0 && rect.height > 0) {
-          const key = Math.round(((rect.top - editorTop) / scaleY) * 2);
+          const key = Math.round((rect.top - editorTop) / scaleY);
           counts.set(key, (counts.get(key) || 0) + 1);
         }
       }
@@ -165,7 +165,8 @@ function assertEditorPrintLineFidelity(
     sourceLines.some((count, index) => count !== cloneLines[index]);
   if (hasDifferentLineLayout) {
     throw new Error(
-      "اختلف التفاف النص بين المعاينة ونسخة الطباعة؛ أُوقف التصدير لحماية الأحرف من الفقد."
+      "اختلف التفاف النص بين المعاينة ونسخة الطباعة؛ أُوقف التصدير لحماية الأحرف من الفقد: " +
+        JSON.stringify({ preview: sourceLines, print: cloneLines })
     );
   }
 }
