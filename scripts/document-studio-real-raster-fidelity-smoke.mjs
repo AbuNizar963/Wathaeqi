@@ -364,17 +364,19 @@ try {
     `Sampled editor lines must appear on their corresponding raster pages: ${JSON.stringify(rasterMetrics.linePixelChecks)}`
   );
   // Exercise the exact dot-count boundaries reported by the user.
-  // prettier-ignore
   const dotBoundaryResults = [];
   // prettier-ignore
   for (const count of [1192, 1199, 1200]) {
-    await page.evaluate(value => {
-      const setText = window.__wathaeqiDocumentStudioHarnessSetText;
-      if (!setText) {
-        throw new Error("The dot-boundary harness setter is missing.");
-      }
-      setText(".".repeat(value));
-    }, count);
+    await page.evaluate(
+      value => {
+        const setText = window.__wathaeqiDocumentStudioHarnessSetText;
+        if (!setText) {
+          throw new Error("The dot-boundary harness setter is missing.");
+        }
+        setText(".".repeat(value));
+      },
+      count
+    );
     await page.waitForFunction(
       value =>
         document.querySelector(".document-page-aware-input")?.textContent ===
@@ -416,6 +418,7 @@ try {
     "Each dot-boundary fixture should remain on one A4 page: " +
       JSON.stringify(dotBoundaryResults)
   );
+
   await page.setViewportSize({ width: 1440, height: 1200 });
   await page.evaluate(
     () =>
