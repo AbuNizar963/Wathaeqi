@@ -411,6 +411,10 @@ try {
   // Exact regression probe for the reported 1,192 / 1,199 consecutive-dot
   // documents. Check every source glyph against the raster and print sheet.
   const dotRasterCases = [];
+  console.log(
+    "Production typography and margins verified:",
+    JSON.stringify(productionTypography)
+  );
   // Switch from the asymmetric pagination stress fixture to the exact
   // production page margins before measuring the 1,192 / 1,199 dot cases.
   const productionTypography = await page.evaluate(async () => {
