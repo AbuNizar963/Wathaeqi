@@ -36,7 +36,16 @@ export default function DocumentStudioPrintHarness() {
     };
     harnessWindow.__wathaeqiDocumentStudioHarnessContent = content;
     harnessWindow.__wathaeqiDocumentStudioHarnessSetText = text => {
-      setContent({ type: "doc", content: [{ type: "paragraph", attrs: {}, content: [{ type: "text", text }] }] });
+      setContent({
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            attrs: {},
+            content: [{ type: "text", text }],
+          },
+        ],
+      });
     };
   }
   const settings = {
