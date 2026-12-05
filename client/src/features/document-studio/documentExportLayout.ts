@@ -81,9 +81,11 @@ export function measureDocumentExportPage(
           Math.max(0, extraHeight)
         : Math.max(
             cssHeight,
-            // scrollHeight is integer-rounded; ignore its one-pixel ceiling
-            // unless a larger scroll height proves there is real overflow.
-            scrollHeight > Math.ceil(cssHeight) ? scrollHeight : childBottom
+            // scrollHeight is integer-rounded; use it only when it proves overflow
+            // beyond the rounded CSS box. Always retain the precise child bottom
+            // too, or a fractional final-line descender can be clipped.
+            scrollHeight > Math.ceil(cssHeight) ? scrollHeight : 0,
+            childBottom
           ) + Math.max(0, extraHeight),
   };
 }
