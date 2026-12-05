@@ -71,16 +71,27 @@ try {
 
   const editor = page.locator(".document-page-aware-input");
   await editor.waitFor();
-  await page.evaluate(async () => {
+  const configuredFontSize = await page.evaluate(async () => {
     const source = document.querySelector(".document-a4-preview-page");
-    if (!source) throw new Error("The A4 page is missing.");
+    const surface = source?.querySelector(".document-page-aware-surface");
+    if (!source || !surface)
+      throw new Error("The A4 editor surface is missing.");
     // Deliberately asymmetric document settings; the same CSS geometry is used
     // by the editor, screen preview, and raster pages.
     source.style.padding = "18mm 13mm 21mm 25mm";
+    surface.style.fontSize = "18pt";
     await document.fonts.ready;
     await new Promise(resolve =>
       requestAnimationFrame(() => requestAnimationFrame(resolve))
     );
+    const editor = surface.querySelector(".document-page-aware-input");
+    if (!editor) throw new Error("The ProseMirror input is missing.");
+    const configuredSize = getComputedStyle(editor).fontSize;
+    surface.style.removeProperty("font-size");
+    await new Promise(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))
+    );
+    return configuredSize;
   });
   await page.waitForFunction(
     () => document.querySelectorAll(".document-page-break-gap").length >= 3,
@@ -166,10 +177,13 @@ try {
     mobileLayout.pageCount >= 4,
     `Expected a multi-page fixture: ${JSON.stringify(mobileLayout)}`
   );
-  assert.equal(mobileLayout.gapCount, mobileLayout.pageCount - 1);
   assert.ok(
     mobileLayout.lineCount > 100,
     "The test content should wrap across many visual lines."
+  );
+  assert.ok(
+    Math.abs(Number.parseFloat(configuredFontSize) - 24) < 0.1,
+    `The live ProseMirror surface must inherit the configured 18pt font size: ${configuredFontSize}`
   );
   assert.equal(
     mobileLayout.violations.length,

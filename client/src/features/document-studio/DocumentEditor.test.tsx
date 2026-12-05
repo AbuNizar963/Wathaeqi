@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import DocumentEditor from "./DocumentEditor";
+import { editorTextFromJson } from "./PaginatedPlainTextEditor";
 
 describe("DocumentEditor", () => {
   it("renders the page-aware editor shell without a formatting toolbar", () => {
@@ -77,5 +78,23 @@ describe("DocumentEditor", () => {
     expect((markup.match(/<textarea\b/g) ?? []).length).toBe(0);
     expect(markup).not.toContain("document-editor-print-copy");
     expect(markup).not.toContain('aria-hidden="true"');
+  });
+
+  it("preserves hard line breaks when serializing editor text", () => {
+    expect(
+      editorTextFromJson({
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [
+              { type: "text", text: "قبل" },
+              { type: "hardBreak" },
+              { type: "text", text: "بعد" },
+            ],
+          },
+        ],
+      })
+    ).toBe("قبل\nبعد");
   });
 });

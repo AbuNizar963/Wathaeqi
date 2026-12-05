@@ -3,7 +3,13 @@ import { chromium } from "playwright-core";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 const baseUrl = process.env.DOCUMENT_STUDIO_TEST_URL ?? "http://127.0.0.1:4174";
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({
+  headless: true,
+  ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH
+    ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH }
+    : {}),
+  args: ["--no-sandbox"],
+});
 const context = await browser.newContext({ serviceWorkers: "block" });
 
 function normalizeArabicPdfText(value) {
@@ -280,10 +286,10 @@ try {
     const clone = root?.querySelector(".document-studio-vector-root");
     const source = document.querySelector(".document-a4-preview-page");
     const sourceInput = source?.querySelector(".document-editor-input");
+    const pageAwareEditor = clone?.querySelector(".document-page-aware-input");
     const sourceHeader = source?.querySelector(
       '[data-document-print-section="header"]'
     );
-    const printCopy = clone?.querySelector(".document-editor-print-copy");
     const repeatedHeader = root?.querySelector(
       '[data-document-print-repeat="header"]'
     );
@@ -318,11 +324,16 @@ try {
       hasWatermark: Boolean(
         clone.querySelector(".document-watermark-layer .page-watermark")
       ),
-      editorInputRemoved: !clone.querySelector(".document-editor-input"),
-      printCopyVisible:
-        printCopy instanceof HTMLElement &&
-        getComputedStyle(printCopy).display !== "none" &&
-        getComputedStyle(printCopy).visibility !== "hidden",
+      legacyTextareaRemoved: !clone.querySelector(
+        "textarea.document-editor-input"
+      ),
+      pageAwareEditorVisible:
+        pageAwareEditor instanceof HTMLElement &&
+        getComputedStyle(pageAwareEditor).display !== "none" &&
+        getComputedStyle(pageAwareEditor).visibility !== "hidden",
+      duplicatePrintCopyRemoved: !clone.querySelector(
+        ".document-editor-print-copy"
+      ),
       sourceInputDisplay: sourceInput.style.display,
       sourceInputVisibility: sourceInput.style.visibility,
       sourcePageDirection: getComputedStyle(source).direction,
@@ -343,8 +354,9 @@ try {
   assert.match(printState.cloneText, /REPEATING_HEADER_MARKER/);
   assert.match(printState.cloneText, /FOOTER_TEXT_MARKER/);
   assert.equal(printState.hasWatermark, true);
-  assert.equal(printState.editorInputRemoved, true);
-  assert.equal(printState.printCopyVisible, true);
+  assert.equal(printState.legacyTextareaRemoved, true);
+  assert.equal(printState.pageAwareEditorVisible, true);
+  assert.equal(printState.duplicatePrintCopyRemoved, true);
   assert.equal(printState.sourceInputDisplay, sourceBefore.inputDisplay);
   assert.equal(printState.sourceInputVisibility, sourceBefore.inputVisibility);
   assert.equal(printState.sourcePageDirection, sourceBefore.pageDirection);

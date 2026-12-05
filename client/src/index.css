@@ -1016,7 +1016,7 @@
 .document-page-aware-input {
   min-height: 570px;
   outline: none;
-  font-size: 16px;
+  font-size: inherit;
   text-align: right;
   line-height: 2;
   white-space: pre-wrap;
