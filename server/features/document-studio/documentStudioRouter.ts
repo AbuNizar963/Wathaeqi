@@ -142,7 +142,9 @@ const documentWriteSchema = z.object({
   subject: z
     .string()
     .max(256)
-    .transform(value => (value.length > 0 && !value.trim() ? " " : value.trim()))
+    .transform(value =>
+      value.length > 0 && !value.trim() ? " " : value.trim()
+    )
     .default(""),
   content: editorDocumentSchema,
   fieldValues: fieldValuesSchema.default({}),
@@ -468,7 +470,9 @@ export const documentStudioRouter = router({
         subject: z
           .string()
           .max(256)
-          .transform(value => (value.length > 0 && !value.trim() ? " " : value.trim()))
+          .transform(value =>
+      value.length > 0 && !value.trim() ? " " : value.trim()
+    )
           .default(""),
         documentDate: z
           .union([z.string().datetime(), z.literal(" ")])
