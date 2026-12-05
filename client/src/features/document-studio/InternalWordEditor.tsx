@@ -1,16 +1,10 @@
-import {
-  forwardRef,
-  useEffect,
-  useImperativeHandle,
-  useRef,
-} from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import {
   mountDocxEditor,
   type DocxEditorApi,
   type DocxSource,
   type MountOptions,
 } from "@wathaeqi/open-docx-editor";
-import "@wathaeqi/open-docx-editor/style.css";
 
 type InternalWordEditorProps = {
   src?: DocxSource | null;
@@ -83,9 +77,9 @@ const InternalWordEditor = forwardRef<
 
     const initialSource = src;
     if (initialSource) {
-      void editor.open(initialSource, fileName).catch(error =>
-        callbacksRef.current.onError?.(error)
-      );
+      void editor
+        .open(initialSource, fileName)
+        .catch(error => callbacksRef.current.onError?.(error));
     } else {
       editor.newDocument();
     }
@@ -105,9 +99,9 @@ const InternalWordEditor = forwardRef<
 
   useEffect(() => {
     if (!editorRef.current || src == null) return;
-    void editorRef.current.open(src, fileName).catch(error =>
-      callbacksRef.current.onError?.(error)
-    );
+    void editorRef.current
+      .open(src, fileName)
+      .catch(error => callbacksRef.current.onError?.(error));
   }, [src, fileName]);
 
   return <div ref={hostRef} className={className} style={style} />;

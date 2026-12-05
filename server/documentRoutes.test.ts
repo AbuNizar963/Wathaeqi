@@ -48,6 +48,7 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   getOfficialDocument: vi.fn(),
   createOfficialDocument: vi.fn(),
+  replaceOfficialDocumentFile: vi.fn(),
   resolveOrganizationScope: vi.fn(),
   renderDocxToPdf: vi.fn(),
 }));
@@ -69,6 +70,7 @@ vi.mock("./_core/storageProvider", () => ({
 vi.mock("./features/document-studio/documentStudioRepository", () => ({
   createOfficialDocument: mocks.createOfficialDocument,
   getOfficialDocument: mocks.getOfficialDocument,
+  replaceOfficialDocumentFile: mocks.replaceOfficialDocumentFile,
 }));
 vi.mock("./features/organizations/organizationAccess", () => ({
   resolveOrganizationScope: mocks.resolveOrganizationScope,
@@ -155,6 +157,14 @@ function ownedDocument() {
   };
 }
 
+function replaceRequest(baseUrl: string, body: Buffer = validDocx) {
+  return fetch(`${baseUrl}/api/documents/document-1/file`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/octet-stream" },
+    body,
+  });
+}
+
 describe("authenticated document HTTP routes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -189,6 +199,12 @@ describe("authenticated document HTTP routes", () => {
       contentType: docxMimeType,
     });
     mocks.getOfficialDocument.mockResolvedValue(ownedDocument());
+    mocks.replaceOfficialDocumentFile.mockImplementation(
+      async (_ownerId, _documentId, _expectedUpdatedAt, file) => ({
+        document: { ...ownedDocument(), file },
+        previousFile: ownedDocument().file,
+      })
+    );
     mocks.renderDocxToPdf.mockResolvedValue(Buffer.from("%PDF-1.7\nvalid PDF"));
   });
 
@@ -237,6 +253,49 @@ describe("authenticated document HTTP routes", () => {
       );
       expect(wrongSignature.status).toBe(415);
       expect(mocks.upload).not.toHaveBeenCalled();
+    });
+  });
+
+  it("rejects unauthenticated file replacement before storage access", async () => {
+    await withServer(async baseUrl => {
+      mocks.getUser.mockResolvedValueOnce(null);
+      const response = await replaceRequest(baseUrl);
+      expect(response.status).toBe(401);
+      expect(mocks.upload).not.toHaveBeenCalled();
+      expect(mocks.replaceOfficialDocumentFile).not.toHaveBeenCalled();
+    });
+  });
+
+  it("rejects a corrupt replacement and keeps the original untouched", async () => {
+    await withServer(async baseUrl => {
+      const response = await replaceRequest(baseUrl, Buffer.from("not a docx"));
+      expect(response.status).toBe(415);
+      expect(mocks.upload).not.toHaveBeenCalled();
+      expect(mocks.replaceOfficialDocumentFile).not.toHaveBeenCalled();
+      expect(mocks.remove).not.toHaveBeenCalled();
+    });
+  });
+
+  it("replaces a DOCX atomically and does not expose storage keys", async () => {
+    await withServer(async baseUrl => {
+      const response = await replaceRequest(baseUrl);
+      expect(response.status).toBe(200);
+      const result = (await response.json()) as {
+        file: Record<string, unknown>;
+      };
+      expect(result.file).not.toHaveProperty("storageKey");
+      expect(mocks.upload).toHaveBeenCalledWith(
+        expect.stringMatching(new RegExp(`^documents/${ownerId}/`)),
+        validDocx,
+        expect.objectContaining({ contentType: docxMimeType })
+      );
+      expect(mocks.replaceOfficialDocumentFile).toHaveBeenCalledWith(
+        ownerId,
+        "document-1",
+        undefined,
+        expect.objectContaining({ storageKey: expect.any(String) })
+      );
+      expect(mocks.remove).toHaveBeenCalledWith(storageKey);
     });
   });
 

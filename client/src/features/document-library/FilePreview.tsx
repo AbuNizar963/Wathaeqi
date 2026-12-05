@@ -7,6 +7,7 @@ import { calculatePdfPreviewScale } from "./pdfPreviewSizing";
 import { normalizeDocxLayout } from "./normalizeDocxImages";
 import { appwriteApiUrl } from "@/lib/appwriteApi";
 import { getSessionToken } from "@/lib/sessionToken";
+import InternalWordEditor from "@/features/document-studio/InternalWordEditor";
 
 async function renderWordPreviewFromUrl(
   url: string,
@@ -60,6 +61,17 @@ export default function FilePreview({
   const [pdfPageUrl, setPdfPageUrl] = useState<string | null>(null);
   const [pdfPageCount, setPdfPageCount] = useState(0);
   const [pdfPageNumber, setPdfPageNumber] = useState(1);
+  const [internalEditorOpen, setInternalEditorOpen] = useState(false);
+  const [internalEditorSource, setInternalEditorSource] =
+    useState<Uint8Array | null>(null);
+  const [internalEditorLoading, setInternalEditorLoading] = useState(false);
+  const [internalEditorError, setInternalEditorError] = useState<string | null>(
+    null
+  );
+  const [internalEditorSaving, setInternalEditorSaving] = useState(false);
+  const [internalEditorSuccess, setInternalEditorSuccess] = useState<
+    string | null
+  >(null);
   const pdfDocument = useRef<PDFDocumentProxy | null>(null);
   const wordHost = useRef<HTMLDivElement | null>(null);
   const wordViewport = useRef<HTMLDivElement | null>(null);
@@ -106,6 +118,10 @@ export default function FilePreview({
     setPdfPageUrl(null);
     setPdfPageCount(0);
     setPdfPageNumber(1);
+    setInternalEditorOpen(false);
+    setInternalEditorSource(null);
+    setInternalEditorError(null);
+    setInternalEditorSuccess(null);
     pdfDocument.current = null;
     setPreviewAsPdf(false);
     setWordLayout({ scale: 1, height: 0, width: 0 });
@@ -258,6 +274,25 @@ export default function FilePreview({
     };
   }, [kind, previewAsPdf, pdfPageNumber, pdfPageCount]);
 
+  async function openInternalWordEditor() {
+    setInternalEditorLoading(true);
+    setInternalEditorError(null);
+    try {
+      const response = await fetch(url, { credentials: "omit" });
+      if (!response.ok) throw new Error("تعذر تنزيل ملف Word للتحرير الداخلي.");
+      setInternalEditorSource(new Uint8Array(await response.arrayBuffer()));
+      setInternalEditorOpen(true);
+    } catch (editorError) {
+      setInternalEditorError(
+        editorError instanceof Error
+          ? editorError.message
+          : "تعذر فتح محرر Word الداخلي."
+      );
+    } finally {
+      setInternalEditorLoading(false);
+    }
+  }
+
   useEffect(() => {
     if (kind !== "word" || documentId) return;
     const viewport = wordViewport.current;
@@ -287,6 +322,116 @@ export default function FilePreview({
           className="max-h-[70vh] max-w-full object-contain shadow"
         />
       </div>
+    );
+  }
+
+  if (kind === "word" && internalEditorOpen && internalEditorSource) {
+    return (
+      <section
+        className="overflow-hidden rounded-lg border bg-slate-100"
+        aria-label="محرر Word الداخلي"
+        dir="rtl"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-background px-3 py-2">
+          <div>
+            <p className="text-sm font-semibold">محرر Word الداخلي</p>
+            <p className="text-xs text-muted-foreground">
+              تتم المعالجة داخل المتصفح ولا يغادر محتوى الوثيقة النظام.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="rounded-md border bg-background px-3 py-1.5 text-sm hover:bg-muted"
+            onClick={() => setInternalEditorOpen(false)}
+          >
+            العودة إلى المعاينة
+          </button>
+        </div>
+        <InternalWordEditor
+          src={internalEditorSource}
+          fileName={fileName}
+          author="Wathaeqi"
+          className="h-[min(78vh,920px)] min-h-[620px] bg-slate-200"
+          onError={editorError =>
+            setInternalEditorError(
+              editorError instanceof Error
+                ? editorError.message
+                : "تعذر فتح ملف Word داخل المحرر."
+            )
+          }
+          onSave={async bytes => {
+            if (!documentId) {
+              setInternalEditorError("لا يمكن حفظ الملف دون معرّف الوثيقة.");
+              return;
+            }
+            if (
+              !window.confirm(
+                `سيتم استبدال الملف الأصلي «${fileName}» بالنسخة المعدّلة داخل مستودع وثائقي. هل تريد المتابعة؟`
+              )
+            ) {
+              return;
+            }
+            setInternalEditorSaving(true);
+            setInternalEditorError(null);
+            setInternalEditorSuccess(null);
+            try {
+              const token = getSessionToken();
+              const response = await fetch(
+                appwriteApiUrl(`/api/documents/${documentId}/file`),
+                {
+                  method: "PUT",
+                  headers: {
+                    "Content-Type": "application/octet-stream",
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                  },
+                  body: new Uint8Array(bytes),
+                }
+              );
+              if (!response.ok) {
+                const payload = (await response.json().catch(() => null)) as {
+                  error?: string;
+                } | null;
+                throw new Error(payload?.error || "تعذر حفظ الملف المعدّل.");
+              }
+              setInternalEditorSuccess(
+                "تم حفظ النسخة المعدّلة واستبدال الملف الأصلي بنجاح."
+              );
+            } catch (saveError) {
+              setInternalEditorError(
+                saveError instanceof Error
+                  ? saveError.message
+                  : "تعذر حفظ الملف المعدّل."
+              );
+            } finally {
+              setInternalEditorSaving(false);
+            }
+          }}
+        />
+        {internalEditorSaving ? (
+          <p
+            className="border-t bg-blue-50 px-3 py-2 text-sm text-blue-800"
+            role="status"
+          >
+            جارٍ حفظ النسخة المعدّلة داخل مستودع الوثائق…
+          </p>
+        ) : null}
+        {internalEditorError ? (
+          <p
+            role="alert"
+            className="border-t bg-red-50 px-3 py-2 text-sm text-red-800"
+          >
+            {internalEditorError}
+          </p>
+        ) : null}
+        {internalEditorSuccess ? (
+          <p
+            role="status"
+            className="border-t bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
+          >
+            {internalEditorSuccess}
+          </p>
+        ) : null}
+      </section>
     );
   }
 
@@ -342,6 +487,26 @@ export default function FilePreview({
       className="document-word-preview-viewport relative min-w-0 overflow-hidden rounded-lg bg-slate-100 p-2 sm:p-3"
       style={{ height: wordLayout.height ? wordLayout.height + 16 : undefined }}
     >
+      <div className="relative z-10 mb-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">
+          المعاينة الحالية للعرض فقط. استخدم المحرر الداخلي لتحرير نسخة محلية.
+        </p>
+        <button
+          type="button"
+          className="rounded-md border bg-background px-3 py-1.5 text-sm shadow-sm hover:bg-muted disabled:opacity-50"
+          onClick={() => void openInternalWordEditor()}
+          disabled={internalEditorLoading}
+        >
+          {internalEditorLoading
+            ? "جارٍ فتح محرر Word…"
+            : "فتح محرر Word الداخلي"}
+        </button>
+      </div>
+      {internalEditorError ? (
+        <p role="alert" className="mb-2 text-sm text-red-800">
+          {internalEditorError}
+        </p>
+      ) : null}
       {loading ? (
         <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
           <Loader2 className="size-4 animate-spin" /> جارٍ تجهيز معاينة Word…

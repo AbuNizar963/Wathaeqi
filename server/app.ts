@@ -14,6 +14,7 @@ import { getStorageProvider } from "./_core/storageProvider";
 import {
   createOfficialDocument,
   getOfficialDocument,
+  replaceOfficialDocumentFile,
 } from "./features/document-studio/documentStudioRepository";
 import {
   getOrganizationLogoUrl,
@@ -604,6 +605,125 @@ export function createApp(
         return;
       }
       res.status(400).json({ error: "تعذر قراءة بيانات الملف" });
+    }
+  );
+
+  app.put(
+    "/api/documents/:documentId/file",
+    createRateLimit({
+      windowMs: 60_000,
+      maxRequests: 10,
+      message: "محاولات حفظ كثيرة؛ أعد المحاولة بعد قليل",
+    }),
+    requireActiveAppwriteUser,
+    express.raw({ type: () => true, limit: "26mb" }),
+    async (req, res) => {
+      res.setHeader("Cache-Control", "no-store");
+      const user = res.locals.appwriteUser as NonNullable<
+        Awaited<ReturnType<typeof getAppwriteAuthenticatedUserFromRequest>>
+      >;
+      const documentId = req.params.documentId;
+      if (
+        typeof documentId !== "string" ||
+        !/^[A-Za-z0-9._-]{1,36}$/.test(documentId)
+      ) {
+        res.status(400).json({ error: "معرّف الوثيقة غير صالح" });
+        return;
+      }
+      const rawBody: unknown = req.body;
+      if (!Buffer.isBuffer(rawBody) || rawBody.length < 1) {
+        res.status(400).json({ error: "لم يصل الملف المعدّل" });
+        return;
+      }
+      const body = Buffer.from(rawBody);
+      if (body.length > MAX_DOCUMENT_UPLOAD_BYTES) {
+        res.status(413).json({ error: "الحد الأقصى لحجم الملف 25 ميغابايت" });
+        return;
+      }
+
+      let existing: Awaited<ReturnType<typeof getOfficialDocument>>;
+      try {
+        existing = await getOfficialDocument(user.authUserId, documentId);
+        if (existing?.organizationId != null) {
+          const scope = await resolveOrganizationScope(user);
+          if (existing.organizationId !== scope.organizationId) {
+            res.status(404).json({ error: "الوثيقة غير موجودة" });
+            return;
+          }
+        }
+      } catch {
+        res.status(502).json({ error: "تعذر التحقق من صلاحية الوثيقة" });
+        return;
+      }
+      if (!existing?.file) {
+        res.status(404).json({ error: "ملف الوثيقة غير موجود" });
+        return;
+      }
+      const fileName = safeUploadName(existing.file.fileName);
+      const mimeType = getAllowedDocumentMimeType(fileName);
+      if (
+        mimeType !==
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      ) {
+        res.status(415).json({ error: "الحفظ الداخلي مدعوم لملفات DOCX فقط" });
+        return;
+      }
+      if (!(await isValidDocumentFile(body, fileName))) {
+        res.status(415).json({ error: "محتوى ملف Word غير صالح أو تالف" });
+        return;
+      }
+
+      const storage = getStorageProvider();
+      const storageKey = `documents/${user.authUserId}/${randomUUID()}-${fileName}`;
+      let uploaded = false;
+      try {
+        await storage.upload(storageKey, body, {
+          contentType: mimeType,
+          cacheControl: "private, max-age=0, no-store",
+        });
+        uploaded = true;
+        const replaced = await replaceOfficialDocumentFile(
+          user.authUserId,
+          documentId,
+          existing.updatedAt,
+          {
+            storageKey,
+            fileName,
+            mimeType,
+            sizeBytes: body.length,
+            pageCount: existing.file.pageCount,
+          }
+        );
+        if (!replaced) {
+          await storage.remove?.(storageKey);
+          res.status(404).json({ error: "الوثيقة غير موجودة" });
+          return;
+        }
+        if (replaced.previousFile?.storageKey && storage.remove) {
+          try {
+            await storage.remove(replaced.previousFile.storageKey);
+          } catch {
+            console.error("[documents/file] previous file cleanup failed");
+          }
+        }
+        const publicFile = { ...replaced.document.file };
+        delete (publicFile as { storageKey?: string }).storageKey;
+        res.status(200).json({ ...replaced.document, file: publicFile });
+      } catch (error) {
+        if (uploaded) {
+          try {
+            await storage.remove?.(storageKey);
+          } catch {
+            console.error("[documents/file] replacement cleanup failed");
+          }
+        }
+        const conflict =
+          error instanceof Error &&
+          error.name === "DocumentStudioConflictError";
+        res.status(conflict ? 409 : 502).json({
+          error: conflict ? error.message : "تعذر حفظ الملف المعدّل",
+        });
+      }
     }
   );
 

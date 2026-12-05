@@ -8,6 +8,7 @@ import { fetchWithSession } from "@/lib/trpcFetch";
 import App from "./App";
 import { initializeAnalytics } from "./analytics";
 import "./index.css";
+import "@wathaeqi/open-docx-editor/style.css";
 
 // Keep every visible screen fresh without replacing the document or resetting
 // local UI state. Individual screens may still opt into a shorter interval.

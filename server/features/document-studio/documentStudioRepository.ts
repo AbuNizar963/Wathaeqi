@@ -503,6 +503,74 @@ export async function updateOfficialDocument(
   });
 }
 
+export async function replaceOfficialDocumentFile(
+  ownerId: string,
+  documentId: string,
+  expectedUpdatedAt: string,
+  file: UploadedDocumentFile
+): Promise<{
+  document: OfficialDocument;
+  previousFile: UploadedDocumentFile | null;
+} | null> {
+  return withTableTransaction(async transactionId => {
+    const row = await getRowOrNull(
+      DOCUMENTS_TABLE_ID,
+      documentId,
+      transactionId
+    );
+    if (!row || rowData(row).ownerId !== ownerId) return null;
+    const existing = mapDocumentRow(row);
+    if (existing.updatedAt !== expectedUpdatedAt) {
+      throw new DocumentStudioConflictError(
+        "تم تعديل الوثيقة في مكان آخر. حدّث الصفحة ثم أعد المحاولة."
+      );
+    }
+    if (existing.status !== "draft") {
+      throw new DocumentStudioConflictError(
+        "لا يمكن تعديل ملف وثيقة صادرة أو مؤرشفة."
+      );
+    }
+    const storedContent = decodeOfficialDocumentStorageContent(
+      rowData(row).content,
+      existing.createdAt
+    );
+    const updated = await getAppwriteTablesDB().updateRow({
+      databaseId: getAppwriteDatabaseId(),
+      tableId: DOCUMENTS_TABLE_ID,
+      rowId: documentId,
+      transactionId,
+      data: {
+        title: existing.title,
+        category: existing.category,
+        updatedAt: new Date().toISOString(),
+        content: encodeOfficialDocumentStorageContent(
+          {
+            content: existing.content,
+            organizationId: existing.organizationId,
+            templateFieldsSnapshot: existing.templateFieldsSnapshot,
+            subject: existing.subject,
+            fieldValues: existing.fieldValues,
+            serialNumber: existing.serialNumber,
+            serialCode: existing.serialCode,
+            documentDate: existing.documentDate,
+            status: existing.status,
+            file,
+            templateId: existing.templateId,
+            templateRevision: existing.templateRevision,
+            issuedAt: existing.issuedAt,
+            archivedAt: existing.archivedAt,
+          },
+          storedContent.versions
+        ),
+      },
+    });
+    return {
+      document: mapDocumentRow(updated as AppwriteRow),
+      previousFile: existing.file,
+    };
+  });
+}
+
 export async function issueOfficialDocument(
   ownerId: string,
   documentId: string,
