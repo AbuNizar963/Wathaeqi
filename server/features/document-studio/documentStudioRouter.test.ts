@@ -614,6 +614,25 @@ describe("document studio authorization and API", () => {
     expect(mocks.createOfficialDocument).not.toHaveBeenCalled();
   });
 
+  it("preserves whitespace-only document number and date through write validation", async () => {
+    const caller = documentStudioRouter.createCaller(context());
+
+    await caller.createDocument({
+      ...documentInput,
+      subject: " ",
+      documentDate: " ",
+    });
+
+    expect(mocks.createOfficialDocument).toHaveBeenCalledWith(
+      ownerId,
+      expect.objectContaining({
+        subject: " ",
+        documentDate: " ",
+        organizationId: "org-1",
+      })
+    );
+  });
+
   it("snapshots template revision on document creation", async () => {
     const caller = documentStudioRouter.createCaller(context());
 
