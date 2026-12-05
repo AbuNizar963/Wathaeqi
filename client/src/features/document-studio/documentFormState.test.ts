@@ -35,8 +35,6 @@ describe("document number handwritten placeholder", () => {
   });
 });
 
-
-
 describe("document metadata whitespace persistence", () => {
   it("restores whitespace-only number placeholders after loading a saved document", () => {
     expect(restoreDocumentNumberInputValue(" ")).toBe(" ");
