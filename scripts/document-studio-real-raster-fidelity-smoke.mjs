@@ -424,6 +424,27 @@ try {
     "Every dot-boundary fixture must produce A4 raster pages: " +
       JSON.stringify(dotBoundaryResults)
   );
+  await page.evaluate(() => {
+    const restore = window.__wathaeqiDocumentStudioHarnessRestore;
+    if (!restore) {
+      throw new Error("The original harness content cannot be restored.");
+    }
+    restore();
+  });
+  await page.waitForFunction(() => {
+    const saved = window.__wathaeqiDocumentStudioHarnessContent;
+    const editor = document.querySelector(".document-page-aware-input");
+    return (
+      saved?.content?.length === 52 &&
+      editor?.textContent?.includes("LIVE_BODY_MARKER")
+    );
+  });
+  await page.evaluate(
+    () => new Promise(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))
+    )
+  );
+
 
   await page.setViewportSize({ width: 1440, height: 1200 });
   await page.evaluate(
