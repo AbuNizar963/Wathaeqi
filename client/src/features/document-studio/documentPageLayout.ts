@@ -88,6 +88,25 @@ export function getA4SourcePageBounds(
         : nominalBottom;
     const remainingHeight = safeContentHeight - bottom;
 
+    // When the line has already been moved to the top of this final sheet,
+    // its top no longer crosses the nominal boundary. The previous condition
+    // then fell through to nominalBottom and clipped a fractional tail.
+    // Extend the final capture to the measured line bottom instead.
+    if (
+      crossingLine &&
+      crossingLine.top <= top + 1 &&
+      crossingLine.bottom > safeContentHeight &&
+      crossingLine.bottom - safeContentHeight <= A4_PAGE_ROUNDING_TOLERANCE_PX
+    ) {
+      const finalBottom = Math.max(safeContentHeight, crossingLine.bottom);
+      bounds.push({
+        top,
+        bottom: finalBottom,
+        height: Math.max(1, finalBottom - top),
+      });
+      break;
+    }
+
     if (
       remainingHeight > 0 &&
       remainingHeight <= A4_PAGE_ROUNDING_TOLERANCE_PX

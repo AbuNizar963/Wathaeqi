@@ -110,4 +110,15 @@ describe("document preview page layout", () => {
     expect(bounds[1].bottom).toBe(200.8);
     expect(bounds[1].height).toBeCloseTo(100.8, 10);
   });
+
+  it("does not clip a final line moved to the top of the last sheet", () => {
+    const bounds = getA4SourcePageBounds(100, 100, [
+      { top: 90, bottom: 100.8 },
+    ]);
+    expect(bounds).toHaveLength(2);
+    expect(bounds[0]).toEqual({ top: 0, bottom: 90, height: 90 });
+    expect(bounds[1].top).toBe(90);
+    expect(bounds[1].bottom).toBe(100.8);
+    expect(bounds[1].height).toBeCloseTo(10.8, 10);
+  });
 });
