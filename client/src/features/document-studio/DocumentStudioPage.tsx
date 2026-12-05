@@ -948,6 +948,10 @@ export default function DocumentStudioPage() {
             getDocumentSystemVariables()
           )
         : documentContent;
+  const displayedDocumentNumber =
+    selectedDocument && selectedDocument.status !== "draft"
+      ? selectedDocument.serialCode
+      : makeDocumentNumber(documentSubject);
   const logoUrl = settings?.logoUrl ?? null;
   const documentWatermarkText =
     platformDocumentSettings.data?.watermarkText?.replace(/^وثائقي$/, "") ?? "";
@@ -2395,11 +2399,7 @@ export default function DocumentStudioPage() {
                         logoUrl={logoUrl}
                         dividerColor={dividerColor}
                         headerSettings={platformDocumentSettings.data}
-                        serial={
-                          selectedDocument?.serialCode ||
-                          makeDocumentNumber(documentSubject) ||
-                          undefined
-                        }
+                        serial={displayedDocumentNumber || undefined}
                         date={formatDocumentDate(
                           makeDocumentDate(documentDate),
                           platformDocumentSettings.data?.documentDateFormat
