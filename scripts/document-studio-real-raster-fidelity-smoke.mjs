@@ -413,15 +413,48 @@ try {
   const dotRasterCases = [];
   // Switch from the asymmetric pagination stress fixture to the exact
   // production page margins before measuring the 1,192 / 1,199 dot cases.
-  await page.evaluate(async () => {
+  const productionTypography = await page.evaluate(async () => {
     const source = document.querySelector(".document-a4-preview-page");
-    if (!source) throw new Error("The production A4 page is missing.");
-    source.style.padding = "5mm";
-    await document.fonts.load('12pt "Amiri"');
+    const editor = document.querySelector(".document-page-aware-input");
+    if (!source || !editor) {
+      throw new Error("The production A4 page or editor is missing.");
+    }
+    const loadedAmiriFonts = await document.fonts.load('12pt "Amiri"');
     await document.fonts.ready;
     await new Promise(resolve =>
       requestAnimationFrame(() => requestAnimationFrame(resolve))
     );
+
+    const pageStyle = getComputedStyle(source);
+    const editorFontFamily = getComputedStyle(editor).fontFamily;
+    const margins = {
+      top: Number.parseFloat(pageStyle.paddingTop),
+      right: Number.parseFloat(pageStyle.paddingRight),
+      bottom: Number.parseFloat(pageStyle.paddingBottom),
+      left: Number.parseFloat(pageStyle.paddingLeft),
+    };
+    const expectedMarginPx = (5 * 96) / 25.4;
+    for (const [side, value] of Object.entries(margins)) {
+      if (Math.abs(value - expectedMarginPx) > 0.75) {
+        throw new Error(
+          `Production ${side} margin is ${value}px; expected 5mm (${expectedMarginPx}px).`
+        );
+      }
+    }
+    if (!loadedAmiriFonts.length || !editorFontFamily.includes("Amiri")) {
+      throw new Error(
+        `Production Amiri font is not active: ${JSON.stringify({ loadedFaces: loadedAmiriFonts.length, editorFontFamily })}`
+      );
+    }
+    if (!document.fonts.check('12pt "Amiri"')) {
+      throw new Error("The production Amiri font did not finish loading.");
+    }
+
+    return {
+      editorFontFamily,
+      loadedAmiriFaces: loadedAmiriFonts.length,
+      margins,
+    };
   });
   // prettier-ignore
   for (const count of [1192, 1199]) {
