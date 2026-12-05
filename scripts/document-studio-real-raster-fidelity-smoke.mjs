@@ -364,56 +364,54 @@ try {
     `Sampled editor lines must appear on their corresponding raster pages: ${JSON.stringify(rasterMetrics.linePixelChecks)}`
   );
   // Exercise the exact dot-count boundaries reported by the user.
-  // prettier-ignore
-  const dotBoundaryResults = await page.evaluate(async () => {
-    const { renderA4Pages } = await import(
-      "/src/features/document-studio/DocumentStudioPrintDialog.tsx"
+  const dotBoundaryResults = [];
+  for (const count of [1192, 1199, 1200]) {
+    await page.evaluate(value => {
+      const setText = window.__wathaeqiDocumentStudioHarnessSetText;
+      if (!setText) {
+        throw new Error("The dot-boundary harness setter is missing.");
+      }
+      setText(".".repeat(value));
+    }, count);
+    await page.waitForFunction(
+      value =>
+        document.querySelector(".document-page-aware-input")?.textContent ===
+        ".".repeat(value),
+      count,
+      { timeout: 10_000 }
     );
-    const setText = window.__wathaeqiDocumentStudioHarnessSetText;
-    if (!setText) {
-      throw new Error("The dot-boundary harness setter is missing.");
-    }
-    const results = [];
-    for (const count of [1192, 1199, 1200]) {
-      setText(".".repeat(count));
-      await new Promise(resolve =>
-        requestAnimationFrame(() => requestAnimationFrame(resolve))
+    const result = await page.evaluate(async () => {
+      const { renderA4Pages } = await import(
+        "/src/features/document-studio/DocumentStudioPrintDialog.tsx"
       );
       const source = document.querySelector(".document-a4-preview-page");
       if (!source) throw new Error("The A4 source page is missing.");
       const editor = source.querySelector(".document-page-aware-input");
       if (!editor) throw new Error("The ProseMirror editor is missing.");
       const text = editor.textContent ?? "";
-      if (text !== ".".repeat(count)) {
-        throw new Error("The editor did not retain all " + count + " dots.");
-      }
       const pages = await renderA4Pages(source);
       try {
-        results.push({
-          expectedCharacters: count,
+        return {
           editorCharacters: text.length,
           pageCount: pages.length,
           rasterSizes: pages.map(({ width, height }) => [width, height]),
-        });
+        };
       } finally {
         pages.forEach(({ src }) => URL.revokeObjectURL(src));
       }
-    }
-    return results;
-  });
-  // prettier-ignore
+    });
+    dotBoundaryResults.push({ expectedCharacters: count, ...result });
+  }
   assert.deepEqual(
     dotBoundaryResults.map(result => result.editorCharacters),
     [1192, 1199, 1200],
     "Every dot must remain in the editor model."
   );
-  // prettier-ignore
   assert.ok(
     dotBoundaryResults.every(result => result.pageCount === 1),
     "Each dot-boundary fixture should remain on one A4 page: " +
       JSON.stringify(dotBoundaryResults)
   );
-
   await page.setViewportSize({ width: 1440, height: 1200 });
   await page.evaluate(
     () =>
