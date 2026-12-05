@@ -502,10 +502,74 @@ try {
       const text = editor.textContent ?? "";
       const pages = await renderA4Pages(source);
       try {
+        const pageRect = source.getBoundingClientRect();
+        const scaleX = pageRect.width / source.offsetWidth;
+        const scaleY = pageRect.height / source.offsetHeight;
+        const pageHeight = (source.offsetWidth * 297) / 210;
+        const bitmaps = await Promise.all(
+          pages.map(async renderedPage => {
+            const bitmap = await createImageBitmap(
+              await fetch(renderedPage.src).then(response => response.blob())
+            );
+            const canvas = document.createElement("canvas");
+            canvas.width = bitmap.width;
+            canvas.height = bitmap.height;
+            const context = canvas.getContext("2d", { willReadFrequently: true });
+            if (!context) throw new Error("Unable to inspect dot raster output.");
+            context.drawImage(bitmap, 0, 0);
+            return { bitmap, context };
+          })
+        );
+        let visibleDots = 0;
+        const missingDots = [];
+        const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+          const node = walker.currentNode;
+          if (!(node instanceof Text) || !node.nodeValue) continue;
+          const range = document.createRange();
+          for (let offset = 0; offset < node.nodeValue.length; offset += 1) {
+            if (node.nodeValue[offset] !== ".") continue;
+            range.setStart(node, offset);
+            range.setEnd(node, offset + 1);
+            const rect = range.getBoundingClientRect();
+            const top = (rect.top - pageRect.top) / scaleY;
+            const pageIndex = Math.floor((top + 0.5) / pageHeight);
+            const target = bitmaps[pageIndex];
+            if (!target || rect.width <= 0 || rect.height <= 0) {
+              missingDots.push(offset);
+              continue;
+            }
+            const ratioX = target.bitmap.width / source.offsetWidth;
+            const ratioY = target.bitmap.height / pageHeight;
+            const firstX = Math.max(0, Math.floor(((rect.left - pageRect.left) / scaleX) * ratioX) - 1);
+            const lastX = Math.min(target.bitmap.width, Math.ceil(((rect.right - pageRect.left) / scaleX) * ratioX) + 1);
+            const localTop = top - pageIndex * pageHeight;
+            const localBottom = (rect.bottom - pageRect.top) / scaleY - pageIndex * pageHeight;
+            const firstY = Math.max(0, Math.floor(localTop * ratioY) - 1);
+            const lastY = Math.min(target.bitmap.height, Math.ceil(localBottom * ratioY) + 1);
+            const pixels = target.context.getImageData(
+              firstX, firstY, Math.max(1, lastX - firstX), Math.max(1, lastY - firstY)
+            ).data;
+            let hasInk = false;
+            for (let pixel = 0; pixel < pixels.length; pixel += 4) {
+              if (pixels[pixel] < 180 && pixels[pixel + 1] < 180 && pixels[pixel + 2] < 180) {
+                hasInk = true;
+                break;
+              }
+            }
+            if (hasInk) visibleDots += 1;
+            else missingDots.push(offset);
+          }
+          range.detach();
+        }
+        bitmaps.forEach(({ bitmap }) => bitmap.close());
         return {
           editorCharacters: text.length,
           pageCount: pages.length,
           rasterSizes: pages.map(({ width, height }) => [width, height]),
+          visibleDots,
+          missingDotCount: missingDots.length,
+          missingDotSamples: missingDots.slice(0, 20),
         };
       } finally {
         pages.forEach(({ src }) => URL.revokeObjectURL(src));
@@ -518,6 +582,15 @@ try {
     dotBoundaryResults.map(result => result.editorCharacters),
     [1192, 1199, 1200],
     "Every dot must remain in the editor model."
+  );
+  assert.ok(
+    dotBoundaryResults.every(
+      result =>
+        result.visibleDots === result.expectedCharacters &&
+        result.missingDotCount === 0
+    ),
+    "Every source dot must produce visible ink in the corresponding A4 raster output: " +
+      JSON.stringify(dotBoundaryResults)
   );
   // prettier-ignore
   assert.ok(
