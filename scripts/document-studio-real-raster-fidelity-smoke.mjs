@@ -376,7 +376,7 @@ try {
       const paragraph = saved?.content?.[0];
       const text = paragraph?.content?.[0]?.text;
       return typeof text === "string" && text.length === expected &&
-        /^\\.+$/.test(text);
+        /^\.+$/.test(text);
     }, count);
     await page.waitForTimeout(120);
     const metrics = await page.evaluate(async count => {
