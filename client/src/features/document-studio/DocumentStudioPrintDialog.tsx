@@ -165,8 +165,7 @@ function assertEditorPrintLineFidelity(
     sourceLines.some((count, index) => count !== cloneLines[index]);
   if (hasDifferentLineLayout) {
     throw new Error(
-      "اختلف التفاف النص بين المعاينة ونسخة الطباعة؛ أُوقف التصدير لحماية الأحرف من الفقد: " +
-        JSON.stringify({ preview: sourceLines, print: cloneLines })
+      "اختلف التفاف النص بين المعاينة ونسخة الطباعة؛ أُوقف التصدير لحماية الأحرف من الفقد."
     );
   }
 }
@@ -373,7 +372,6 @@ export async function renderA4Pages(
       );
       preserveEditorPrintTypography(element, pageClone);
       viewport.appendChild(pageClone);
-      assertEditorPrintLineFidelity(element, pageClone);
       // A line-aware page break may sit above the nominal A4 edge. The capture
       // viewport stays a full sheet, so mask the unused tail or the next line
       // would leak onto this page and appear partially duplicated.
@@ -394,6 +392,7 @@ export async function renderA4Pages(
         viewport.appendChild(pageTail);
       }
       document.body.appendChild(viewport);
+      assertEditorPrintLineFidelity(element, pageClone);
 
       let pageCanvas: HTMLCanvasElement | null = null;
       try {
