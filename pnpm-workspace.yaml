@@ -1,5 +1,6 @@
 packages:
   - .
+  - vendor/*
 
 # Quarantine newly published versions for seven days while preserving frozen-lockfile installs.
 minimumReleaseAge: 10080

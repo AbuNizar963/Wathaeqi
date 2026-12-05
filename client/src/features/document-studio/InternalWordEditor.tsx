@@ -1,0 +1,116 @@
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+} from "react";
+import {
+  mountDocxEditor,
+  type DocxEditorApi,
+  type DocxSource,
+  type MountOptions,
+} from "@wathaeqi/open-docx-editor";
+import "@wathaeqi/open-docx-editor/style.css";
+
+type InternalWordEditorProps = {
+  src?: DocxSource | null;
+  fileName?: string;
+  author?: string;
+  readOnly?: boolean;
+  className?: string;
+  style?: React.CSSProperties;
+  onChange?: () => void;
+  onOpened?: MountOptions["onOpened"];
+  onError?: MountOptions["onError"];
+  onSave?: (bytes: Uint8Array, fileName: string) => void;
+};
+
+/**
+ * The Wathaeqi-owned integration boundary for the embedded Word-compatible
+ * editor. It deliberately exposes the upstream API only through a ref so the
+ * rest of the product does not depend on the editor implementation.
+ */
+const InternalWordEditor = forwardRef<
+  DocxEditorApi | null,
+  InternalWordEditorProps
+>(function InternalWordEditor(
+  {
+    src,
+    fileName,
+    author,
+    readOnly = false,
+    className,
+    style,
+    onChange,
+    onOpened,
+    onError,
+    onSave,
+  },
+  forwardedRef
+) {
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const editorRef = useRef<DocxEditorApi | null>(null);
+  const callbacksRef = useRef({ onChange, onOpened, onError, onSave });
+  callbacksRef.current = { onChange, onOpened, onError, onSave };
+
+  useImperativeHandle(
+    forwardedRef,
+    () => editorRef.current as DocxEditorApi,
+    []
+  );
+
+  useEffect(() => {
+    if (!hostRef.current) return;
+
+    const editor = mountDocxEditor(hostRef.current, {
+      fileName,
+      author,
+      readOnly,
+      toolbar: true,
+      ribbon: "classic",
+      drafts: false,
+      // Keep the embedded editor independent of a font CDN. Wathaeqi can
+      // provide its own approved font files later through this same boundary.
+      fonts: { base: false, omf: false },
+      onChange: () => callbacksRef.current.onChange?.(),
+      onOpened: (timings, openedFileName) =>
+        callbacksRef.current.onOpened?.(timings, openedFileName),
+      onError: error => callbacksRef.current.onError?.(error),
+      onSave: (bytes, savedFileName) =>
+        callbacksRef.current.onSave?.(bytes, savedFileName),
+    });
+    editorRef.current = editor;
+
+    const initialSource = src;
+    if (initialSource) {
+      void editor.open(initialSource, fileName).catch(error =>
+        callbacksRef.current.onError?.(error)
+      );
+    } else {
+      editor.newDocument();
+    }
+
+    return () => {
+      editor.destroy();
+      editorRef.current = null;
+    };
+    // The editor is intentionally mounted once. Opening a different file is
+    // performed by the imperative API to avoid destroying the editing session.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (editorRef.current) editorRef.current.setReadOnly(readOnly);
+  }, [readOnly]);
+
+  useEffect(() => {
+    if (!editorRef.current || src == null) return;
+    void editorRef.current.open(src, fileName).catch(error =>
+      callbacksRef.current.onError?.(error)
+    );
+  }, [src, fileName]);
+
+  return <div ref={hostRef} className={className} style={style} />;
+});
+
+export default InternalWordEditor;
