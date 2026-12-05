@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
+import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 const baseUrl = process.env.DOCUMENT_STUDIO_TEST_URL ?? "http://127.0.0.1:4174";
 const executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH;
@@ -746,12 +747,54 @@ try {
       }
     );
 
+    const pdfBytes = await page.pdf({
+      format: "A4",
+      printBackground: true,
+      preferCSSPageSize: true,
+    });
+    assert.equal(
+      pdfBytes.subarray(0, 5).toString("ascii"),
+      "%PDF-",
+      "The production print window did not produce a valid PDF."
+    );
+    const pdfTask = getDocument({
+      data: new Uint8Array(pdfBytes),
+      useSystemFonts: true,
+    });
+    const pdfDocument = await pdfTask.promise;
+    let pdfMetrics;
+    try {
+      assert.equal(
+        pdfDocument.numPages,
+        1,
+        "The single A4 dot fixture must produce exactly one PDF page."
+      );
+      const pdfPage = await pdfDocument.getPage(1);
+      const operatorList = await pdfPage.getOperatorList();
+      const imagePaintOperations = operatorList.fnArray.filter(
+        operation => operation === OPS.paintImageXObject ||
+          operation === OPS.paintImageXObjectRepeat
+      ).length;
+      assert.ok(
+        imagePaintOperations > 0,
+        "The generated print PDF must contain the rasterized A4 page image."
+      );
+      pdfMetrics = {
+        bytes: pdfBytes.length,
+        pages: pdfDocument.numPages,
+        pageView: pdfPage.view,
+        imagePaintOperations,
+      };
+    } finally {
+      await pdfTask.destroy();
+    }
+
     await page.evaluate(() =>
       window.dispatchEvent(new Event("afterprint"))
     );
     await page.emulateMedia({ media: "screen" });
     const { characterRects, ...rasterMetrics } = metrics;
-    dotRasterCases.push({ ...rasterMetrics, printMetrics });
+    dotRasterCases.push({ ...rasterMetrics, printMetrics, pdfMetrics });
   }
 
   console.log(
@@ -764,7 +807,9 @@ try {
         test.measuredCharacters === test.requestedCharacters &&
         test.missingCharacterCount === 0 &&
         test.printMetrics.visibleCharacters === test.requestedCharacters &&
-        test.printMetrics.missingCharacterCount === 0
+        test.printMetrics.missingCharacterCount === 0 &&
+        test.pdfMetrics.pages === 1 &&
+        test.pdfMetrics.imagePaintOperations > 0
     ),
     `Every dot typed into the editor must survive raster printing: ${JSON.stringify(dotRasterCases)}`
   );
