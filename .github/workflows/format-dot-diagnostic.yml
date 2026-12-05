@@ -1,0 +1,39 @@
+name: Format exact dot print diagnostic
+
+on:
+  push:
+    branches:
+      - diagnose/1192-1199-dot-print
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          run_install: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Format diagnostic script
+        run: pnpm exec prettier --write scripts/document-studio-real-raster-fidelity-smoke.mjs
+      - name: Commit formatting
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet; then
+            git add scripts/document-studio-real-raster-fidelity-smoke.mjs
+            git commit -m "Format exact dot print diagnostic"
+            git push
+          fi
