@@ -6,6 +6,7 @@ import {
   normalizeTemplateFieldValues,
   parseDocumentDate,
   restoreDocumentDateInputValue,
+  restoreDocumentNumberInputValue,
 } from "./documentFormState";
 
 const saved = {
@@ -37,6 +38,13 @@ describe("document number handwritten placeholder", () => {
 
 
 describe("document metadata whitespace persistence", () => {
+  it("restores whitespace-only number placeholders after loading a saved document", () => {
+    expect(restoreDocumentNumberInputValue(" ")).toBe(" ");
+    expect(restoreDocumentNumberInputValue("   ")).toBe(" ");
+    expect(restoreDocumentNumberInputValue("")).toBe("");
+    expect(restoreDocumentNumberInputValue("123 45")).toBe("123 45");
+  });
+
   it("restores whitespace-only date placeholders after loading a saved document", () => {
     expect(restoreDocumentDateInputValue(" ")).toBe(" ");
     expect(restoreDocumentDateInputValue("   ")).toBe(" ");
