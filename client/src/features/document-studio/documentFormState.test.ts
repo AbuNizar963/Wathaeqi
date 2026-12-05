@@ -5,6 +5,7 @@ import {
   missingRequiredTemplateFields,
   normalizeTemplateFieldValues,
   parseDocumentDate,
+  restoreDocumentDateInputValue,
 } from "./documentFormState";
 
 const saved = {
@@ -30,6 +31,27 @@ describe("document number handwritten placeholder", () => {
     expect(makeDocumentNumber("123")).toBe("123");
     expect(makeDocumentNumber("12 34")).toBe("12 34");
     expect(makeDocumentNumber(" 123 ")).toBe("123");
+  });
+});
+
+
+
+describe("document metadata whitespace persistence", () => {
+  it("restores whitespace-only date placeholders after loading a saved document", () => {
+    expect(restoreDocumentDateInputValue(" ")).toBe(" ");
+    expect(restoreDocumentDateInputValue("   ")).toBe(" ");
+    expect(restoreDocumentDateInputValue("")).toBe("");
+    expect(restoreDocumentDateInputValue("2026-11-23T12:00:00.000Z")).toBe(
+      "2026-11-23"
+    );
+  });
+
+  it("does not mark a saved whitespace-only date as an unsaved change", () => {
+    const savedWithPlaceholder = { ...saved, documentDate: " " };
+    const formWithPlaceholder = { ...form, documentDate: " " };
+    expect(isDocumentFormDirty(savedWithPlaceholder, formWithPlaceholder)).toBe(
+      false
+    );
   });
 });
 
