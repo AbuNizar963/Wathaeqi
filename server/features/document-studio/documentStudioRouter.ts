@@ -465,7 +465,11 @@ export const documentStudioRouter = router({
       z.object({
         title: z.string().trim().min(1).max(256),
         category: z.string().trim().min(1).max(100).default("general"),
-        subject: z.string().trim().max(256).default(""),
+        subject: z
+          .string()
+          .max(256)
+          .transform(value => (value.length > 0 && !value.trim() ? " " : value.trim()))
+          .default(""),
         documentDate: z
           .union([z.string().datetime(), z.literal(" ")])
           .optional(),
