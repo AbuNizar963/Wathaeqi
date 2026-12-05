@@ -392,7 +392,6 @@ try {
           pageCount: pages.length,
           rasterSizes: pages.map(({ width, height }) => [width, height]),
         });
-      }
       } finally {
         pages.forEach(({ src }) => URL.revokeObjectURL(src));
       }

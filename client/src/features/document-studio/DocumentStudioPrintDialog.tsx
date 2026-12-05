@@ -87,12 +87,18 @@ const PRINT_EDITOR_TYPOGRAPHY_PROPERTIES = [
 ] as const;
 
 /** Freeze resolved editor typography before rasterizing a detached page. */
-function preserveEditorPrintTypography(source: HTMLElement, clone: HTMLElement) {
-  const selector = ".document-page-aware-input, .document-page-aware-input *";
+function preserveEditorPrintTypography(
+  source: HTMLElement,
+  clone: HTMLElement
+) {
+  const selector =
+    ".document-page-aware-input, .document-page-aware-input *";
   const sourceNodes = Array.from(
     source.querySelectorAll<HTMLElement>(selector)
   );
-  const cloneNodes = Array.from(clone.querySelectorAll<HTMLElement>(selector));
+  const cloneNodes = Array.from(
+    clone.querySelectorAll<HTMLElement>(selector)
+  );
   if (sourceNodes.length !== cloneNodes.length) {
     throw new Error("تعذر مطابقة عناصر محرر النص في نسخة الطباعة.");
   }
@@ -150,7 +156,10 @@ function getEditorLineCharacterCounts(page: HTMLElement): number[] {
 }
 
 /** Stop export rather than silently print a reflowed or truncated final line. */
-function assertEditorPrintLineFidelity(source: HTMLElement, clone: HTMLElement) {
+function assertEditorPrintLineFidelity(
+  source: HTMLElement,
+  clone: HTMLElement
+) {
   const sourceLines = getEditorLineCharacterCounts(source);
   if (sourceLines.length === 0) return;
   const cloneLines = getEditorLineCharacterCounts(clone);
