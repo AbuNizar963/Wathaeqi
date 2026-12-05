@@ -583,6 +583,15 @@ try {
     [1192, 1199, 1200],
     "Every dot must remain in the editor model."
   );
+  assert.ok(
+    dotBoundaryResults.every(
+      result =>
+        result.visibleDots === result.expectedCharacters &&
+        result.missingDotCount === 0
+    ),
+    "Every source dot must produce visible ink in the corresponding A4 raster output: " +
+      JSON.stringify(dotBoundaryResults)
+  );
   // prettier-ignore
   assert.ok(
     dotBoundaryResults.every(
