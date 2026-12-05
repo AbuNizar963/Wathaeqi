@@ -53,6 +53,123 @@ const DOCUMENT_MARGIN_LABELS = [
   { key: "left", label: "يسار" },
 ] as const;
 
+const PRINT_EDITOR_TYPOGRAPHY_PROPERTIES = [
+  "font-family",
+  "font-size",
+  "font-weight",
+  "font-style",
+  "font-stretch",
+  "font-variant",
+  "font-kerning",
+  "font-feature-settings",
+  "font-variation-settings",
+  "font-optical-sizing",
+  "font-size-adjust",
+  "font-synthesis",
+  "line-height",
+  "letter-spacing",
+  "word-spacing",
+  "text-align",
+  "text-align-last",
+  "text-indent",
+  "text-transform",
+  "text-rendering",
+  "direction",
+  "unicode-bidi",
+  "white-space",
+  "overflow-wrap",
+  "word-break",
+  "line-break",
+  "text-wrap",
+  "hyphens",
+  "tab-size",
+  "color",
+] as const;
+
+/** Freeze resolved editor typography before rasterizing a detached page. */
+function preserveEditorPrintTypography(
+  source: HTMLElement,
+  clone: HTMLElement
+) {
+  const selector = ".document-page-aware-input, .document-page-aware-input *";
+  const sourceNodes = Array.from(
+    source.querySelectorAll<HTMLElement>(selector)
+  );
+  const cloneNodes = Array.from(clone.querySelectorAll<HTMLElement>(selector));
+  if (sourceNodes.length !== cloneNodes.length) {
+    throw new Error("تعذر مطابقة عناصر محرر النص في نسخة الطباعة.");
+  }
+  sourceNodes.forEach((sourceNode, index) => {
+    const cloneNode = cloneNodes[index];
+    if (!cloneNode) {
+      throw new Error("تعذر مطابقة تنسيق المحرر في نسخة الطباعة.");
+    }
+    const computed = window.getComputedStyle(sourceNode);
+    for (const property of PRINT_EDITOR_TYPOGRAPHY_PROPERTIES) {
+      const value = computed.getPropertyValue(property);
+      if (value) cloneNode.style.setProperty(property, value, "important");
+    }
+  });
+}
+
+/** Count visible non-whitespace code points on each rendered editor line. */
+function getEditorLineCharacterCounts(page: HTMLElement): number[] {
+  const editor = page.querySelector<HTMLElement>(".document-page-aware-input");
+  if (!editor) return [];
+  const transform = new DOMMatrixReadOnly(
+    window.getComputedStyle(page).transform
+  );
+  const scaleY = Math.max(0.01, Math.abs(transform.d) || 1);
+  const editorTop = editor.getBoundingClientRect().top;
+  const counts = new Map<number, number>();
+  const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (!(node instanceof Text) || !node.nodeValue) continue;
+    const value = node.nodeValue;
+    const range = document.createRange();
+    for (let offset = 0; offset < value.length;) {
+      const codePoint = value.codePointAt(offset);
+      const length = codePoint !== undefined && codePoint > 0xffff ? 2 : 1;
+      const character = value.slice(offset, offset + length);
+      if (!/\s/u.test(character)) {
+        range.setStart(node, offset);
+        range.setEnd(node, offset + length);
+        const rect = range.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          const key = Math.round((rect.top - editorTop) / scaleY);
+          counts.set(key, (counts.get(key) || 0) + 1);
+        }
+      }
+      offset += length;
+    }
+    range.detach();
+  }
+
+  return Array.from(counts.entries())
+    .sort((left, right) => left[0] - right[0])
+    .map(([, count]) => count);
+}
+
+/** Stop export rather than silently print a reflowed or truncated final line. */
+function assertEditorPrintLineFidelity(
+  source: HTMLElement,
+  clone: HTMLElement
+) {
+  const sourceLines = getEditorLineCharacterCounts(source);
+  if (sourceLines.length === 0) return;
+  const cloneLines = getEditorLineCharacterCounts(clone);
+  const hasDifferentLineLayout =
+    sourceLines.length !== cloneLines.length ||
+    sourceLines.some((count, index) => count !== cloneLines[index]);
+  if (hasDifferentLineLayout) {
+    throw new Error(
+      "اختلف التفاف النص بين المعاينة ونسخة الطباعة؛ أُوقف التصدير لحماية الأحرف من الفقد."
+    );
+  }
+}
+
 function collectA4LineBoxes(element: HTMLElement): A4LineBox[] {
   const pageRect = element.getBoundingClientRect();
   const transform = new DOMMatrixReadOnly(
@@ -253,6 +370,7 @@ export async function renderA4Pages(
           overflow: "visible",
         }
       );
+      preserveEditorPrintTypography(element, pageClone);
       viewport.appendChild(pageClone);
       // A line-aware page break may sit above the nominal A4 edge. The capture
       // viewport stays a full sheet, so mask the unused tail or the next line
@@ -274,6 +392,7 @@ export async function renderA4Pages(
         viewport.appendChild(pageTail);
       }
       document.body.appendChild(viewport);
+      assertEditorPrintLineFidelity(element, pageClone);
 
       let pageCanvas: HTMLCanvasElement | null = null;
       try {
