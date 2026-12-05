@@ -647,6 +647,7 @@ try {
         missingCharacterCount: missing.length,
         missingCharacterIndices: missing.slice(0, 40),
         sourceScrollHeight: source.scrollHeight,
+        sourceOffsetWidth: source.offsetWidth,
         sourceOffsetHeight: source.offsetHeight,
         editorScrollHeight: editorElement.scrollHeight,
         editorBoundingHeight:
@@ -799,12 +800,67 @@ try {
         imagePaintOperations > 0,
         "The generated print PDF must contain the rasterized A4 page image."
       );
+      assert.equal(imageObject?.kind, 2, "The PDF page image must use RGB pixels.");
+      assert.equal(
+        imageObject?.data?.length,
+        imageObject.width * imageObject.height * 3,
+        "The embedded PDF image must expose a complete RGB pixel buffer."
+      );
+      const pdfImageData = imageObject.data;
+      const pdfImageRatioX = imageObject.width / metrics.sourceOffsetWidth;
+      const pdfImageRatioY = imageObject.height / metrics.sourceOffsetHeight;
+      const pdfMissingCharacters = [];
+      const pdfVisibleByLine = new Map();
+      for (const character of metrics.characterRects) {
+        const x1 = Math.max(0, Math.floor(character.left * pdfImageRatioX) - 2);
+        const x2 = Math.min(
+          imageObject.width,
+          Math.ceil(character.right * pdfImageRatioX) + 2
+        );
+        const y1 = Math.max(0, Math.floor(character.top * pdfImageRatioY) - 2);
+        const y2 = Math.min(
+          imageObject.height,
+          Math.ceil(character.bottom * pdfImageRatioY) + 2
+        );
+        let hasInk = false;
+        for (let y = y1; y < y2 && !hasInk; y += 1) {
+          for (let x = x1; x < x2; x += 1) {
+            const offset = (y * imageObject.width + x) * 3;
+            if (
+              pdfImageData[offset] < 100 &&
+              pdfImageData[offset + 1] < 100 &&
+              pdfImageData[offset + 2] < 100
+            ) {
+              hasInk = true;
+              break;
+            }
+          }
+        }
+        const lineKey = Math.round(character.top * 2) / 2;
+        if (hasInk) pdfVisibleByLine.set(lineKey, (pdfVisibleByLine.get(lineKey) ?? 0) + 1);
+        else pdfMissingCharacters.push(character.index);
+      }
+      const pdfPixelMetrics = {
+        checkedCharacters: metrics.characterRects.length,
+        visibleCharacters: metrics.characterRects.length - pdfMissingCharacters.length,
+        missingCharacterCount: pdfMissingCharacters.length,
+        missingCharacterIndices: pdfMissingCharacters.slice(0, 40),
+        visibleCharactersByLine: [...pdfVisibleByLine.entries()].map(
+          ([top, characterCount]) => ({ top, characterCount })
+        ),
+      };
+      assert.equal(
+        pdfPixelMetrics.missingCharacterCount,
+        0,
+        `Every character must have ink in the embedded PDF image: ${JSON.stringify(pdfPixelMetrics)}`
+      );
       pdfMetrics = {
         bytes: pdfBytes.length,
         pages: pdfDocument.numPages,
         pageView: pdfPage.view,
         imagePaintOperations,
         imageObjectMetrics,
+        pdfPixelMetrics,
       };
     } finally {
       await pdfTask.destroy();
