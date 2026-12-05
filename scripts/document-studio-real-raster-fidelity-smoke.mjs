@@ -74,8 +74,9 @@ try {
   await page.evaluate(async () => {
     const source = document.querySelector(".document-a4-preview-page");
     if (!source) throw new Error("The A4 page is missing.");
-    // Deliberately asymmetric document settings; the same CSS geometry is used
-    // by the editor, screen preview, and raster pages.
+    // Preserve the settings-driven production padding before applying the
+    // deliberately asymmetric pagination stress fixture.
+    source.dataset.productionPadding = source.style.padding;
     source.style.padding = "18mm 13mm 21mm 25mm";
     await document.fonts.ready;
     await new Promise(resolve =>
@@ -419,9 +420,14 @@ try {
     if (!source || !editor) {
       throw new Error("The production A4 page or editor is missing.");
     }
-    // Restore the actual settings-driven page padding after the asymmetric
-    // pagination stress test; never force the expected margin into the test.
-    source.style.removeProperty("padding");
+    // Restore the exact settings-driven inline padding after the asymmetric
+    // pagination stress test. Removing it would expose the CSS fallback
+    // (10mm), not the production settings passed to ResponsiveA4Preview.
+    const productionPadding = source.dataset.productionPadding;
+    if (!productionPadding) {
+      throw new Error("The original production page padding was not captured.");
+    }
+    source.style.padding = productionPadding;
     const loadedAmiriFonts = await document.fonts.load('12pt "Amiri"');
     await document.fonts.ready;
     await new Promise(resolve =>
