@@ -442,7 +442,9 @@ export default function DocumentStudioPage() {
     if (!selectedDocument) return;
     setDocumentTitle(selectedDocument.title);
     setDocumentCategory(selectedDocument.category);
-    setDocumentSubject(restoreDocumentNumberInputValue(selectedDocument.subject));
+    setDocumentSubject(
+          restoreDocumentNumberInputValue(selectedDocument.subject)
+        );
     setDocumentDate(dateInputValue(selectedDocument.documentDate));
     setDocumentContent(selectedDocument.content);
     setDocumentFieldValues(selectedDocument.fieldValues);
@@ -492,7 +494,9 @@ export default function DocumentStudioPage() {
         setIsCreatingDocument(false);
         setDocumentTitle(saved.title);
         setDocumentCategory(saved.category);
-        setDocumentSubject(restoreDocumentNumberInputValue(saved.subject));
+        setDocumentSubject(
+          restoreDocumentNumberInputValue(saved.subject)
+        );
         setDocumentDate(dateInputValue(saved.documentDate));
         setDocumentContent(saved.content);
         setDocumentFieldValues(saved.fieldValues);
@@ -518,7 +522,9 @@ export default function DocumentStudioPage() {
         setSelectedDocumentId(saved.id);
         setDocumentTitle(saved.title);
         setDocumentCategory(saved.category);
-        setDocumentSubject(restoreDocumentNumberInputValue(saved.subject));
+        setDocumentSubject(
+          restoreDocumentNumberInputValue(saved.subject)
+        );
         setDocumentDate(dateInputValue(saved.documentDate));
         setDocumentContent(saved.content);
         setDocumentFieldValues(saved.fieldValues);
