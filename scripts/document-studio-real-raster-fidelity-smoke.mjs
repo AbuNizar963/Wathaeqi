@@ -53,7 +53,7 @@ try {
     await route.abort();
   });
 
-  const response = await page.goto(baseUrl, {
+  const response = await page.goto(`${baseUrl}?profile=production`, {
     waitUntil: "domcontentloaded",
     timeout: 30_000,
   });
@@ -411,6 +411,18 @@ try {
   // Exact regression probe for the reported 1,192 / 1,199 consecutive-dot
   // documents. Check every source glyph against the raster and print sheet.
   const dotRasterCases = [];
+  // Switch from the asymmetric pagination stress fixture to the exact
+  // production page margins before measuring the 1,192 / 1,199 dot cases.
+  await page.evaluate(async () => {
+    const source = document.querySelector(".document-a4-preview-page");
+    if (!source) throw new Error("The production A4 page is missing.");
+    source.style.padding = "5mm";
+    await document.fonts.load('12pt "Amiri"');
+    await document.fonts.ready;
+    await new Promise(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))
+    );
+  });
   // prettier-ignore
   for (const count of [1192, 1199]) {
     await editor.click();
