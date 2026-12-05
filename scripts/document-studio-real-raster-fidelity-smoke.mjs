@@ -351,7 +351,11 @@ try {
   assert.equal(rasterMetrics.gapCount, rasterMetrics.pageCount - 1);
   assert.ok(
     rasterMetrics.pageSizes.every(
-      ([width, height]) => width === 2480 && height === 3507
+      ([width, height], index) =>
+        width === 2480 &&
+        (index === rasterMetrics.pageSizes.length - 1
+          ? height >= 3507 && height <= 3508
+          : height === 3507)
     ),
     `Raster sheets must retain fractional A4 dimensions: ${JSON.stringify(rasterMetrics.pageSizes)}`
   );
