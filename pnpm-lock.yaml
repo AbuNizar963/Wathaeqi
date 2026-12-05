@@ -186,6 +186,7 @@ overrides:
   esbuild: '>=0.25.0'
   postcss-selector-parser: '>=7.1.6'
   esbuild@0.18.20: 0.25.12
+  websocket-driver: 0.8.2
   rimraf@5.0.10: 6.1.4
   postcss-selector-parser@6.0.10: 6.1.6
 
@@ -501,6 +502,9 @@ importers:
       esbuild:
         specifier: '>=0.25.0'
         version: 0.28.2
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
       picomatch:
         specifier: 4.0.7
         version: 4.0.7(patch_hash=7b567fd2e7549ba34ac3c8b67c2357560c88fa80671ad3e3e50f1d7f02e51a09)
@@ -3094,6 +3098,10 @@ packages:
   fast-deep-equal@3.1.3:
     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
 
+  fast-check@4.10.2:
+    resolution: {integrity: sha512-iK2f+YrcmoeGqk6fA0ea2bptcu/itMIm4NfEozq6N25+aG6h7s5HZbB/k1aV7b5w5sFLMCbbtRUsTVR+BgC3xw==}
+    engines: {node: '>=12.17.0'}
+
   fast-equals@5.4.5:
     resolution: {integrity: sha512-yKEpcFuRPu/pTQL2VB8YKE2yFldrLlIsoWtJeBnAdqEhvu21OgkFT0C8njf/xYc2LSZGEr3K9JGjthHJxnVLvQ==}
     engines: {node: '>=6.0.0'}
@@ -3972,6 +3980,9 @@ packages:
   pump@3.0.4:
     resolution: {integrity: sha512-VS7sjc6KR7e1ukRFhQSY5LM2uBWAUPiOPa/A3mkKmiMwSmRFUITt0xuj+/lesgnCv+dPIEYlkzrcyXgquIHMcA==}
 
+  pure-rand@8.4.2:
+    resolution: {integrity: sha512-vvuOGgcuPJAirlHvuQw1TrOiw7ptaIXXmIbNuiNOY6lNGJJH49PQ1Kj4nd783nPdQhQdicgOjVI2yI/9BD6/Ng==}
+
   qs@6.17.1:
     resolution: {integrity: sha512-jd3COkaKVgGUW+ZHyEHCG9bH7RoaaiWuMgzsIBjUMVjLAaWGWpoUAVwljVvBHxRu/2qEHnadLGZrkutYUBPQJA==}
     engines: {node: '>=0.6'}
@@ -4549,13 +4560,13 @@ packages:
     resolution: {integrity: sha512-d2JWLCivmZYTSIoge9MsgFCZrt571BikcWGYkjC1khllbTeDlGqZ2D8vD8E/lJa8WGWbb7Plm8/XJYV7IJHZZw==}
     engines: {node: '>= 8'}
 
-  websocket-driver@0.7.5:
-    resolution: {integrity: sha512-ZL2+3c7kMBdIRCMz6l8jQMHyGVxj+UL+xVk74Ombiciboca8rHa15L86B19E5oh1pL9Ii/uj54gtsIrZGMo6zA==}
-    engines: {node: '>=0.8.0'}
+  websocket-driver@0.8.2:
+    resolution: {integrity: sha512-ibgpDbtuNYeh1AAm5iJvtGDMKMFGytmQ5wT7Ti6idUI/qbuITYxkyrHVEYNpl58VBbjvlGz3eNFKStiuZGuLNg==}
+    engines: {node: '>=0.10.0'}
 
-  websocket-extensions@0.1.4:
-    resolution: {integrity: sha512-OqedPIGOfsDlo31UNwYbCFMSaO9m9G/0faIHj5/dZFDMFqPTcx6UwqyOy3COEaEOg/9VsGIpdqn62W5KhoKSpg==}
-    engines: {node: '>=0.8.0'}
+  websocket-extensions@0.3.0:
+    resolution: {integrity: sha512-BPYQfFy0QTIibncavBZWTnHn1SpJzq1f+2u6qPN6SnoaTwKNV5U/PKhgddcmGdPZuPnXXw41AYi0u8BqOkbEbA==}
+    engines: {node: '>=0.10.0'}
 
   why-is-node-running@3.2.1:
     resolution: {integrity: sha512-Tb2FUhB4vUsGQlfSquQLYkApkuPAFQXGFzxWKHHumVz2dK+X1RUm/HnID4+TfIGYJ1kTcwOaCk/buYCEJr6YjQ==}
@@ -7091,6 +7102,10 @@ snapshots:
 
   fast-deep-equal@3.1.3: {}
 
+  fast-check@4.10.2:
+    dependencies:
+      pure-rand: 8.4.2
+
   fast-equals@5.4.5: {}
 
   fast-fifo@1.3.2: {}
@@ -7113,7 +7128,7 @@ snapshots:
 
   faye-websocket@0.11.4:
     dependencies:
-      websocket-driver: 0.7.5
+      websocket-driver: 0.8.2
 
   fdir@6.5.0(picomatch@4.0.7(patch_hash=7b567fd2e7549ba34ac3c8b67c2357560c88fa80671ad3e3e50f1d7f02e51a09)):
     optionalDependencies:
@@ -8300,6 +8315,8 @@ snapshots:
       end-of-stream: 1.4.5
       once: 1.4.0
 
+  pure-rand@8.4.2: {}
+
   qs@6.17.1:
     dependencies:
       es-define-property: 1.0.1
@@ -9010,13 +9027,13 @@ snapshots:
 
   web-streams-polyfill@3.3.3: {}
 
-  websocket-driver@0.7.5:
+  websocket-driver@0.8.2:
     dependencies:
       http-parser-js: 0.5.10
       safe-buffer: 5.2.1
-      websocket-extensions: 0.1.4
+      websocket-extensions: 0.3.0
 
-  websocket-extensions@0.1.4: {}
+  websocket-extensions@0.3.0: {}
 
   why-is-node-running@3.2.1: {}
 

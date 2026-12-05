@@ -140,6 +140,66 @@ describe.skipIf(!chromiumPath)("multi-page print layout in Chromium", () => {
     90_000
   );
 
+  it("creates live cut-mark nodes without parsing HTML", async () => {
+    const bundle = await build({
+      entryPoints: [
+        resolve("client/src/features/document-library/printSheets.ts"),
+      ],
+      bundle: true,
+      write: false,
+      format: "iife",
+      globalName: "printSheetsTest",
+      platform: "browser",
+    });
+    const browser = await chromium.launch({
+      executablePath: chromiumPath,
+      headless: true,
+      args: ["--no-sandbox"],
+    });
+    try {
+      const page = await browser.newPage();
+      await page.goto("data:text/html,<html><body></body></html>");
+      await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
+      const marks = await page.evaluate(() => {
+        const api = (
+          window as unknown as {
+            printSheetsTest: {
+              createCutMarksElement: (
+                pageCount: number,
+                pagesPerSheet: number,
+                orientation: "portrait" | "landscape",
+                cutMarginMm: number,
+                ownerDocument: Document
+              ) => HTMLElement | null;
+            };
+          }
+        ).printSheetsTest;
+        const result = api.createCutMarksElement(4, 4, "portrait", 3, document);
+        if (!result) return null;
+        document.body.append(result);
+        return {
+          tagName: result.tagName,
+          ariaHidden: result.getAttribute("aria-hidden"),
+          markCount: result.querySelectorAll(".cut-mark").length,
+          verticalCount: result.querySelectorAll(".cut-mark--vertical").length,
+          horizontalCount: result.querySelectorAll(".cut-mark--horizontal")
+            .length,
+          hasScript: result.querySelector("script") !== null,
+        };
+      });
+      expect(marks).toEqual({
+        tagName: "DIV",
+        ariaHidden: "true",
+        markCount: 4,
+        verticalCount: 2,
+        horizontalCount: 2,
+        hasScript: false,
+      });
+    } finally {
+      await browser.close();
+    }
+  });
+
   it("keeps four-up pages evenly spaced on a mobile A4 print root", async () => {
     const bundle = await build({
       entryPoints: [
@@ -489,16 +549,37 @@ describe.skipIf(!chromiumPath)("multi-page print layout in Chromium", () => {
         const api = (
           window as unknown as {
             printSheetsTest: {
-              printHtmlDocument: (
-                target: Window,
-                html: string
+              openPrintWindow: (
+                content: unknown,
+                target?: Window
               ) => Promise<void>;
             };
           }
         ).printSheetsTest;
-        await api.printHtmlDocument(
-          window,
-          "<!doctype html><html><head><title>Print fixture</title></head><body><h1>Ready to print</h1></body></html>"
+        const svg =
+          '<svg xmlns="http://www.w3.org/2000/svg" width="794" height="1123"><rect width="794" height="1123" fill="white"/></svg>';
+        await api.openPrintWindow(
+          {
+            pages: [
+              {
+                src: `data:image/svg+xml;base64,${btoa(svg)}`,
+                width: 794,
+                height: 1123,
+              },
+            ],
+            options: {
+              pagesPerSheet: 1,
+              layoutMode: "sequential",
+              orientation: "portrait",
+              marginMm: 0,
+              headerText: "Ready to print",
+              footerText: "",
+              showPageNumbers: false,
+              showCutMarks: false,
+            },
+            title: "Print fixture",
+          },
+          window
         );
       });
       await printPromise;
@@ -508,7 +589,9 @@ describe.skipIf(!chromiumPath)("multi-page print layout in Chromium", () => {
       );
       expect(await page.locator("#wathaeqi-print-root").count()).toBe(1);
       expect(await page.title()).toBe("Print fixture");
-      expect(await page.locator("h1").textContent()).toBe("Ready to print");
+      expect(await page.locator(".sheet-header").textContent()).toBe(
+        "Ready to print"
+      );
       expect(
         await page.evaluate(
           () =>
@@ -517,6 +600,96 @@ describe.skipIf(!chromiumPath)("multi-page print layout in Chromium", () => {
         )
       ).toBe(true);
       await context.close();
+    } finally {
+      await browser.close();
+    }
+  });
+
+  it("prints untrusted labels as text without invoking an HTML parser", async () => {
+    const bundle = await build({
+      entryPoints: [
+        resolve("client/src/features/document-library/printSheets.ts"),
+      ],
+      bundle: true,
+      write: false,
+      format: "iife",
+      globalName: "printSheetsTest",
+      platform: "browser",
+    });
+    const browser = await chromium.launch({
+      executablePath: chromiumPath,
+      headless: true,
+      args: ["--no-sandbox"],
+    });
+    try {
+      const page = await browser.newPage();
+      await page.goto("data:text/html,<html><body></body></html>");
+      await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
+      const result = await page.evaluate(async () => {
+        window.print = () => undefined;
+        const originalParse = DOMParser.prototype.parseFromString;
+        DOMParser.prototype.parseFromString = () => {
+          throw new Error("HTML parsing must not be used for print content");
+        };
+        const api = (
+          window as unknown as {
+            printSheetsTest: {
+              openPrintWindow: (content: unknown) => Promise<void>;
+            };
+          }
+        ).printSheetsTest;
+        const title = '<img id="print-title-injection" src=x onerror=alert(1)>';
+        const header = '<script id="print-header-injection">alert(1)</script>';
+        const footer =
+          '<svg id="print-footer-injection" onload=alert(1)></svg>';
+        const svg =
+          '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>';
+        try {
+          await api.openPrintWindow({
+            title,
+            pages: [
+              {
+                src: `data:image/svg+xml;base64,${btoa(svg)}`,
+                width: 794,
+                height: 1123,
+              },
+            ],
+            options: {
+              pagesPerSheet: 1,
+              marginMm: 8,
+              headerText: header,
+              footerText: footer,
+              showPageNumbers: false,
+              showCutMarks: false,
+            },
+          });
+        } finally {
+          DOMParser.prototype.parseFromString = originalParse;
+        }
+        const root = document.getElementById("wathaeqi-print-root")!;
+        return {
+          title: document.title,
+          header: root.querySelector(".sheet-header")?.textContent,
+          footer: root.querySelector(".sheet-footer span")?.textContent,
+          injectedNodes: root.querySelectorAll(
+            "#print-title-injection, #print-header-injection, #print-footer-injection"
+          ).length,
+          imageLoaded:
+            (root.querySelector("img") as HTMLImageElement).complete &&
+            (root.querySelector("img") as HTMLImageElement).naturalWidth > 0,
+        };
+      });
+      expect(result.title).toBe(
+        '<img id="print-title-injection" src=x onerror=alert(1)>'
+      );
+      expect(result.header).toBe(
+        '<script id="print-header-injection">alert(1)</script>'
+      );
+      expect(result.footer).toBe(
+        '<svg id="print-footer-injection" onload=alert(1)></svg>'
+      );
+      expect(result.injectedNodes).toBe(0);
+      expect(result.imageLoaded).toBe(true);
     } finally {
       await browser.close();
     }

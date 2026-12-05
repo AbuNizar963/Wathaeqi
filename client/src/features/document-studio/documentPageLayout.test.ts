@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  A4_PREVIEW_WIDTH,
   A4_PREVIEW_PAGE_HEIGHT,
   getA4PagePixelBounds,
   getA4SourcePageBounds,
@@ -9,7 +10,11 @@ import {
 
 describe("document preview page layout", () => {
   it("uses the same physical A4 ratio as print rendering", () => {
-    expect(A4_PREVIEW_PAGE_HEIGHT).toBeCloseTo((794 * 297) / 210, 8);
+    expect(A4_PREVIEW_WIDTH).toBeCloseTo((210 * 96) / 25.4, 8);
+    expect(A4_PREVIEW_PAGE_HEIGHT).toBeCloseTo(
+      (A4_PREVIEW_WIDTH * 297) / 210,
+      8
+    );
     expect(getDocumentPreviewPageHeight(900)).toBe(A4_PREVIEW_PAGE_HEIGHT);
     expect(getDocumentPreviewPageHeight(1123)).toBe(A4_PREVIEW_PAGE_HEIGHT);
     expect(getDocumentPageBreakOffsets(A4_PREVIEW_PAGE_HEIGHT, 0.5)).toEqual(
@@ -55,12 +60,12 @@ describe("document preview page layout", () => {
     });
     expect(getA4PagePixelBounds(1, 1)).toEqual({
       top: 1123,
-      bottom: 2246,
-      height: 1123,
+      bottom: 2245,
+      height: 1122,
     });
     expect(getA4PagePixelBounds(2, 1)).toEqual({
-      top: 2246,
-      bottom: 3369,
+      top: 2245,
+      bottom: 3368,
       height: 1123,
     });
   });
@@ -72,6 +77,15 @@ describe("document preview page layout", () => {
         { top: 96, bottom: 180, height: 84 },
       ]
     );
+  });
+
+  it("moves a page break before a line starting within the final pixel", () => {
+    expect(
+      getA4SourcePageBounds(180, 100, [{ top: 99.5, bottom: 108 }])
+    ).toEqual([
+      { top: 0, bottom: 99.5, height: 99.5 },
+      { top: 99.5, bottom: 180, height: 80.5 },
+    ]);
   });
 
   it("keeps short, exact-boundary, and multi-page content bounded", () => {

@@ -632,7 +632,7 @@ function DashboardLayoutContent({
               if (!groupItems.length) return null;
               return (
                 <SidebarGroup key={group.key} className="px-0 py-0 [&+&]:mt-5">
-                  <SidebarGroupLabel className="mb-2 px-2 text-[11px] font-semibold tracking-[0.14em] text-sidebar-foreground/55">
+                  <SidebarGroupLabel className="mb-2 px-2 text-[11px] font-semibold tracking-normal text-sidebar-foreground/60">
                     {group.label}
                   </SidebarGroupLabel>
                   <SidebarGroupContent>
@@ -721,7 +721,7 @@ function DashboardLayoutContent({
             dir="rtl"
             className="app-header flex h-14 shrink-0 items-center justify-between border-b border-border bg-card px-4"
           >
-            <div className="flex items-center gap-3">
+            <div className="app-header-branding flex min-w-0 items-center gap-3">
               <SidebarTrigger
                 className="h-10 w-10 shrink-0 rounded-xl border bg-background shadow-sm hover:bg-accent"
                 aria-label={
@@ -742,7 +742,7 @@ function DashboardLayoutContent({
                 </h1>
               </div>
               <span
-                className={`flex items-center gap-1.5 rounded-full px-2 py-1 text-[10px] font-semibold ${online ? "bg-emerald-500/10 text-emerald-600" : "bg-amber-500/15 text-amber-700 dark:text-amber-300"}`}
+                className={`app-header-status hidden shrink-0 items-center gap-1.5 rounded-full px-2 py-1 text-[10px] font-semibold xl:flex ${online ? "bg-emerald-500/10 text-emerald-600" : "bg-amber-500/15 text-amber-700 dark:text-amber-300"}`}
               >
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${online ? "animate-pulse bg-emerald-500" : "bg-amber-500"}`}
@@ -750,11 +750,11 @@ function DashboardLayoutContent({
                 {online ? "النظام متصل" : "وضع عدم الاتصال"}
               </span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <Button
                 type="button"
                 variant="outline"
-                className="hidden h-10 w-40 justify-between rounded-lg border-border bg-background px-3 text-sm text-muted-foreground md:flex lg:w-48"
+                className="app-header-quick-search hidden h-10 w-40 justify-between rounded-lg border-border bg-background px-3 text-sm text-muted-foreground lg:flex lg:w-48"
                 aria-label="البحث السريع، الاختصار Ctrl K"
                 onClick={() => setSearchOpen(true)}
               >
@@ -789,7 +789,7 @@ function DashboardLayoutContent({
               paddingTop: "env(safe-area-inset-top)",
             }}
           >
-            <div className="flex min-w-0 items-center gap-2">
+            <div className="app-header-branding flex min-w-0 items-center gap-2">
               <Button
                 type="button"
                 variant="outline"

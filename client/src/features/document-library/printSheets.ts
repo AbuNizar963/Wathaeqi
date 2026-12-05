@@ -180,6 +180,63 @@ export function createCutMarksMarkup(
     : "";
 }
 
+/** Build cut guides with DOM APIs for the live print document. */
+export function createCutMarksElement(
+  pageCount: number,
+  pagesPerSheet: PagesPerSheet,
+  orientation: PrintOrientation,
+  cutMarginMm: number,
+  ownerDocument: Document = document
+): HTMLDivElement | null {
+  const gap = normalizeCutMarginMm(cutMarginMm);
+  if (pageCount < 2 || pagesPerSheet < 2 || gap <= 0) return null;
+
+  const { columns, rows } = getPrintGridDimensions(pagesPerSheet, orientation);
+  const actualPageCount = Math.min(pageCount, pagesPerSheet);
+  const rowHeight = gridAxisLength(rows, gap);
+  const columnWidth = gridAxisLength(columns, gap);
+  const container = ownerDocument.createElement("div");
+  container.className = "cut-marks";
+  container.setAttribute("aria-hidden", "true");
+
+  for (let index = 0; index < actualPageCount; index += 1) {
+    const row = Math.floor(index / columns);
+    const column = index % columns;
+
+    if (column < columns - 1 && index + 1 < actualPageCount) {
+      const mark = ownerDocument.createElement("span");
+      mark.className = "cut-mark cut-mark--vertical";
+      mark.style.left = gridAxisPosition(
+        (column + 1) / columns,
+        (column + 1) / columns - 0.5,
+        gap
+      );
+      mark.style.top = gridAxisPosition(row / rows, row / rows, gap);
+      mark.style.height = rowHeight;
+      container.append(mark);
+    }
+
+    if (row < rows - 1 && index + columns < actualPageCount) {
+      const mark = ownerDocument.createElement("span");
+      mark.className = "cut-mark cut-mark--horizontal";
+      mark.style.left = gridAxisPosition(
+        column / columns,
+        column / columns,
+        gap
+      );
+      mark.style.top = gridAxisPosition(
+        (row + 1) / rows,
+        (row + 1) / rows - 0.5,
+        gap
+      );
+      mark.style.width = columnWidth;
+      container.append(mark);
+    }
+  }
+
+  return container.childElementCount > 0 ? container : null;
+}
+
 export function buildPrintHtml(
   pages: SourcePage[],
   options: PrintOptions
@@ -306,47 +363,17 @@ export function buildPrintHtml(
 </html>`;
 }
 
-/** Print generated markup in an isolated root within the current page. */
-export async function printHtmlDocument(
-  targetWindow: Window,
-  html: string,
-  options: DocumentOperationOptions = {},
-  release?: () => void
-): Promise<void> {
-  if (targetWindow !== window)
-    throw new Error("الطباعة متاحة داخل الصفحة الحالية فقط");
-  const parsed = new DOMParser().parseFromString(html, "text/html");
-  const css = Array.from(
-    parsed.querySelectorAll("style"),
-    style => style.textContent ?? ""
-  ).join("\n");
-  const landscape = /size:\s*A4 landscape/.test(css);
-  const session = createPrintRoot(
-    parsed.title || "طباعة الوثيقة",
-    css,
-    landscape ? 297 : 210
-  );
-  if (release) session.addCleanup(release);
-  try {
-    session.root.append(
-      ...Array.from(parsed.body.childNodes, node =>
-        document.importNode(node, true)
-      )
-    );
-    await invokePagePrint(session.root, options);
-  } catch (error) {
-    session.cleanup();
-    throw error;
-  }
-}
-
-/** Compatibility name: this never opens a new browsing context. */
+/** Print generated markup using DOM APIs; never parse an HTML string. */
 export async function openPrintWindow(
   content: PrintWindowContent,
   targetWindow: Window = window
 ): Promise<void> {
+  if (targetWindow !== window)
+    throw new Error("الطباعة متاحة داخل الصفحة الحالية فقط");
+
   const { pages, options } = content;
   if (!pages.length) throw new Error("لا توجد صفحات قابلة للطباعة");
+
   const singleOriginal =
     (options.layoutMode ?? "sequential") === "sequential" &&
     options.pagesPerSheet === 1 &&
@@ -361,17 +388,21 @@ export async function openPrintWindow(
       Number.isFinite(page.widthPt) &&
       Number.isFinite(page.heightPt)
   );
-  const html =
-    hasPdfPageSizes && singleOriginal
-      ? buildSinglePdfPagesHtml(
-          pages as Array<SourcePage & { widthPt: number; heightPt: number }>,
-          options.orientation
-        )
-      : buildPrintHtml(pages, options);
-  const titledHtml = html.replace(
-    "<title>طباعة الوثيقة</title>",
-    `<title>${escapeHtml(content.title ?? "طباعة الوثيقة")}</title>`
-  );
+  const isSinglePdfDocument = hasPdfPageSizes && singleOriginal;
+  const html = isSinglePdfDocument
+    ? buildSinglePdfPagesHtml(
+        pages as Array<SourcePage & { widthPt: number; heightPt: number }>,
+        options.orientation
+      )
+    : buildPrintHtml(pages, options);
+
+  // The generated string is retained for the public HTML builders and their
+  // regression tests. Only its static stylesheet is read here; user-controlled
+  // content is never parsed or interpreted as markup.
+  const styleMatch = html.match(/<style>([\s\S]*?)<\/style>/i);
+  if (!styleMatch) throw new Error("تعذر تجهيز أنماط الطباعة");
+  const css = styleMatch[1] ?? "";
+  const landscape = /size:\s*A4 landscape/.test(css);
   const urls = new Set(
     pages.map(page => page.src).filter(src => src.startsWith("blob:"))
   );
@@ -381,9 +412,103 @@ export async function openPrintWindow(
     released = true;
     urls.forEach(url => URL.revokeObjectURL(url));
   };
+
+  let cleanup: (() => void) | undefined;
   try {
-    await printHtmlDocument(targetWindow, titledHtml, content, release);
+    const session = createPrintRoot(
+      content.title ?? "طباعة الوثيقة",
+      css,
+      landscape ? 297 : 210
+    );
+    cleanup = session.cleanup;
+    session.addCleanup(release);
+
+    if (isSinglePdfDocument) {
+      pages.forEach((page, index) => {
+        const section = document.createElement("section");
+        section.className = `page page${index}`;
+        const image = document.createElement("img");
+        image.src = safeImageSource(page.src);
+        image.alt = "";
+        section.append(image);
+        session.root.append(section);
+      });
+    } else {
+      const mode = options.layoutMode ?? "sequential";
+      const count =
+        mode === "repeat"
+          ? (options.copiesPerSheet ?? 1)
+          : options.pagesPerSheet;
+      const orientation =
+        options.orientation ?? (count === 2 ? "landscape" : "portrait");
+      const isLandscape = orientation === "landscape";
+      const sheets = buildPrintSheets(pages, mode, count);
+      const cutMarginMm = normalizeCutMarginMm(options.cutMarginMm);
+      const header = options.headerText.trim();
+      const footer = options.footerText.trim();
+
+      sheets.forEach((sheet, sheetIndex) => {
+        const section = document.createElement("section");
+        section.className = "sheet";
+
+        if (header) {
+          const heading = document.createElement("header");
+          heading.className = "sheet-header";
+          heading.textContent = header;
+          section.append(heading);
+        }
+
+        const grid = document.createElement("div");
+        grid.className = `grid ${isLandscape ? "landscape" : "portrait"} per-${count}`;
+        grid.dir = "ltr";
+        grid.style.gap = `${cutMarginMm}mm`;
+
+        sheet.forEach(page => {
+          const cell = document.createElement("div");
+          cell.className = "cell";
+          const image = document.createElement("img");
+          image.src = safeImageSource(page.src);
+          image.alt = "";
+          cell.append(image);
+          grid.append(cell);
+        });
+
+        if (options.showCutMarks) {
+          const marks = createCutMarksElement(
+            sheet.length,
+            count,
+            orientation,
+            cutMarginMm
+          );
+          if (marks) grid.append(marks);
+        }
+        section.append(grid);
+
+        const counter = options.showPageNumbers
+          ? `ورقة ${sheetIndex + 1} من ${sheets.length}`
+          : "";
+        if (footer || counter) {
+          const footerElement = document.createElement("footer");
+          footerElement.className = "sheet-footer";
+          const footerText = document.createElement("span");
+          footerText.textContent = footer;
+          footerElement.append(footerText);
+          if (counter) {
+            const counterElement = document.createElement("span");
+            counterElement.className = "counter";
+            counterElement.textContent = counter;
+            footerElement.append(counterElement);
+          }
+          section.append(footerElement);
+        }
+
+        session.root.append(section);
+      });
+    }
+
+    await invokePagePrint(session.root, content);
   } catch (error) {
+    cleanup?.();
     release();
     throw error;
   }

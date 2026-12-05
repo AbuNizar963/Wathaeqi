@@ -4,14 +4,21 @@
 
 Please do not report exploitable security issues in public issues or pull requests.
 
-Use GitHub's private vulnerability reporting feature for this repository when available. Include:
+Submit vulnerability reports through [GitHub's private vulnerability reporting for Wathaeqi](https://github.com/AbuNizar963/Wathaeqi/security/advisories/new). If GitHub indicates that private reporting is unavailable, contact the repository maintainer privately before sharing exploit details; do not publish the vulnerability.
 
-- A concise description and impact.
+Include:
+
+- A concise description of the vulnerability and its potential impact.
 - Steps to reproduce in a non-production environment.
 - Affected branch, commit, component, and configuration.
 - Any suggested mitigation.
+- A safe way to contact you for follow-up.
 
 Do not include real user data, production tokens, credentials, private keys, or sensitive records in a report.
+
+## Coordinated disclosure
+
+The maintainer aims to acknowledge a report within 7 calendar days and provide an initial assessment within 14 calendar days. The target coordinated-disclosure period is 90 days from receipt of a valid report. A different timeline may be agreed with the reporter when severity, active exploitation, or remediation complexity requires it. Please coordinate public disclosure with the maintainer so affected users can receive a fix before technical details are published.
 
 ## Security expectations for changes
 

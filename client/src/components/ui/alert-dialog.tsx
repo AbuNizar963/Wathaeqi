@@ -5,6 +5,37 @@ import { XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 
+type AlertDialogHeaderProps = React.ComponentProps<"div"> & {
+  showCloseButton?: boolean;
+};
+
+function isVisibleAlertDialogHeader(
+  child: React.ReactNode
+): child is React.ReactElement<AlertDialogHeaderProps> {
+  if (
+    !React.isValidElement<AlertDialogHeaderProps>(child) ||
+    child.type !== AlertDialogHeader
+  ) {
+    return false;
+  }
+
+  return !/(^|\s)(sr-only|hidden)(\s|$)/.test(child.props.className ?? "");
+}
+
+function AlertDialogCloseButton() {
+  return (
+    <AlertDialogPrimitive.Cancel
+      data-slot="alert-dialog-close"
+      aria-label="إغلاق النافذة"
+      title="إغلاق النافذة"
+      className="ring-offset-background focus:ring-ring inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-background p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+    >
+      <XIcon className="size-4" aria-hidden="true" />
+      <span className="sr-only">إغلاق</span>
+    </AlertDialogPrimitive.Cancel>
+  );
+}
+
 function AlertDialog({
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Root>) {
@@ -45,8 +76,26 @@ function AlertDialogOverlay({
 
 function AlertDialogContent({
   className,
+  children,
+  showCloseButton = true,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Content>) {
+}: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
+  showCloseButton?: boolean;
+}) {
+  const contentChildren = React.Children.toArray(children);
+  const headerIndex = showCloseButton
+    ? contentChildren.findIndex(isVisibleAlertDialogHeader)
+    : -1;
+
+  if (headerIndex >= 0) {
+    const header = contentChildren[
+      headerIndex
+    ] as React.ReactElement<AlertDialogHeaderProps>;
+    contentChildren[headerIndex] = React.cloneElement(header, {
+      showCloseButton: true,
+    });
+  }
+
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
@@ -58,14 +107,12 @@ function AlertDialogContent({
         )}
         {...props}
       >
-        {props.children}
-        <AlertDialogPrimitive.Cancel
-          aria-label="إغلاق النافذة"
-          title="إغلاق النافذة"
-          className="ring-offset-background focus:ring-ring absolute start-3 top-3 inline-flex size-9 items-center justify-center rounded-md border bg-background/90 text-muted-foreground opacity-80 shadow-sm transition hover:bg-accent hover:text-foreground hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-offset-2"
-        >
-          <XIcon className="size-4" aria-hidden="true" />
-        </AlertDialogPrimitive.Cancel>
+        {showCloseButton && headerIndex < 0 ? (
+          <div data-slot="alert-dialog-close-row" className="flex justify-end">
+            <AlertDialogCloseButton />
+          </div>
+        ) : null}
+        {headerIndex >= 0 ? contentChildren : children}
       </AlertDialogPrimitive.Content>
     </AlertDialogPortal>
   );
@@ -73,14 +120,22 @@ function AlertDialogContent({
 
 function AlertDialogHeader({
   className,
+  children,
+  showCloseButton = false,
   ...props
-}: React.ComponentProps<"div">) {
+}: AlertDialogHeaderProps) {
   return (
     <div
       data-slot="alert-dialog-header"
-      className={cn("flex flex-col gap-2 text-center sm:text-left", className)}
+      className={cn(
+        "flex min-w-0 items-start justify-between gap-3 text-start",
+        className
+      )}
       {...props}
-    />
+    >
+      <div className="min-w-0 flex-1 space-y-2">{children}</div>
+      {showCloseButton ? <AlertDialogCloseButton /> : null}
+    </div>
   );
 }
 

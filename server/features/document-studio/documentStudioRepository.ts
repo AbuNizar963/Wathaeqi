@@ -621,14 +621,28 @@ export async function restoreOfficialDocumentVersion(
     }
 
     const now = new Date().toISOString();
+    const alreadyMatchesTarget =
+      existing.title === target.title &&
+      existing.category === target.category &&
+      existing.subject === target.subject &&
+      existing.documentDate === target.documentDate &&
+      JSON.stringify(existing.content) === JSON.stringify(target.content) &&
+      JSON.stringify(existing.fieldValues) ===
+        JSON.stringify(target.fieldValues) &&
+      JSON.stringify(existing.templateFieldsSnapshot) ===
+        JSON.stringify(target.templateFieldsSnapshot) &&
+      existing.templateId === target.templateId &&
+      existing.templateRevision === target.templateRevision;
     const latestVersion = decoded.versions.reduce(
       (latest, item) => Math.max(latest, item.version),
       0
     );
-    const versions = [
-      ...decoded.versions,
-      toDocumentVersionSnapshot(existing, latestVersion + 1, now, ownerId),
-    ].slice(-20);
+    const versions = alreadyMatchesTarget
+      ? decoded.versions
+      : [
+          ...decoded.versions,
+          toDocumentVersionSnapshot(existing, latestVersion + 1, now, ownerId),
+        ].slice(-20);
     const updated = await getAppwriteTablesDB().updateRow({
       databaseId: getAppwriteDatabaseId(),
       tableId: DOCUMENTS_TABLE_ID,

@@ -1,15 +1,16 @@
-export const A4_PREVIEW_WIDTH = 794;
+// CSS pixels at 96dpi; this keeps the preview aligned with @page size: A4.
+export const A4_PREVIEW_WIDTH = (210 / 25.4) * 96;
 export const A4_PAGE_HEIGHT_RATIO = 297 / 210;
 export const A4_PREVIEW_PAGE_HEIGHT = A4_PREVIEW_WIDTH * A4_PAGE_HEIGHT_RATIO;
 export const A4_PAGE_ROUNDING_TOLERANCE_PX = 1;
 
 export type A4LineBox = {
+  xStart: number;
+  xEnd: number;
   top: number;
   bottom: number;
-  xStart?: number;
-  xEnd?: number;
-  y?: number;
-  height?: number;
+  y: number;
+  height: number;
 };
 
 export type A4SourcePageBounds = {
@@ -82,9 +83,7 @@ export function getA4SourcePageBounds(
         line.bottom <= safeContentHeight + A4_PAGE_ROUNDING_TOLERANCE_PX
     );
     const bottom =
-      crossingLine &&
-      crossingLine.top > top + 1 &&
-      crossingLine.top < nominalBottom - 1
+      crossingLine && crossingLine.top > top + 1
         ? crossingLine.top
         : nominalBottom;
     const remainingHeight = safeContentHeight - bottom;

@@ -89,6 +89,237 @@ describe.skipIf(
     }
   }, 60_000);
 
+  it("exports the live editor with matching Arabic and dotted-line endings", async () => {
+    const bundle = await build({
+      entryPoints: [
+        resolve("client/src/features/document-studio/documentActions.ts"),
+      ],
+      bundle: true,
+      write: false,
+      format: "iife",
+      globalName: "documentActionsTest",
+      platform: "browser",
+      define: {
+        "import.meta.env": JSON.stringify({ VITE_APPWRITE_API_URL: "" }),
+      },
+    });
+    const browser = await chromium.launch({
+      executablePath:
+        chromiumPath ?? (await sparticuzChromium.executablePath()),
+      headless: true,
+      args: ["--no-sandbox"],
+    });
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1000, height: 1200 },
+        deviceScaleFactor: 1,
+      });
+      await page.setContent(`<!doctype html><html lang="ar" dir="rtl"><head><style>
+        body { margin: 0; }
+        .document-a4-page {
+          box-sizing: border-box;
+          width: 794px;
+          height: 1123px;
+          padding: 60px;
+          background: #fff;
+          color: #111;
+        }
+        .document-editor-input {
+          display: block;
+          box-sizing: border-box;
+          width: 100%;
+          height: 760px;
+          margin: 0;
+          padding: 0;
+          border: 0;
+          resize: none;
+          overflow: hidden;
+          background: transparent;
+          color: #111;
+          direction: rtl;
+          text-align: right;
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+          font: 16px/32px Arial, sans-serif;
+        }
+        .document-editor-print-copy { display: none; }
+      </style></head><body>
+        <div class="document-a4-page">
+          <textarea class="document-editor-input" aria-label="نص الوثيقة"></textarea>
+          <div class="document-editor-copy document-editor-print-copy"></div>
+        </div>
+      </body></html>`);
+      const fixtureText = Array.from({ length: 14 }, (_, index) =>
+        index % 2 === 0
+          ? ".".repeat(160)
+          : "هذا سطر عربي طويل لاختبار نهاية الكلام في الموضع نفسه بين المعاينة وصورة الوثيقة النهائية. ".repeat(
+              2
+            )
+      ).join("\n");
+      await page.locator(".document-editor-input").evaluate((element, text) => {
+        (element as HTMLTextAreaElement).value = text;
+      }, fixtureText);
+      await page.evaluate(() => document.fonts.ready);
+      const editorScreenshot = await page
+        .locator(".document-editor-input")
+        .screenshot();
+      await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
+      const output = await page.evaluate(async editorPng => {
+        let exported: Blob | null = null;
+        let downloadedName = "";
+        URL.createObjectURL = blob => {
+          if (blob instanceof Blob) exported = blob;
+          return "blob:test";
+        };
+        URL.revokeObjectURL = () => undefined;
+        HTMLAnchorElement.prototype.click = function () {
+          downloadedName = this.download;
+        };
+        await (
+          window as unknown as {
+            documentActionsTest: {
+              downloadA4PageAsPng: (
+                element: HTMLElement,
+                fileName: string
+              ) => Promise<void>;
+            };
+          }
+        ).documentActionsTest.downloadA4PageAsPng(
+          document.querySelector<HTMLElement>(".document-a4-page")!,
+          "editor-lines.png"
+        );
+        if (!exported) throw new Error("PNG was not downloaded");
+
+        const [pageBitmap, editorBitmap] = await Promise.all([
+          createImageBitmap(exported),
+          createImageBitmap(
+            await fetch(`data:image/png;base64,${editorPng}`).then(response =>
+              response.blob()
+            )
+          ),
+        ]);
+        const pageElement =
+          document.querySelector<HTMLElement>(".document-a4-page")!;
+        const editor = pageElement.querySelector<HTMLTextAreaElement>(
+          ".document-editor-input"
+        )!;
+        const pageRect = pageElement.getBoundingClientRect();
+        const editorRect = editor.getBoundingClientRect();
+        const scaleX = pageBitmap.width / pageElement.offsetWidth;
+        const scaleY = pageBitmap.height / pageElement.offsetHeight;
+        const canvas = document.createElement("canvas");
+        canvas.width = editorBitmap.width;
+        canvas.height = editorBitmap.height;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        if (!context) throw new Error("Unable to compare the editor PNG crop.");
+        context.drawImage(
+          pageBitmap,
+          (editorRect.left - pageRect.left) * scaleX,
+          (editorRect.top - pageRect.top) * scaleY,
+          editor.offsetWidth * scaleX,
+          editor.offsetHeight * scaleY,
+          0,
+          0,
+          canvas.width,
+          canvas.height
+        );
+
+        const lineBands = (pixels: Uint8ClampedArray) => {
+          const bands: Array<{
+            top: number;
+            bottom: number;
+            xStart: number;
+            xEnd: number;
+          }> = [];
+          let current: (typeof bands)[number] | null = null;
+          for (let y = 0; y < canvas.height; y += 1) {
+            let darkPixels = 0;
+            let xStart = canvas.width;
+            let xEnd = -1;
+            for (let x = 0; x < canvas.width; x += 1) {
+              const offset = (y * canvas.width + x) * 4;
+              if (
+                pixels[offset + 3]! > 0 &&
+                pixels[offset]! < 170 &&
+                pixels[offset + 1]! < 170 &&
+                pixels[offset + 2]! < 170
+              ) {
+                darkPixels += 1;
+                xStart = Math.min(xStart, x);
+                xEnd = Math.max(xEnd, x);
+              }
+            }
+            if (darkPixels >= 2) {
+              if (current && y - current.bottom <= 3) {
+                current.bottom = y;
+                current.xStart = Math.min(current.xStart, xStart);
+                current.xEnd = Math.max(current.xEnd, xEnd);
+              } else {
+                if (current) bands.push(current);
+                current = { top: y, bottom: y, xStart, xEnd };
+              }
+            } else if (current && y - current.bottom > 3) {
+              bands.push(current);
+              current = null;
+            }
+          }
+          if (current) bands.push(current);
+          return bands;
+        };
+        const sourceCanvas = document.createElement("canvas");
+        sourceCanvas.width = editorBitmap.width;
+        sourceCanvas.height = editorBitmap.height;
+        const sourceContext = sourceCanvas.getContext("2d", {
+          willReadFrequently: true,
+        });
+        if (!sourceContext)
+          throw new Error("Unable to inspect the editor screenshot.");
+        sourceContext.drawImage(editorBitmap, 0, 0);
+        const actualSourceBands = lineBands(
+          sourceContext.getImageData(
+            0,
+            0,
+            sourceCanvas.width,
+            sourceCanvas.height
+          ).data
+        );
+        const pngBands = lineBands(
+          context.getImageData(0, 0, canvas.width, canvas.height).data
+        );
+        pageBitmap.close();
+        editorBitmap.close();
+        const lineDeltas = actualSourceBands.map((band, index) => {
+          const pngBand = pngBands[index];
+          return pngBand
+            ? {
+                start: Math.abs(band.xStart - pngBand.xStart),
+                end: Math.abs(band.xEnd - pngBand.xEnd),
+                center: Math.abs(
+                  (band.top + band.bottom - pngBand.top - pngBand.bottom) / 2
+                ),
+              }
+            : { start: Infinity, end: Infinity, center: Infinity };
+        });
+        return {
+          downloadedName,
+          sourceLineCount: actualSourceBands.length,
+          pngLineCount: pngBands.length,
+          maxStartDelta: Math.max(0, ...lineDeltas.map(line => line.start)),
+          maxEndDelta: Math.max(0, ...lineDeltas.map(line => line.end)),
+          maxCenterDelta: Math.max(0, ...lineDeltas.map(line => line.center)),
+        };
+      }, editorScreenshot.toString("base64"));
+      expect(output.downloadedName).toBe("editor-lines.png");
+      expect(output.sourceLineCount).toBeGreaterThan(10);
+      expect(output.pngLineCount).toBe(output.sourceLineCount);
+      expect(output.maxStartDelta).toBeLessThanOrEqual(5);
+      expect(output.maxEndDelta).toBeLessThanOrEqual(5);
+      expect(output.maxCenterDelta).toBeLessThanOrEqual(2);
+    } finally {
+      await browser.close();
+    }
+  }, 60_000);
+
   it("preserves Arabic letter shaping in exported PNGs", async () => {
     const bundle = await build({
       entryPoints: [
@@ -354,6 +585,219 @@ describe.skipIf(
         expect(result.leadingEdge[0]).toBeGreaterThan(180);
         expect(result.leadingEdge[1]).toBeLessThan(50);
       }
+    } finally {
+      await browser.close();
+    }
+  }, 60_000);
+
+  it("keeps read-only preview line endings aligned on fractional A4 exports", async () => {
+    const bundle = await build({
+      entryPoints: [
+        resolve("client/src/features/document-studio/documentActions.ts"),
+      ],
+      bundle: true,
+      write: false,
+      format: "iife",
+      globalName: "documentActionsTest",
+      platform: "browser",
+      define: {
+        "import.meta.env": JSON.stringify({ VITE_APPWRITE_API_URL: "" }),
+      },
+    });
+    const browser = await chromium.launch({
+      executablePath:
+        chromiumPath ?? (await sparticuzChromium.executablePath()),
+      headless: true,
+      args: ["--no-sandbox"],
+    });
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1000, height: 1400 },
+        deviceScaleFactor: 4,
+      });
+      const amiriFont = readFileSync(
+        resolve("client/public/fonts/amiri-regular.ttf")
+      ).toString("base64");
+      const pageWidth = (210 / 25.4) * 96;
+      const pageHeight = pageWidth * (297 / 210);
+      const text = Array.from({ length: 22 }, () => ".".repeat(130)).join("\n");
+      await page.setContent(`<!doctype html><html lang="ar" dir="rtl"><head><style>
+        @font-face {
+          font-family: Amiri;
+          font-style: normal;
+          font-weight: 400;
+          src: url(data:font/ttf;base64,${amiriFont}) format("truetype");
+        }
+        html, body { margin: 0; }
+        .document-a4-page {
+          box-sizing: border-box;
+          width: ${pageWidth}px;
+          min-width: ${pageWidth}px;
+          max-width: none;
+          min-height: ${pageHeight}px;
+          padding: 18.8976px;
+          background: white;
+          color: #172033;
+          font-family: Amiri, serif;
+        }
+        .document-editor-copy {
+          min-height: 570px;
+          padding: 0;
+          direction: rtl;
+          text-align: right;
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+          font: 16px/32px Amiri, serif;
+        }
+      </style></head><body>
+        <div class="document-a4-page"><div class="document-editor-copy">${text}</div></div>
+      </body></html>`);
+      await page.evaluate(() => document.fonts.ready);
+      const previewCopyImage = await page
+        .locator(".document-editor-copy")
+        .screenshot();
+      await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
+      const output = await page.evaluate(async previewImage => {
+        let exported: Blob | null = null;
+        URL.createObjectURL = blob => {
+          if (blob instanceof Blob) exported = blob;
+          return "blob:test";
+        };
+        URL.revokeObjectURL = () => undefined;
+        HTMLAnchorElement.prototype.click = () => undefined;
+        await (
+          window as unknown as {
+            documentActionsTest: {
+              downloadA4PageAsPng: (
+                element: HTMLElement,
+                fileName: string
+              ) => Promise<void>;
+            };
+          }
+        ).documentActionsTest.downloadA4PageAsPng(
+          document.querySelector<HTMLElement>(".document-a4-page")!,
+          "readonly-a4.png"
+        );
+        if (!exported) throw new Error("PNG was not downloaded");
+
+        const [pageBitmap, previewBitmap] = await Promise.all([
+          createImageBitmap(exported),
+          createImageBitmap(
+            await fetch(`data:image/png;base64,${previewImage}`).then(
+              response => response.blob()
+            )
+          ),
+        ]);
+        const pageElement =
+          document.querySelector<HTMLElement>(".document-a4-page")!;
+        const copy = pageElement.querySelector<HTMLElement>(
+          ".document-editor-copy"
+        )!;
+        const pageRect = pageElement.getBoundingClientRect();
+        const copyRect = copy.getBoundingClientRect();
+        const cssWidth = Number.parseFloat(getComputedStyle(pageElement).width);
+        const cssHeight = Number.parseFloat(
+          getComputedStyle(pageElement).height
+        );
+        const scaleX = pageBitmap.width / cssWidth;
+        const scaleY = pageBitmap.height / cssHeight;
+        const canvas = document.createElement("canvas");
+        canvas.width = previewBitmap.width;
+        canvas.height = previewBitmap.height;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        if (!context)
+          throw new Error("Unable to compare preview and PNG text.");
+        context.drawImage(
+          pageBitmap,
+          (copyRect.left - pageRect.left) * scaleX,
+          (copyRect.top - pageRect.top) * scaleY,
+          copyRect.width * scaleX,
+          copyRect.height * scaleY,
+          0,
+          0,
+          canvas.width,
+          canvas.height
+        );
+
+        const readLineBands = (pixels: Uint8ClampedArray) => {
+          const bands: Array<{ top: number; bottom: number; xEnd: number }> =
+            [];
+          let current: (typeof bands)[number] | null = null;
+          for (let y = 0; y < canvas.height; y += 1) {
+            let darkPixels = 0;
+            let xEnd = -1;
+            for (let x = 0; x < canvas.width; x += 1) {
+              const offset = (y * canvas.width + x) * 4;
+              if (
+                pixels[offset + 3]! > 0 &&
+                pixels[offset]! < 150 &&
+                pixels[offset + 1]! < 150 &&
+                pixels[offset + 2]! < 150
+              ) {
+                darkPixels += 1;
+                xEnd = Math.max(xEnd, x);
+              }
+            }
+            if (darkPixels >= 2) {
+              if (current && y - current.bottom <= 3) {
+                current.bottom = y;
+                current.xEnd = Math.max(current.xEnd, xEnd);
+              } else {
+                if (current) bands.push(current);
+                current = { top: y, bottom: y, xEnd };
+              }
+            } else if (current && y - current.bottom > 3) {
+              bands.push(current);
+              current = null;
+            }
+          }
+          if (current) bands.push(current);
+          return bands;
+        };
+        const sourceCanvas = document.createElement("canvas");
+        sourceCanvas.width = previewBitmap.width;
+        sourceCanvas.height = previewBitmap.height;
+        const sourceContext = sourceCanvas.getContext("2d", {
+          willReadFrequently: true,
+        });
+        if (!sourceContext)
+          throw new Error("Unable to inspect the preview text image.");
+        sourceContext.drawImage(previewBitmap, 0, 0);
+        const sourceBands = readLineBands(
+          sourceContext.getImageData(
+            0,
+            0,
+            sourceCanvas.width,
+            sourceCanvas.height
+          ).data
+        );
+        const pngBands = readLineBands(
+          context.getImageData(0, 0, canvas.width, canvas.height).data
+        );
+        const pageWidth = pageBitmap.width;
+        const pageHeight = pageBitmap.height;
+        pageBitmap.close();
+        previewBitmap.close();
+        return {
+          sourceLineCount: sourceBands.length,
+          pngLineCount: pngBands.length,
+          maxEndDelta: Math.max(
+            0,
+            ...sourceBands.map((band, index) =>
+              pngBands[index]
+                ? Math.abs(band.xEnd - pngBands[index]!.xEnd)
+                : Number.POSITIVE_INFINITY
+            )
+          ),
+          pageWidth,
+          pageHeight,
+        };
+      }, previewCopyImage.toString("base64"));
+      expect(output.pageWidth).toBeLessThan(4962);
+      expect(output.pageHeight).toBeLessThan(7018);
+      expect(output.sourceLineCount).toBe(22);
+      expect(output.pngLineCount).toBe(output.sourceLineCount);
+      expect(output.maxEndDelta).toBeLessThanOrEqual(3);
     } finally {
       await browser.close();
     }

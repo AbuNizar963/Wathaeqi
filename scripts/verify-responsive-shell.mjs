@@ -21,8 +21,6 @@ const [
   indexHtml,
   manifest,
   brandMark,
-  brandIcon,
-  maskableIcon,
   dashboardLayout,
   headerActions,
   sidebarLayout,
@@ -49,8 +47,6 @@ const [
     "client/index.html",
     "client/public/manifest.json",
     "client/src/components/BrandMark.tsx",
-    "client/public/icon.svg",
-    "client/public/icon-maskable.svg",
     "client/src/components/DashboardLayout.tsx",
     "client/src/components/HeaderActions.tsx",
     "client/src/components/ui/sidebar.tsx",
@@ -96,21 +92,23 @@ assert(
 );
 
 assert(
-  brandMark.includes("#10262d") &&
-    brandMark.includes("#c49a5b") &&
-    brandMark.includes("#0f766e") &&
-    brandIcon.includes("#10262d") &&
-    maskableIcon.includes('viewBox="0 0 512 512"') &&
-    maskableIcon.includes('transform="translate(56 56) scale(.78)"') &&
-    manifest.includes('"src": "/icon-maskable.svg"') &&
-    manifest.includes('"purpose": "maskable"') &&
-    manifest.includes('"theme_color": "#10262d"') &&
-    manifest.includes('"src": "/icon.svg"') &&
-    manifest.includes('"/icon-192.png"') &&
-    manifest.includes('"/icon-512.png"') &&
-    indexHtml.includes('href="/apple-touch-icon.png"') &&
-    indexHtml.includes('content="#10262d"'),
-  "The in-app mark, browser icon, PWA manifest, and browser chrome must share the refreshed Wathaeqi identity."
+  brandMark.includes("assets/icons/icon-192x192.png") &&
+    brandMark.includes('alt="رمز وثائقي"') &&
+    manifest.includes('"src": "./assets/icons/icon-192x192.png"') &&
+    manifest.includes('"src": "./assets/icons/icon-512x512.png"') &&
+    manifest.includes('"purpose": "any maskable"') &&
+    manifest.includes('"start_url": "./"') &&
+    manifest.includes('"scope": "./"') &&
+    manifest.includes('"theme_color": "#0F2A6B"') &&
+    manifest.includes('"background_color": "#0F2A6B"') &&
+    indexHtml.includes('href="./favicon.ico"') &&
+    indexHtml.includes('href="./assets/icons/favicon-32x32.png"') &&
+    indexHtml.includes('href="./assets/icons/icon-192x192.png"') &&
+    indexHtml.includes('href="./assets/icons/apple-touch-icon.png"') &&
+    indexHtml.includes('href="./manifest.json"') &&
+    indexHtml.includes('content="#0F2A6B"') &&
+    serviceWorker.includes("assets/icons/icon-192x192.png"),
+  "The official Wathaeqi icon, browser links, PWA manifest, service-worker shell, and browser chrome must share the new identity."
 );
 
 // prettier-ignore
@@ -370,8 +368,8 @@ assert(
       '["issued", "صادرة"]',
       '["archived", "مؤرشفة"]',
     ].every(filter => documentStudio.includes(filter)) &&
-    documentStudio.includes("xl:grid-cols-[360px_minmax(0,1fr)]"),
-  "The document workspace must expose the four status filters and a 360px desktop list."
+    documentStudio.includes("xl:grid-cols-[280px_minmax(0,1fr)]"),
+  "The document workspace must expose the four status filters and a balanced desktop list."
 );
 
 assert(
@@ -521,6 +519,55 @@ assert(
   "Owner-user editing must replace rather than stack over the management surface, and custom overlays must stay within the visible viewport with their own scroll area."
 );
 
+const [documentVersionHistory, recentDocumentRow] = await Promise.all([
+  readProjectFile(
+    "client/src/features/document-studio/DocumentVersionHistory.tsx"
+  ),
+  readProjectFile("client/src/features/workspace/RecentDocumentRow.tsx"),
+]);
+
+assert(
+  documentStudio.includes("versionHistoryExpanded") &&
+    /listDocumentVersions\.invalidate\(\{\s*id:\s*saved\.id,?\s*\}\)/.test(
+      documentStudio
+    ) &&
+    documentStudio.includes("DocumentVersionHistory") &&
+    documentStudio.includes("كل التغييرات محفوظة") &&
+    documentStudio.includes("تغييرات غير محفوظة"),
+  "Document versions must load on demand, refresh after manual saves, and distinguish persisted from unsaved edits."
+);
+
+assert(
+  documentVersionHistory.includes("aria-expanded={expanded}") &&
+    documentVersionHistory.includes("max-h-56") &&
+    documentVersionHistory.includes("overflow-y-auto") &&
+    documentVersionHistory.includes("تُحفظ التعديلات الفعلية فقط") &&
+    documentVersionHistory.includes("احفظ التغييرات الحالية"),
+  "Version history must remain collapsed by default, compact and internally scrollable, with clear manual-save and restore states."
+);
+
+assert(
+  workspacePage.includes("RecentDocumentRow") &&
+    recentDocumentRow.includes("recent-document-title") &&
+    recentDocumentRow.includes("[overflow-wrap:anywhere]") &&
+    recentDocumentRow.includes('"serialCode"') &&
+    recentDocumentRow.includes('"status"'),
+  "Recent documents must display complete wrapped titles, status, date, serial number, and a dedicated print action."
+);
+
+assert(
+  documentStudioPrintDialog.includes("document-studio-print-dialog") &&
+    documentStudioPrintDialog.includes("document-studio-print-title") &&
+    documentStudioPrintDialog.includes("max-h-[calc(100dvh-1rem)]") &&
+    dashboardLayout.includes("app-header-status hidden") &&
+    dashboardLayout.includes("app-header-quick-search hidden") &&
+    globalStyles.includes(
+      "color-mix(in srgb, var(--brand-gold) 72%, transparent) 56%"
+    ) &&
+    !globalStyles.includes("#ff3b30 0%"),
+  "Print headers must have room for the close control, while the shell header and accent line remain restrained and responsive."
+);
+
 console.log(
-  "Responsive shell, overlay navigation, and single-organization print-only checks passed."
+  "Responsive shell, version history, recent documents, print dialog, overlay navigation, and single-organization checks passed."
 );

@@ -464,6 +464,7 @@ export default function DocumentStudioPrintDialog({
           onOrientationChange={setOrientation}
           marginMm={0}
           onMarginChange={() => undefined}
+          showMarginControls={false}
           showPageNumbers={showPageNumbers}
           onShowPageNumbersChange={setShowPageNumbers}
           cutMarginMm={cutMarginMm}
@@ -490,8 +491,8 @@ export default function DocumentStudioPrintDialog({
             ))}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            يُستخدم تخطيط A4 وهوامش الوثيقة المحفوظة في ملف PDF؛ ولا تُضاف هوامش
-            مستقلة من نافذة الطباعة.
+            تُستخدم الهوامش نفسها في المعاينة ومربع الكتابة وملف PDF، ولا تُضاف
+            هوامش طباعة مستقلة.
           </p>
         </div>
         <fieldset className="rounded-xl border bg-card p-4">

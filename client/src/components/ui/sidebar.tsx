@@ -183,6 +183,7 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
+          showCloseButton={false}
           className="bg-sidebar text-sidebar-foreground z-[90] w-(--sidebar-width) border-l border-sidebar-border p-0 shadow-2xl [&>button]:hidden"
           style={
             {

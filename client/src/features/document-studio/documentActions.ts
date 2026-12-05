@@ -81,9 +81,11 @@ export async function downloadA4PageAsPng(
   // geometry; html-to-image serializes the real DOM into an SVG foreignObject,
   // so the export matches the browser rendering exactly.
   const { toBlob } = await import("html-to-image");
+  // Keep the live textarea as the rendered text source, just like PDF export.
+  // showDocumentEditorPrintCopies hides its print-only fallback when it exists.
   const hidden = Array.from(
     element.querySelectorAll<HTMLElement>(
-      ".document-studio-no-print, .document-editor-input, .document-editor-warning"
+      ".document-studio-no-print, .document-editor-warning"
     )
   );
   const previousHidden = hidden.map(node => node.style.display);

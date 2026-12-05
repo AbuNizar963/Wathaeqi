@@ -139,14 +139,14 @@ export default function PrintDialog({
       }}
     >
       <DialogContent
-        className="max-h-[92vh] max-w-6xl overflow-y-auto"
+        className="w-[calc(100%-1rem)] max-h-[calc(100dvh-1rem)] max-w-6xl gap-4 overflow-y-auto p-4 sm:max-h-[calc(100dvh-2rem)] sm:p-6"
         dir="rtl"
       >
-        <DialogHeader>
-          <DialogTitle className="text-right">
+        <DialogHeader className="min-w-0 items-start gap-4 text-right">
+          <DialogTitle className="min-w-0 break-words text-right leading-snug">
             إعدادات طباعة الوثيقة
           </DialogTitle>
-          <DialogDescription className="text-right">
+          <DialogDescription className="min-w-0 break-words text-right leading-6">
             {title} — اختر طريقة ترتيب الصفحات، وعددها، واتجاه الورقة والهوامش
             قبل فتح معاينة المتصفح.
           </DialogDescription>

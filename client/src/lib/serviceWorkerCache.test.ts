@@ -19,6 +19,10 @@ describe("service worker cache cleanup", () => {
         listeners.set(name, handler);
       }),
       registration: {},
+      location: {
+        origin: "https://police.example.test",
+        href: "https://police.example.test/sw.js",
+      },
       clients: { claim: vi.fn(async () => undefined) },
       skipWaiting: vi.fn(async () => undefined),
     };
@@ -54,13 +58,16 @@ describe("service worker cache cleanup", () => {
     expect(deleteCache).not.toHaveBeenCalledWith("another-library-cache");
   });
 
-  it("falls back to the shell for offline navigations but ignores APIs and dynamic files", async () => {
+  it("falls back to the app shell inside its deployment subpath", async () => {
     const listeners = new Map<string, (event: any) => void>();
     const selfScope = {
       addEventListener: vi.fn((name: string, handler: (event: any) => void) => {
         listeners.set(name, handler);
       }),
-      location: { origin: "https://police.example.test" },
+      location: {
+        origin: "https://police.example.test",
+        href: "https://police.example.test/wathaeqi/sw.js",
+      },
     };
     const shell = { offline: true };
     const cachesApi = { match: vi.fn(async () => shell) };
@@ -78,7 +85,7 @@ describe("service worker cache cleanup", () => {
     expect(fetchHandler).toBeDefined();
     const navigation = {
       method: "GET",
-      url: "https://police.example.test/telegrams/7",
+      url: "https://police.example.test/wathaeqi/telegrams/7",
       mode: "navigate",
     };
     const navigationRespondWith = vi.fn();
@@ -87,7 +94,9 @@ describe("service worker cache cleanup", () => {
       shell
     );
     expect(fetchNetwork).toHaveBeenCalledWith(navigation);
-    expect(cachesApi.match).toHaveBeenCalledWith("/");
+    expect(cachesApi.match).toHaveBeenCalledWith(
+      "https://police.example.test/wathaeqi/"
+    );
 
     for (const request of [
       {
@@ -126,7 +135,10 @@ describe("service worker cache cleanup", () => {
       addEventListener: vi.fn((name: string, handler: (event: any) => void) => {
         listeners.set(name, handler);
       }),
-      location: { origin: "https://police.example.test" },
+      location: {
+        origin: "https://police.example.test",
+        href: "https://police.example.test/sw.js",
+      },
     };
 
     new Function("self", "caches", "fetch", serviceWorkerSource)(
@@ -160,7 +172,10 @@ describe("service worker cache cleanup", () => {
       addEventListener: vi.fn((name: string, handler: (event: any) => void) => {
         listeners.set(name, handler);
       }),
-      location: { origin: "https://police.example.test" },
+      location: {
+        origin: "https://police.example.test",
+        href: "https://police.example.test/sw.js",
+      },
       clients: {
         matchAll: vi.fn(async () => []),
         openWindow,

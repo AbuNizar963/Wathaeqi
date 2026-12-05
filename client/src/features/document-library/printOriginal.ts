@@ -2,7 +2,7 @@ import { DEFAULT_SHOW_CUT_MARKS, fileKind } from "./types";
 import type { PagesPerSheet, PrintLayoutMode, PrintOrientation } from "./types";
 import { normalizeCutMarginMm, normalizePrintMarginMm } from "./types";
 import {
-  createCutMarksMarkup,
+  createCutMarksElement,
   openPrintWindow,
   PRINT_CUT_MARKS_CSS,
 } from "./printSheets";
@@ -390,13 +390,14 @@ function arrangeWordPages(
       grid.append(cell);
     });
     if (options.showCutMarks) {
-      const cutMarks = createCutMarksMarkup(
+      const cutMarks = createCutMarksElement(
         sheetPages.length,
         options.count,
         options.orientation,
-        options.cutMarginMm
+        options.cutMarginMm,
+        document
       );
-      if (cutMarks) grid.insertAdjacentHTML("beforeend", cutMarks);
+      if (cutMarks) grid.append(cutMarks);
     }
     sheet.append(grid);
     if (options.showPageNumbers) {

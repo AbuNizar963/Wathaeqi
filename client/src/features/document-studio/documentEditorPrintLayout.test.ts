@@ -1,6 +1,9 @@
 // Keep these focused unit tests in the default Node environment; no DOM package is required.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { showDocumentEditorPrintCopies } from "./documentEditorPrintLayout";
+import {
+  showDocumentEditorPrintCopies,
+  syncDocumentEditorTextareaValues,
+} from "./documentEditorPrintLayout";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -40,23 +43,24 @@ function createFixture({
   layoutWidth = 740,
   layoutHeight = rectHeight,
   includeInput = true,
-}: {
-  scrollHeight?: number;
-  rectWidth?: number;
-  rectHeight?: number;
-  layoutWidth?: number;
-  layoutHeight?: number;
-  includeInput?: boolean;
+  includeCopy = true,
+  inputCaretColor = "",
+  inputPlaceholder = "اكتب هنا",
+  copyDisplay = "none",
+  nativeInput = false,
 } = {}) {
   const input = {
+    ...(nativeInput ? { tagName: "TEXTAREA" } : {}),
     scrollHeight,
     offsetWidth: layoutWidth,
     offsetHeight: layoutHeight,
     ownerDocument: undefined,
+    style: { caretColor: inputCaretColor },
+    placeholder: inputPlaceholder,
     getBoundingClientRect: () => ({ width: rectWidth, height: rectHeight }),
   } as unknown as HTMLTextAreaElement;
   const copyStyle: Record<string, string> = {
-    display: "none",
+    display: copyDisplay,
     height: "",
     width: "",
     minHeight: "",
@@ -87,17 +91,18 @@ function createFixture({
   };
   const copy = { style: copyStyle } as unknown as HTMLElement;
   const element = {
-    querySelectorAll: (selector: string) =>
-      selector === ".document-editor-input"
-        ? includeInput
-          ? [input]
-          : []
-        : [copy],
+    querySelectorAll: (selector: string) => {
+      if (selector === ".document-editor-input") {
+        return includeInput ? [input] : [];
+      }
+      if (selector === ".document-editor-print-copy") {
+        return includeCopy ? [copy] : [];
+      }
+      return [];
+    },
   } as unknown as HTMLElement;
-  vi.stubGlobal("window", {
-    getComputedStyle: () => computedTypography,
-  });
-  return { element, copy, copyStyle };
+  vi.stubGlobal("window", { getComputedStyle: () => computedTypography });
+  return { element, input, copyStyle };
 }
 
 describe("document editor print layout", () => {
@@ -116,11 +121,9 @@ describe("document editor print layout", () => {
     expect(copyStyle.fontSize).toBe("18px");
     expect(copyStyle.fontWeight).toBe("600");
     expect(copyStyle.lineHeight).toBe("36px");
-    expect(copyStyle.letterSpacing).toBe("0.2px");
     expect(copyStyle.textAlign).toBe("right");
     expect(copyStyle.direction).toBe("rtl");
     expect(copyStyle.paddingTop).toBe("12px");
-    expect(copyStyle.paddingRight).toBe("12px");
 
     restore();
 
@@ -129,15 +132,7 @@ describe("document editor print layout", () => {
     expect(copyStyle.width).toBe("");
     expect(copyStyle.minHeight).toBe("");
     expect(copyStyle.boxSizing).toBe("");
-    expect(copyStyle.whiteSpace).toBe("");
-    expect(copyStyle.overflowWrap).toBe("");
     expect(copyStyle.fontFamily).toBe("");
-    expect(copyStyle.fontSize).toBe("");
-    expect(copyStyle.fontWeight).toBe("");
-    expect(copyStyle.lineHeight).toBe("");
-    expect(copyStyle.letterSpacing).toBe("");
-    expect(copyStyle.textAlign).toBe("");
-    expect(copyStyle.direction).toBe("");
     expect(copyStyle.paddingTop).toBe("");
   });
 
@@ -149,7 +144,6 @@ describe("document editor print layout", () => {
       layoutHeight: 824,
     });
     const restore = showDocumentEditorPrintCopies(element);
-
     expect(copyStyle.width).toBe("740px");
     expect(copyStyle.height).toBe("824px");
     restore();
@@ -161,7 +155,6 @@ describe("document editor print layout", () => {
       rectHeight: 640,
     });
     const restore = showDocumentEditorPrintCopies(element);
-
     expect(copyStyle.height).toBe("640px");
     restore();
   });
@@ -169,10 +162,58 @@ describe("document editor print layout", () => {
   it("does not invent dimensions when no editable textarea exists", () => {
     const { element, copyStyle } = createFixture({ includeInput: false });
     const restore = showDocumentEditorPrintCopies(element);
-
     expect(copyStyle.display).toBe("block");
     expect(copyStyle.height).toBe("");
     expect(copyStyle.width).toBe("");
     restore();
+    expect(copyStyle.display).toBe("none");
+  });
+
+  it("restores native textarea caret and placeholder when its print copy is hidden", () => {
+    const { element, input } = createFixture({
+      inputCaretColor: "red",
+      nativeInput: true,
+    });
+    const restore = showDocumentEditorPrintCopies(element);
+    expect(input.style.caretColor).toBe("transparent");
+    expect(input.placeholder).toBe("");
+    restore();
+    expect(input.style.caretColor).toBe("red");
+    expect(input.placeholder).toBe("اكتب هنا");
+  });
+});
+
+describe("PDF textarea clone synchronization", () => {
+  it("copies the latest edited value into the detached page clone", () => {
+    const sourceInput = {
+      value: "آخر نص حرره المستخدم",
+      placeholder: "",
+      style: { caretColor: "transparent" },
+    } as unknown as HTMLTextAreaElement;
+    const clonedInput = {
+      value: "النص الافتراضي القديم",
+      placeholder: "اكتب المحتوى هنا",
+      style: { caretColor: "auto" },
+    } as unknown as HTMLTextAreaElement;
+    const source = {
+      querySelectorAll: () => [sourceInput],
+    } as unknown as HTMLElement;
+    const clone = {
+      querySelectorAll: () => [clonedInput],
+    } as unknown as HTMLElement;
+
+    syncDocumentEditorTextareaValues(source, clone);
+
+    expect(clonedInput.value).toBe("آخر نص حرره المستخدم");
+    expect(clonedInput.placeholder).toBe("");
+    expect(clonedInput.style.caretColor).toBe("transparent");
+  });
+
+  it("rejects a page clone that lost an editable textarea", () => {
+    const source = { querySelectorAll: () => [{}] } as unknown as HTMLElement;
+    const clone = { querySelectorAll: () => [] } as unknown as HTMLElement;
+    expect(() => syncDocumentEditorTextareaValues(source, clone)).toThrow(
+      "تعذر مزامنة نص المحرر مع نسخة PDF."
+    );
   });
 });

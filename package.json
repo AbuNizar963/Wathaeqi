@@ -3,7 +3,7 @@
   "description": "نظام وثائقي احترافي لإدارة الوثائق الرسمية ورفع ملفات Word وPDF والطباعة المرنة.",
   "version": "1.0.0",
   "type": "module",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "engines": {
     "node": "24.x"
   },
@@ -14,6 +14,7 @@
     "start": "NODE_ENV=production node dist/index.js",
     "check": "tsc --noEmit",
     "check:responsive-shell": "node scripts/verify-responsive-shell.mjs",
+    "test:overlay-ui": "node scripts/overlay-ui.browser.test.mjs",
     "lint": "prettier --check \"client/**/*.{ts,tsx,css,json,md}\" \"server/**/*.ts\" \"shared/**/*.ts\" \"scripts/**/*.mjs\" package.json",
     "format": "prettier --write .",
     "test": "vitest run",
@@ -124,6 +125,7 @@
     "add": "^2.0.9",
     "autoprefixer": "^10.6.1",
     "esbuild": "^0.28.2",
+    "fast-check": "4.10.2",
     "picomatch": "4.0.7",
     "postcss": "^8.5.31",
     "prettier": "^3.9.10",

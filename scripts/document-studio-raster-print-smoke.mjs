@@ -72,9 +72,9 @@ try {
     ].join("");
     document.body.append(fixture);
 
-    // Exercise the textarea-to-print-copy path used by Arabic dotted-line
-    // forms. Browser-native textarea metrics must not be replaced by the
-    // print div's default font/padding/line-height on Android.
+    // Exercise the native textarea capture path used by Arabic dotted-line
+    // forms. PDF preparation must keep the same control visible and suppress
+    // only the caret, placeholder, and legacy print-only div.
     const editor = document.createElement("div");
     const input = document.createElement("textarea");
     const copy = document.createElement("div");
@@ -85,10 +85,11 @@ try {
       () =>
         "........................................................................"
     ).join("\n");
+    input.placeholder = "اكتب هنا";
     input.style.cssText = [
       "display:block",
       "width:680px",
-      "height:400px",
+      "height:820px",
       "box-sizing:border-box",
       "padding:12px",
       "border:0",
@@ -105,31 +106,56 @@ try {
     copy.textContent = input.value;
     editor.append(input, copy);
     document.body.append(editor);
+
+    const original = {
+      display: getComputedStyle(input).display,
+      caretColor: input.style.caretColor,
+      placeholder: input.placeholder,
+      copyDisplay: getComputedStyle(copy).display,
+      typography: [
+        "fontFamily",
+        "fontSize",
+        "fontWeight",
+        "lineHeight",
+        "letterSpacing",
+        "textAlign",
+        "direction",
+        "paddingTop",
+        "paddingRight",
+        "paddingBottom",
+        "paddingLeft",
+      ].map(property => getComputedStyle(input)[property]),
+    };
     const restorePrintCopy = showDocumentEditorPrintCopies(editor);
-    const inputStyle = getComputedStyle(input);
-    const copyStyle = getComputedStyle(copy);
-    const typographyProperties = [
-      "fontFamily",
-      "fontSize",
-      "fontWeight",
-      "lineHeight",
-      "letterSpacing",
-      "textAlign",
-      "direction",
-      "paddingTop",
-      "paddingRight",
-      "paddingBottom",
-      "paddingLeft",
-    ];
-    const typographyMatches = typographyProperties.every(
-      property => inputStyle[property] === copyStyle[property]
-    );
-    const lastLineRange = document.createRange();
-    lastLineRange.setStart(copy.firstChild, copy.textContent.length - 1);
-    lastLineRange.setEnd(copy.firstChild, copy.textContent.length);
-    const lastLineBottom = lastLineRange.getBoundingClientRect().bottom;
-    const copyBottom = copy.getBoundingClientRect().bottom;
+    const during = {
+      display: getComputedStyle(input).display,
+      caretColor: input.style.caretColor,
+      placeholder: input.placeholder,
+      copyDisplay: getComputedStyle(copy).display,
+      typography: [
+        "fontFamily",
+        "fontSize",
+        "fontWeight",
+        "lineHeight",
+        "letterSpacing",
+        "textAlign",
+        "direction",
+        "paddingTop",
+        "paddingRight",
+        "paddingBottom",
+        "paddingLeft",
+      ].map(property => getComputedStyle(input)[property]),
+    };
+    const typographyMatches =
+      JSON.stringify(original.typography) === JSON.stringify(during.typography);
+    const lastLineFits = input.scrollHeight <= input.clientHeight + 1;
+    const nativeTextareaRemainsVisible = during.display !== "none";
+    const legacyPrintCopyIsHidden = during.copyDisplay === "none";
     restorePrintCopy();
+    const restored =
+      input.style.caretColor === original.caretColor &&
+      input.placeholder === original.placeholder &&
+      getComputedStyle(copy).display === original.copyDisplay;
     editor.remove();
 
     const pages = await renderA4Pages(fixture);
@@ -163,7 +189,10 @@ try {
       return {
         pageCount: pages.length,
         typographyMatches,
-        lastLineFits: lastLineBottom <= copyBottom + 1,
+        lastLineFits,
+        nativeTextareaRemainsVisible,
+        legacyPrintCopyIsHidden,
+        restored,
         width: bitmap.width,
         height: bitmap.height,
         probePixels,
@@ -178,12 +207,27 @@ try {
   assert.equal(
     result.typographyMatches,
     true,
-    "Print copy typography must match the editable textarea."
+    "Native textarea typography must remain unchanged during capture."
   );
   assert.equal(
     result.lastLineFits,
     true,
-    "The final dotted line must remain inside the print-copy box."
+    "The final dotted line must remain inside the native textarea."
+  );
+  assert.equal(
+    result.nativeTextareaRemainsVisible,
+    true,
+    "The original textarea must remain the rendered source for PDF capture."
+  );
+  assert.equal(
+    result.legacyPrintCopyIsHidden,
+    true,
+    "The legacy div print copy must not replace the native textarea."
+  );
+  assert.equal(
+    result.restored,
+    true,
+    "Caret, placeholder, and fallback visibility must be restored after capture."
   );
   assert.ok(
     result.width <= 3_100 &&

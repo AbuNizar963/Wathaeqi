@@ -13,6 +13,7 @@ export interface PrintSettingsPanelProps {
   onOrientationChange: (value: PrintOrientation) => void;
   marginMm: number;
   onMarginChange: (value: number) => void;
+  showMarginControls?: boolean;
   showPageNumbers: boolean;
   onShowPageNumbersChange: (value: boolean) => void;
   cutMarginMm: number;
@@ -32,7 +33,7 @@ function CountOptions({
 }) {
   return (
     <div
-      className="grid grid-cols-5 gap-2"
+      className="grid grid-cols-3 gap-2 min-[420px]:grid-cols-5"
       role="radiogroup"
       aria-label={
         label === "صفحة"
@@ -134,6 +135,7 @@ export default function PrintSettingsPanel({
   onOrientationChange,
   marginMm,
   onMarginChange,
+  showMarginControls = true,
   showPageNumbers,
   onShowPageNumbersChange,
   cutMarginMm,
@@ -230,7 +232,10 @@ export default function PrintSettingsPanel({
                   <option value="landscape">أفقي — A4</option>
                 </select>
               </label>
-              <label className="space-y-1.5 text-sm">
+              <label
+                className="space-y-1.5 text-sm"
+                hidden={!showMarginControls}
+              >
                 <span className="block font-medium">نوع الهامش</span>
                 <select
                   value={marginMm}
@@ -243,7 +248,10 @@ export default function PrintSettingsPanel({
                 </select>
               </label>
             </div>
-            <label className="mt-4 block space-y-2 text-sm">
+            <label
+              className="mt-4 block space-y-2 text-sm"
+              hidden={!showMarginControls}
+            >
               <span className="flex items-center justify-between gap-3">
                 <span className="font-medium">هامش مخصص</span>
                 <output className="rounded-md bg-muted px-2 py-1 font-mono text-xs tabular-nums">
