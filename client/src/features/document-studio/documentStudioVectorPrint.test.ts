@@ -600,12 +600,11 @@ describe("Document Studio vector print against live component markup", () => {
     expect(markup).toContain('data-document-print-section="header"');
     expect(markup).toContain("document-signature-block");
     expect(markup).toContain('data-document-print-section="signature"');
-    expect(markup).toContain("document-editor-input");
-    expect(markup).toContain("document-editor-print-copy");
     expect(markup).toContain(
-      'data-document-editor-print-fidelity="structured-text"'
+      'data-document-editor-engine="paginated-prosemirror"'
     );
-    expect(markup).toContain("LIVE_DOCUMENT_BODY_MARKER");
+    expect(markup).toContain("document-page-aware-surface");
+    expect(markup).not.toContain("document-editor-print-copy");
 
     const markedTextMarkup = renderToStaticMarkup(
       createElement(DocumentEditor, {

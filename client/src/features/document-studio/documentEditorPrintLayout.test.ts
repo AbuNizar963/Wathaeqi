@@ -7,6 +7,9 @@ afterEach(() => {
 });
 
 const computedTypography = {
+  boxSizing: "border-box",
+  whiteSpace: "pre-wrap",
+  overflowWrap: "anywhere",
   fontFamily: "Arial, sans-serif",
   fontSize: "18px",
   fontWeight: "600",

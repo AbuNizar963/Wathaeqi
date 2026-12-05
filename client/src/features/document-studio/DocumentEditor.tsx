@@ -4,10 +4,11 @@ import {
   editablePlainText,
   updatePlainTextDocument,
 } from "./documentEditorContent";
+import PaginatedPlainTextEditor from "./PaginatedPlainTextEditor";
 
 type EditorContentValue = Record<string, unknown>;
 const EDITOR_TEXTAREA_CLASS_NAME =
-  "min-h-[570px] resize-none overflow-hidden rounded-none border-0 bg-transparent p-3 text-right text-[16px] leading-[2] shadow-none focus-visible:ring-0";
+  "min-h-[570px] resize-none overflow-hidden rounded-none border-0 bg-transparent p-0 text-right text-[16px] leading-[2] shadow-none focus-visible:ring-0";
 
 type DocumentEditorProps = {
   content: EditorContentValue;
@@ -26,16 +27,52 @@ function collectText(value: unknown): string {
   if (node.type === "legacy-text" && typeof node.text === "string")
     return node.text;
   if (node.type === "legacy-html" && typeof node.html === "string") {
-    return node.html
-      .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, "\n")
-      .replace(/<br\s*\/?\s*>/gi, "\n")
-      .replace(/<[^>]*>/g, "")
-      .replace(/&nbsp;/g, " ")
-      .replace(/&amp;/g, "&")
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      .replace(/&quot;/g, '"')
-      .replace(/&#39;/g, "'")
+    // Server rendering has no DOM parser; retain the value as plain React text.
+    if (typeof DOMParser === "undefined") return node.html;
+
+    // Parse in an inert document and extract text nodes only.
+    // DOMParser decodes entities once without inserting HTML into the live DOM.
+    const parsed = new DOMParser().parseFromString(node.html, "text/html");
+    const blockTags = new Set([
+      "ADDRESS",
+      "ARTICLE",
+      "BLOCKQUOTE",
+      "DD",
+      "DIV",
+      "DL",
+      "DT",
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "LI",
+      "OL",
+      "P",
+      "SECTION",
+      "TABLE",
+      "TR",
+      "UL",
+    ]);
+    const extractText = (current: Node): string => {
+      if (current.nodeType === Node.TEXT_NODE) {
+        return current.nodeValue ?? "";
+      }
+      if (current.nodeType !== Node.ELEMENT_NODE) return "";
+
+      const element = current as Element;
+      if (element.tagName === "SCRIPT" || element.tagName === "STYLE") {
+        return "";
+      }
+      if (element.tagName === "BR") return "\n";
+
+      const text = Array.from(element.childNodes, extractText).join("");
+      return blockTags.has(element.tagName) ? text + "\n" : text;
+    };
+
+    return extractText(parsed.body)
+      .replace(/\n{3,}/g, "\n\n")
       .trim();
   }
   if (node.type === "text" && typeof node.text === "string") return node.text;
@@ -118,20 +155,23 @@ function supportsFaithfulPrintPreview(content: EditorContentValue): boolean {
   });
 }
 
+function resizeTextareaToContent(textarea: HTMLTextAreaElement | null) {
+  if (!textarea) return;
+  textarea.style.height = "auto";
+  const minHeight = Number.parseFloat(
+    window.getComputedStyle(textarea).minHeight
+  );
+  textarea.style.height = `${Math.max(
+    textarea.scrollHeight,
+    Number.isFinite(minHeight) ? minHeight : 0
+  )}px`;
+  textarea.style.overflowY = "hidden";
+}
+
 function autoResizeTextarea(textarea: HTMLTextAreaElement | null) {
   if (!textarea) return;
 
-  const resizeToContent = () => {
-    textarea.style.height = "auto";
-    const minHeight = Number.parseFloat(
-      window.getComputedStyle(textarea).minHeight
-    );
-    textarea.style.height = `${Math.max(
-      textarea.scrollHeight,
-      Number.isFinite(minHeight) ? minHeight : 0
-    )}px`;
-    textarea.style.overflowY = "hidden";
-  };
+  const resizeToContent = () => resizeTextareaToContent(textarea);
   const getLayoutStyle = () => {
     const style = window.getComputedStyle(textarea);
     return [
@@ -172,10 +212,51 @@ function autoResizeTextarea(textarea: HTMLTextAreaElement | null) {
     attributeFilter: ["style"],
   });
 
+  const contentMirror = textarea.parentElement?.querySelector(
+    ".document-editor-print-copy"
+  );
+  const contentObserver =
+    typeof MutationObserver === "undefined"
+      ? null
+      : new MutationObserver(resizeToContent);
+  if (contentMirror) {
+    contentObserver?.observe(contentMirror, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  }
+
+  const fonts = typeof document === "undefined" ? undefined : document.fonts;
+  let active = true;
+  let fontResizeFrame: number | null = null;
+  const resizeAfterFontChange = () => {
+    if (!active) return;
+    if (typeof window.requestAnimationFrame === "function") {
+      if (fontResizeFrame !== null) {
+        window.cancelAnimationFrame(fontResizeFrame);
+      }
+      fontResizeFrame = window.requestAnimationFrame(() => {
+        fontResizeFrame = null;
+        if (active) resizeToContent();
+      });
+    } else {
+      resizeToContent();
+    }
+  };
+  fonts?.addEventListener("loadingdone", resizeAfterFontChange);
+  if (fonts) void fonts.ready.then(resizeAfterFontChange);
+
   return () => {
+    active = false;
+    fonts?.removeEventListener("loadingdone", resizeAfterFontChange);
+    if (fontResizeFrame !== null) {
+      window.cancelAnimationFrame(fontResizeFrame);
+    }
     textarea.removeEventListener("input", resizeToContent);
     resizeObserver?.disconnect();
     styleObserver?.disconnect();
+    contentObserver?.disconnect();
   };
 }
 
@@ -223,6 +304,20 @@ export default function DocumentEditor({
   const canEditText = editable && plainText !== null;
   const text = plainText ?? collectText(content);
 
+  if (plainText !== null) {
+    return (
+      <PaginatedPlainTextEditor
+        content={content}
+        text={plainText}
+        onChange={onChange}
+        editable={editable}
+        placeholder={placeholder}
+        containerClassName={containerClassName}
+        textStyle={textStyle}
+      />
+    );
+  }
+
   return (
     <div
       className={`document-plain-editor rounded-xl border border-slate-200 bg-transparent ${containerClassName}`}
@@ -257,14 +352,14 @@ export default function DocumentEditor({
         <div
           tabIndex={-1}
           aria-hidden="true"
-          className="document-editor-copy document-editor-print-copy p-3 text-right text-[16px] leading-[2]"
+          className="document-editor-copy document-editor-print-copy p-0 text-right text-[16px] leading-[2]"
           style={textStyle}
         >
           {text}
         </div>
       ) : (
         <div
-          className="document-editor-copy p-3 text-right text-[16px] leading-[2]"
+          className="document-editor-copy p-0 text-right text-[16px] leading-[2]"
           style={textStyle}
         >
           {content.type === "doc" ? previewParagraphs(content) : text}

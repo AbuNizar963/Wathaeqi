@@ -497,12 +497,12 @@
   button,
   input,
   select,
-  textarea,
+  textarea:not(.document-editor-input),
   [role="button"] {
     min-height: 44px;
   }
 
-  textarea {
+  textarea:not(.document-editor-input) {
     min-height: 88px;
   }
 
@@ -961,10 +961,14 @@
   fill: #c91111;
   overflow: visible;
 }
+
+/* Mobile text autosizing can change line wraps inside fixed-width A4 pages. */
 .document-a4-page {
   box-sizing: border-box;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   position: relative;
   isolation: isolate;
   width: min(210mm, 100%);
@@ -995,15 +999,75 @@
 
 .document-editor-copy {
   min-height: 570px;
-  padding: 0.75rem;
+  padding: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: 2;
 }
 
 .document-editor-input {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  padding: 0 !important;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.document-page-aware-input {
+  min-height: 570px;
+  outline: none;
+  font-size: inherit;
+  text-align: right;
+  line-height: 2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.document-page-aware-input p {
+  margin: 0;
+  line-height: 2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.document-page-aware-input p[data-text-align="right"] {
+  text-align: right;
+}
+
+.document-page-aware-input p[data-text-align="center"] {
+  text-align: center;
+}
+
+.document-page-aware-input p[data-text-align="left"] {
+  text-align: left;
+}
+
+.document-page-aware-input p[data-text-align="justify"] {
+  text-align: justify;
+}
+
+.document-page-aware-input p[data-line-height="loose"] {
+  line-height: 2.25;
+}
+
+.document-page-aware-input p[data-block-type="heading"] {
+  font-weight: 700;
+}
+
+.document-page-aware-input p.is-editor-empty:first-child::before {
+  color: #94a3b8;
+  content: attr(data-placeholder);
+  float: right;
+  height: 0;
+  pointer-events: none;
+}
+
+.document-page-break-gap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  pointer-events: none;
+  user-select: none;
 }
 
 /* Imported Word pages keep their native width. FilePreview owns the visual
@@ -1059,14 +1123,10 @@
     max-width: none;
     min-height: 297mm;
     margin: 0;
-    padding: 10mm;
     overflow: visible;
   }
   .document-a4-page .document-editor-warning {
     display: none;
-  }
-  .document-a4-page .document-editor-copy {
-    min-height: 0;
   }
 }
 
@@ -1338,7 +1398,8 @@
     background: linear-gradient(
       90deg,
       var(--card),
-      color-mix(in srgb, var(--brand-wash) 58%, var(--card))
+      color-mix(in srgb, var(--brand-wash) 34%, var(--card)),
+      color-mix(in srgb, var(--brand-gold) 5%, var(--card))
     );
   }
 
@@ -1348,22 +1409,17 @@
     inset-inline: 0;
     bottom: -1px;
     z-index: 2;
-    height: 3px;
+    height: 2px;
     content: "";
     background: linear-gradient(
       90deg,
-      #ff3b30 0%,
-      #ff9500 10%,
-      #ffd60a 20%,
-      #34c759 30%,
-      #00c7be 40%,
-      #0a84ff 50%,
-      #5e5ce6 60%,
-      #bf5af2 70%,
-      #ff2d55 80%,
-      #ff3b30 100%
+      transparent,
+      color-mix(in srgb, var(--brand-accent) 78%, transparent) 22%,
+      color-mix(in srgb, var(--brand-gold) 72%, transparent) 56%,
+      color-mix(in srgb, var(--brand-accent) 62%, transparent) 82%,
+      transparent
     );
-    opacity: 1;
+    opacity: 0.78;
     pointer-events: none;
   }
 
@@ -1669,13 +1725,14 @@
     display: flex;
     min-width: 0;
     align-items: center;
+    flex-wrap: wrap;
     gap: var(--ui-space-1);
   }
 
   .document-studio-tabs {
-    overflow-x: auto;
+    overflow: visible;
+    flex-wrap: wrap;
     padding-block: 0.125rem;
-    scrollbar-width: thin;
   }
 
   .document-studio-tabs > button,
@@ -1683,11 +1740,14 @@
   .document-studio-secondary-actions > button {
     min-height: var(--ui-control-height);
     border-radius: var(--ui-radius-control);
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .document-studio-tabs > button {
-    flex: 0 0 auto;
+    min-width: 0;
+    flex: 1 1 auto;
+    justify-content: center;
   }
 
   .document-studio-actions {
@@ -1704,20 +1764,22 @@
     display: flex;
     min-width: 0;
     align-items: center;
+    flex-wrap: wrap;
     gap: var(--ui-space-1);
-    overflow-x: auto;
+    overflow: visible;
     padding: 0.25rem;
     border: 1px solid var(--border);
     border-radius: var(--ui-radius-card);
     background: var(--card);
-    scrollbar-width: thin;
   }
 
   .document-status-tabs > button {
     min-height: 2.5rem;
-    flex: 0 0 auto;
+    min-width: 5.5rem;
+    flex: 1 1 auto;
     border-radius: 0.7rem;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .document-library-toolbar {
@@ -1808,6 +1870,33 @@
     gap: var(--ui-space-2);
   }
 
+  .document-studio-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .document-studio-tabs > button {
+    width: 100%;
+    min-width: 0;
+    padding-inline: 0.45rem;
+    line-height: 1.35;
+  }
+
+  .document-status-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .document-status-tabs > button {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding-inline: 0.5rem;
+    line-height: 1.3;
+  }
+
   .document-studio-heading h1,
   .document-library-heading h1 {
     font-size: 1.35rem;
@@ -1835,8 +1924,12 @@
 
   .document-studio-actions > button,
   .document-studio-more-actions {
-    overflow: hidden;
-    text-overflow: ellipsis;
+    height: auto;
+    min-height: 44px;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
   }
 
   .document-studio-actions > button:last-child {
@@ -1845,8 +1938,11 @@
 
   .document-studio-actions > button > span,
   .document-studio-more-actions > span {
-    overflow: hidden;
-    text-overflow: ellipsis;
+    min-width: 0;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
   }
 
   .document-library-toolbar > .relative {
@@ -1954,5 +2050,164 @@ html {
 
   .document-toolbar > * {
     max-width: 100%;
+  }
+}
+
+/* Responsive guardrails for dashboard, dialogs, and document workspaces. */
+@media screen {
+  body {
+    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  #root {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .document-library-shell,
+  .document-studio-shell,
+  .document-page-header,
+  .document-library-toolbar,
+  .document-studio-header,
+  .document-studio-controls,
+  .workspace-summary-card,
+  [data-slot="dialog-content"] {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+.recent-document-row {
+  min-width: 0;
+}
+
+.recent-document-row [data-testid="recent-document-title"] {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.recent-document-row dl,
+.recent-document-row dd {
+  min-width: 0;
+}
+
+@media (min-width: 768px) and (max-width: 1024px) {
+  .document-stats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .document-library-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .document-studio-header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .document-studio-controls {
+    justify-items: stretch;
+  }
+
+  .document-studio-tabs,
+  .document-studio-actions {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 767px) {
+  .recent-document-row {
+    gap: 0.75rem;
+    padding: 0.85rem;
+  }
+
+  .recent-document-row dl {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    gap: 0.5rem;
+  }
+
+  .recent-document-row [data-slot="badge"] {
+    align-self: center;
+  }
+
+  .recent-document-row button[data-testid="recent-document-print"] {
+    min-width: 0;
+  }
+
+  .document-studio-version-history
+    [data-testid="document-version-history-list"] {
+    max-height: min(13rem, 34vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .document-studio-version-history [data-testid="document-version-row"] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem;
+  }
+
+  .document-studio-version-history [data-testid="document-version-row"] button {
+    min-height: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .document-library-toolbar,
+  .document-studio-controls {
+    width: 100%;
+  }
+
+  .document-filter-chips {
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+
+  .document-studio-tabs > button,
+  .document-status-tabs > button {
+    min-height: 2.75rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 380px) {
+  .recent-document-row dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .recent-document-row dl > div {
+    justify-content: flex-start;
+  }
+
+  .document-studio-version-history [data-testid="document-version-row"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .document-studio-version-history [data-testid="document-version-row"] button {
+    justify-self: start;
+  }
+}
+
+/* Keep the institutional header accent restrained and consistent across themes. */
+@media screen {
+  .app-header {
+    background: color-mix(in srgb, var(--card) 97%, var(--brand-wash));
+  }
+
+  .app-header::after {
+    height: 1px;
+    opacity: 0.42;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--brand-accent) 52%, transparent) 28%,
+      color-mix(in srgb, var(--brand-gold) 42%, transparent) 58%,
+      color-mix(in srgb, var(--brand-accent) 38%, transparent) 78%,
+      transparent
+    );
   }
 }

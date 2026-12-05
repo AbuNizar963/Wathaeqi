@@ -1,9 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import DocumentEditor from "./DocumentEditor";
+import { editorTextFromJson } from "./PaginatedPlainTextEditor";
 
 describe("DocumentEditor", () => {
-  it("shows plain text input without a formatting toolbar", () => {
+  it("renders the page-aware editor shell without a formatting toolbar", () => {
     const markup = renderToStaticMarkup(
       <DocumentEditor
         content={{
@@ -14,35 +15,48 @@ describe("DocumentEditor", () => {
       />
     );
 
-    expect(markup).toContain("<textarea");
-    expect(markup).toContain('placeholder="اكتب المحتوى هنا..."');
+    expect(markup).toContain(
+      'data-document-editor-engine="paginated-prosemirror"'
+    );
+    expect(markup).toContain('class="document-page-aware-surface"');
+    expect(markup).not.toContain("<textarea");
     expect(markup).not.toContain('role="toolbar"');
     expect(markup).not.toContain("تنسيق الفقرة");
     expect(markup).not.toContain("محاذاة يمين");
   });
 
-  it("uses the official 16px body size in the editor and print copy", () => {
+  it("passes document typography through to the page-aware surface", () => {
     const markup = renderToStaticMarkup(
       <DocumentEditor
-        content={{
-          type: "doc",
-          content: [{ type: "paragraph", content: [] }],
-        }}
+        content={{ type: "legacy-text", text: "نص" }}
         onChange={() => undefined}
+        textStyle={{ fontSize: "16px", lineHeight: 2 }}
       />
     );
 
-    expect(markup).toMatch(/<textarea[^>]*class="[^"]*text-\[16px\]/);
     expect(markup).toMatch(
-      /class="[^"]*document-editor-copy[^\"]*text-\[16px\]/
+      /class="document-page-aware-surface"[^>]*style="[^"]*font-size:16px/
     );
-    expect(markup).toMatch(/<textarea[^>]*class="[^"]*p-3[^"]*leading-\[2\]/);
-    expect(markup).toMatch(
-      /class="[^\"]*document-editor-copy[^\"]*p-3[^\"]*leading-\[2\]/
-    );
+    expect(markup).toMatch(/line-height:2/);
   });
 
-  it("uses a text block for print wrapping instead of a second textarea", () => {
+  it("uses the same page-aware editor engine for read-only plain-text preview", () => {
+    const markup = renderToStaticMarkup(
+      <DocumentEditor
+        content={{ type: "legacy-text", text: "نص معاينة محاذى" }}
+        onChange={() => undefined}
+        editable={false}
+      />
+    );
+
+    expect(markup).toContain(
+      'data-document-editor-engine="paginated-prosemirror"'
+    );
+    expect(markup).toContain('class="document-page-aware-surface"');
+    expect(markup).not.toContain("<textarea");
+  });
+
+  it("renders one page-aware surface instead of a textarea and duplicate print copy", () => {
     const markup = renderToStaticMarkup(
       <DocumentEditor
         content={{
@@ -60,12 +74,27 @@ describe("DocumentEditor", () => {
       />
     );
 
-    expect((markup.match(/<textarea\b/g) ?? []).length).toBe(1);
-    expect(markup).toMatch(/<textarea[^>]*document-editor-input/);
-    expect(markup).toMatch(
-      /<div[^>]*class="document-editor-copy document-editor-print-copy/
-    );
-    expect(markup).toContain("نص للتأكد من تطابق نهاية السطر");
-    expect(markup).toContain('aria-hidden="true"');
+    expect((markup.match(/document-page-aware-surface/g) ?? []).length).toBe(1);
+    expect((markup.match(/<textarea\b/g) ?? []).length).toBe(0);
+    expect(markup).not.toContain("document-editor-print-copy");
+    expect(markup).not.toContain('aria-hidden="true"');
+  });
+
+  it("preserves hard line breaks when serializing editor text", () => {
+    expect(
+      editorTextFromJson({
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [
+              { type: "text", text: "قبل" },
+              { type: "hardBreak" },
+              { type: "text", text: "بعد" },
+            ],
+          },
+        ],
+      })
+    ).toBe("قبل\nبعد");
   });
 });

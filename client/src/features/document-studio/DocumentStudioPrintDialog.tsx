@@ -18,10 +18,12 @@ import {
   type DocumentOperationOptions,
 } from "../document-progress/documentProgress";
 import PrintSettingsPanel from "../document-library/PrintSettingsPanel";
-import { measureA4Page } from "./a4PrintLayout";
 import { applyDocumentPrintVisibility } from "./documentPrintSections";
 import { getA4SourcePageBounds, type A4LineBox } from "./documentPageLayout";
-import { showDocumentEditorPrintCopies } from "./documentEditorPrintLayout";
+import {
+  showDocumentEditorPrintCopies,
+  syncDocumentEditorTextareaValues,
+} from "./documentEditorPrintLayout";
 import type {
   PagesPerSheet,
   PrintLayoutMode,
@@ -37,17 +39,76 @@ import {
   canvasToPngObjectUrl,
   getBoundedDocumentPrintPixelRatio,
 } from "../document-library/renderQuality";
-import { getDocumentExportStyle } from "./documentExportLayout";
+import {
+  getDocumentExportStyle,
+  measureDocumentExportPage,
+} from "./documentExportLayout";
+import { getDocumentPageMarginsPt } from "./documentPageMargins";
+import type { PlatformDocumentSettings } from "@shared/features/platform-settings/platformDocumentSettings";
+
+const DOCUMENT_MARGIN_LABELS = [
+  { key: "top", label: "أعلى" },
+  { key: "right", label: "يمين" },
+  { key: "bottom", label: "أسفل" },
+  { key: "left", label: "يسار" },
+] as const;
 
 function collectA4LineBoxes(element: HTMLElement): A4LineBox[] {
   const pageRect = element.getBoundingClientRect();
-  const transform = window.getComputedStyle(element).transform;
-  const matrixMatch = transform.match(/^matrix\([^,]+,[^,]+,[^,]+,([^,]+)/);
-  const scaleY = Math.max(
-    0.01,
-    matrixMatch ? Number.parseFloat(matrixMatch[1] ?? "1") || 1 : 1
+  const transform = new DOMMatrixReadOnly(
+    window.getComputedStyle(element).transform
   );
+  const scaleX = Math.max(0.01, Math.abs(transform.a) || 1);
+  const scaleY = Math.max(0.01, Math.abs(transform.d) || 1);
   const boxes: A4LineBox[] = [];
+
+  // Textarea values are not exposed as child text nodes to Range. Build their
+  // pagination guides from the native control's own measured line metrics so
+  // page breaks remain aligned after capturing the textarea itself.
+  const textareas = Array.from(
+    element.querySelectorAll<HTMLTextAreaElement>(
+      "textarea.document-editor-input"
+    )
+  );
+  for (const textarea of textareas) {
+    const style = window.getComputedStyle(textarea);
+    const parsedLineHeight = Number.parseFloat(style.lineHeight);
+    const fontSize = Number.parseFloat(style.fontSize);
+    const lineHeight =
+      Number.isFinite(parsedLineHeight) && parsedLineHeight > 0
+        ? parsedLineHeight
+        : Number.isFinite(fontSize) && fontSize > 0
+          ? fontSize * 1.2
+          : 19.2;
+    const paddingTop = Number.parseFloat(style.paddingTop) || 0;
+    const paddingRight = Number.parseFloat(style.paddingRight) || 0;
+    const paddingBottom = Number.parseFloat(style.paddingBottom) || 0;
+    const paddingLeft = Number.parseFloat(style.paddingLeft) || 0;
+    const contentHeight = Math.max(
+      lineHeight,
+      textarea.scrollHeight - paddingTop - paddingBottom
+    );
+    const lineCount = Math.max(1, Math.ceil(contentHeight / lineHeight));
+    const rect = textarea.getBoundingClientRect();
+    const left = (rect.left - pageRect.left) / scaleX + paddingLeft;
+    const right = (rect.right - pageRect.left) / scaleX - paddingRight;
+    const firstLineTop = (rect.top - pageRect.top) / scaleY + paddingTop;
+
+    for (let index = 0; index < lineCount; index += 1) {
+      const top = firstLineTop + index * lineHeight;
+      const bottom = Math.min(top + lineHeight, firstLineTop + contentHeight);
+      if (bottom <= top) continue;
+      boxes.push({
+        xStart: Math.min(left, right),
+        xEnd: Math.max(left, right),
+        top,
+        bottom,
+        y: top + (bottom - top) / 2,
+        height: bottom - top,
+      });
+    }
+  }
+
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
 
   while (walker.nextNode()) {
@@ -57,9 +118,17 @@ function collectA4LineBoxes(element: HTMLElement): A4LineBox[] {
     range.selectNodeContents(node);
     for (const rect of Array.from(range.getClientRects())) {
       if (rect.width <= 0 || rect.height <= 0) continue;
+      const left = (rect.left - pageRect.left) / scaleX;
+      const right = (rect.right - pageRect.left) / scaleX;
+      const top = (rect.top - pageRect.top) / scaleY;
+      const height = rect.height / scaleY;
       boxes.push({
-        top: (rect.top - pageRect.top) / scaleY,
-        bottom: (rect.bottom - pageRect.top) / scaleY,
+        xStart: Math.min(left, right),
+        xEnd: Math.max(left, right),
+        top,
+        bottom: top + height,
+        y: top + height / 2,
+        height,
       });
     }
     range.detach();
@@ -83,18 +152,17 @@ export async function renderA4Pages(
   // html-to-image renders the real DOM through an SVG foreignObject, so Arabic
   // shaping and the letterhead layout match the on-screen page exactly.
   const { toCanvas } = await import("html-to-image");
-  const inputs = Array.from(
-    element.querySelectorAll<HTMLElement>(
-      ".document-editor-input, .document-studio-no-print"
-    )
+  const noPrintNodes = Array.from(
+    element.querySelectorAll<HTMLElement>(".document-studio-no-print")
   );
   const warnings = Array.from(
     element.querySelectorAll<HTMLElement>(".document-editor-warning")
   );
-  const previous = [...inputs, ...warnings].map(node => node.style.display);
+  const hiddenNodes = Array.from(new Set([...noPrintNodes, ...warnings]));
+  const previousDisplays = hiddenNodes.map(node => node.style.display);
   const restorePrintCopies = showDocumentEditorPrintCopies(element);
 
-  [...inputs, ...warnings].forEach(node => {
+  hiddenNodes.forEach(node => {
     node.style.display = "none";
   });
 
@@ -104,22 +172,13 @@ export async function renderA4Pages(
   const pages: SourcePage[] = [];
 
   try {
-    // Measure after switching to the exact textarea copy used for print.
+    // Measure the native textarea after its caret and print-only copy are hidden.
     // Render one physical A4 page at a time: a single tall foreignObject canvas
     // can exceed browser raster limits and produce horizontal corruption.
     await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
     throwIfAborted(options.signal);
     element.getBoundingClientRect();
-    const computedStyle = window.getComputedStyle(element);
-    const borderWidths = {
-      horizontal:
-        (Number.parseFloat(computedStyle.borderLeftWidth) || 0) +
-        (Number.parseFloat(computedStyle.borderRightWidth) || 0),
-      vertical:
-        (Number.parseFloat(computedStyle.borderTopWidth) || 0) +
-        (Number.parseFloat(computedStyle.borderBottomWidth) || 0),
-    };
-    const measured = measureA4Page(element, borderWidths);
+    const measured = measureDocumentExportPage(element);
     width = measured.width;
     height = measured.height;
     lineBoxes = collectA4LineBoxes(element);
@@ -170,7 +229,12 @@ export async function renderA4Pages(
       ].join(";");
 
       const pageClone = element.cloneNode(true) as HTMLElement;
-      const pageTop = sourcePageBounds[pageIndex]!.top;
+      // The detached page clone must carry the current edited value, not the
+      // textarea's original/default child text. html-to-image preserves the
+      // live value of the node it receives, so sync this intermediate clone.
+      syncDocumentEditorTextareaValues(element, pageClone);
+      const sourcePage = sourcePageBounds[pageIndex]!;
+      const pageTop = sourcePage.top;
       Object.assign(
         pageClone.style,
         getDocumentExportStyle(element, { width, height }),
@@ -187,6 +251,25 @@ export async function renderA4Pages(
         }
       );
       viewport.appendChild(pageClone);
+      // A line-aware page break may sit above the nominal A4 edge. The capture
+      // viewport stays a full sheet, so mask the unused tail or the next line
+      // would leak onto this page and appear partially duplicated.
+      const hiddenTailHeight = pageHeight - sourcePage.height;
+      if (hiddenTailHeight > 0) {
+        const pageTail = document.createElement("div");
+        pageTail.setAttribute("aria-hidden", "true");
+        pageTail.style.cssText = [
+          "position:absolute",
+          "left:0",
+          `top:${sourcePage.height}px`,
+          `width:${width}px`,
+          `height:${hiddenTailHeight}px`,
+          "z-index:2147483647",
+          "background:#ffffff",
+          "pointer-events:none",
+        ].join(";");
+        viewport.appendChild(pageTail);
+      }
       document.body.appendChild(viewport);
 
       let pageCanvas: HTMLCanvasElement | null = null;
@@ -227,8 +310,8 @@ export async function renderA4Pages(
     pages.forEach(page => URL.revokeObjectURL(page.src));
     throw error;
   } finally {
-    [...inputs, ...warnings].forEach((node, index) => {
-      node.style.display = previous[index] ?? "";
+    hiddenNodes.forEach((node, index) => {
+      node.style.display = previousDisplays[index] ?? "";
     });
     restorePrintCopies();
   }
@@ -239,19 +322,20 @@ export default function DocumentStudioPrintDialog({
   onOpenChange,
   title,
   pageElement,
+  settings,
   onBeforePrint,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   pageElement: HTMLElement | null;
+  settings?: Partial<PlatformDocumentSettings> | null;
   onBeforePrint?: () => Promise<void>;
 }) {
   const [layoutMode, setLayoutMode] = useState<PrintLayoutMode>("sequential");
   const [pagesPerSheet, setPagesPerSheet] = useState<PagesPerSheet>(1);
   const [copiesPerSheet, setCopiesPerSheet] = useState<PagesPerSheet>(2);
   const [orientation, setOrientation] = useState<PrintOrientation>("portrait");
-  const [marginMm, setMarginMm] = useState(0);
   const [cutMarginMm, setCutMarginMm] = useState(DEFAULT_CUT_MARGIN_MM);
   const [showPageNumbers, setShowPageNumbers] = useState(false);
   const [showCutMarks, setShowCutMarks] = useState(DEFAULT_SHOW_CUT_MARKS);
@@ -260,6 +344,7 @@ export default function DocumentStudioPrintDialog({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const operation = useDocumentProgress();
+  const pageMarginsPt = getDocumentPageMarginsPt(settings);
 
   const handleLayoutModeChange = (value: PrintLayoutMode) => {
     setLayoutMode(value);
@@ -283,7 +368,6 @@ export default function DocumentStudioPrintDialog({
     setPagesPerSheet(1);
     setCopiesPerSheet(2);
     setOrientation("portrait");
-    setMarginMm(0);
     setCutMarginMm(DEFAULT_CUT_MARGIN_MM);
     setShowPageNumbers(false);
     setShowCutMarks(DEFAULT_SHOW_CUT_MARKS);
@@ -316,7 +400,7 @@ export default function DocumentStudioPrintDialog({
             layoutMode,
             copiesPerSheet,
             orientation,
-            marginMm,
+            marginMm: 0,
             headerText: "",
             footerText: "",
             showPageNumbers,
@@ -350,14 +434,23 @@ export default function DocumentStudioPrintDialog({
       }}
     >
       <DialogContent
-        className="max-h-[92vh] max-w-5xl overflow-y-auto"
+        data-testid="document-studio-print-dialog"
+        className="min-h-0 max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-5xl gap-4 overflow-y-auto p-4 sm:max-h-[calc(100dvh-2rem)] sm:p-6"
         dir="rtl"
       >
-        <DialogHeader>
-          <DialogTitle className="text-right">إعداد طباعة الوثيقة</DialogTitle>
-          <DialogDescription className="text-right">
+        <DialogHeader className="min-w-0 items-start gap-4 text-right">
+          <DialogTitle
+            data-testid="document-studio-print-title"
+            className="break-words text-right leading-snug"
+          >
+            إعداد طباعة الوثيقة
+          </DialogTitle>
+          <DialogDescription
+            data-testid="document-studio-print-description"
+            className="break-words text-right leading-6"
+          >
             {title} — اختر الصفحات المختلفة في الورقة أو كرر كل صفحة كنسخ، ثم
-            اضبط اتجاه الورقة والهوامش.
+            اضبط اتجاه الورقة. تُؤخذ الهوامش من إعدادات الوثيقة.
           </DialogDescription>
         </DialogHeader>
         <PrintSettingsPanel
@@ -369,8 +462,8 @@ export default function DocumentStudioPrintDialog({
           }
           orientation={orientation}
           onOrientationChange={setOrientation}
-          marginMm={marginMm}
-          onMarginChange={setMarginMm}
+          marginMm={0}
+          onMarginChange={() => undefined}
           showPageNumbers={showPageNumbers}
           onShowPageNumbersChange={setShowPageNumbers}
           cutMarginMm={cutMarginMm}
@@ -378,6 +471,29 @@ export default function DocumentStudioPrintDialog({
           showCutMarks={showCutMarks}
           onShowCutMarksChange={setShowCutMarks}
         />
+        <div
+          className="rounded-lg border bg-muted/30 px-3 py-2 text-sm"
+          aria-label="هوامش الوثيقة المعتمدة"
+          data-testid="document-print-margins"
+        >
+          <p className="font-semibold">هوامش الطباعة من إعدادات الوثيقة</p>
+          <div
+            className={[
+              "mt-1 grid grid-cols-2 gap-x-4 gap-y-1",
+              "text-xs text-muted-foreground sm:grid-cols-4",
+            ].join(" ")}
+          >
+            {DOCUMENT_MARGIN_LABELS.map(({ key, label }) => (
+              <span key={key}>
+                {label}: {pageMarginsPt[key].toFixed(2)} pt
+              </span>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            يُستخدم تخطيط A4 وهوامش الوثيقة المحفوظة في ملف PDF؛ ولا تُضاف هوامش
+            مستقلة من نافذة الطباعة.
+          </p>
+        </div>
         <fieldset className="rounded-xl border bg-card p-4">
           <legend className="px-2 text-sm font-semibold">محتوى الوثيقة</legend>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -430,7 +546,7 @@ export default function DocumentStudioPrintDialog({
           <Button
             onClick={() => void handlePrint()}
             disabled={loading}
-            className="gap-2"
+            className="min-h-11 w-full gap-2 sm:w-auto"
           >
             {loading ? (
               <Loader2 className="size-4 animate-spin" />
@@ -441,6 +557,7 @@ export default function DocumentStudioPrintDialog({
           </Button>
           <Button
             variant="outline"
+            className="min-h-11 w-full sm:w-auto"
             onClick={() => {
               operation.cancel();
               onOpenChange(false);

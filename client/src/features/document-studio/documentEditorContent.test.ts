@@ -1,7 +1,7 @@
 import { Children, isValidElement, type ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Textarea } from "@/components/ui/textarea";
 import DocumentEditor from "./DocumentEditor";
+import PaginatedPlainTextEditor from "./PaginatedPlainTextEditor";
 import {
   applyFieldValues,
   contentForSave,
@@ -11,31 +11,45 @@ import {
 
 type ElementProps = {
   children?: unknown;
-  value?: string;
-  onChange?: (event: { target: { value: string } }) => void;
+  className?: string;
+  content?: Record<string, unknown>;
+  text?: string;
 };
 
 function editorChildren(content: Record<string, unknown>, onChange = vi.fn()) {
-  const element = DocumentEditor({ content, onChange, editable: true });
-  return { children: Children.toArray(element.props.children), onChange };
+  const element = DocumentEditor({
+    content,
+    onChange,
+    editable: true,
+  }) as ReactElement<ElementProps>;
+  const children =
+    element.type === PaginatedPlainTextEditor
+      ? [element]
+      : Children.toArray(element.props.children);
+  return { children, onChange };
 }
 
-function textArea(children: unknown[]) {
+function paginatedEditor(children: unknown[]) {
   return children.find(
-    child => isValidElement(child) && child.type === Textarea
+    child => isValidElement(child) && child.type === PaginatedPlainTextEditor
   ) as ReactElement<ElementProps> | undefined;
 }
 
 describe("Document Studio safe content editing", () => {
-  it("sends canonical doc JSON after a user edits legacy plain text, preserving blank and trailing lines", () => {
+  it("passes legacy plain text to the paginated editor and preserves blank and trailing lines when serialized", () => {
     const { children, onChange } = editorChildren({
       type: "legacy-text",
       text: "سطر قديم",
     });
-    const input = textArea(children);
-    expect(input?.props.value).toBe("سطر قديم");
-    input?.props.onChange?.({ target: { value: "أول\n\nثالث\n" } });
-    expect(onChange).toHaveBeenCalledWith({
+    const editor = paginatedEditor(children);
+    expect(editor?.props.text).toBe("سطر قديم");
+    expect(editor?.props.content).toEqual({
+      type: "legacy-text",
+      text: "سطر قديم",
+    });
+    expect(
+      updatePlainTextDocument(editor?.props.content ?? {}, "أول\n\nثالث\n")
+    ).toEqual({
       type: "doc",
       content: [
         { type: "paragraph", content: [{ type: "text", text: "أول" }] },
@@ -44,9 +58,25 @@ describe("Document Studio safe content editing", () => {
         { type: "paragraph" },
       ],
     });
+    expect(onChange).not.toHaveBeenCalled();
   });
 
-  it("allows plain paragraphs to be edited without losing newlines", () => {
+  it("keeps legacy HTML as inert text when the DOM parser is unavailable", () => {
+    const { children } = editorChildren({
+      type: "legacy-html",
+      html: "<p>&amp;lt; &amp;amp;lt;</p>",
+    });
+    const preview = children.find(
+      child =>
+        isValidElement(child) &&
+        typeof child.props.className === "string" &&
+        child.props.className.includes("document-editor-copy")
+    ) as ReactElement<ElementProps> | undefined;
+
+    expect(preview?.props.children).toBe("<p>&amp;lt; &amp;amp;lt;</p>");
+  });
+
+  it("passes plain paragraphs through the pagination editor without losing newlines", () => {
     const { children, onChange } = editorChildren({
       type: "doc",
       content: [
@@ -55,16 +85,18 @@ describe("Document Studio safe content editing", () => {
         { type: "paragraph", content: [{ type: "text", text: "الثالث" }] },
       ],
     });
-    const input = textArea(children);
-    expect(input?.props.value).toBe("الأول\n\nالثالث");
-    input?.props.onChange?.({ target: { value: "أول\nثان" } });
-    expect(onChange.mock.calls[0]?.[0]).toEqual({
+    const editor = paginatedEditor(children);
+    expect(editor?.props.text).toBe("الأول\n\nالثالث");
+    expect(
+      updatePlainTextDocument(editor?.props.content ?? {}, "أول\nثان")
+    ).toEqual({
       type: "doc",
       content: [
         { type: "paragraph", content: [{ type: "text", text: "أول" }] },
         { type: "paragraph", content: [{ type: "text", text: "ثان" }] },
       ],
     });
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -83,11 +115,11 @@ describe("Document Studio safe content editing", () => {
       ],
     },
   ])(
-    "never provides a destructive textarea for unsupported content %#",
+    "never provides the editable pagination engine for unsupported content %#",
     content => {
       const snapshot = structuredClone(content);
       const { children, onChange } = editorChildren(content);
-      expect(textArea(children)).toBeUndefined();
+      expect(paginatedEditor(children)).toBeUndefined();
       expect(
         children.some(
           child =>
