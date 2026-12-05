@@ -771,10 +771,30 @@ try {
       );
       const pdfPage = await pdfDocument.getPage(1);
       const operatorList = await pdfPage.getOperatorList();
+      const imageOperationIndex = operatorList.fnArray.findIndex(
+        operation => operation === OPS.paintImageXObject ||
+          operation === OPS.paintImageXObjectRepeat
+      );
       const imagePaintOperations = operatorList.fnArray.filter(
         operation => operation === OPS.paintImageXObject ||
           operation === OPS.paintImageXObjectRepeat
       ).length;
+      const imageObjectId = operatorList.argsArray[imageOperationIndex]?.[0];
+      const imageObject = await new Promise((resolve, reject) => {
+        try {
+          pdfPage.objs.get(imageObjectId, resolve);
+        } catch (error) {
+          reject(error);
+        }
+      });
+      const imageObjectMetrics = {
+        id: imageObjectId,
+        width: imageObject?.width,
+        height: imageObject?.height,
+        kind: imageObject?.kind,
+        dataLength: imageObject?.data?.length,
+        dataType: imageObject?.data?.constructor?.name,
+      };
       assert.ok(
         imagePaintOperations > 0,
         "The generated print PDF must contain the rasterized A4 page image."
@@ -784,6 +804,7 @@ try {
         pages: pdfDocument.numPages,
         pageView: pdfPage.view,
         imagePaintOperations,
+        imageObjectMetrics,
       };
     } finally {
       await pdfTask.destroy();
