@@ -184,6 +184,7 @@ export default function DocumentStudioPrintHarness() {
               textStyle={{
                 fontFamily: productionProfile ? "Amiri, serif" : "Cairo, sans-serif",
                 fontSize: "12pt",
+                fontWeight: productionProfile ? 400 : undefined,
                 color: "#0f172a",
               }}
             />
