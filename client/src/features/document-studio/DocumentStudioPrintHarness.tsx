@@ -33,12 +33,8 @@ export default function DocumentStudioPrintHarness() {
     const harnessWindow = window as Window & {
       __wathaeqiDocumentStudioHarnessContent?: Record<string, unknown>;
       __wathaeqiDocumentStudioHarnessSetText?: (text: string) => void;
-      __wathaeqiDocumentStudioHarnessRestore?: () => void;
     };
     harnessWindow.__wathaeqiDocumentStudioHarnessContent = content;
-    harnessWindow.__wathaeqiDocumentStudioHarnessRestore = () => {
-      setContent(ACCEPTANCE_CONTENT);
-    };
     harnessWindow.__wathaeqiDocumentStudioHarnessSetText = text => {
       setContent({
         type: "doc",
