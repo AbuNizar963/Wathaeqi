@@ -100,12 +100,12 @@ describe("document preview page layout", () => {
     ]);
   });
 
-  it("ignores a fractional line-box overflow at the scroll-height edge", () => {
+  it("keeps a final line intact when it extends fractionally past rounded scrollHeight", () => {
     expect(
       getA4SourcePageBounds(200, 100, [{ top: 199.5, bottom: 200.8 }])
     ).toEqual([
       { top: 0, bottom: 100, height: 100 },
-      { top: 100, bottom: 200, height: 100 },
+      { top: 100, bottom: 200.8, height: 100.8 },
     ]);
   });
 });
