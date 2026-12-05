@@ -443,8 +443,8 @@ export default function DocumentStudioPage() {
     setDocumentTitle(selectedDocument.title);
     setDocumentCategory(selectedDocument.category);
     setDocumentSubject(
-          restoreDocumentNumberInputValue(selectedDocument.subject)
-        );
+      restoreDocumentNumberInputValue(selectedDocument.subject)
+    );
     setDocumentDate(dateInputValue(selectedDocument.documentDate));
     setDocumentContent(selectedDocument.content);
     setDocumentFieldValues(selectedDocument.fieldValues);
