@@ -369,7 +369,9 @@ try {
       "/src/features/document-studio/DocumentStudioPrintDialog.tsx"
     );
     const setText = window.__wathaeqiDocumentStudioHarnessSetText;
-    if (!setText) throw new Error("The dot-boundary harness setter is missing.");
+    if (!setText) {
+      throw new Error("The dot-boundary harness setter is missing.");
+    }
     const results = [];
     for (const count of [1192, 1199, 1200]) {
       setText(".".repeat(count));
