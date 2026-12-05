@@ -115,9 +115,10 @@ describe("document preview page layout", () => {
     const bounds = getA4SourcePageBounds(100, 100, [
       { top: 90, bottom: 100.8 },
     ]);
-    expect(bounds).toEqual([
-      { top: 0, bottom: 90, height: 90 },
-      { top: 90, bottom: 100.8, height: 10.8 },
-    ]);
+    expect(bounds).toHaveLength(2);
+    expect(bounds[0]).toEqual({ top: 0, bottom: 90, height: 90 });
+    expect(bounds[1].top).toBe(90);
+    expect(bounds[1].bottom).toBe(100.8);
+    expect(bounds[1].height).toBeCloseTo(10.8, 10);
   });
 });
