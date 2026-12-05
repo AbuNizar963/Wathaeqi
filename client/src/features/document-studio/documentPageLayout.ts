@@ -96,8 +96,7 @@ export function getA4SourcePageBounds(
       crossingLine &&
       crossingLine.top <= top + 1 &&
       crossingLine.bottom > safeContentHeight &&
-      crossingLine.bottom <=
-        safeContentHeight + A4_PAGE_ROUNDING_TOLERANCE_PX
+      crossingLine.bottom - safeContentHeight <= A4_PAGE_ROUNDING_TOLERANCE_PX
     ) {
       const finalBottom = Math.max(safeContentHeight, crossingLine.bottom);
       bounds.push({
