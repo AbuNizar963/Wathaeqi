@@ -364,6 +364,7 @@ try {
     `Sampled editor lines must appear on their corresponding raster pages: ${JSON.stringify(rasterMetrics.linePixelChecks)}`
   );
   // Exercise the exact dot-count boundaries reported by the user.
+  // prettier-ignore
   const dotBoundaryResults = await page.evaluate(async () => {
     const { renderA4Pages } = await import(
       "/src/features/document-studio/DocumentStudioPrintDialog.tsx"
@@ -400,11 +401,13 @@ try {
     }
     return results;
   });
+  // prettier-ignore
   assert.deepEqual(
     dotBoundaryResults.map(result => result.editorCharacters),
     [1192, 1199, 1200],
     "Every dot must remain in the editor model."
   );
+  // prettier-ignore
   assert.ok(
     dotBoundaryResults.every(result => result.pageCount === 1),
     "Each dot-boundary fixture should remain on one A4 page: " +
