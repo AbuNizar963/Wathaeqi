@@ -21,11 +21,17 @@ type PaginatedPlainTextEditorProps = {
   textStyle?: React.CSSProperties;
 };
 
-function editorTextFromJson(document: JSONContent): string {
+export function editorTextFromJson(document: JSONContent): string {
   return (document.content ?? [])
     .map(node =>
       (node.content ?? [])
-        .map(child => (typeof child.text === "string" ? child.text : ""))
+        .map(child =>
+          child.type === "hardBreak"
+            ? "\n"
+            : typeof child.text === "string"
+              ? child.text
+              : ""
+        )
         .join("")
     )
     .join("\n");

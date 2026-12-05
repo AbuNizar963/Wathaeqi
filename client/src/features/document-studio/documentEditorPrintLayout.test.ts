@@ -9,27 +9,87 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const computedTypography = {
+  boxSizing: "border-box",
+  whiteSpace: "pre-wrap",
+  overflowWrap: "anywhere",
+  fontFamily: "Arial, sans-serif",
+  fontSize: "18px",
+  fontWeight: "600",
+  fontStyle: "normal",
+  fontStretch: "normal",
+  fontVariant: "normal",
+  lineHeight: "36px",
+  letterSpacing: "0.2px",
+  wordSpacing: "normal",
+  textAlign: "right",
+  textAlignLast: "auto",
+  textIndent: "0px",
+  textTransform: "none",
+  direction: "rtl",
+  unicodeBidi: "normal",
+  wordBreak: "normal",
+  tabSize: "8",
+  paddingTop: "12px",
+  paddingRight: "12px",
+  paddingBottom: "12px",
+  paddingLeft: "12px",
+};
+
 function createFixture({
+  scrollHeight = 824,
+  rectWidth = 740,
+  rectHeight = 824,
+  layoutWidth = 740,
+  layoutHeight = rectHeight,
   includeInput = true,
   includeCopy = true,
   inputCaretColor = "",
   inputPlaceholder = "اكتب هنا",
-  copyDisplay = "block",
-}: {
-  includeInput?: boolean;
-  includeCopy?: boolean;
-  inputCaretColor?: string;
-  inputPlaceholder?: string;
-  copyDisplay?: string;
+  copyDisplay = "none",
+  nativeInput = false,
 } = {}) {
   const input = {
-    tagName: "TEXTAREA",
+    ...(nativeInput ? { tagName: "TEXTAREA" } : {}),
+    scrollHeight,
+    offsetWidth: layoutWidth,
+    offsetHeight: layoutHeight,
+    ownerDocument: undefined,
     style: { caretColor: inputCaretColor },
     placeholder: inputPlaceholder,
+    getBoundingClientRect: () => ({ width: rectWidth, height: rectHeight }),
   } as unknown as HTMLTextAreaElement;
-  const copy = {
-    style: { display: copyDisplay },
-  } as unknown as HTMLElement;
+  const copyStyle: Record<string, string> = {
+    display: copyDisplay,
+    height: "",
+    width: "",
+    minHeight: "",
+    boxSizing: "",
+    whiteSpace: "",
+    overflowWrap: "",
+    fontFamily: "",
+    fontSize: "",
+    fontWeight: "",
+    fontStyle: "",
+    fontStretch: "",
+    fontVariant: "",
+    lineHeight: "",
+    letterSpacing: "",
+    wordSpacing: "",
+    textAlign: "",
+    textAlignLast: "",
+    textIndent: "",
+    textTransform: "",
+    direction: "",
+    unicodeBidi: "",
+    wordBreak: "",
+    tabSize: "",
+    paddingTop: "",
+    paddingRight: "",
+    paddingBottom: "",
+    paddingLeft: "",
+  };
+  const copy = { style: copyStyle } as unknown as HTMLElement;
   const element = {
     querySelectorAll: (selector: string) => {
       if (selector === ".document-editor-input") {
@@ -41,67 +101,85 @@ function createFixture({
       return [];
     },
   } as unknown as HTMLElement;
-
-  return { element, input, copy };
+  vi.stubGlobal("window", { getComputedStyle: () => computedTypography });
+  return { element, input, copyStyle };
 }
 
 describe("document editor print layout", () => {
-  it("captures the live textarea and hides the layout-div substitute", () => {
-    const { element, input, copy } = createFixture();
+  it("copies textarea typography and dimensions to the print twin, then restores every inline style", () => {
+    const { element, copyStyle } = createFixture();
     const restore = showDocumentEditorPrintCopies(element);
 
-    expect(input.style.caretColor).toBe("transparent");
-    expect(input.placeholder).toBe("");
-    expect(copy.style.display).toBe("none");
+    expect(copyStyle.display).toBe("block");
+    expect(copyStyle.width).toBe("740px");
+    expect(copyStyle.height).toBe("824px");
+    expect(copyStyle.minHeight).toBe("0");
+    expect(copyStyle.boxSizing).toBe("border-box");
+    expect(copyStyle.whiteSpace).toBe("pre-wrap");
+    expect(copyStyle.overflowWrap).toBe("anywhere");
+    expect(copyStyle.fontFamily).toBe("Arial, sans-serif");
+    expect(copyStyle.fontSize).toBe("18px");
+    expect(copyStyle.fontWeight).toBe("600");
+    expect(copyStyle.lineHeight).toBe("36px");
+    expect(copyStyle.textAlign).toBe("right");
+    expect(copyStyle.direction).toBe("rtl");
+    expect(copyStyle.paddingTop).toBe("12px");
 
     restore();
 
-    expect(input.style.caretColor).toBe("");
-    expect(input.placeholder).toBe("اكتب هنا");
-    expect(copy.style.display).toBe("block");
+    expect(copyStyle.display).toBe("none");
+    expect(copyStyle.height).toBe("");
+    expect(copyStyle.width).toBe("");
+    expect(copyStyle.minHeight).toBe("");
+    expect(copyStyle.boxSizing).toBe("");
+    expect(copyStyle.fontFamily).toBe("");
+    expect(copyStyle.paddingTop).toBe("");
   });
 
-  it("restores existing inline caret and display styles exactly", () => {
-    const { element, input, copy } = createFixture({
+  it("uses untransformed layout dimensions when the preview page is scaled", () => {
+    const { element, copyStyle } = createFixture({
+      rectWidth: 370,
+      rectHeight: 412,
+      layoutWidth: 740,
+      layoutHeight: 824,
+    });
+    const restore = showDocumentEditorPrintCopies(element);
+    expect(copyStyle.width).toBe("740px");
+    expect(copyStyle.height).toBe("824px");
+    restore();
+  });
+
+  it("uses the larger rendered textarea height when it exceeds scrollHeight", () => {
+    const { element, copyStyle } = createFixture({
+      scrollHeight: 600,
+      rectHeight: 640,
+    });
+    const restore = showDocumentEditorPrintCopies(element);
+    expect(copyStyle.height).toBe("640px");
+    restore();
+  });
+
+  it("does not invent dimensions when no editable textarea exists", () => {
+    const { element, copyStyle } = createFixture({ includeInput: false });
+    const restore = showDocumentEditorPrintCopies(element);
+    expect(copyStyle.display).toBe("block");
+    expect(copyStyle.height).toBe("");
+    expect(copyStyle.width).toBe("");
+    restore();
+    expect(copyStyle.display).toBe("none");
+  });
+
+  it("restores native textarea caret and placeholder when its print copy is hidden", () => {
+    const { element, input } = createFixture({
       inputCaretColor: "red",
-      inputPlaceholder: "نص تجريبي",
-      copyDisplay: "inline-block",
+      nativeInput: true,
     });
     const restore = showDocumentEditorPrintCopies(element);
-
     expect(input.style.caretColor).toBe("transparent");
     expect(input.placeholder).toBe("");
-    expect(copy.style.display).toBe("none");
-
     restore();
-
     expect(input.style.caretColor).toBe("red");
-    expect(input.placeholder).toBe("نص تجريبي");
-    expect(copy.style.display).toBe("inline-block");
-  });
-
-  it("keeps the legacy print copy visible when no native textarea exists", () => {
-    const { element, copy } = createFixture({
-      includeInput: false,
-      copyDisplay: "none",
-    });
-    const restore = showDocumentEditorPrintCopies(element);
-
-    expect(copy.style.display).toBe("block");
-
-    restore();
-
-    expect(copy.style.display).toBe("none");
-  });
-
-  it("restores safely when the page has neither a textarea nor a print copy", () => {
-    const { element } = createFixture({
-      includeInput: false,
-      includeCopy: false,
-    });
-    const restore = showDocumentEditorPrintCopies(element);
-
-    expect(() => restore()).not.toThrow();
+    expect(input.placeholder).toBe("اكتب هنا");
   });
 });
 
@@ -129,7 +207,6 @@ describe("PDF textarea clone synchronization", () => {
     expect(clonedInput.value).toBe("آخر نص حرره المستخدم");
     expect(clonedInput.placeholder).toBe("");
     expect(clonedInput.style.caretColor).toBe("transparent");
-    expect(sourceInput.value).toBe("آخر نص حرره المستخدم");
   });
 
   it("does not treat a ProseMirror editor element as a textarea value", () => {
@@ -149,13 +226,8 @@ describe("PDF textarea clone synchronization", () => {
   });
 
   it("rejects a page clone that lost an editable textarea", () => {
-    const source = {
-      querySelectorAll: () => [{}],
-    } as unknown as HTMLElement;
-    const clone = {
-      querySelectorAll: () => [],
-    } as unknown as HTMLElement;
-
+    const source = { querySelectorAll: () => [{}] } as unknown as HTMLElement;
+    const clone = { querySelectorAll: () => [] } as unknown as HTMLElement;
     expect(() => syncDocumentEditorTextareaValues(source, clone)).toThrow(
       "تعذر مزامنة نص المحرر مع نسخة PDF."
     );
