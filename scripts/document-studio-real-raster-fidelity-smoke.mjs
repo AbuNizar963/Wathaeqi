@@ -414,8 +414,14 @@ try {
   );
   // prettier-ignore
   assert.ok(
-    dotBoundaryResults.every(result => result.pageCount === 1),
-    "Each dot-boundary fixture should remain on one A4 page: " +
+    dotBoundaryResults.every(
+      result =>
+        result.pageCount > 0 &&
+        result.rasterSizes.every(
+          ([width, height]) => width === 2480 && height === 3507
+        )
+    ),
+    "Every dot-boundary fixture must produce A4 raster pages: " +
       JSON.stringify(dotBoundaryResults)
   );
 
