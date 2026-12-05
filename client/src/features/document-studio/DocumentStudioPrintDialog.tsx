@@ -193,12 +193,6 @@ export async function renderA4Pages(
       pageHeight,
       lineBoxes
     );
-    const pixelRatio = getBoundedDocumentPrintPixelRatio(
-      width,
-      pageHeight,
-      DEFAULT_DOCUMENT_PRINT_PIXEL_RATIO
-    );
-
     for (
       let pageIndex = 0;
       pageIndex < sourcePageBounds.length;
@@ -215,13 +209,23 @@ export async function renderA4Pages(
       );
 
       const viewport = document.createElement("div");
+      const sourcePage = sourcePageBounds[pageIndex]!;
+      // A final line can extend by a fraction of a CSS pixel beyond the
+      // integer-rounded scrollHeight. Preserve that tail in the raster; the
+      // print sheet's contain-fit scales the fraction back onto physical A4.
+      const captureHeight = Math.max(pageHeight, sourcePage.height);
+      const pixelRatio = getBoundedDocumentPrintPixelRatio(
+        width,
+        captureHeight,
+        DEFAULT_DOCUMENT_PRINT_PIXEL_RATIO
+      );
       viewport.style.cssText = [
         "position:fixed",
         "left:0",
         "opacity:0",
         "top:0",
         `width:${width}px`,
-        `height:${pageHeight}px`,
+        `height:${captureHeight}px`,
         "overflow:hidden",
         "background:#ffffff",
         "pointer-events:none",
@@ -233,7 +237,6 @@ export async function renderA4Pages(
       // textarea's original/default child text. html-to-image preserves the
       // live value of the node it receives, so sync this intermediate clone.
       syncDocumentEditorTextareaValues(element, pageClone);
-      const sourcePage = sourcePageBounds[pageIndex]!;
       const pageTop = sourcePage.top;
       Object.assign(
         pageClone.style,
@@ -278,10 +281,10 @@ export async function renderA4Pages(
           pixelRatio,
           cacheBust: true,
           width,
-          height: pageHeight,
+          height: captureHeight,
           style: {
             width: `${width}px`,
-            height: `${pageHeight}px`,
+            height: `${captureHeight}px`,
             overflow: "hidden",
             backgroundColor: "#ffffff",
             // Keep the live capture host transparent; reveal only its clone.

@@ -92,10 +92,17 @@ export function getA4SourcePageBounds(
       remainingHeight > 0 &&
       remainingHeight <= A4_PAGE_ROUNDING_TOLERANCE_PX
     ) {
+      // scrollHeight is integer-rounded. If the final rendered line extends
+      // fractionally past that edge, retain the whole line in this sheet
+      // instead of silently clipping its lower edge during raster capture.
+      const finalBottom = Math.max(
+        safeContentHeight,
+        crossingLine?.bottom ?? nominalBottom
+      );
       bounds.push({
         top,
-        bottom: safeContentHeight,
-        height: Math.max(1, safeContentHeight - top),
+        bottom: finalBottom,
+        height: Math.max(1, finalBottom - top),
       });
       break;
     }
