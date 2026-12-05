@@ -440,9 +440,10 @@ try {
     );
   });
   await page.evaluate(
-    () => new Promise(resolve =>
-      requestAnimationFrame(() => requestAnimationFrame(resolve))
-    )
+    () =>
+      new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve))
+      )
   );
 
 
