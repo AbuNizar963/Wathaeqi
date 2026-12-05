@@ -57,7 +57,10 @@ export default function DocumentStudioPrintHarness() {
         pageHeaderRows: [
           { right: "الجمهوريه العربيه السوريه", left: "Syrian Arab Republic" },
           { right: "وزارة الداخلية", left: "Ministry of Interior" },
-          { right: "قيادة الأمن الداخلي في محافظة حلب", left: "Internal Security Command in Aleppo Governorate" },
+          {
+            right: "قيادة الأمن الداخلي في محافظة حلب",
+            left: "Internal Security Command in Aleppo Governorate",
+          },
           { right: "قسم شرطة الشهباء", left: "Shahba Police Station" },
         ],
         pageMarginTopMm: 5,
@@ -182,7 +185,9 @@ export default function DocumentStudioPrintHarness() {
               onChange={setContent}
               editable
               textStyle={{
-                fontFamily: productionProfile ? "Amiri, serif" : "Cairo, sans-serif",
+                fontFamily: productionProfile
+                  ? "Amiri, serif"
+                  : "Cairo, sans-serif",
                 fontSize: "12pt",
                 fontWeight: productionProfile ? 400 : undefined,
                 color: "#0f172a",
