@@ -96,6 +96,40 @@ describe("document export layout", () => {
     expect(measureDocumentExportPage(page).height).toBe(1122.75);
   });
 
+  it("keeps the precise final child edge when rounded scrollHeight also overflows", () => {
+    const pageStyle = {
+      boxSizing: "border-box",
+      width: "793.6875px",
+      height: "1122.52px",
+      borderLeftWidth: "0px",
+      borderRightWidth: "0px",
+      borderTopWidth: "0px",
+      borderBottomWidth: "0px",
+      transform: "none",
+    } as CSSStyleDeclaration;
+    const childStyle = { position: "relative" } as CSSStyleDeclaration;
+    const child = {
+      getBoundingClientRect: () => ({ bottom: 1124.75 }),
+    } as HTMLElement;
+    vi.stubGlobal("window", {
+      getComputedStyle: vi.fn(element =>
+        element === child ? childStyle : pageStyle
+      ),
+    });
+
+    const page = {
+      offsetWidth: 794,
+      clientWidth: 794,
+      offsetHeight: 1123,
+      clientHeight: 1123,
+      scrollHeight: 1124,
+      children: [child],
+      getBoundingClientRect: () => ({ top: 0 }),
+    } as unknown as HTMLElement;
+
+    expect(measureDocumentExportPage(page).height).toBe(1124.75);
+  });
+
   it("adds padding and borders to content-box dimensions", () => {
     const style = {
       boxSizing: "content-box",
