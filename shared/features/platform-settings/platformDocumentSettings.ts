@@ -1,0 +1,169 @@
+import type { DocumentFrameStyle } from "./documentFrameCatalog";
+
+export {
+  DOCUMENT_FRAME_STYLES,
+  LEGACY_DOCUMENT_FRAME_STYLES,
+  WORD_DOCUMENT_FRAME_STYLES,
+  getWordDocumentFrameStyle,
+  isDocumentFrameStyle,
+} from "./documentFrameCatalog";
+export type {
+  DocumentFrameStyle,
+  LegacyDocumentFramePresetId,
+  LegacyDocumentFrameStyle,
+  WordDocumentFrameStyle,
+} from "./documentFrameCatalog";
+
+export type DocumentTextRow = { right: string; left: string };
+
+export const DOCUMENT_FONT_FAMILIES = [
+  "Amiri",
+  "IBM Plex Sans Arabic",
+  "Cairo",
+  "Arial",
+  "Tahoma",
+  "Traditional Arabic",
+  "Times New Roman",
+] as const;
+
+export type DocumentFontFamily = (typeof DOCUMENT_FONT_FAMILIES)[number];
+
+export const DOCUMENT_FONT_WEIGHTS = [400, 500, 600, 700, 800] as const;
+
+export type DocumentFontWeight = (typeof DOCUMENT_FONT_WEIGHTS)[number];
+
+export const REFERENCE_DOCUMENT_LOGO_SIZE = 120;
+export const DEFAULT_PAGE_MARGIN_MM = 10;
+export const DOCUMENT_DATE_FORMATS = [
+  "yyyy/MM/dd",
+  "dd/MM/yyyy",
+  "MM/dd/yyyy",
+  "yyyy-MM-dd",
+  "dd-MM-yyyy",
+  "MM-dd-yyyy",
+  "yyyy.MM.dd",
+  "dd.MM.yyyy",
+  "d MMMM yyyy",
+  "MMMM d, yyyy",
+  "both:yyyy/MM/dd",
+  "both:dd/MM/yyyy",
+  "both:d MMMM yyyy",
+] as const;
+
+export type DocumentDateFormat = (typeof DOCUMENT_DATE_FORMATS)[number];
+
+export const DOCUMENT_DATE_FORMAT_LABELS: Record<DocumentDateFormat, string> = {
+  "yyyy/MM/dd": "2026/11/25 — سنة/شهر/يوم",
+  "dd/MM/yyyy": "25/11/2026 — يوم/شهر/سنة",
+  "MM/dd/yyyy": "11/25/2026 — شهر/يوم/سنة",
+  "yyyy-MM-dd": "2026-11-25 — سنة-شهر-يوم",
+  "dd-MM-yyyy": "25-11-2026 — يوم-شهر-سنة",
+  "MM-dd-yyyy": "11-25-2026 — شهر-يوم-سنة",
+  "yyyy.MM.dd": "2026.11.25 — سنة.شهر.يوم",
+  "dd.MM.yyyy": "25.11.2026 — يوم.شهر.سنة",
+  "d MMMM yyyy": "25 نوفمبر 2026 — شهر مكتوب",
+  "MMMM d, yyyy": "نوفمبر 25, 2026 — شهر مكتوب أولاً",
+  "both:yyyy/MM/dd": "2026/11/25 م — 1448/06/15 هـ (ميلادي + هجري)",
+  "both:dd/MM/yyyy": "25/11/2026 م — 15/06/1448 هـ (يوم/شهر/سنة)",
+  "both:d MMMM yyyy": "25 نوفمبر 2026 م — 15 جمادى الآخرة 1448 هـ",
+};
+
+export const DEFAULT_PLATFORM_DOCUMENT_SETTINGS = {
+  showMinistryWatermarkText: true,
+  watermarkText: "وزارة الداخلية",
+  watermarkOpacityPercent: 12,
+  watermarkScalePercent: 100,
+  headerDividerColor: "#b49a55",
+  headerDividerStyle: "double" as const,
+  headerDividerWidthPt: 2.25,
+  headerTitle: "المقدم",
+  headerSubtitle: "غسان صالح كنو",
+  headerChiefRank: "رئيس قسم شرطة",
+  headerChiefName: "الشهباء",
+  headerShowLogo: true,
+  headerLogoSize: REFERENCE_DOCUMENT_LOGO_SIZE,
+  documentDateFormat: "yyyy/MM/dd" as const,
+  headerTopPaddingMm: 0,
+  headerHorizontalPaddingMm: 0,
+  headerBottomPaddingMm: 6,
+  headerAlignment: "spread" as const,
+  pageHeaderRows: [] as DocumentTextRow[],
+  pageFooterRows: [] as DocumentTextRow[],
+  pageMarginTopMm: DEFAULT_PAGE_MARGIN_MM,
+  pageMarginRightMm: DEFAULT_PAGE_MARGIN_MM,
+  pageMarginBottomMm: DEFAULT_PAGE_MARGIN_MM,
+  pageMarginLeftMm: DEFAULT_PAGE_MARGIN_MM,
+  frameStyle: "none" as const,
+  frameColor: "#000000",
+  frameWidthPt: 1,
+  documentFontFamily: "Amiri" as const,
+  documentFontSizePt: 12,
+  documentFontWeight: 400 as const,
+  documentFontColor: "#0f172a",
+  recipientFontFamily: "Amiri" as const,
+  recipientFontSizePt: 12,
+  recipientFontWeight: 600 as const,
+  recipientFontColor: "#0f172a",
+  showVerificationQr: true,
+} as const;
+
+export type DocumentHeaderAlignment = "spread" | "center" | "right";
+export type DocumentDividerStyle =
+  "solid" | "double" | "dashed" | "dotted" | "tricolor-stars";
+export type PlatformDocumentSettings = {
+  showMinistryWatermarkText: boolean;
+  watermarkText: string;
+  /** Opacity percentage for the watermark text and organization-logo layers. */
+  watermarkOpacityPercent: number;
+  watermarkScalePercent: number;
+  headerDividerColor: string;
+  headerDividerStyle: DocumentDividerStyle;
+  headerDividerWidthPt: number;
+  headerTitle: string;
+  headerSubtitle: string;
+  headerChiefRank: string;
+  headerChiefName: string;
+  headerShowLogo: boolean;
+  headerLogoSize: number;
+  documentDateFormat: DocumentDateFormat;
+  headerTopPaddingMm: number;
+  headerHorizontalPaddingMm: number;
+  headerBottomPaddingMm: number;
+  headerAlignment: DocumentHeaderAlignment;
+  pageHeaderRows: DocumentTextRow[];
+  pageFooterRows: DocumentTextRow[];
+  pageMarginTopMm: number;
+  pageMarginRightMm: number;
+  pageMarginBottomMm: number;
+  pageMarginLeftMm: number;
+  frameStyle: DocumentFrameStyle;
+  frameColor: string;
+  frameWidthPt: number;
+  documentFontFamily: DocumentFontFamily;
+  documentFontSizePt: number;
+  documentFontWeight: DocumentFontWeight;
+  documentFontColor: string;
+  recipientFontFamily: DocumentFontFamily;
+  recipientFontSizePt: number;
+  recipientFontWeight: DocumentFontWeight;
+  recipientFontColor: string;
+  showVerificationQr: boolean;
+  updatedAt?: string | Date | null;
+};
+
+export const MAX_WATERMARK_OPACITY_PERCENT = 60;
+export const MIN_WATERMARK_SCALE_PERCENT = 40;
+export const MAX_WATERMARK_SCALE_PERCENT = 180;
+export const MIN_HEADER_LOGO_SIZE = 60;
+export const MAX_HEADER_LOGO_SIZE = 240;
+export const MAX_HEADER_PADDING_MM = 30;
+export const MAX_PAGE_MARGIN_MM = 35;
+export const MIN_DIVIDER_WIDTH_PT = 0.5;
+export const MAX_DIVIDER_WIDTH_PT = 6;
+export const MIN_FRAME_WIDTH_PT = 0.5;
+export const MAX_FRAME_WIDTH_PT = 4;
+export const MIN_DOCUMENT_FONT_SIZE_PT = 9;
+export const MAX_DOCUMENT_FONT_SIZE_PT = 24;
+export const MIN_RECIPIENT_FONT_SIZE_PT = 9;
+export const MAX_RECIPIENT_FONT_SIZE_PT = 24;
+export const HEX_COLOR_PATTERN = /^#[0-9A-Fa-f]{6}$/;
