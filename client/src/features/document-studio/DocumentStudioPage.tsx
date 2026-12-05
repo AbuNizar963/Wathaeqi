@@ -520,9 +520,7 @@ export default function DocumentStudioPage() {
         setSelectedDocumentId(saved.id);
         setDocumentTitle(saved.title);
         setDocumentCategory(saved.category);
-        setDocumentSubject(
-          restoreDocumentNumberInputValue(saved.subject)
-        );
+        setDocumentSubject(restoreDocumentNumberInputValue(saved.subject));
         setDocumentDate(dateInputValue(saved.documentDate));
         setDocumentContent(saved.content);
         setDocumentFieldValues(saved.fieldValues);
