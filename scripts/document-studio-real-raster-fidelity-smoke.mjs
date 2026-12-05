@@ -365,12 +365,58 @@ try {
   );
 
 
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  await page.evaluate(
+    () =>
+      new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve))
+      )
+  );
+  const desktopLayout = await page.evaluate(() => {
+    const source = document.querySelector(".document-a4-preview-page");
+    const editor = document.querySelector(".document-page-aware-input");
+    if (!source || !editor)
+      throw new Error("The desktop A4 layout is missing.");
+    return {
+      pageWidth: source.offsetWidth,
+      pageHeight: source.offsetHeight,
+      editorWidth:
+        editor.getBoundingClientRect().width /
+        (source.getBoundingClientRect().width / source.offsetWidth),
+      gapCount: document.querySelectorAll(".document-page-break-gap").length,
+      lineCount: (() => {
+        let count = 0;
+        const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+          const node = walker.currentNode;
+          if (!node.textContent?.trim()) continue;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          count += Array.from(range.getClientRects()).filter(
+            rect => rect.width > 0 && rect.height > 0
+          ).length;
+        }
+        return count;
+      })(),
+    };
+  });
+  assert.equal(desktopLayout.pageWidth, mobileLayout.pageWidth);
+  assert.equal(desktopLayout.pageHeight, mobileLayout.previewHeight);
+  assert.ok(
+    Math.abs(desktopLayout.editorWidth - mobileLayout.editorWidth) < 0.1,
+    `The physical editor width must be viewport-independent: ${JSON.stringify({ mobile: mobileLayout.editorWidth, desktop: desktopLayout.editorWidth })}`
+  );
+  assert.equal(desktopLayout.gapCount, mobileLayout.gapCount);
+  assert.equal(desktopLayout.lineCount, mobileLayout.lineCount);
+
   // Exact regression probe for the reported 1,192 / 1,199 consecutive-dot
   // documents. Check every source glyph against the corresponding raster
   // character cell, rather than sampling only a few ordinary Arabic lines.
   const dotRasterCases = [];
   for (const count of [1192, 1199]) {
-    await editor.fill(".".repeat(count));
+    await editor.click();
+    await editor.press("Control+a");
+    await page.keyboard.insertText(".".repeat(count));
     await page.waitForFunction(expected => {
       const saved = window.__wathaeqiDocumentStudioHarnessContent;
       const paragraph = saved?.content?.[0];
@@ -463,8 +509,32 @@ try {
         .map(([top, characterCount]) => ({ top: Number(top), characterCount }))
         .sort((left, right) => left.top - right.top);
       bitmaps.forEach(({ bitmap }) => bitmap.close());
-      pages.forEach(page => URL.revokeObjectURL(page.src));
+      const { openPrintWindow } = await import(
+        "/src/features/document-library/printSheets.ts"
+      );
+      window.print = () => {
+        window.__wathaeqiPrintInvoked = true;
+      };
+      await openPrintWindow({
+        title: "Exact dot print diagnostic",
+        pages,
+        options: {
+          pagesPerSheet: 1,
+          layoutMode: "sequential",
+          copiesPerSheet: 2,
+          orientation: "portrait",
+          marginMm: 0,
+          headerText: "",
+          footerText: "",
+          showPageNumbers: false,
+          cutMarginMm: 0,
+          showCutMarks: false,
+        },
+      });
       return {
+        characterRects: characters,
+        printRootWidth: document.querySelector("#wathaeqi-print-root")?.getBoundingClientRect().width ?? 0,
+        printRootHeight: document.querySelector("#wathaeqi-print-root")?.getBoundingClientRect().height ?? 0,
         requestedCharacters: count,
         measuredCharacters: characters.length,
         lineCount: lineCharacterCounts.length,
@@ -479,62 +549,89 @@ try {
         sourceOffsetHeight: source.offsetHeight,
         editorScrollHeight: editorElement.scrollHeight,
         editorBoundingHeight: editorElement.getBoundingClientRect().height / scaleY,
+        savedParagraphCount: Array.isArray(window.__wathaeqiDocumentStudioHarnessContent?.content)
+          ? window.__wathaeqiDocumentStudioHarnessContent.content.length
+          : 0,
+        directChildren: Array.from(source.children).map(child => {
+          const rect = child.getBoundingClientRect();
+          return {
+            tag: child.tagName,
+            className: typeof child.className === "string" ? child.className : "",
+            position: getComputedStyle(child).position,
+            top: (rect.top - pageRect.top) / scaleY,
+            bottom: (rect.bottom - pageRect.top) / scaleY,
+            height: rect.height / scaleY,
+          };
+        }),
       };
     }, count);
-    dotRasterCases.push(metrics);
+    await page.emulateMedia({ media: "print" });
+    const printScreenshot = await page.locator("#wathaeqi-print-root").screenshot();
+    const printMetrics = await page.evaluate(async ({ pngBase64, characterRects }) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${pngBase64}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) throw new Error("Unable to inspect browser print output.");
+      context.drawImage(image, 0, 0);
+      const root = document.querySelector("#wathaeqi-print-root");
+      if (!root) throw new Error("The live print root disappeared.");
+      const rootRect = root.getBoundingClientRect();
+      const ratioX = image.naturalWidth / rootRect.width;
+      const ratioY = image.naturalHeight / rootRect.height;
+      const missing = [];
+      for (const character of characterRects) {
+        const x1 = Math.max(0, Math.floor(character.left * ratioX) - 2);
+        const x2 = Math.min(image.naturalWidth, Math.ceil(character.right * ratioX) + 2);
+        const y1 = Math.max(0, Math.floor(character.top * ratioY) - 2);
+        const y2 = Math.min(image.naturalHeight, Math.ceil(character.bottom * ratioY) + 2);
+        const pixels = context.getImageData(
+          x1,
+          y1,
+          Math.max(1, x2 - x1),
+          Math.max(1, y2 - y1)
+        ).data;
+        let ink = false;
+        for (let pixel = 0; pixel < pixels.length; pixel += 4) {
+          if (pixels[pixel] < 100 && pixels[pixel + 1] < 100 && pixels[pixel + 2] < 100) {
+            ink = true;
+            break;
+          }
+        }
+        if (!ink) missing.push(character.index);
+      }
+      return {
+        screenshotWidth: image.naturalWidth,
+        screenshotHeight: image.naturalHeight,
+        rootWidth: rootRect.width,
+        rootHeight: rootRect.height,
+        visibleCharacters: characterRects.length - missing.length,
+        missingCharacterCount: missing.length,
+        missingCharacterIndices: missing.slice(0, 40),
+      };
+    }, {
+      pngBase64: printScreenshot.toString("base64"),
+      characterRects: metrics.characterRects,
+    });
+    await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+    await page.emulateMedia({ media: "screen" });
+    const { characterRects, printRootWidth, printRootHeight, ...rasterMetrics } = metrics;
+    dotRasterCases.push({ ...rasterMetrics, printMetrics });
   }
   console.log("Exact 1,192 / 1,199 dot raster diagnostic:", JSON.stringify(dotRasterCases));
   assert.ok(
     dotRasterCases.every(test =>
       test.measuredCharacters === test.requestedCharacters &&
-      test.missingCharacterCount === 0
+      test.missingCharacterCount === 0 &&
+      test.printMetrics.visibleCharacters === test.requestedCharacters &&
+      test.printMetrics.missingCharacterCount === 0
     ),
     `Every dot typed into the editor must survive raster printing: ${JSON.stringify(dotRasterCases)}`
   );
 
-  await page.setViewportSize({ width: 1440, height: 1200 });
-  await page.evaluate(
-    () =>
-      new Promise(resolve =>
-        requestAnimationFrame(() => requestAnimationFrame(resolve))
-      )
-  );
-  const desktopLayout = await page.evaluate(() => {
-    const source = document.querySelector(".document-a4-preview-page");
-    const editor = document.querySelector(".document-page-aware-input");
-    if (!source || !editor)
-      throw new Error("The desktop A4 layout is missing.");
-    return {
-      pageWidth: source.offsetWidth,
-      pageHeight: source.offsetHeight,
-      editorWidth:
-        editor.getBoundingClientRect().width /
-        (source.getBoundingClientRect().width / source.offsetWidth),
-      gapCount: document.querySelectorAll(".document-page-break-gap").length,
-      lineCount: (() => {
-        let count = 0;
-        const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
-        while (walker.nextNode()) {
-          const node = walker.currentNode;
-          if (!node.textContent?.trim()) continue;
-          const range = document.createRange();
-          range.selectNodeContents(node);
-          count += Array.from(range.getClientRects()).filter(
-            rect => rect.width > 0 && rect.height > 0
-          ).length;
-        }
-        return count;
-      })(),
-    };
-  });
-  assert.equal(desktopLayout.pageWidth, mobileLayout.pageWidth);
-  assert.equal(desktopLayout.pageHeight, mobileLayout.previewHeight);
-  assert.ok(
-    Math.abs(desktopLayout.editorWidth - mobileLayout.editorWidth) < 0.1,
-    `The physical editor width must be viewport-independent: ${JSON.stringify({ mobile: mobileLayout.editorWidth, desktop: desktopLayout.editorWidth })}`
-  );
-  assert.equal(desktopLayout.gapCount, mobileLayout.gapCount);
-  assert.equal(desktopLayout.lineCount, mobileLayout.lineCount);
 
   await editor.focus();
   await editor.press("Control+End");
