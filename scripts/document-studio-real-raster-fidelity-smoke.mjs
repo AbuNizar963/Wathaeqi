@@ -364,7 +364,6 @@ try {
     `Sampled editor lines must appear on their corresponding raster pages: ${JSON.stringify(rasterMetrics.linePixelChecks)}`
   );
 
-
   await page.setViewportSize({ width: 1440, height: 1200 });
   await page.evaluate(
     () =>
@@ -412,6 +411,7 @@ try {
   // Exact regression probe for the reported 1,192 / 1,199 consecutive-dot
   // documents. Check every source glyph against the raster and print sheet.
   const dotRasterCases = [];
+  // prettier-ignore
   for (const count of [1192, 1199]) {
     await editor.click();
     await editor.press("Control+a");
