@@ -364,6 +364,134 @@ try {
     `Sampled editor lines must appear on their corresponding raster pages: ${JSON.stringify(rasterMetrics.linePixelChecks)}`
   );
 
+
+  // Exact regression probe for the reported 1,192 / 1,199 consecutive-dot
+  // documents. Check every source glyph against the corresponding raster
+  // character cell, rather than sampling only a few ordinary Arabic lines.
+  const dotRasterCases = [];
+  for (const count of [1192, 1199]) {
+    await editor.fill(".".repeat(count));
+    await page.waitForFunction(expected => {
+      const saved = window.__wathaeqiDocumentStudioHarnessContent;
+      const paragraph = saved?.content?.[0];
+      const text = paragraph?.content?.[0]?.text;
+      return typeof text === "string" && text.length === expected &&
+        /^\\.+$/.test(text);
+    }, count);
+    await page.waitForTimeout(120);
+    const metrics = await page.evaluate(async count => {
+      const source = document.querySelector(".document-a4-preview-page");
+      const editorElement = document.querySelector(".document-page-aware-input");
+      if (!source || !editorElement) throw new Error("Missing dot fixture editor.");
+      await document.fonts.ready;
+      const pageRect = source.getBoundingClientRect();
+      const scaleX = pageRect.width / source.offsetWidth;
+      const scaleY = pageRect.height / source.offsetHeight;
+      const pageHeight = (source.offsetWidth * 297) / 210;
+      const characters = [];
+      const lineCounts = new Map();
+      const walker = document.createTreeWalker(editorElement, NodeFilter.SHOW_TEXT);
+      let index = 0;
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (!(node instanceof Text) || !node.nodeValue) continue;
+        const range = document.createRange();
+        for (let offset = 0; offset < node.nodeValue.length; offset += 1) {
+          range.setStart(node, offset);
+          range.setEnd(node, offset + 1);
+          const rect = range.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) continue;
+          const top = (rect.top - pageRect.top) / scaleY;
+          const lineKey = (Math.round(top * 2) / 2).toFixed(1);
+          lineCounts.set(lineKey, (lineCounts.get(lineKey) ?? 0) + 1);
+          characters.push({
+            index: index++,
+            left: (rect.left - pageRect.left) / scaleX,
+            right: (rect.right - pageRect.left) / scaleX,
+            top,
+            bottom: (rect.bottom - pageRect.top) / scaleY,
+          });
+        }
+        range.detach();
+      }
+      const { renderA4Pages } = await import(
+        "/src/features/document-studio/DocumentStudioPrintDialog.tsx"
+      );
+      const pages = await renderA4Pages(source);
+      const bitmaps = await Promise.all(pages.map(async page => {
+        const bitmap = await createImageBitmap(
+          await fetch(page.src).then(response => response.blob())
+        );
+        const canvas = document.createElement("canvas");
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        if (!context) throw new Error("Unable to inspect dot raster.");
+        context.drawImage(bitmap, 0, 0);
+        return { bitmap, context };
+      }));
+      const missing = [];
+      const visibleByPage = new Array(pages.length).fill(0);
+      for (const character of characters) {
+        const pageIndex = Math.floor((character.top + 0.5) / pageHeight);
+        const raster = bitmaps[pageIndex];
+        if (!raster) {
+          missing.push(character.index);
+          continue;
+        }
+        const ratio = raster.bitmap.width / source.offsetWidth;
+        const x1 = Math.max(0, Math.floor(character.left * ratio) - 2);
+        const x2 = Math.min(raster.bitmap.width, Math.ceil(character.right * ratio) + 2);
+        const localTop = character.top - pageIndex * pageHeight;
+        const localBottom = character.bottom - pageIndex * pageHeight;
+        const y1 = Math.max(0, Math.floor(localTop * ratio) - 2);
+        const y2 = Math.min(raster.bitmap.height, Math.ceil(localBottom * ratio) + 2);
+        const pixels = raster.context.getImageData(
+          x1, y1, Math.max(1, x2 - x1), Math.max(1, y2 - y1)
+        ).data;
+        let ink = false;
+        for (let pixel = 0; pixel < pixels.length; pixel += 4) {
+          if (pixels[pixel] < 100 && pixels[pixel + 1] < 100 && pixels[pixel + 2] < 100) {
+            ink = true;
+            break;
+          }
+        }
+        if (ink) visibleByPage[pageIndex] += 1;
+        else missing.push(character.index);
+      }
+      const lineCharacterCounts = [...lineCounts.entries()]
+        .map(([top, characterCount]) => ({ top: Number(top), characterCount }))
+        .sort((left, right) => left.top - right.top);
+      bitmaps.forEach(({ bitmap }) => bitmap.close());
+      pages.forEach(page => URL.revokeObjectURL(page.src));
+      return {
+        requestedCharacters: count,
+        measuredCharacters: characters.length,
+        lineCount: lineCharacterCounts.length,
+        lineCharacterCounts,
+        pageCount: pages.length,
+        pageSizes: pages.map(page => [page.width, page.height]),
+        pageGapCount: editorElement.querySelectorAll(".document-page-break-gap").length,
+        visibleCharactersByRasterPage: visibleByPage,
+        missingCharacterCount: missing.length,
+        missingCharacterIndices: missing.slice(0, 40),
+        sourceScrollHeight: source.scrollHeight,
+        sourceOffsetHeight: source.offsetHeight,
+        editorScrollHeight: editorElement.scrollHeight,
+        editorBoundingHeight: editorElement.getBoundingClientRect().height / scaleY,
+      };
+    }, count);
+    dotRasterCases.push(metrics);
+  }
+  console.log("Exact 1,192 / 1,199 dot raster diagnostic:", JSON.stringify(dotRasterCases));
+  assert.ok(
+    dotRasterCases.every(test =>
+      test.measuredCharacters === test.requestedCharacters &&
+      test.missingCharacterCount === 0
+    ),
+    `Every dot typed into the editor must survive raster printing: ${JSON.stringify(dotRasterCases)}`
+  );
+
   await page.setViewportSize({ width: 1440, height: 1200 });
   await page.evaluate(
     () =>
