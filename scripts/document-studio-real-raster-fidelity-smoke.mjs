@@ -366,6 +366,7 @@ try {
   // Exercise the exact dot-count boundaries reported by the user.
   // prettier-ignore
   const dotBoundaryResults = [];
+  // prettier-ignore
   for (const count of [1192, 1199, 1200]) {
     await page.evaluate(value => {
       const setText = window.__wathaeqiDocumentStudioHarnessSetText;
