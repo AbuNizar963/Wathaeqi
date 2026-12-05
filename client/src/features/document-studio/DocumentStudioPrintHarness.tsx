@@ -30,11 +30,14 @@ export default function DocumentStudioPrintHarness() {
   const [content, setContent] = useState(ACCEPTANCE_CONTENT);
   const [result, setResult] = useState("ready");
   if (typeof window !== "undefined") {
-    (
-      window as Window & {
-        __wathaeqiDocumentStudioHarnessContent?: Record<string, unknown>;
-      }
-    ).__wathaeqiDocumentStudioHarnessContent = content;
+    const harnessWindow = window as Window & {
+      __wathaeqiDocumentStudioHarnessContent?: Record<string, unknown>;
+      __wathaeqiDocumentStudioHarnessSetText?: (text: string) => void;
+    };
+    harnessWindow.__wathaeqiDocumentStudioHarnessContent = content;
+    harnessWindow.__wathaeqiDocumentStudioHarnessSetText = text => {
+      setContent({ type: "doc", content: [{ type: "paragraph", attrs: {}, content: [{ type: "text", text }] }] });
+    };
   }
   const settings = {
     ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,

@@ -253,7 +253,9 @@ export async function renderA4Pages(
           overflow: "visible",
         }
       );
+      preserveEditorPrintTypography(element, pageClone);
       viewport.appendChild(pageClone);
+      assertEditorPrintLineFidelity(element, pageClone);
       // A line-aware page break may sit above the nominal A4 edge. The capture
       // viewport stays a full sheet, so mask the unused tail or the next line
       // would leak onto this page and appear partially duplicated.
