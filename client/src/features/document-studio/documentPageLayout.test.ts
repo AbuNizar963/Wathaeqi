@@ -101,11 +101,13 @@ describe("document preview page layout", () => {
   });
 
   it("keeps a final line intact when it extends fractionally past rounded scrollHeight", () => {
-    expect(
-      getA4SourcePageBounds(200, 100, [{ top: 199.5, bottom: 200.8 }])
-    ).toEqual([
-      { top: 0, bottom: 100, height: 100 },
-      { top: 100, bottom: 200.8, height: 100.8 },
+    const bounds = getA4SourcePageBounds(200, 100, [
+      { top: 199.5, bottom: 200.8 },
     ]);
+    expect(bounds).toHaveLength(2);
+    expect(bounds[0]).toEqual({ top: 0, bottom: 100, height: 100 });
+    expect(bounds[1].top).toBe(100);
+    expect(bounds[1].bottom).toBe(200.8);
+    expect(bounds[1].height).toBeCloseTo(100.8, 10);
   });
 });
