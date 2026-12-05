@@ -424,7 +424,7 @@ try {
         return (
           typeof text === "string" &&
           text.length === expected &&
-          /^\\.+$/.test(text)
+          /^\.+$/.test(text)
         );
       },
       count
