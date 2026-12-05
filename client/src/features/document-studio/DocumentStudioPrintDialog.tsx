@@ -91,14 +91,11 @@ function preserveEditorPrintTypography(
   source: HTMLElement,
   clone: HTMLElement
 ) {
-  const selector =
-    ".document-page-aware-input, .document-page-aware-input *";
+  const selector = ".document-page-aware-input, .document-page-aware-input *";
   const sourceNodes = Array.from(
     source.querySelectorAll<HTMLElement>(selector)
   );
-  const cloneNodes = Array.from(
-    clone.querySelectorAll<HTMLElement>(selector)
-  );
+  const cloneNodes = Array.from(clone.querySelectorAll<HTMLElement>(selector));
   if (sourceNodes.length !== cloneNodes.length) {
     throw new Error("تعذر مطابقة عناصر محرر النص في نسخة الطباعة.");
   }
@@ -117,9 +114,7 @@ function preserveEditorPrintTypography(
 
 /** Count visible non-whitespace code points on each rendered editor line. */
 function getEditorLineCharacterCounts(page: HTMLElement): number[] {
-  const editor = page.querySelector<HTMLElement>(
-    ".document-page-aware-input"
-  );
+  const editor = page.querySelector<HTMLElement>(".document-page-aware-input");
   if (!editor) return [];
   const transform = new DOMMatrixReadOnly(
     window.getComputedStyle(page).transform
