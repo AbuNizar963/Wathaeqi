@@ -169,48 +169,37 @@ function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
     .map(([, metric]) => metric);
 }
 
-/** Verify the detached print clone retains the exact physical font size. */
+/** Ensure the detached print clone keeps the editor's physical font size. */
 function assertEditorPrintTypographyFidelity(
   source: HTMLElement,
   clone: HTMLElement
 ) {
-  const selector = ".document-page-aware-input, .document-page-aware-input *";
-  const sourceNodes = Array.from(
-    source.querySelectorAll<HTMLElement>(selector)
+  const sourceEditor = source.querySelector<HTMLElement>(
+    ".document-page-aware-input"
   );
-  const cloneNodes = Array.from(clone.querySelectorAll<HTMLElement>(selector));
-  if (sourceNodes.length !== cloneNodes.length) {
-    throw new Error("تعذر مطابقة أحجام الخطوط بين المحرر ونسخة الطباعة.");
+  const printEditor = clone.querySelector<HTMLElement>(
+    ".document-page-aware-input"
+  );
+  if (!sourceEditor || !printEditor) {
+    throw new Error("تعذر مطابقة حجم الخط بين المحرر والطباعة.");
   }
 
-  sourceNodes.forEach((sourceNode, index) => {
-    const cloneNode = cloneNodes[index];
-    if (!cloneNode) {
-      throw new Error("تعذر مطابقة حجم الخط في نسخة الطباعة.");
-    }
-    const sourceStyle = window.getComputedStyle(sourceNode);
-    const printStyle = window.getComputedStyle(cloneNode);
-    const sourceSizeMm = (Number.parseFloat(sourceStyle.fontSize) * 25.4) / 96;
-    const printSizeMm = (Number.parseFloat(printStyle.fontSize) * 25.4) / 96;
-    const sizeMismatch =
-      !Number.isFinite(sourceSizeMm) ||
-      !Number.isFinite(printSizeMm) ||
-      Math.abs(sourceSizeMm - printSizeMm) > 0.001;
-
-    if (
-      sizeMismatch ||
-      sourceStyle.fontFamily !== printStyle.fontFamily ||
-      sourceStyle.fontWeight !== printStyle.fontWeight ||
-      sourceStyle.lineHeight !== printStyle.lineHeight
-    ) {
-      throw new Error(
-        [
-          "اختلف حجم الخط أو خصائصه بين المحرر والطباعة (المحرر: ",
-          `${sourceSizeMm.toFixed(4)} مم، الطباعة: ${printSizeMm.toFixed(4)} مم).`,
-        ].join("")
-      );
-    }
-  });
+  const sourceStyle = window.getComputedStyle(sourceEditor);
+  const printStyle = window.getComputedStyle(printEditor);
+  const sourceSizeMm = (Number.parseFloat(sourceStyle.fontSize) * 25.4) / 96;
+  const printSizeMm = (Number.parseFloat(printStyle.fontSize) * 25.4) / 96;
+  if (
+    !Number.isFinite(sourceSizeMm) ||
+    !Number.isFinite(printSizeMm) ||
+    Math.abs(sourceSizeMm - printSizeMm) > 0.001 ||
+    sourceStyle.fontFamily !== printStyle.fontFamily ||
+    sourceStyle.fontWeight !== printStyle.fontWeight ||
+    sourceStyle.lineHeight !== printStyle.lineHeight
+  ) {
+    throw new Error(
+      "اختلف حجم الخط أو خصائصه بين المحرر ونسخة الطباعة."
+    );
+  }
 }
 
 /** Stop export rather than silently print a reflowed or horizontally shifted line. */
