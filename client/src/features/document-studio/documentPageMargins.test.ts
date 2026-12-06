@@ -30,10 +30,10 @@ describe("document page margins", () => {
 
   it("falls back to the established document margin defaults", () => {
     expect(getDocumentPageMarginsPt(null)).toEqual({
-      top: millimetersToPoints(10),
-      right: millimetersToPoints(10),
-      bottom: millimetersToPoints(10),
-      left: millimetersToPoints(10),
+      top: millimetersToPoints(5),
+      right: millimetersToPoints(5),
+      bottom: millimetersToPoints(5),
+      left: millimetersToPoints(5),
     });
   });
 
@@ -44,7 +44,7 @@ describe("document page margins", () => {
       pageMarginBottomMm: 100,
       pageMarginLeftMm: 8,
     });
-    expect(margins.top).toBe(millimetersToPoints(10));
+    expect(margins.top).toBe(millimetersToPoints(5));
     expect(margins.right).toBe(0);
     expect(margins.bottom).toBe(millimetersToPoints(35));
     expect(margins.left).toBe(millimetersToPoints(8));
