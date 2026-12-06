@@ -325,9 +325,41 @@ export function buildDocumentStudioVectorPrintCss(
     }
 
     .document-studio-vector-root .document-studio-vector-pagination-table td {
+      width: 100% !important;
       padding: 0 !important;
       border: 0 !important;
       background: transparent !important;
+    }
+
+    /*
+     * A split ProseMirror paragraph must occupy the complete printable cell.
+     * Without an explicit logical and physical width, Chromium can shrink a
+     * cloned RTL editor row to its intrinsic text width, leaving the final
+     * dotted/filler line visibly shorter than the same line in the preview.
+     */
+    .document-studio-vector-root .document-editor-print-copy.document-page-aware-input {
+      display: block !important;
+      box-sizing: border-box !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+      inline-size: 100% !important;
+      min-inline-size: 0 !important;
+      max-inline-size: 100% !important;
+      margin-inline: 0 !important;
+      padding-inline: 0 !important;
+    }
+
+    .document-studio-vector-root .document-editor-print-copy.document-page-aware-input > p {
+      display: block !important;
+      box-sizing: border-box !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+      inline-size: 100% !important;
+      min-inline-size: 0 !important;
+      max-inline-size: 100% !important;
+      margin-inline: 0 !important;
     }
 
     .document-studio-vector-root .document-studio-vector-pagination-table > tbody > tr {
