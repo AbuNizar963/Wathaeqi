@@ -114,7 +114,23 @@ try {
       }
     }
     const topMargin = Number.parseFloat(style.paddingTop);
+    const rightMargin = Number.parseFloat(style.paddingRight);
     const bottomMargin = Number.parseFloat(style.paddingBottom);
+    const leftMargin = Number.parseFloat(style.paddingLeft);
+    const editorRect = editor.getBoundingClientRect();
+    const editorBounds = {
+      left: (editorRect.left - sourceRect.left) / scaleX,
+      right: (editorRect.right - sourceRect.left) / scaleX,
+    };
+    const expectedEditorBounds = {
+      left: leftMargin,
+      right: source.offsetWidth - rightMargin,
+    };
+    const horizontalViolations = lines.filter(
+      line =>
+        line.left < leftMargin - 3 ||
+        line.right > source.offsetWidth - rightMargin + 3
+    );
     const violations = lines.filter(line => {
       const pageIndex = Math.floor((line.top + 0.5) / pageHeight);
       return (
@@ -139,15 +155,18 @@ try {
       pageWidth: source.offsetWidth,
       pageHeight,
       previewHeight: source.offsetHeight,
-      editorWidth: editor.getBoundingClientRect().width / scaleX,
+      editorWidth: editorRect.width / scaleX,
+      editorBounds,
+      expectedEditorBounds,
+      horizontalViolations: horizontalViolations.slice(0, 12),
       editorMinHeight: getComputedStyle(editor).minHeight,
       scaleX,
       scaleY,
       margins: {
         top: topMargin,
-        right: Number.parseFloat(style.paddingRight),
+        right: rightMargin,
         bottom: bottomMargin,
-        left: Number.parseFloat(style.paddingLeft),
+        left: leftMargin,
       },
       gapCount: document.querySelectorAll(".document-page-break-gap").length,
       pageCount: Math.ceil(source.offsetHeight / pageHeight),
@@ -175,6 +194,16 @@ try {
     mobileLayout.violations.length,
     0,
     `Text must respect all repeated vertical margins: ${JSON.stringify(mobileLayout.violations)}`
+  );
+  assert.ok(
+    Math.abs(mobileLayout.editorBounds.left - mobileLayout.expectedEditorBounds.left) < 0.75 &&
+      Math.abs(mobileLayout.editorBounds.right - mobileLayout.expectedEditorBounds.right) < 0.75,
+    `The live editor must fill the exact horizontal A4 content box: ${JSON.stringify({ actual: mobileLayout.editorBounds, expected: mobileLayout.expectedEditorBounds })}`
+  );
+  assert.equal(
+    mobileLayout.horizontalViolations.length,
+    0,
+    `Text lines must remain inside both configured horizontal margins: ${JSON.stringify(mobileLayout.horizontalViolations)}`
   );
   for (const [side, millimeters] of Object.entries({
     top: 18,
@@ -381,6 +410,18 @@ try {
       editorWidth:
         editor.getBoundingClientRect().width /
         (source.getBoundingClientRect().width / source.offsetWidth),
+      editorBounds: (() => {
+        const rect = editor.getBoundingClientRect();
+        const pageRect = source.getBoundingClientRect();
+        const scale = pageRect.width / source.offsetWidth;
+        const style = getComputedStyle(source);
+        return {
+          left: (rect.left - pageRect.left) / scale,
+          right: (rect.right - pageRect.left) / scale,
+          expectedLeft: Number.parseFloat(style.paddingLeft),
+          expectedRight: source.offsetWidth - Number.parseFloat(style.paddingRight),
+        };
+      })(),
       gapCount: document.querySelectorAll(".document-page-break-gap").length,
       lineCount: (() => {
         let count = 0;
@@ -399,6 +440,11 @@ try {
     };
   });
   assert.equal(desktopLayout.pageWidth, mobileLayout.pageWidth);
+  assert.ok(
+    Math.abs(desktopLayout.editorBounds.left - desktopLayout.editorBounds.expectedLeft) < 0.75 &&
+      Math.abs(desktopLayout.editorBounds.right - desktopLayout.editorBounds.expectedRight) < 0.75,
+    `Desktop editor bounds must match the configured A4 content box: ${JSON.stringify(desktopLayout.editorBounds)}`
+  );
   assert.equal(desktopLayout.pageHeight, mobileLayout.previewHeight);
   assert.ok(
     Math.abs(desktopLayout.editorWidth - mobileLayout.editorWidth) < 0.1,
