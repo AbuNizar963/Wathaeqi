@@ -175,10 +175,10 @@ function assertEditorPrintTypographyFidelity(
   clone: HTMLElement
 ) {
   const sourceEditor = source.querySelector<HTMLElement>(
-    ".document-page-aware-input"
+    ".document-editor-input"
   );
   const printEditor = clone.querySelector<HTMLElement>(
-    ".document-page-aware-input"
+    ".document-editor-input"
   );
   if (!sourceEditor || !printEditor) {
     throw new Error("تعذر مطابقة حجم الخط بين المحرر والطباعة.");
