@@ -11,6 +11,13 @@ export type DocumentPageMarginsPt = {
   left: number;
 };
 
+export type DocumentPageMarginsMm = {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+};
+
 export function millimetersToPoints(value: number): number {
   return (value * 72) / 25.4;
 }
@@ -30,6 +37,17 @@ function normalizePageMarginMm(value: unknown): number {
   }
 
   return Math.min(MAX_PAGE_MARGIN_MM, Math.max(0, value));
+}
+
+export function getDocumentPageMarginsMm(
+  settings?: Partial<PlatformDocumentSettings> | null
+): DocumentPageMarginsMm {
+  return {
+    top: normalizePageMarginMm(settings?.pageMarginTopMm),
+    right: normalizePageMarginMm(settings?.pageMarginRightMm),
+    bottom: normalizePageMarginMm(settings?.pageMarginBottomMm),
+    left: normalizePageMarginMm(settings?.pageMarginLeftMm),
+  };
 }
 
 /**
@@ -68,12 +86,8 @@ export function getDocumentPagePaddingPt(
 export function getDocumentPagePaddingMm(
   settings?: Partial<PlatformDocumentSettings> | null
 ): string {
-  return [
-    normalizePageMarginMm(settings?.pageMarginTopMm),
-    normalizePageMarginMm(settings?.pageMarginRightMm),
-    normalizePageMarginMm(settings?.pageMarginBottomMm),
-    normalizePageMarginMm(settings?.pageMarginLeftMm),
-  ]
+  const margins = getDocumentPageMarginsMm(settings);
+  return [margins.top, margins.right, margins.bottom, margins.left]
     .map(value => `${value.toFixed(6)}mm`)
     .join(" ");
 }

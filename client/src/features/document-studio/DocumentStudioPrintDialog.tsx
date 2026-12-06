@@ -44,7 +44,10 @@ import {
   getDocumentExportStyle,
   measureDocumentExportPage,
 } from "./documentExportLayout";
-import { getDocumentPageMarginsPt } from "./documentPageMargins";
+import {
+  getDocumentPageMarginsMm,
+  getDocumentPagePaddingMm,
+} from "./documentPageMargins";
 import type { PlatformDocumentSettings } from "@shared/features/platform-settings/platformDocumentSettings";
 
 const DOCUMENT_MARGIN_LABELS = [
@@ -315,7 +318,8 @@ function collectA4LineBoxes(element: HTMLElement): A4LineBox[] {
 
 export async function renderA4Pages(
   element: HTMLElement,
-  options: DocumentOperationOptions = {}
+  options: DocumentOperationOptions = {},
+  documentSettings?: Partial<PlatformDocumentSettings> | null
 ): Promise<SourcePage[]> {
   throwIfAborted(options.signal);
   options.onProgress?.({
@@ -425,6 +429,9 @@ export async function renderA4Pages(
           height: `${height}px`,
           minHeight: `${height}px`,
           margin: "0",
+          padding: documentSettings
+            ? getDocumentPagePaddingMm(documentSettings)
+            : undefined,
           transform: "none",
           overflow: "visible",
         }
@@ -526,7 +533,7 @@ export default function DocumentStudioPrintDialog({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const operation = useDocumentProgress();
-  const pageMarginsPt = getDocumentPageMarginsPt(settings);
+  const pageMarginsMm = getDocumentPageMarginsMm(settings);
 
   const handleLayoutModeChange = (value: PrintLayoutMode) => {
     setLayoutMode(value);
@@ -571,7 +578,11 @@ export default function DocumentStudioPrintDialog({
         throw new Error("تعذر العثور على صفحة الوثيقة الحالية");
       }
       await operation.run(async progressOptions => {
-        const pages = await renderA4Pages(pageElement, progressOptions);
+        const pages = await renderA4Pages(
+          pageElement,
+          progressOptions,
+          settings
+        );
         await onBeforePrint?.();
         await openPrintWindow({
           ...progressOptions,
@@ -668,7 +679,7 @@ export default function DocumentStudioPrintDialog({
           >
             {DOCUMENT_MARGIN_LABELS.map(({ key, label }) => (
               <span key={key}>
-                {label}: {pageMarginsPt[key].toFixed(2)} pt
+                {label}: {pageMarginsMm[key].toFixed(2)} مم
               </span>
             ))}
           </div>

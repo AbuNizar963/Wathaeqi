@@ -49,6 +49,19 @@ describe("Document Studio vector print CSS", () => {
     expect(css).toContain("margin: 12.7mm 10mm 14mm 8mm");
   });
 
+  it("uses document settings for PDF margins when no print override is provided", () => {
+    const css = buildDocumentStudioVectorPrintCss({
+      documentSettings: {
+        pageMarginTopMm: 7,
+        pageMarginRightMm: 11.5,
+        pageMarginBottomMm: 19,
+        pageMarginLeftMm: 23.25,
+      },
+    });
+
+    expect(css).toContain("margin: 7mm 11.5mm 19mm 23.25mm");
+  });
+
   it("sizes fixed page decorations to landscape A4 height", () => {
     const css = buildDocumentStudioVectorPrintCss({ orientation: "landscape" });
 

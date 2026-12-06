@@ -86,7 +86,7 @@ export default function DocumentStudioPrintHarness() {
       await printDocumentStudioVectorDocument(
         source,
         "اختبار واجهة استوديو الوثائق",
-        { orientation, margins }
+        { orientation, margins, documentSettings: settings }
       );
       setResult("print-invoked");
     } catch (error) {

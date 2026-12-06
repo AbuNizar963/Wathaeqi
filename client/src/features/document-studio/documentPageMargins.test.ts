@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PLATFORM_DOCUMENT_SETTINGS } from "@shared/features/platform-settings/platformDocumentSettings";
 import {
+  getDocumentPageMarginsMm,
   getDocumentPageMarginsPt,
   getDocumentPagePaddingMm,
   getDocumentPagePaddingPt,
@@ -71,5 +72,16 @@ describe("document page margins", () => {
         pageMarginLeftMm: 0,
       })
     ).toBe("12.700000mm 25.400000mm 5.000000mm 0.000000mm");
+  });
+
+  it("returns the four configured millimeter margins without a unit round trip", () => {
+    expect(
+      getDocumentPageMarginsMm({
+        pageMarginTopMm: 7,
+        pageMarginRightMm: 11.5,
+        pageMarginBottomMm: 19,
+        pageMarginLeftMm: 23.25,
+      })
+    ).toEqual({ top: 7, right: 11.5, bottom: 19, left: 23.25 });
   });
 });

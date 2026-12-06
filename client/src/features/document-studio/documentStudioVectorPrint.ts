@@ -8,6 +8,11 @@ import {
   throwIfAborted,
   type DocumentOperationOptions,
 } from "../document-progress/documentProgress";
+import {
+  getDocumentPageMarginsMm,
+  type DocumentPageMarginsMm,
+} from "./documentPageMargins";
+import type { PlatformDocumentSettings } from "@shared/features/platform-settings/platformDocumentSettings";
 
 export type DocumentStudioPrintOrientation = "portrait" | "landscape";
 
@@ -21,6 +26,7 @@ export type DocumentStudioPrintMargins = {
 export type DocumentStudioVectorPrintOptions = {
   orientation?: DocumentStudioPrintOrientation;
   margins?: Partial<DocumentStudioPrintMargins>;
+  documentSettings?: Partial<PlatformDocumentSettings> | null;
 };
 
 export const DEFAULT_DOCUMENT_STUDIO_PRINT_MARGINS = {
@@ -137,7 +143,8 @@ export function resolveDocumentStudioPrintMargins(
   source: HTMLElement,
   requested?: Partial<DocumentStudioPrintMargins>,
   orientation: DocumentStudioPrintOrientation = "portrait",
-  sectionHeights?: { header?: number; footer?: number }
+  sectionHeights?: { header?: number; footer?: number },
+  configuredMargins?: Partial<DocumentPageMarginsMm>
 ): DocumentStudioPrintMargins {
   const style = window.getComputedStyle(source);
   const headerHeight =
@@ -148,12 +155,19 @@ export function resolveDocumentStudioPrintMargins(
     getPrintSectionHeight(source, '[data-document-print-section="footer"]');
   const previewPadding = requested
     ? { top: 0, right: 0, bottom: 0, left: 0 }
-    : {
-        top: readCssMillimeters(style.paddingTop),
-        right: readCssMillimeters(style.paddingRight),
-        bottom: readCssMillimeters(style.paddingBottom),
-        left: readCssMillimeters(style.paddingLeft),
-      };
+    : configuredMargins
+      ? {
+          top: normalizeMargin(configuredMargins.top, 0),
+          right: normalizeMargin(configuredMargins.right, 0),
+          bottom: normalizeMargin(configuredMargins.bottom, 0),
+          left: normalizeMargin(configuredMargins.left, 0),
+        }
+      : {
+          top: readCssMillimeters(style.paddingTop),
+          right: readCssMillimeters(style.paddingRight),
+          bottom: readCssMillimeters(style.paddingBottom),
+          left: readCssMillimeters(style.paddingLeft),
+        };
   const requestedMargins = {
     top: normalizeMargin(requested?.top, 0),
     right: normalizeMargin(requested?.right, 0),
@@ -206,11 +220,25 @@ export function buildDocumentStudioVectorPrintCss(
   const pageWidthMm = orientation === "landscape" ? 297 : 210;
   const pageHeightMm = orientation === "landscape" ? 210 : 297;
   const maxVerticalMarginMm = pageHeightMm - MIN_PRINTABLE_CONTENT_HEIGHT_MM;
+  const configuredMargins = options.documentSettings
+    ? getDocumentPageMarginsMm(options.documentSettings)
+    : undefined;
   const margins = {
-    top: normalizeMargin(options.margins?.top, 0, maxVerticalMarginMm),
-    right: normalizeMargin(options.margins?.right, 0),
-    bottom: normalizeMargin(options.margins?.bottom, 0, maxVerticalMarginMm),
-    left: normalizeMargin(options.margins?.left, 0),
+    top: normalizeMargin(
+      options.margins?.top ?? configuredMargins?.top,
+      0,
+      maxVerticalMarginMm
+    ),
+    right: normalizeMargin(
+      options.margins?.right ?? configuredMargins?.right,
+      0
+    ),
+    bottom: normalizeMargin(
+      options.margins?.bottom ?? configuredMargins?.bottom,
+      0,
+      maxVerticalMarginMm
+    ),
+    left: normalizeMargin(options.margins?.left ?? configuredMargins?.left, 0),
   };
   if (margins.top + margins.bottom > maxVerticalMarginMm) {
     throw new Error(
@@ -751,7 +779,11 @@ export async function printDocumentStudioVectorDocument(
   const preliminaryMargins = resolveDocumentStudioPrintMargins(
     source,
     options.margins,
-    orientation
+    orientation,
+    undefined,
+    options.documentSettings
+      ? getDocumentPageMarginsMm(options.documentSettings)
+      : undefined
   );
   const pageContentWidthMm = getDocumentStudioPrintPageContentWidthMm(
     orientation,
@@ -796,7 +828,10 @@ export async function printDocumentStudioVectorDocument(
         source,
         options.margins,
         orientation,
-        { header: measuredHeaderHeight, footer: footerHeight }
+        { header: measuredHeaderHeight, footer: footerHeight },
+        options.documentSettings
+          ? getDocumentPageMarginsMm(options.documentSettings)
+          : undefined
       );
       const pageMargins = {
         top: Math.max(0, margins.top - measuredHeaderHeight),
