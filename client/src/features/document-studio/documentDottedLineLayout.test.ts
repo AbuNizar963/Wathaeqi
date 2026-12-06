@@ -15,9 +15,7 @@ describe("document dotted guide layout", () => {
 
   it("adds only the tracking needed to fill the available line width", () => {
     expect(getDottedGuideLetterSpacing(480, 520, 161)).toBeCloseTo(0.25);
-    expect(
-      getDottedGuideLetterSpacing(480, 520, 161, 0.1)
-    ).toBeCloseTo(0.25);
+    expect(getDottedGuideLetterSpacing(480, 520, 161, 0.1)).toBeCloseTo(0.25);
   });
 
   it("leaves full, overflowing, and excessively short lines unchanged", () => {
