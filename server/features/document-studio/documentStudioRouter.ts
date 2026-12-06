@@ -137,7 +137,8 @@ const fieldValuesSchema = z.record(
 );
 
 function preserveWhitespaceSubject(value: string): string {
-  return value.length > 0 && !value.trim() ? " " : value.trim();
+  if (value.length === 0) return "";
+  return value.trim() || " ";
 }
 
 const documentWriteSchema = z.object({
