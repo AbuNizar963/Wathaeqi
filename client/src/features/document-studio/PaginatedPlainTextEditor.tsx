@@ -5,6 +5,10 @@ import { StarterKit } from "@tiptap/starter-kit";
 import { useEffect, useRef } from "react";
 import { DocumentPagePagination } from "./documentEditorPagination";
 import {
+  getDottedGuideLetterSpacing,
+  isDottedGuideLine,
+} from "./documentDottedLineLayout";
+import {
   editablePlainText,
   updatePlainTextDocument,
 } from "./documentEditorContent";
@@ -161,6 +165,60 @@ export default function PaginatedPlainTextEditor({
         emitUpdate: false,
       });
     }
+  }, [content, editor, text]);
+
+  useEffect(() => {
+    if (!editor) return;
+    const root = editor.view.dom;
+    const ownerDocument = root.ownerDocument;
+    const canvas = ownerDocument.createElement("canvas");
+    const context = canvas.getContext("2d");
+    if (!context) return;
+
+    const applyDottedGuideLayout = () => {
+      for (const paragraph of Array.from(root.querySelectorAll("p"))) {
+        paragraph.style.removeProperty("letter-spacing");
+        const value = paragraph.textContent ?? "";
+        const dots = value.trim();
+        if (!isDottedGuideLine(dots)) continue;
+
+        const style = ownerDocument.defaultView?.getComputedStyle(paragraph);
+        if (!style) continue;
+        context.font = style.font;
+        const padding =
+          (Number.parseFloat(style.paddingLeft) || 0) +
+          (Number.parseFloat(style.paddingRight) || 0);
+        const availableWidth = paragraph.clientWidth - padding;
+        const baseLetterSpacing =
+          style.letterSpacing === "normal"
+            ? 0
+            : Number.parseFloat(style.letterSpacing) || 0;
+        const letterSpacing = getDottedGuideLetterSpacing(
+          context.measureText(dots).width,
+          availableWidth,
+          dots.length,
+          baseLetterSpacing
+        );
+        if (letterSpacing !== null) {
+          paragraph.style.letterSpacing = `${letterSpacing}px`;
+        }
+      }
+    };
+
+    applyDottedGuideLayout();
+    const ResizeObserverConstructor =
+      ownerDocument.defaultView?.ResizeObserver;
+    const observer = ResizeObserverConstructor
+      ? new ResizeObserverConstructor(applyDottedGuideLayout)
+      : null;
+    observer?.observe(root);
+    root.addEventListener("input", applyDottedGuideLayout);
+    void ownerDocument.fonts?.ready.then(applyDottedGuideLayout);
+
+    return () => {
+      observer?.disconnect();
+      root.removeEventListener("input", applyDottedGuideLayout);
+    };
   }, [content, editor, text]);
 
   useEffect(() => {
