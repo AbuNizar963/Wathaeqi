@@ -206,8 +206,7 @@ export default function PaginatedPlainTextEditor({
     };
 
     applyDottedGuideLayout();
-    const ResizeObserverConstructor =
-      ownerDocument.defaultView?.ResizeObserver;
+    const ResizeObserverConstructor = ownerDocument.defaultView?.ResizeObserver;
     const observer = ResizeObserverConstructor
       ? new ResizeObserverConstructor(applyDottedGuideLayout)
       : null;
