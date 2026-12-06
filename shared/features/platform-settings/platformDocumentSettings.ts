@@ -33,7 +33,7 @@ export const DOCUMENT_FONT_WEIGHTS = [400, 500, 600, 700, 800] as const;
 export type DocumentFontWeight = (typeof DOCUMENT_FONT_WEIGHTS)[number];
 
 export const REFERENCE_DOCUMENT_LOGO_SIZE = 120;
-export const DEFAULT_PAGE_MARGIN_MM = 10;
+export const DEFAULT_PAGE_MARGIN_MM = 5;
 export const DOCUMENT_DATE_FORMATS = [
   "yyyy/MM/dd",
   "dd/MM/yyyy",
