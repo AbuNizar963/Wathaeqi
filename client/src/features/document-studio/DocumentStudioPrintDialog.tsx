@@ -196,9 +196,7 @@ function assertEditorPrintTypographyFidelity(
     sourceStyle.fontWeight !== printStyle.fontWeight ||
     sourceStyle.lineHeight !== printStyle.lineHeight
   ) {
-    throw new Error(
-      "اختلف حجم الخط أو خصائصه بين المحرر ونسخة الطباعة."
-    );
+    throw new Error("اختلف حجم الخط أو خصائصه بين المحرر ونسخة الطباعة.");
   }
 }
 
