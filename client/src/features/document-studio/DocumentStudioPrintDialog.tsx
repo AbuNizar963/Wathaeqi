@@ -208,7 +208,10 @@ function assertEditorPrintTypographyFidelity(
       sourceStyle.lineHeight !== printStyle.lineHeight
     ) {
       throw new Error(
-        `اختلف حجم الخط أو خصائصه بين المحرر والطباعة (المحرر: ${sourceSizeMm.toFixed(4)} مم، الطباعة: ${printSizeMm.toFixed(4)} مم).`
+        [
+          "اختلف حجم الخط أو خصائصه بين المحرر والطباعة (المحرر: ",
+          `${sourceSizeMm.toFixed(4)} مم، الطباعة: ${printSizeMm.toFixed(4)} مم).`,
+        ].join("")
       );
     }
   });
