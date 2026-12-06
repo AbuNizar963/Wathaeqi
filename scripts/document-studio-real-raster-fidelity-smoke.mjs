@@ -474,7 +474,12 @@ try {
     Math.abs(
       desktopLayout.editorFontSizeMm - mobileLayout.editorFontSizeMm
     ) <= 0.001,
-    `The editor font size must remain physically identical on mobile and desktop: ${JSON.stringify({ mobile: mobileLayout.editorFontSizeMm, desktop: desktopLayout.editorFontSizeMm })}`
+    `The editor font size must remain physically identical on mobile and desktop: ${JSON.stringify(
+      {
+        mobile: mobileLayout.editorFontSizeMm,
+        desktop: desktopLayout.editorFontSizeMm,
+      }
+    )}`
   );
   assert.ok(
     Math.abs(desktopLayout.editorWidth - mobileLayout.editorWidth) < 0.1,
