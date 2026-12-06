@@ -215,7 +215,9 @@ try {
   assert.deepEqual(mobileLayout.horizontalViolations, []);
   assert.ok(
     Math.abs(mobileLayout.editorFontSizeMm - 4.2333) <= 0.001,
-    `The configured 12pt font must resolve to 4.2333mm: ${mobileLayout.editorFontSizeMm}`
+    `The configured 12pt font must resolve to 4.2333mm: ${
+      mobileLayout.editorFontSizeMm
+    }`
   );
   for (const [side, millimeters] of Object.entries({
     top: 18,
