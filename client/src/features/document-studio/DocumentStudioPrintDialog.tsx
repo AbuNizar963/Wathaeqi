@@ -169,11 +169,55 @@ function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
     .map(([, metric]) => metric);
 }
 
+/** Verify the detached print clone retains the exact physical font size. */
+function assertEditorPrintTypographyFidelity(
+  source: HTMLElement,
+  clone: HTMLElement
+) {
+  const selector = ".document-page-aware-input, .document-page-aware-input *";
+  const sourceNodes = Array.from(
+    source.querySelectorAll<HTMLElement>(selector)
+  );
+  const cloneNodes = Array.from(clone.querySelectorAll<HTMLElement>(selector));
+  if (sourceNodes.length !== cloneNodes.length) {
+    throw new Error("تعذر مطابقة أحجام الخطوط بين المحرر ونسخة الطباعة.");
+  }
+
+  sourceNodes.forEach((sourceNode, index) => {
+    const cloneNode = cloneNodes[index];
+    if (!cloneNode) {
+      throw new Error("تعذر مطابقة حجم الخط في نسخة الطباعة.");
+    }
+    const sourceStyle = window.getComputedStyle(sourceNode);
+    const printStyle = window.getComputedStyle(cloneNode);
+    const sourceSizeMm =
+      (Number.parseFloat(sourceStyle.fontSize) * 25.4) / 96;
+    const printSizeMm =
+      (Number.parseFloat(printStyle.fontSize) * 25.4) / 96;
+    const sizeMismatch =
+      !Number.isFinite(sourceSizeMm) ||
+      !Number.isFinite(printSizeMm) ||
+      Math.abs(sourceSizeMm - printSizeMm) > 0.001;
+
+    if (
+      sizeMismatch ||
+      sourceStyle.fontFamily !== printStyle.fontFamily ||
+      sourceStyle.fontWeight !== printStyle.fontWeight ||
+      sourceStyle.lineHeight !== printStyle.lineHeight
+    ) {
+      throw new Error(
+        `اختلف حجم الخط أو خصائصه بين المحرر والطباعة (المحرر: ${sourceSizeMm.toFixed(4)} مم، الطباعة: ${printSizeMm.toFixed(4)} مم).`
+      );
+    }
+  });
+}
+
 /** Stop export rather than silently print a reflowed or horizontally shifted line. */
 function assertEditorPrintLineFidelity(
   source: HTMLElement,
   clone: HTMLElement
 ) {
+  assertEditorPrintTypographyFidelity(source, clone);
   const sourceLines = getEditorLineMetrics(source);
   if (sourceLines.length === 0) return;
   const cloneLines = getEditorLineMetrics(clone);
