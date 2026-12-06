@@ -118,6 +118,8 @@ try {
     const bottomMargin = Number.parseFloat(style.paddingBottom);
     const leftMargin = Number.parseFloat(style.paddingLeft);
     const editorRect = editor.getBoundingClientRect();
+    const editorFontSizeMm =
+      (Number.parseFloat(getComputedStyle(editor).fontSize) * 25.4) / 96;
     const editorBounds = {
       left: (editorRect.left - sourceRect.left) / scaleX,
       right: (editorRect.right - sourceRect.left) / scaleX,
@@ -156,6 +158,7 @@ try {
       pageHeight,
       previewHeight: source.offsetHeight,
       editorWidth: editorRect.width / scaleX,
+      editorFontSizeMm,
       editorBounds,
       expectedEditorBounds,
       horizontalViolations: horizontalViolations.slice(0, 12),
@@ -210,6 +213,10 @@ try {
     })
   );
   assert.deepEqual(mobileLayout.horizontalViolations, []);
+  assert.ok(
+    Math.abs(mobileLayout.editorFontSizeMm - 4.2333) <= 0.001,
+    "12pt must resolve to 4.2333mm."
+  );
   for (const [side, millimeters] of Object.entries({
     top: 18,
     right: 13,
@@ -412,6 +419,8 @@ try {
     return {
       pageWidth: source.offsetWidth,
       pageHeight: source.offsetHeight,
+      editorFontSizeMm:
+        (Number.parseFloat(getComputedStyle(editor).fontSize) * 25.4) / 96,
       editorWidth:
         editor.getBoundingClientRect().width /
         (source.getBoundingClientRect().width / source.offsetWidth),
@@ -459,6 +468,13 @@ try {
     JSON.stringify(desktopLayout.editorBounds)
   );
   assert.equal(desktopLayout.pageHeight, mobileLayout.previewHeight);
+  const desktopFontSizeDifferenceMm = Math.abs(
+    desktopLayout.editorFontSizeMm - mobileLayout.editorFontSizeMm
+  );
+  assert.ok(
+    desktopFontSizeDifferenceMm <= 0.001,
+    "Mobile and desktop font sizes must match in millimetres."
+  );
   assert.ok(
     Math.abs(desktopLayout.editorWidth - mobileLayout.editorWidth) < 0.1,
     `The physical editor width must be viewport-independent: ${JSON.stringify({ mobile: mobileLayout.editorWidth, desktop: desktopLayout.editorWidth })}`

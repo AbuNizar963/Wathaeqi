@@ -169,11 +169,44 @@ function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
     .map(([, metric]) => metric);
 }
 
+/** Ensure the detached print clone keeps the editor's physical font size. */
+function assertEditorPrintTypographyFidelity(
+  source: HTMLElement,
+  clone: HTMLElement
+) {
+  const sourceEditor = source.querySelector<HTMLElement>(
+    ".document-editor-input"
+  );
+  const printEditor = clone.querySelector<HTMLElement>(
+    ".document-editor-input"
+  );
+  if (!sourceEditor && !printEditor) return;
+  if (!sourceEditor || !printEditor) {
+    throw new Error("تعذر مطابقة حجم الخط بين المحرر والطباعة.");
+  }
+
+  const sourceStyle = window.getComputedStyle(sourceEditor);
+  const printStyle = window.getComputedStyle(printEditor);
+  const sourceSizeMm = (Number.parseFloat(sourceStyle.fontSize) * 25.4) / 96;
+  const printSizeMm = (Number.parseFloat(printStyle.fontSize) * 25.4) / 96;
+  if (
+    !Number.isFinite(sourceSizeMm) ||
+    !Number.isFinite(printSizeMm) ||
+    Math.abs(sourceSizeMm - printSizeMm) > 0.001 ||
+    sourceStyle.fontFamily !== printStyle.fontFamily ||
+    sourceStyle.fontWeight !== printStyle.fontWeight ||
+    sourceStyle.lineHeight !== printStyle.lineHeight
+  ) {
+    throw new Error("اختلف حجم الخط أو خصائصه بين المحرر ونسخة الطباعة.");
+  }
+}
+
 /** Stop export rather than silently print a reflowed or horizontally shifted line. */
 function assertEditorPrintLineFidelity(
   source: HTMLElement,
   clone: HTMLElement
 ) {
+  assertEditorPrintTypographyFidelity(source, clone);
   const sourceLines = getEditorLineMetrics(source);
   if (sourceLines.length === 0) return;
   const cloneLines = getEditorLineMetrics(clone);

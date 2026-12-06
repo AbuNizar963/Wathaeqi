@@ -7,6 +7,7 @@ import DocumentSignatureBlock from "./DocumentSignatureBlock";
 import DocumentWatermark from "./DocumentWatermark";
 import ResponsiveA4Preview from "./ResponsiveA4Preview";
 import { printDocumentStudioVectorDocument } from "./documentStudioVectorPrint";
+import { pointsToCssMillimeters } from "./documentTypography";
 
 const ACCEPTANCE_CONTENT: Record<string, unknown> = {
   type: "doc",
@@ -160,7 +161,7 @@ export default function DocumentStudioPrintHarness() {
               containerClassName="rounded-none border-0 shadow-none"
               textStyle={{
                 fontFamily: "Cairo, sans-serif",
-                fontSize: "12pt",
+                fontSize: pointsToCssMillimeters(12),
                 color: "#0f172a",
               }}
             />
