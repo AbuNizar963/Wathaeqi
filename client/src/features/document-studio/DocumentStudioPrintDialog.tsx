@@ -112,16 +112,24 @@ function preserveEditorPrintTypography(
   });
 }
 
-/** Count visible non-whitespace code points on each rendered editor line. */
-function getEditorLineCharacterCounts(page: HTMLElement): number[] {
+type EditorLineMetric = {
+  characters: number;
+  left: number;
+  right: number;
+};
+
+/** Measure visible characters and horizontal bounds on each rendered line. */
+function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
   const editor = page.querySelector<HTMLElement>(".document-page-aware-input");
   if (!editor) return [];
   const transform = new DOMMatrixReadOnly(
     window.getComputedStyle(page).transform
   );
+  const scaleX = Math.max(0.01, Math.abs(transform.a) || 1);
   const scaleY = Math.max(0.01, Math.abs(transform.d) || 1);
+  const pageRect = page.getBoundingClientRect();
   const editorTop = editor.getBoundingClientRect().top;
-  const counts = new Map<number, number>();
+  const lines = new Map<number, EditorLineMetric>();
   const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
 
   while (walker.nextNode()) {
@@ -133,13 +141,22 @@ function getEditorLineCharacterCounts(page: HTMLElement): number[] {
       const codePoint = value.codePointAt(offset);
       const length = codePoint !== undefined && codePoint > 0xffff ? 2 : 1;
       const character = value.slice(offset, offset + length);
-      if (!/\s/u.test(character)) {
+      if (!/\\s/u.test(character)) {
         range.setStart(node, offset);
         range.setEnd(node, offset + length);
         const rect = range.getBoundingClientRect();
         if (rect.width > 0 && rect.height > 0) {
           const key = Math.round((rect.top - editorTop) / scaleY);
-          counts.set(key, (counts.get(key) || 0) + 1);
+          const left = (rect.left - pageRect.left) / scaleX;
+          const right = (rect.right - pageRect.left) / scaleX;
+          const metric = lines.get(key);
+          if (metric) {
+            metric.characters += 1;
+            metric.left = Math.min(metric.left, left);
+            metric.right = Math.max(metric.right, right);
+          } else {
+            lines.set(key, { characters: 1, left, right });
+          }
         }
       }
       offset += length;
@@ -147,25 +164,33 @@ function getEditorLineCharacterCounts(page: HTMLElement): number[] {
     range.detach();
   }
 
-  return Array.from(counts.entries())
+  return Array.from(lines.entries())
     .sort((left, right) => left[0] - right[0])
-    .map(([, count]) => count);
+    .map(([, metric]) => metric);
 }
 
-/** Stop export rather than silently print a reflowed or truncated final line. */
+/** Stop export rather than silently print a reflowed or horizontally shifted line. */
 function assertEditorPrintLineFidelity(
   source: HTMLElement,
   clone: HTMLElement
 ) {
-  const sourceLines = getEditorLineCharacterCounts(source);
+  const sourceLines = getEditorLineMetrics(source);
   if (sourceLines.length === 0) return;
-  const cloneLines = getEditorLineCharacterCounts(clone);
+  const cloneLines = getEditorLineMetrics(clone);
   const hasDifferentLineLayout =
     sourceLines.length !== cloneLines.length ||
-    sourceLines.some((count, index) => count !== cloneLines[index]);
+    sourceLines.some((line, index) => {
+      const printLine = cloneLines[index];
+      return (
+        !printLine ||
+        line.characters !== printLine.characters ||
+        Math.abs(line.left - printLine.left) > 1 ||
+        Math.abs(line.right - printLine.right) > 1
+      );
+    });
   if (hasDifferentLineLayout) {
     throw new Error(
-      "اختلف التفاف النص بين المعاينة ونسخة الطباعة؛ أُوقف التصدير لحماية الأحرف من الفقد."
+      "اختلف التفاف النص أو موضع نهايات السطور بين المعاينة ونسخة الطباعة؛ أُوقف التصدير لحماية تطابق التخطيط."
     );
   }
 }
