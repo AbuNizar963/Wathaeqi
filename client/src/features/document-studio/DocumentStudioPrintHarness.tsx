@@ -157,6 +157,7 @@ export default function DocumentStudioPrintHarness() {
               content={content}
               onChange={setContent}
               editable
+              containerClassName="rounded-none border-0 shadow-none"
               textStyle={{
                 fontFamily: "Cairo, sans-serif",
                 fontSize: "12pt",
