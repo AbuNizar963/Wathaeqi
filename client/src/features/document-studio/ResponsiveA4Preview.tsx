@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { PlatformDocumentSettings } from "@shared/features/platform-settings/platformDocumentSettings";
 import DocumentFrameDecoration from "./DocumentFrameDecoration";
-import { getDocumentPagePaddingPt } from "./documentPageMargins";
+import { getDocumentPagePaddingMm } from "./documentPageMargins";
 import {
   A4_PREVIEW_PAGE_HEIGHT,
   A4_PREVIEW_WIDTH,
@@ -147,7 +147,7 @@ export default function ResponsiveA4Preview({
     };
   }, [pageRef]);
 
-  const pagePadding = getDocumentPagePaddingPt(settings);
+  const pagePadding = getDocumentPagePaddingMm(settings);
   return (
     <div
       ref={viewportRef}

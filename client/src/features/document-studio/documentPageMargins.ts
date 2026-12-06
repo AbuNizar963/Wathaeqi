@@ -24,6 +24,14 @@ function normalizePageMargin(value: unknown): number {
   return millimetersToPoints(millimeters);
 }
 
+function normalizePageMarginMm(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return DEFAULT_PAGE_MARGIN_MM;
+  }
+
+  return Math.min(MAX_PAGE_MARGIN_MM, Math.max(0, value));
+}
+
 /**
  * Convert the existing document-settings margins to physical typographic
  * points. This is the single source used by the A4 editor/preview and the
@@ -50,4 +58,22 @@ export function getDocumentPagePaddingPt(
     `${margins.bottom.toFixed(6)}pt`,
     `${margins.left.toFixed(6)}pt`,
   ].join(" ");
+}
+
+/**
+ * Serialize the same four settings in their original physical unit. Keeping
+ * the page padding in millimeters avoids a unit round-trip when the browser
+ * lays out and prints the A4 page.
+ */
+export function getDocumentPagePaddingMm(
+  settings?: Partial<PlatformDocumentSettings> | null
+): string {
+  return [
+    normalizePageMarginMm(settings?.pageMarginTopMm),
+    normalizePageMarginMm(settings?.pageMarginRightMm),
+    normalizePageMarginMm(settings?.pageMarginBottomMm),
+    normalizePageMarginMm(settings?.pageMarginLeftMm),
+  ]
+    .map(value => `${value.toFixed(6)}mm`)
+    .join(" ");
 }

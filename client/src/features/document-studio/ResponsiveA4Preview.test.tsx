@@ -54,7 +54,7 @@ describe("ResponsiveA4Preview", () => {
     expect(markup).toContain('viewBox="0 0 794 1123"');
   });
 
-  it("applies the configured four-sided document margins in typographic points", () => {
+  it("applies the configured four-sided document margins in millimeters", () => {
     const markup = renderToStaticMarkup(
       <ResponsiveA4Preview
         settings={{
@@ -70,7 +70,7 @@ describe("ResponsiveA4Preview", () => {
     );
 
     expect(markup).toContain(
-      "padding:36.000000pt 72.000000pt 14.173228pt 0.000000pt"
+      "padding:12.700000mm 25.400000mm 5.000000mm 0.000000mm"
     );
   });
 
