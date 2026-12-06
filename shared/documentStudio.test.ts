@@ -127,6 +127,33 @@ describe("Document Studio Appwrite content codecs", () => {
     expect(restored).toEqual(template);
   });
 
+  it("preserves a whitespace-only document number through the Appwrite content codec", () => {
+    const document = {
+      content: { type: "doc", content: [{ type: "paragraph" }] },
+      organizationId: "org-1",
+      templateFieldsSnapshot: [],
+      subject: " ",
+      fieldValues: {},
+      serialNumber: 0,
+      serialCode: "",
+      documentDate: "2026-12-06T00:00:00.000Z",
+      status: "draft" as const,
+      file: null,
+      templateId: null,
+      templateRevision: null,
+      issuedAt: null,
+      archivedAt: null,
+    };
+
+    const encoded = encodeOfficialDocumentStorageContent(document);
+    const restored = decodeOfficialDocumentStorageContent(
+      encoded,
+      "2026-12-06T00:00:00.000Z"
+    );
+
+    expect(restored.subject).toBe(" ");
+  });
+
   it("preserves existing HTML documents without rewriting them", () => {
     const legacyHtml = '<p dir="rtl">وثيقة محفوظة</p>';
     const restored = decodeOfficialDocumentStorageContent(
