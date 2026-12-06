@@ -215,8 +215,7 @@ try {
   assert.deepEqual(mobileLayout.horizontalViolations, []);
   assert.ok(
     Math.abs(mobileLayout.editorFontSizeMm - 4.2333) <= 0.001,
-    "The configured 12pt font must resolve to 4.2333mm: " +
-      mobileLayout.editorFontSizeMm
+    "12pt must resolve to 4.2333mm."
   );
   for (const [side, millimeters] of Object.entries({
     top: 18,
@@ -473,13 +472,7 @@ try {
     Math.abs(
       desktopLayout.editorFontSizeMm - mobileLayout.editorFontSizeMm
     ) <= 0.001,
-    [
-      "The editor font size must remain physically identical on mobile and desktop:",
-      JSON.stringify({
-        mobile: mobileLayout.editorFontSizeMm,
-        desktop: desktopLayout.editorFontSizeMm,
-      }),
-    ].join(" ")
+    "Mobile and desktop font sizes must match in millimetres."
   );
   assert.ok(
     Math.abs(desktopLayout.editorWidth - mobileLayout.editorWidth) < 0.1,
