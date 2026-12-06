@@ -3,7 +3,7 @@ const MAX_DOTTED_GUIDE_EXTRA_LETTER_SPACING_PX = 2;
 
 /** Recognize long dot-only paragraphs used as writable form guides. */
 export function isDottedGuideLine(value: string): boolean {
-  return /^\\s*\\.{64,}\\s*$/u.test(value);
+  return /^\s*\.{64,}\s*$/u.test(value);
 }
 
 /**
