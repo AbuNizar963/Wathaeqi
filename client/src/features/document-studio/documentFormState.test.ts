@@ -41,7 +41,6 @@ describe("document number handwritten placeholder", () => {
     expect(resolveDisplayedDocumentNumber("", "")).toBe("");
     expect(resolveDisplayedDocumentNumber(" ", "DOC-123")).toBe("DOC-123");
   });
-  });
 });
 
 describe("document metadata whitespace persistence", () => {
