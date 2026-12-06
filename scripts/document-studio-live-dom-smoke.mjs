@@ -179,7 +179,7 @@ try {
       editor,
       editor.parentElement,
       editor.parentElement?.parentElement,
-    ].filter((element): element is HTMLElement => element instanceof HTMLElement);
+    ].filter(element => element instanceof HTMLElement);
     return {
       expectedLeft,
       expectedRight,
