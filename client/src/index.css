@@ -1013,6 +1013,11 @@
   display: block;
 }
 
+/* The studio page already owns the A4 margins; do not inset the text again. */
+.document-plain-editor.rounded-none {
+  border-width: 0;
+}
+
 .document-page-aware-input {
   padding: 0 !important;
   border: 0;
