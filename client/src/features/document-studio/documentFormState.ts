@@ -26,6 +26,14 @@ export function makeDocumentNumber(value: string): string {
 }
 
 /**
+ * Restore the saved number field without collapsing its intentional
+ * whitespace-only placeholder when a draft is reopened.
+ */
+export function restoreDocumentNumberInputValue(value: string): string {
+  return value.length > 0 && !value.trim() ? " " : value;
+}
+
+/**
  * Restore a saved date into the editor without losing the intentional
  * whitespace-only placeholder used to keep the date row visible.
  */
