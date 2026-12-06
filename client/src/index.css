@@ -2273,8 +2273,7 @@ html {
  */
 .document-a4-page .document-plain-editor,
 .document-a4-page .document-page-aware-surface,
-.document-a4-page .document-page-aware-input
-{
+.document-a4-page .document-page-aware-input {
   display: block;
   box-sizing: border-box !important;
   width: 100% !important;
