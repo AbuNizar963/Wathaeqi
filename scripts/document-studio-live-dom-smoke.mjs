@@ -204,15 +204,21 @@ try {
   });
   const geometryDetails = JSON.stringify(editorContentBox);
   assert.ok(
-    Math.abs(editorContentBox.editorLeft - editorContentBox.expectedLeft) <= 1,
+    Math.abs(
+      editorContentBox.editorLeft - editorContentBox.expectedLeft
+    ) <= 1,
     `Editor starts inside the page margins: ${geometryDetails}`
   );
   assert.ok(
-    Math.abs(editorContentBox.editorRight - editorContentBox.expectedRight) <= 1,
+    Math.abs(
+      editorContentBox.editorRight - editorContentBox.expectedRight
+    ) <= 1,
     `Editor ends inside the page margins: ${geometryDetails}`
   );
   assert.ok(
-    Math.abs(editorContentBox.editorWidth - editorContentBox.pageContentWidth) <= 1,
+    Math.abs(
+      editorContentBox.editorWidth - editorContentBox.pageContentWidth
+    ) <= 1,
     `Editor width differs from the A4 content width: ${geometryDetails}`
   );
   console.log(
