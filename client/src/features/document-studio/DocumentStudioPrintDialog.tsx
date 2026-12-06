@@ -190,10 +190,8 @@ function assertEditorPrintTypographyFidelity(
     }
     const sourceStyle = window.getComputedStyle(sourceNode);
     const printStyle = window.getComputedStyle(cloneNode);
-    const sourceSizeMm =
-      (Number.parseFloat(sourceStyle.fontSize) * 25.4) / 96;
-    const printSizeMm =
-      (Number.parseFloat(printStyle.fontSize) * 25.4) / 96;
+    const sourceSizeMm = (Number.parseFloat(sourceStyle.fontSize) * 25.4) / 96;
+    const printSizeMm = (Number.parseFloat(printStyle.fontSize) * 25.4) / 96;
     const sizeMismatch =
       !Number.isFinite(sourceSizeMm) ||
       !Number.isFinite(printSizeMm) ||
