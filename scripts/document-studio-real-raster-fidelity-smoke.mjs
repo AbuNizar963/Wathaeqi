@@ -195,27 +195,21 @@ try {
     0,
     `Text must respect all repeated vertical margins: ${JSON.stringify(mobileLayout.violations)}`
   );
-  assert.ok(
+  const mobileEditorBoundsMatch =
     Math.abs(
       mobileLayout.editorBounds.left - mobileLayout.expectedEditorBounds.left
     ) < 0.75 &&
-      Math.abs(
-        mobileLayout.editorBounds.right - mobileLayout.expectedEditorBounds.right
-      ) < 0.75,
-    `The live editor must fill the exact horizontal A4 content box: ${JSON.stringify(
-      {
-        actual: mobileLayout.editorBounds,
-        expected: mobileLayout.expectedEditorBounds,
-      }
-    )}`
+    Math.abs(
+      mobileLayout.editorBounds.right - mobileLayout.expectedEditorBounds.right
+    ) < 0.75;
+  assert.ok(
+    mobileEditorBoundsMatch,
+    JSON.stringify({
+      actual: mobileLayout.editorBounds,
+      expected: mobileLayout.expectedEditorBounds,
+    })
   );
-  assert.equal(
-    mobileLayout.horizontalViolations.length,
-    0,
-    `Text lines must remain inside both configured horizontal margins: ${JSON.stringify(
-      mobileLayout.horizontalViolations
-    )}`
-  );
+  assert.deepEqual(mobileLayout.horizontalViolations, []);
   for (const [side, millimeters] of Object.entries({
     top: 18,
     right: 13,
@@ -452,17 +446,14 @@ try {
     };
   });
   assert.equal(desktopLayout.pageWidth, mobileLayout.pageWidth);
-  assert.ok(
+  const desktopEditorBoundsMatch =
     Math.abs(
       desktopLayout.editorBounds.left - desktopLayout.editorBounds.expectedLeft
     ) < 0.75 &&
-      Math.abs(
-        desktopLayout.editorBounds.right - desktopLayout.editorBounds.expectedRight
-      ) < 0.75,
-    `Desktop editor bounds must match the configured A4 content box: ${JSON.stringify(
-      desktopLayout.editorBounds
-    )}`
-  );
+    Math.abs(
+      desktopLayout.editorBounds.right - desktopLayout.editorBounds.expectedRight
+    ) < 0.75;
+  assert.ok(desktopEditorBoundsMatch, JSON.stringify(desktopLayout.editorBounds));
   assert.equal(desktopLayout.pageHeight, mobileLayout.previewHeight);
   assert.ok(
     Math.abs(desktopLayout.editorWidth - mobileLayout.editorWidth) < 0.1,
