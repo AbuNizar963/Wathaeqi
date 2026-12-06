@@ -451,9 +451,13 @@ try {
       desktopLayout.editorBounds.left - desktopLayout.editorBounds.expectedLeft
     ) < 0.75 &&
     Math.abs(
-      desktopLayout.editorBounds.right - desktopLayout.editorBounds.expectedRight
+      desktopLayout.editorBounds.right -
+        desktopLayout.editorBounds.expectedRight
     ) < 0.75;
-  assert.ok(desktopEditorBoundsMatch, JSON.stringify(desktopLayout.editorBounds));
+  assert.ok(
+    desktopEditorBoundsMatch,
+    JSON.stringify(desktopLayout.editorBounds)
+  );
   assert.equal(desktopLayout.pageHeight, mobileLayout.previewHeight);
   assert.ok(
     Math.abs(desktopLayout.editorWidth - mobileLayout.editorWidth) < 0.1,
