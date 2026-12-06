@@ -202,19 +202,23 @@ try {
       }),
     };
   });
+  const geometryDetails = JSON.stringify(editorContentBox);
   assert.ok(
     Math.abs(editorContentBox.editorLeft - editorContentBox.expectedLeft) <= 1,
-    `The editor starts inside the A4 content margin: ${JSON.stringify(editorContentBox)}`
+    `Editor starts inside the page margins: ${geometryDetails}`
   );
   assert.ok(
     Math.abs(editorContentBox.editorRight - editorContentBox.expectedRight) <= 1,
-    `The editor ends inside the A4 content margin: ${JSON.stringify(editorContentBox)}`
+    `Editor ends inside the page margins: ${geometryDetails}`
   );
   assert.ok(
     Math.abs(editorContentBox.editorWidth - editorContentBox.pageContentWidth) <= 1,
-    `The editor width must equal the A4 page content width: ${JSON.stringify(editorContentBox)}`
+    `Editor width differs from the A4 content width: ${geometryDetails}`
   );
-  console.log("Exact A4 editor content-box alignment passed:", JSON.stringify(editorContentBox));
+  console.log(
+    "Exact A4 editor content-box alignment passed:",
+    JSON.stringify(editorContentBox)
+  );
 
   const sourceBefore = await page.evaluate(() => {
     const source = document.querySelector(".document-a4-preview-page");
