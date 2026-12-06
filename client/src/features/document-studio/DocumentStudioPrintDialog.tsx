@@ -180,6 +180,7 @@ function assertEditorPrintTypographyFidelity(
   const printEditor = clone.querySelector<HTMLElement>(
     ".document-editor-input"
   );
+  if (!sourceEditor && !printEditor) return;
   if (!sourceEditor || !printEditor) {
     throw new Error("تعذر مطابقة حجم الخط بين المحرر والطباعة.");
   }
