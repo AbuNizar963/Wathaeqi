@@ -7,6 +7,7 @@ import {
   parseDocumentDate,
   restoreDocumentDateInputValue,
   restoreDocumentNumberInputValue,
+  resolveDisplayedDocumentNumber,
 } from "./documentFormState";
 
 const saved = {
@@ -32,6 +33,13 @@ describe("document number handwritten placeholder", () => {
     expect(makeDocumentNumber("123")).toBe("123");
     expect(makeDocumentNumber("12 34")).toBe("12 34");
     expect(makeDocumentNumber(" 123 ")).toBe("123");
+  });
+
+  it("keeps a saved one-space placeholder visible until a serial code is assigned", () => {
+    expect(resolveDisplayedDocumentNumber(" ", "")).toBe(" ");
+    expect(resolveDisplayedDocumentNumber("   ", "")).toBe(" ");
+    expect(resolveDisplayedDocumentNumber("", "")).toBe("");
+    expect(resolveDisplayedDocumentNumber(" ", "DOC-123")).toBe("DOC-123");
   });
 });
 

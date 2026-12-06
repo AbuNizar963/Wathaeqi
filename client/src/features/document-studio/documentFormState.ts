@@ -26,6 +26,17 @@ export function makeDocumentNumber(value: string): string {
 }
 
 /**
+ * Prefer an assigned serial code, but retain the saved manual placeholder
+ * whenever the document has no generated serial code yet.
+ */
+export function resolveDisplayedDocumentNumber(
+  subject: string,
+  serialCode: string
+): string {
+  return serialCode.trim() ? serialCode : makeDocumentNumber(subject);
+}
+
+/**
  * Restore the saved number field without collapsing its intentional
  * whitespace-only placeholder when a draft is reopened.
  */
