@@ -66,6 +66,11 @@ describe("Document Studio vector print CSS", () => {
     expect(css).toContain("margin: 12mm 8mm 10mm 15mm");
     expect(css).toContain(".document-studio-vector-pagination-table");
     expect(css).toContain("width: 100% !important");
+    expect(css).toContain(
+      ".document-editor-print-copy.document-page-aware-input > p"
+    );
+    expect(css).toContain("inline-size: 100% !important");
+    expect(css).toContain("max-inline-size: 100% !important");
     expect(css.match(/left: -15mm !important;/g)).toHaveLength(2);
     expect(css.match(/width: 297mm !important;/g)).toHaveLength(2);
     expect(css.match(/height: 210mm !important;/g)).toHaveLength(2);
