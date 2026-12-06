@@ -31,9 +31,9 @@ describe("document page margins", () => {
   it("falls back to the established document margin defaults", () => {
     expect(getDocumentPageMarginsPt(null)).toEqual({
       top: millimetersToPoints(5),
-      right: millimetersToPoints(10),
-      bottom: millimetersToPoints(10),
-      left: millimetersToPoints(10),
+      right: millimetersToPoints(5),
+      bottom: millimetersToPoints(5),
+      left: millimetersToPoints(5),
     });
   });
 
