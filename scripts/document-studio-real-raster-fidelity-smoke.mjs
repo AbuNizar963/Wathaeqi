@@ -468,10 +468,11 @@ try {
     JSON.stringify(desktopLayout.editorBounds)
   );
   assert.equal(desktopLayout.pageHeight, mobileLayout.previewHeight);
+  const desktopFontSizeDifferenceMm = Math.abs(
+    desktopLayout.editorFontSizeMm - mobileLayout.editorFontSizeMm
+  );
   assert.ok(
-    Math.abs(
-      desktopLayout.editorFontSizeMm - mobileLayout.editorFontSizeMm
-    ) <= 0.001,
+    desktopFontSizeDifferenceMm <= 0.001,
     "Mobile and desktop font sizes must match in millimetres."
   );
   assert.ok(
