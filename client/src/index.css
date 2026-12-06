@@ -1004,7 +1004,21 @@
   inline-size: 100%;
   max-inline-size: 100%;
   min-inline-size: 0;
-  margin-inline: 0;
+  margin-inline: 0 !important;
+}
+
+/*
+ * The A4 page padding is the only horizontal margin source. Explicitly clear
+ * inline padding and borders from every editor layer so neither the editable
+ * surface nor its ProseMirror/textarea child silently narrows the text column.
+ */
+.document-plain-editor.rounded-none,
+.document-page-aware-surface,
+.document-page-aware-input,
+.document-editor-input,
+.document-editor-copy {
+  padding-inline: 0 !important;
+  border-inline-width: 0 !important;
 }
 
 .document-page-aware-surface,
@@ -1019,7 +1033,7 @@
 }
 
 .document-page-aware-input {
-  padding: 0 !important;
+  padding-block: 0 !important;
   border: 0;
 }
 
