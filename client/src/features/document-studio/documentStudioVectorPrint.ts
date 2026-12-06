@@ -679,7 +679,10 @@ export function createDocumentStudioVectorPrintClone(
       .querySelectorAll(
         ".document-watermark-layer .page-watermark:not(:first-child)"
       )
-      .forEach(node => node.remove());
+      .forEach(node => {
+        if (typeof node.remove === "function") node.remove();
+        else node.parentNode?.removeChild(node);
+      });
 
     clone
       .querySelectorAll<SVGSVGElement>("svg[data-document-frame]")

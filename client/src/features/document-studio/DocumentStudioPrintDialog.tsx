@@ -21,6 +21,7 @@ import PrintSettingsPanel from "../document-library/PrintSettingsPanel";
 import { applyDocumentPrintVisibility } from "./documentPrintSections";
 import { getA4SourcePageBounds, type A4LineBox } from "./documentPageLayout";
 import {
+  freezeDocumentEditorLineLayout,
   showDocumentEditorPrintCopies,
   syncDocumentEditorTextareaValues,
 } from "./documentEditorPrintLayout";
@@ -429,6 +430,7 @@ export async function renderA4Pages(
         }
       );
       preserveEditorPrintTypography(element, pageClone);
+      freezeDocumentEditorLineLayout(element, pageClone);
       viewport.appendChild(pageClone);
       // A line-aware page break may sit above the nominal A4 edge. The capture
       // viewport stays a full sheet, so mask the unused tail or the next line

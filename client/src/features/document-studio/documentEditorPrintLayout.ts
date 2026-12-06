@@ -204,3 +204,85 @@ export function syncDocumentEditorTextareaValues(
     clonedInput.style.caretColor = "transparent";
   });
 }
+
+/**
+ * Freeze the line wrapping produced by the live ProseMirror editor before a
+ * detached SVG/canvas/print clone is measured. Detached DOM trees can receive
+ * a slightly different font or fractional width and consequently re-wrap a
+ * long paragraph. That is especially visible with repeated punctuation and
+ * Arabic text. Plain paragraphs are converted to explicit visual line breaks
+ * in the clone only; the saved document and the live editor are untouched.
+ */
+export function freezeDocumentEditorLineLayout(
+  source: HTMLElement,
+  clone: HTMLElement
+): void {
+  if (
+    typeof source.querySelectorAll !== "function" ||
+    typeof clone.querySelectorAll !== "function"
+  ) {
+    return;
+  }
+  const sourceEditorNodes = source.querySelectorAll<HTMLElement>(
+    ".document-page-aware-input:not(textarea)"
+  );
+  const clonedEditorNodes = clone.querySelectorAll<HTMLElement>(
+    ".document-page-aware-input:not(textarea)"
+  );
+  if (!sourceEditorNodes || !clonedEditorNodes) return;
+  const sourceEditors = Array.from(sourceEditorNodes);
+  const clonedEditors = Array.from(clonedEditorNodes);
+  if (sourceEditors.length !== clonedEditors.length) return;
+
+  sourceEditors.forEach((sourceEditor, editorIndex) => {
+    const cloneEditor = clonedEditors[editorIndex];
+    if (!cloneEditor) return;
+    const sourceBlockNodes = sourceEditor.querySelectorAll<HTMLElement>(
+      ":scope > p, :scope > h1, :scope > h2, :scope > h3"
+    );
+    const cloneBlockNodes = cloneEditor.querySelectorAll<HTMLElement>(
+      ":scope > p, :scope > h1, :scope > h2, :scope > h3"
+    );
+    if (!sourceBlockNodes || !cloneBlockNodes) return;
+    const sourceBlocks = Array.from(sourceBlockNodes);
+    const cloneBlocks = Array.from(cloneBlockNodes);
+    if (sourceBlocks.length !== cloneBlocks.length) return;
+
+    sourceBlocks.forEach((sourceBlock, blockIndex) => {
+      const cloneBlock = cloneBlocks[blockIndex];
+      if (!cloneBlock || sourceBlock.children.length > 0) return;
+      const text = sourceBlock.textContent ?? "";
+      if (!text || cloneBlock.textContent !== text) return;
+
+      const sourceRect = sourceEditor.getBoundingClientRect();
+      const walker = document.createTreeWalker(sourceBlock, NodeFilter.SHOW_TEXT);
+      const lineKeys: number[] = [];
+      let node: Node | null;
+      while ((node = walker.nextNode())) {
+        const value = node.nodeValue ?? "";
+        for (let offset = 0; offset < value.length; offset += 1) {
+          const range = document.createRange();
+          range.setStart(node, offset);
+          range.setEnd(node, offset + 1);
+          const rect = range.getBoundingClientRect();
+          lineKeys.push(Math.round((rect.top - sourceRect.top) * 2) / 2);
+          range.detach();
+        }
+      }
+      if (lineKeys.length !== text.length) return;
+
+      const fragment = document.createDocumentFragment();
+      let chunk = "";
+      for (let index = 0; index < text.length; index += 1) {
+        if (index > 0 && lineKeys[index] !== lineKeys[index - 1]) {
+          if (chunk) fragment.append(document.createTextNode(chunk));
+          fragment.append(document.createElement("br"));
+          chunk = "";
+        }
+        chunk += text[index];
+      }
+      if (chunk) fragment.append(document.createTextNode(chunk));
+      cloneBlock.replaceChildren(fragment);
+    });
+  });
+}
