@@ -982,9 +982,44 @@
 }
 
 .document-a4-page > :not(style):not(.document-watermark-layer) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
   min-width: 0;
   position: relative;
   z-index: 2;
+}
+
+/*
+ * The editable surface, its ProseMirror node, and the print-copy fallback must
+ * share the exact content box reserved by the A4 page padding. Explicit logical
+ * sizing avoids intrinsic-width differences between mobile and desktop
+ * browsers, and prevents a narrower editor from wrapping earlier than print.
+ */
+.document-plain-editor,
+.document-page-aware-surface,
+.document-page-aware-input,
+.document-editor-copy {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  margin-inline: 0;
+}
+
+.document-page-aware-surface,
+.document-page-aware-input,
+.document-editor-copy {
+  display: block;
+}
+
+.document-page-aware-input {
+  padding: 0 !important;
+  border: 0;
+}
+
+.document-editor-copy {
+  overflow-wrap: anywhere;
 }
 
 .document-watermark-layer {
