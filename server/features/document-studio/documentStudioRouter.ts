@@ -136,18 +136,13 @@ const fieldValuesSchema = z.record(
   z.string().max(10000)
 );
 
-function preserveWhitespaceSubject(value: string): string {
-  if (value.length === 0) return "";
-  return value.trim() || " ";
-}
-
 const documentWriteSchema = z.object({
   title: z.string().trim().min(1).max(256),
   category: z.string().trim().min(1).max(100),
   subject: z
     .string()
     .max(256)
-    .transform(preserveWhitespaceSubject)
+    .transform(value => (value.length > 0 && !value.trim() ? " " : value.trim()))
     .default(""),
   content: editorDocumentSchema,
   fieldValues: fieldValuesSchema.default({}),
@@ -473,7 +468,7 @@ export const documentStudioRouter = router({
         subject: z
           .string()
           .max(256)
-          .transform(preserveWhitespaceSubject)
+          .transform(value => (value.length > 0 && !value.trim() ? " " : value.trim()))
           .default(""),
         documentDate: z
           .union([z.string().datetime(), z.literal(" ")])
