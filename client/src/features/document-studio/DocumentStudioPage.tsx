@@ -953,7 +953,7 @@ export default function DocumentStudioPage() {
           )
         : documentContent;
   const displayedDocumentNumber = resolveDisplayedDocumentNumber(
-    selectedDocument?.subject ?? documentSubject,
+    documentSubject,
     selectedDocument?.serialCode ?? ""
   );
   const logoUrl = settings?.logoUrl ?? null;
