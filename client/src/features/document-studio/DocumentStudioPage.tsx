@@ -87,6 +87,7 @@ import {
   parseDocumentDate,
   restoreDocumentDateInputValue,
   restoreDocumentNumberInputValue,
+  resolveDisplayedDocumentNumber,
 } from "./documentFormState";
 import { applyDocumentTemplateVariables } from "../../../../shared/documentTemplateVariables";
 import { importDocxTemplate } from "./docxTemplateImporter";
@@ -951,10 +952,10 @@ export default function DocumentStudioPage() {
             getDocumentSystemVariables()
           )
         : documentContent;
-  const displayedDocumentNumber =
-    selectedDocument && selectedDocument.status !== "draft"
-      ? selectedDocument.serialCode
-      : makeDocumentNumber(documentSubject);
+  const displayedDocumentNumber = resolveDisplayedDocumentNumber(
+    selectedDocument?.subject ?? documentSubject,
+    selectedDocument?.serialCode ?? ""
+  );
   const logoUrl = settings?.logoUrl ?? null;
   const documentWatermarkText =
     platformDocumentSettings.data?.watermarkText?.replace(/^وثائقي$/, "") ?? "";
