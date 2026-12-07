@@ -3,7 +3,10 @@ import { chromium } from "playwright-core";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 const baseUrl = process.env.DOCUMENT_STUDIO_TEST_URL ?? "http://127.0.0.1:4174";
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({
+  headless: true,
+  args: ["--disable-web-security"],
+});
 const context = await browser.newContext({ serviceWorkers: "block" });
 
 function normalizeArabicPdfText(value) {
