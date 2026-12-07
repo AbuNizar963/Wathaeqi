@@ -171,10 +171,6 @@ export default function PaginatedPlainTextEditor({
     if (!editor) return;
     const root = editor.view.dom;
     const ownerDocument = root.ownerDocument;
-    const canvas = ownerDocument.createElement("canvas");
-    const context = canvas.getContext("2d");
-    if (!context) return;
-
     const applyDottedGuideLayout = () => {
       for (const paragraph of Array.from(root.querySelectorAll("p"))) {
         paragraph.style.removeProperty("letter-spacing");
@@ -184,7 +180,10 @@ export default function PaginatedPlainTextEditor({
 
         const style = ownerDocument.defaultView?.getComputedStyle(paragraph);
         if (!style) continue;
-        context.font = style.font;
+        const range = ownerDocument.createRange();
+        range.selectNodeContents(paragraph);
+        const textWidth = range.getBoundingClientRect().width;
+        range.detach();
         const padding =
           (Number.parseFloat(style.paddingLeft) || 0) +
           (Number.parseFloat(style.paddingRight) || 0);
@@ -194,7 +193,7 @@ export default function PaginatedPlainTextEditor({
             ? 0
             : Number.parseFloat(style.letterSpacing) || 0;
         const letterSpacing = getDottedGuideLetterSpacing(
-          context.measureText(dots).width,
+          textWidth,
           availableWidth,
           dots.length,
           baseLetterSpacing
