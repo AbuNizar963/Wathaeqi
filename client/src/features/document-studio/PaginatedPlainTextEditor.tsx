@@ -210,7 +210,8 @@ export default function PaginatedPlainTextEditor({
       ? new ResizeObserverConstructor(applyDottedGuideLayout)
       : null;
     resizeObserver?.observe(root);
-    const MutationObserverConstructor = ownerDocument.defaultView?.MutationObserver;
+    const MutationObserverConstructor =
+      ownerDocument.defaultView?.MutationObserver;
     const mutationObserver = MutationObserverConstructor
       ? new MutationObserverConstructor(applyDottedGuideLayout)
       : null;
