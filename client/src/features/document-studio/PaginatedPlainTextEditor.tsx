@@ -206,16 +206,34 @@ export default function PaginatedPlainTextEditor({
 
     applyDottedGuideLayout();
     const ResizeObserverConstructor = ownerDocument.defaultView?.ResizeObserver;
-    const observer = ResizeObserverConstructor
+    const resizeObserver = ResizeObserverConstructor
       ? new ResizeObserverConstructor(applyDottedGuideLayout)
       : null;
-    observer?.observe(root);
+    resizeObserver?.observe(root);
+    const MutationObserverConstructor = ownerDocument.defaultView?.MutationObserver;
+    const mutationObserver = MutationObserverConstructor
+      ? new MutationObserverConstructor(applyDottedGuideLayout)
+      : null;
+    mutationObserver?.observe(root, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    editor.on("update", applyDottedGuideLayout);
     root.addEventListener("input", applyDottedGuideLayout);
+    const animationFrame = ownerDocument.defaultView?.requestAnimationFrame(
+      applyDottedGuideLayout
+    );
     void ownerDocument.fonts?.ready.then(applyDottedGuideLayout);
 
     return () => {
-      observer?.disconnect();
+      resizeObserver?.disconnect();
+      mutationObserver?.disconnect();
+      editor.off("update", applyDottedGuideLayout);
       root.removeEventListener("input", applyDottedGuideLayout);
+      if (animationFrame !== undefined) {
+        ownerDocument.defaultView?.cancelAnimationFrame(animationFrame);
+      }
     };
   }, [content, editor, text]);
 
