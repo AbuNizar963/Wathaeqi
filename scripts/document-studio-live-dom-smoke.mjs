@@ -154,8 +154,9 @@ try {
 
   await page.evaluate(async () => {
     await import("/src/index.css");
-    const harness =
-      await import("/src/features/document-studio/DocumentStudioPrintHarness.tsx");
+    const harness = await import(
+      "/src/features/document-studio/DocumentStudioPrintHarness.tsx"
+    );
     const container = document.createElement("div");
     container.id = "document-studio-live-print-test";
     document.body.append(container);
