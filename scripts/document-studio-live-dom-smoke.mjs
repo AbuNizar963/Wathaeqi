@@ -92,6 +92,7 @@ try {
   }
 
   const page = await context.newPage();
+  page.setDefaultTimeout(15_000);
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   page.on("console", message => {
@@ -126,7 +127,6 @@ try {
             "window.$RefreshSig$ = () => (type) => type;",
             "window.__vite_plugin_react_preamble_installed__ = true;",
             "</script>",
-            '<script type="module" src="/@vite/client"></script>',
             "</head><body></body></html>",
           ].join("\n"),
         });
@@ -153,7 +153,7 @@ try {
     });
   });
 
-  await page.evaluate(async () => {
+  const mountHarness = page.evaluate(async () => {
     await import("/src/index.css");
     const harness = await import(
       "/src/features/document-studio/DocumentStudioPrintHarness.tsx"
@@ -163,6 +163,20 @@ try {
     document.body.append(container);
     harness.mountDocumentStudioPrintHarness(container);
   });
+  let mountTimeout;
+  try {
+    await Promise.race([
+      mountHarness,
+      new Promise((_, reject) => {
+        mountTimeout = setTimeout(
+          () => reject(new Error("Timed out while importing the live print harness.")),
+          30_000
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(mountTimeout);
+  }
 
   try {
     await page.getByTestId("document-studio-live-print-harness").waitFor();
