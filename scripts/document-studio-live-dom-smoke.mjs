@@ -89,6 +89,11 @@ try {
   }
 
   const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("console", message => {
+    if (message.type() === "error") pageErrors.push(message.text());
+  });
   await page.addInitScript(() => {
     window.__wathaeqiPrintCalls = 0;
     window.__wathaeqiPrintRequests = 0;
@@ -155,7 +160,13 @@ try {
     harness.mountDocumentStudioPrintHarness(container);
   });
 
-  await page.getByTestId("document-studio-live-print-harness").waitFor();
+  try {
+    await page.getByTestId("document-studio-live-print-harness").waitFor();
+  } catch (error) {
+    throw new Error(
+      `The live print harness did not mount: ${JSON.stringify(pageErrors)}; ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
   await page.locator(".document-a4-preview-page").waitFor();
   await page.evaluate(() => document.fonts.ready);
 
