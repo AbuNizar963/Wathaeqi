@@ -167,8 +167,15 @@ try {
   try {
     await page.getByTestId("document-studio-live-print-harness").waitFor();
   } catch (error) {
+    const mountDiagnostics = await page.evaluate(() => ({
+      body: document.body.innerHTML.slice(0, 3000),
+      testContainer: document.querySelector(
+        "#document-studio-live-print-test"
+      )?.innerHTML.slice(0, 2000),
+      title: document.title,
+    }));
     throw new Error(
-      `The live print harness did not mount: ${JSON.stringify(pageErrors)}; ${error instanceof Error ? error.message : String(error)}`
+      `The live print harness did not mount: ${JSON.stringify({ pageErrors, mountDiagnostics })}; ${error instanceof Error ? error.message : String(error)}`
     );
   }
   await page.locator(".document-a4-preview-page").waitFor();
