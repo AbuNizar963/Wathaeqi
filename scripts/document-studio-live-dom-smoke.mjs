@@ -162,7 +162,7 @@ try {
   const sourceDottedGuide = await page.evaluate(() => {
     const editor = document.querySelector(".document-editor-input");
     const paragraph = Array.from(editor?.querySelectorAll("p") ?? []).find(
-      element => /^\\s*\\.{64,}\\s*$/.test(element.textContent ?? "")
+      element => /^\s*\.{64,}\s*$/.test(element.textContent ?? "")
     );
     if (!(paragraph instanceof HTMLElement)) {
       throw new Error("The dotted guide fixture is missing from the live editor.");
@@ -171,14 +171,18 @@ try {
     range.selectNodeContents(paragraph);
     const rect = range.getBoundingClientRect();
     return {
-      letterSpacing: Number.parseFloat(getComputedStyle(paragraph).letterSpacing),
+      letterSpacing: Number.parseFloat(
+        getComputedStyle(paragraph).letterSpacing
+      ),
       textWidth: rect.width,
       paragraphWidth: paragraph.clientWidth,
     };
   });
   assert.ok(
     sourceDottedGuide.letterSpacing > 0 &&
-      Math.abs(sourceDottedGuide.textWidth - sourceDottedGuide.paragraphWidth) <= 2,
+      Math.abs(
+        sourceDottedGuide.textWidth - sourceDottedGuide.paragraphWidth
+      ) <= 2,
     `The dotted guide must fill the editor content width: ${JSON.stringify(sourceDottedGuide)}`
   );
 
@@ -370,7 +374,9 @@ try {
   assert.equal(printState.printCopyVisible, true);
   const printDottedGuide = await page.evaluate(() => {
     const paragraph = Array.from(
-      document.querySelectorAll("#wathaeqi-print-root .document-editor-print-copy p")
+      document.querySelectorAll(
+        "#wathaeqi-print-root .document-editor-print-copy p"
+      )
     ).find(element => /^\\s*\\.{64,}\\s*$/.test(element.textContent ?? ""));
     if (!(paragraph instanceof HTMLElement)) {
       throw new Error("The dotted guide was not preserved in the print clone.");
@@ -386,7 +392,9 @@ try {
   });
   assert.ok(
     printDottedGuide.letterSpacing > 0 &&
-      Math.abs(printDottedGuide.textWidth - printDottedGuide.paragraphWidth) <= 2,
+      Math.abs(
+        printDottedGuide.textWidth - printDottedGuide.paragraphWidth
+      ) <= 2,
     `The printed dotted guide must fill the print content width: ${JSON.stringify(printDottedGuide)}`
   );
 
