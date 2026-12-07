@@ -185,7 +185,9 @@ try {
       Math.abs(
         sourceDottedGuide.textWidth - sourceDottedGuide.paragraphWidth
       ) <= 2,
-    `The dotted guide must fill the editor content width: ${JSON.stringify(sourceDottedGuide)}`
+    `The dotted guide must fill the editor content width: ${JSON.stringify(
+      sourceDottedGuide
+    )}`
   );
 
   const sourceBefore = await page.evaluate(() => {
@@ -403,7 +405,9 @@ try {
       Math.abs(
         printDottedGuide.textWidth - printDottedGuide.paragraphWidth
       ) <= 2,
-    `The printed dotted guide must fill the print content width: ${JSON.stringify(printDottedGuide)}`
+    `The printed dotted guide must fill the print content width: ${JSON.stringify(
+      printDottedGuide
+    )}`
   );
 
   assert.equal(printState.sourceInputDisplay, sourceBefore.inputDisplay);
@@ -471,12 +475,16 @@ try {
     (measuredHeader.paginationHeaderHeightPx * 25.4) / 96;
   assert.ok(
     repeatedHeaderHeightMm < printablePageHeightMm / 4,
-    `The repeating header must fit within one quarter of the printable page: ${JSON.stringify(measuredHeader)}`
+    `The repeating header must fit within one quarter of the printable page: ${JSON.stringify(
+      measuredHeader
+    )}`
   );
   assert.ok(measuredHeader.paginationHeaderHeightPx > 0);
   assert.ok(
     Math.abs(measuredHeader.headerHeightPx - sourceBefore.headerHeightPx) <= 1,
-    `Preparing the repeated header must not mutate the source header height: ${JSON.stringify({ sourceBefore, measuredHeader })}`
+    `Preparing the repeated header must not mutate the source header height: ${JSON.stringify(
+      { sourceBefore, measuredHeader }
+    )}`
   );
   assert.ok(measuredHeader.paginationFooterHeightPx > 0);
   console.log(
@@ -735,11 +743,15 @@ try {
     for (const markers of pageMarkers) {
       assert.ok(
         markers.header,
-        `Repeating header is missing from PDF page ${markers.page}; extracted page markers: ${JSON.stringify(pageMarkers)}`
+        `Repeating header is missing from PDF page ${markers.page}; extracted page markers: ${JSON.stringify(
+          pageMarkers
+        )}`
       );
       assert.ok(
         markers.footer,
-        `Repeating footer is missing from PDF page ${markers.page}; extracted page markers: ${JSON.stringify(pageMarkers)}`
+        `Repeating footer is missing from PDF page ${markers.page}; extracted page markers: ${JSON.stringify(
+          pageMarkers
+        )}`
       );
     }
     const signatureOccurrences = extractedPages.reduce(
@@ -888,7 +900,9 @@ try {
     (landscapeState.repeatedHeaderHeightPx * 25.4) / 96;
   assert.ok(
     landscapeRepeatedHeaderMm <= landscapeRepeatLimitMm,
-    `The landscape repeated header exceeds its quarter-page limit: ${JSON.stringify({ landscapeState, landscapeRepeatLimitMm, landscapeRepeatedHeaderMm })}`
+    `The landscape repeated header exceeds its quarter-page limit: ${JSON.stringify(
+      { landscapeState, landscapeRepeatLimitMm, landscapeRepeatedHeaderMm }
+    )}`
   );
   assert.equal(landscapeState.frameViewBox, "0 0 1123 794");
   assert.equal(landscapeState.frameTransform, "translate(1123 0) rotate(90)");
@@ -985,11 +999,15 @@ try {
     for (const markers of landscapePageMarkers) {
       assert.ok(
         markers.header,
-        `Repeating header is missing from landscape PDF page ${markers.page}; extracted page markers: ${JSON.stringify(landscapePageMarkers)}`
+        `Repeating header is missing from landscape PDF page ${markers.page}; extracted page markers: ${JSON.stringify(
+          landscapePageMarkers
+        )}`
       );
       assert.ok(
         markers.footer,
-        `Repeating footer is missing from landscape PDF page ${markers.page}; extracted page markers: ${JSON.stringify(landscapePageMarkers)}`
+        `Repeating footer is missing from landscape PDF page ${markers.page}; extracted page markers: ${JSON.stringify(
+          landscapePageMarkers
+        )}`
       );
     }
     const landscapeSignatureOccurrences = landscapePages.reduce(
