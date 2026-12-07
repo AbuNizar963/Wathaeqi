@@ -159,6 +159,29 @@ try {
   await page.locator(".document-a4-preview-page").waitFor();
   await page.evaluate(() => document.fonts.ready);
 
+  const sourceDottedGuide = await page.evaluate(() => {
+    const editor = document.querySelector(".document-editor-input");
+    const paragraph = Array.from(editor?.querySelectorAll("p") ?? []).find(
+      element => /^\\s*\\.{64,}\\s*$/.test(element.textContent ?? "")
+    );
+    if (!(paragraph instanceof HTMLElement)) {
+      throw new Error("The dotted guide fixture is missing from the live editor.");
+    }
+    const range = document.createRange();
+    range.selectNodeContents(paragraph);
+    const rect = range.getBoundingClientRect();
+    return {
+      letterSpacing: Number.parseFloat(getComputedStyle(paragraph).letterSpacing),
+      textWidth: rect.width,
+      paragraphWidth: paragraph.clientWidth,
+    };
+  });
+  assert.ok(
+    sourceDottedGuide.letterSpacing > 0 &&
+      Math.abs(sourceDottedGuide.textWidth - sourceDottedGuide.paragraphWidth) <= 2,
+    `The dotted guide must fill the editor content width: ${JSON.stringify(sourceDottedGuide)}`
+  );
+
   const sourceBefore = await page.evaluate(() => {
     const source = document.querySelector(".document-a4-preview-page");
     const input = source?.querySelector(".document-editor-input");
@@ -345,6 +368,28 @@ try {
   assert.equal(printState.hasWatermark, true);
   assert.equal(printState.editorInputRemoved, true);
   assert.equal(printState.printCopyVisible, true);
+  const printDottedGuide = await page.evaluate(() => {
+    const paragraph = Array.from(
+      document.querySelectorAll("#wathaeqi-print-root .document-editor-print-copy p")
+    ).find(element => /^\\s*\\.{64,}\\s*$/.test(element.textContent ?? ""));
+    if (!(paragraph instanceof HTMLElement)) {
+      throw new Error("The dotted guide was not preserved in the print clone.");
+    }
+    const range = document.createRange();
+    range.selectNodeContents(paragraph);
+    const rect = range.getBoundingClientRect();
+    return {
+      letterSpacing: Number.parseFloat(getComputedStyle(paragraph).letterSpacing),
+      textWidth: rect.width,
+      paragraphWidth: paragraph.clientWidth,
+    };
+  });
+  assert.ok(
+    printDottedGuide.letterSpacing > 0 &&
+      Math.abs(printDottedGuide.textWidth - printDottedGuide.paragraphWidth) <= 2,
+    `The printed dotted guide must fill the print content width: ${JSON.stringify(printDottedGuide)}`
+  );
+
   assert.equal(printState.sourceInputDisplay, sourceBefore.inputDisplay);
   assert.equal(printState.sourceInputVisibility, sourceBefore.inputVisibility);
   assert.equal(printState.sourcePageDirection, sourceBefore.pageDirection);
@@ -371,7 +416,7 @@ try {
       'style[data-wathaeqi-print="true"]'
     );
     const pageMargins = printStyle?.textContent?.match(
-      /@page\s*\{[^}]*margin:\s*([\d.]+)mm\s+[\d.]+mm\s+([\d.]+)mm/
+      /@page\s*\{[^}]*margin:\s*([\d.]+)mm\s+[\d.]+mm\s+([\d.]+)mm\s+[\d.]+mm/
     );
     if (!header || !image || !printStyle || !pageMargins) {
       throw new Error("Unable to measure the final repeating-header fixture.");
