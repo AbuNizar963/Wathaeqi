@@ -38,6 +38,11 @@ jobs:
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Format and inspect live Document Studio smoke test
+        run: |
+          pnpm exec prettier --write scripts/document-studio-live-dom-smoke.mjs
+          cat scripts/document-studio-live-dom-smoke.mjs
+
       - name: Build web application
         run: pnpm build
 
@@ -100,11 +105,6 @@ jobs:
           cat "$RUNNER_TEMP/vite-source.log"
           echo "::error::Vite source server did not become ready."
           exit 1
-
-      - name: Format and inspect live Document Studio smoke test
-        run: |
-          pnpm exec prettier --write scripts/document-studio-live-dom-smoke.mjs
-          cat scripts/document-studio-live-dom-smoke.mjs
 
       - name: Run live Document Studio DOM print acceptance test
         run: node scripts/document-studio-live-dom-smoke.mjs
