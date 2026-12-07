@@ -387,7 +387,9 @@ try {
       element => /^\s*\.{64,}\s*$/.test(element.textContent ?? "")
     );
     if (!(paragraph instanceof HTMLElement)) {
-      throw new Error("The dotted guide was not preserved in the print clone.");
+      throw new Error(
+        "The dotted guide was not preserved in the print clone."
+      );
     }
     const range = document.createRange();
     range.selectNodeContents(paragraph);
