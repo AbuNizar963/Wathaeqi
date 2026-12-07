@@ -165,7 +165,9 @@ try {
       element => /^\s*\.{64,}\s*$/.test(element.textContent ?? "")
     );
     if (!(paragraph instanceof HTMLElement)) {
-      throw new Error("The dotted guide fixture is missing from the live editor.");
+      throw new Error(
+        "The dotted guide fixture is missing from the live editor."
+      );
     }
     const range = document.createRange();
     range.selectNodeContents(paragraph);
@@ -318,7 +320,9 @@ try {
       '[data-document-print-repeat="footer"]'
     );
     if (!root || !clone || !(sourceInput instanceof HTMLElement)) {
-      throw new Error("The production print clone was not attached correctly.");
+      throw new Error(
+        "The production print clone was not attached correctly."
+      );
     }
     const paginationTable = clone.querySelector(
       ".document-studio-vector-pagination-table"
@@ -377,7 +381,9 @@ try {
       document.querySelectorAll(
         "#wathaeqi-print-root .document-editor-print-copy p"
       )
-    ).find(element => /^\\s*\\.{64,}\\s*$/.test(element.textContent ?? ""));
+    ).find(
+      element => /^\s*\.{64,}\s*$/.test(element.textContent ?? "")
+    );
     if (!(paragraph instanceof HTMLElement)) {
       throw new Error("The dotted guide was not preserved in the print clone.");
     }
@@ -385,7 +391,9 @@ try {
     range.selectNodeContents(paragraph);
     const rect = range.getBoundingClientRect();
     return {
-      letterSpacing: Number.parseFloat(getComputedStyle(paragraph).letterSpacing),
+      letterSpacing: Number.parseFloat(
+        getComputedStyle(paragraph).letterSpacing
+      ),
       textWidth: rect.width,
       paragraphWidth: paragraph.clientWidth,
     };
