@@ -169,7 +169,8 @@ try {
       mountHarness,
       new Promise((_, reject) => {
         mountTimeout = setTimeout(
-          () => reject(new Error("Timed out while importing the live print harness.")),
+          () =>
+            reject(new Error("Timed out while importing the live print harness.")),
           30_000
         );
       }),
@@ -189,7 +190,9 @@ try {
       title: document.title,
     }));
     throw new Error(
-      `The live print harness did not mount: ${JSON.stringify({ pageErrors, mountDiagnostics })}; ${error instanceof Error ? error.message : String(error)}`
+      `The live print harness did not mount: ${JSON.stringify({ pageErrors, mountDiagnostics })}; ${
+        error instanceof Error ? error.message : String(error)
+      }`
     );
   }
   await page.locator(".document-a4-preview-page").waitFor();
