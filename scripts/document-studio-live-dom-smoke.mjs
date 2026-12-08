@@ -155,9 +155,8 @@ try {
 
   const mountHarness = page.evaluate(async () => {
     await import("/src/index.css");
-    const harness = await import(
-      "/src/features/document-studio/DocumentStudioPrintHarness.tsx"
-    );
+    const harness =
+      await import("/src/features/document-studio/DocumentStudioPrintHarness.tsx");
     const container = document.createElement("div");
     container.id = "document-studio-live-print-test";
     document.body.append(container);
@@ -170,7 +169,9 @@ try {
       new Promise((_, reject) => {
         mountTimeout = setTimeout(
           () =>
-            reject(new Error("Timed out while importing the live print harness.")),
+            reject(
+              new Error("Timed out while importing the live print harness.")
+            ),
           30_000
         );
       }),
@@ -184,9 +185,9 @@ try {
   } catch (error) {
     const mountDiagnostics = await page.evaluate(() => ({
       body: document.body.innerHTML.slice(0, 3000),
-      testContainer: document.querySelector(
-        "#document-studio-live-print-test"
-      )?.innerHTML.slice(0, 2000),
+      testContainer: document
+        .querySelector("#document-studio-live-print-test")
+        ?.innerHTML.slice(0, 2000),
       title: document.title,
     }));
     throw new Error(
@@ -361,9 +362,7 @@ try {
       '[data-document-print-repeat="footer"]'
     );
     if (!root || !clone || !(sourceInput instanceof HTMLElement)) {
-      throw new Error(
-        "The production print clone was not attached correctly."
-      );
+      throw new Error("The production print clone was not attached correctly.");
     }
     const paginationTable = clone.querySelector(
       ".document-studio-vector-pagination-table"
@@ -422,13 +421,9 @@ try {
       document.querySelectorAll(
         "#wathaeqi-print-root .document-editor-print-copy p"
       )
-    ).find(
-      element => /^\s*\.{64,}\s*$/.test(element.textContent ?? "")
-    );
+    ).find(element => /^\s*\.{64,}\s*$/.test(element.textContent ?? ""));
     if (!(paragraph instanceof HTMLElement)) {
-      throw new Error(
-        "The dotted guide was not preserved in the print clone."
-      );
+      throw new Error("The dotted guide was not preserved in the print clone.");
     }
     const range = document.createRange();
     range.selectNodeContents(paragraph);
@@ -443,9 +438,8 @@ try {
   });
   assert.ok(
     printDottedGuide.letterSpacing > 0 &&
-      Math.abs(
-        printDottedGuide.textWidth - printDottedGuide.paragraphWidth
-      ) <= 2,
+      Math.abs(printDottedGuide.textWidth - printDottedGuide.paragraphWidth) <=
+        2,
     `The printed dotted guide must fill the print content width: ${JSON.stringify(
       printDottedGuide
     )}`
