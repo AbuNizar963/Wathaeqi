@@ -38,11 +38,6 @@ jobs:
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Format and inspect live Document Studio smoke test
-        run: |
-          pnpm exec prettier --write scripts/document-studio-live-dom-smoke.mjs
-          cat scripts/document-studio-live-dom-smoke.mjs
-
       - name: Build web application
         run: pnpm build
 
