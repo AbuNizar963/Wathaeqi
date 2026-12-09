@@ -3,7 +3,11 @@ import { chromium } from "playwright-core";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 const baseUrl = process.env.DOCUMENT_STUDIO_TEST_URL ?? "http://127.0.0.1:4174";
-const browser = await chromium.launch({ headless: true });
+const executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH;
+const browser = await chromium.launch({
+  headless: true,
+  ...(executablePath ? { executablePath } : {}),
+});
 const context = await browser.newContext({ serviceWorkers: "block" });
 
 function normalizeArabicPdfText(value) {
@@ -370,11 +374,25 @@ try {
     const printStyle = document.querySelector(
       'style[data-wathaeqi-print="true"]'
     );
-    const pageMargins = printStyle?.textContent?.match(
-      /@page\s*\{[^}]*margin:\s*([\d.]+)mm\s+[\d.]+mm\s+([\d.]+)mm/
+    const pageMarginMatch = printStyle?.textContent?.match(
+      /@page\s*\{[^}]*margin:\s*([\d.]+)mm(?:\s+([\d.]+)mm)?(?:\s+([\d.]+)mm)?(?:\s+([\d.]+)mm)?/
     );
-    if (!header || !image || !printStyle || !pageMargins) {
-      throw new Error("Unable to measure the final repeating-header fixture.");
+    const pageMarginValues = pageMarginMatch
+      ?.slice(1)
+      .filter(value => value !== undefined)
+      .map(Number);
+    if (!header || !image || !printStyle || !pageMarginValues?.length) {
+      throw new Error(
+        `Unable to measure the final repeating-header fixture: ${JSON.stringify(
+          {
+            hasHeader: Boolean(header),
+            hasLogo: Boolean(image),
+            hasPrintStyle: Boolean(printStyle),
+            pageRule: pageMarginMatch?.[0] ?? null,
+            printStyleStart: printStyle?.textContent?.slice(0, 240) ?? null,
+          }
+        )}`
+      );
     }
     const printHeader = document.querySelector(
       '#wathaeqi-print-root thead [data-document-print-repeat="header"]'
@@ -392,8 +410,11 @@ try {
       paginationHeaderHeightPx: printHeader.offsetHeight,
       paginationFooterHeightPx: printFooter.offsetHeight,
       imageNaturalHeight: image.naturalHeight,
-      topMarginMm: Number(pageMargins[1]),
-      bottomMarginMm: Number(pageMargins[2]),
+      topMarginMm: pageMarginValues[0],
+      bottomMarginMm:
+        pageMarginValues.length >= 3
+          ? pageMarginValues[2]
+          : pageMarginValues[0],
       previewPaddingTopMm:
         (Number.parseFloat(getComputedStyle(source).paddingTop) * 25.4) / 96,
     };
@@ -810,17 +831,23 @@ try {
     "A repeatable landscape header must keep its configured logo size when padding reduction is sufficient."
   );
   assert.equal(landscapeState.logoRowHeight, "120px");
-  const landscapePageMargins = landscapeState.pageRule.match(
-    /margin:\s*([\d.]+)mm\s+[\d.]+mm\s+([\d.]+)mm/
+  const landscapePageMarginMatch = landscapeState.pageRule.match(
+    /margin:\s*([\d.]+)mm(?:\s+([\d.]+)mm)?(?:\s+([\d.]+)mm)?(?:\s+([\d.]+)mm)?/
   );
+  const landscapePageMarginValues = landscapePageMarginMatch
+    ?.slice(1)
+    .filter(value => value !== undefined)
+    .map(Number);
   assert.ok(
-    landscapePageMargins,
+    landscapePageMarginValues?.length,
     `The landscape @page margin rule was not generated: ${landscapeState.pageRule}`
   );
   const landscapeRepeatLimitMm =
     (210 -
-      Number(landscapePageMargins[1]) -
-      Number(landscapePageMargins[2]) -
+      landscapePageMarginValues[0] -
+      (landscapePageMarginValues.length >= 3
+        ? landscapePageMarginValues[2]
+        : landscapePageMarginValues[0]) -
       0.5) /
     4;
   const landscapeRepeatedHeaderMm =

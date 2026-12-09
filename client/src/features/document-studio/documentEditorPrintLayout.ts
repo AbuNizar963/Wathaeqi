@@ -255,7 +255,10 @@ export function freezeDocumentEditorLineLayout(
       if (!text || cloneBlock.textContent !== text) return;
 
       const sourceRect = sourceEditor.getBoundingClientRect();
-      const walker = document.createTreeWalker(sourceBlock, NodeFilter.SHOW_TEXT);
+      const walker = document.createTreeWalker(
+        sourceBlock,
+        NodeFilter.SHOW_TEXT
+      );
       const lineKeys: number[] = [];
       let node: Node | null;
       while ((node = walker.nextNode())) {
