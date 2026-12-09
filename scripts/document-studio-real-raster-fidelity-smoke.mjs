@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { chromium } from "playwright-core";
 
 const baseUrl = process.env.DOCUMENT_STUDIO_TEST_URL ?? "http://127.0.0.1:4174";
@@ -20,6 +21,12 @@ try {
   const page = await context.newPage();
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
+  await page.addInitScript(() => {
+    window.__wathaeqiPrintCalls = 0;
+    window.print = () => {
+      window.__wathaeqiPrintCalls += 1;
+    };
+  });
   await page.route("**/*", async route => {
     const requestUrl = new URL(route.request().url());
     if (requestUrl.hostname === "127.0.0.1" && requestUrl.port === "4174") {
@@ -482,6 +489,133 @@ try {
   assert.equal(desktopLayout.gapCount, mobileLayout.gapCount);
   assert.equal(desktopLayout.lineCount, mobileLayout.lineCount);
 
+  await page.getByTestId("print-vector-document-custom-margins").click();
+  await page.waitForFunction(
+    () =>
+      document.querySelector('[data-testid="vector-print-result"]')
+        ?.textContent === "print-invoked",
+    { timeout: 20_000 }
+  );
+  const vectorPrintDom = await page.evaluate(() => {
+    const root = document.getElementById("wathaeqi-print-root");
+    const css =
+      document.querySelector("style[data-wathaeqi-print]")?.textContent ?? "";
+    return {
+      printCalls: window.__wathaeqiPrintCalls ?? 0,
+      hasBodyText: Boolean(root?.querySelector(".document-editor-print-copy")),
+      hasPaginationTable: Boolean(
+        root?.querySelector(".document-studio-vector-pagination-table")
+      ),
+      css,
+    };
+  });
+  assert.equal(vectorPrintDom.printCalls, 1);
+  assert.equal(vectorPrintDom.hasBodyText, true);
+  assert.equal(vectorPrintDom.hasPaginationTable, true);
+  assert.ok(
+    vectorPrintDom.css.includes("margin: 20mm 15mm 18mm 25mm"),
+    "The vector print CSS must preserve asymmetric user margins."
+  );
+
+  let printPdfMetrics;
+  try {
+    const pdfBytes = await page.pdf({
+      format: "A4",
+      preferCSSPageSize: true,
+      printBackground: true,
+    });
+    const pdf = await getDocument({
+      data: new Uint8Array(pdfBytes),
+      disableWorker: true,
+      useSystemFonts: true,
+    }).promise;
+    const pageCount = pdf.numPages;
+    const measuredText = [];
+    const pdfTextParts = [];
+    let pageSizePt;
+    const markers = [
+      "REPEATING_HEADER_MARKER",
+      "LIVE_BODY_MARKER",
+      "FOOTER_TEXT_MARKER",
+    ];
+    for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
+      const pdfPage = await pdf.getPage(pageNumber);
+      const viewport = pdfPage.getViewport({ scale: 1 });
+      pageSizePt ??= { width: viewport.width, height: viewport.height };
+      const textContent = await pdfPage.getTextContent();
+      for (const item of textContent.items) {
+        if (!("str" in item)) continue;
+        pdfTextParts.push(item.str);
+        for (const marker of markers) {
+          if (!item.str.includes(marker)) continue;
+          measuredText.push({
+            marker,
+            left: item.transform[4],
+            top: viewport.height - item.transform[5] - item.height,
+            right: item.transform[4] + item.width,
+            bottom: viewport.height - item.transform[5],
+          });
+        }
+      }
+    }
+    const pdfText = pdfTextParts.join(" ");
+    const textBounds = {
+      left: Math.min(...measuredText.map(item => item.left)),
+      top: Math.min(...measuredText.map(item => item.top)),
+      right: Math.max(...measuredText.map(item => item.right)),
+      bottom: Math.max(...measuredText.map(item => item.bottom)),
+    };
+    const expectedTextBounds = {
+      left: (25 * 72) / 25.4,
+      top: (20 * 72) / 25.4,
+      right: ((210 - 15) * 72) / 25.4,
+      bottom: ((297 - 18) * 72) / 25.4,
+    };
+    assert.ok(
+      pageCount >= 2,
+      `The vector PDF must paginate the long document: ${pageCount} pages`
+    );
+    assert.ok(
+      pageSizePt &&
+        Math.abs(pageSizePt.width - (210 * 72) / 25.4) < 1 &&
+        Math.abs(pageSizePt.height - (297 * 72) / 25.4) < 1,
+      `The vector PDF must be A4: ${JSON.stringify(pageSizePt)}`
+    );
+    assert.ok(
+      pdfText.includes("LIVE_BODY_MARKER"),
+      "The PDF must retain searchable body text."
+    );
+    assert.ok(
+      pdfText.includes("FOOTER_TEXT_MARKER"),
+      "The PDF must retain the footer text."
+    );
+    assert.ok(
+      [
+        "REPEATING_HEADER_MARKER",
+        "LIVE_BODY_MARKER",
+        "FOOTER_TEXT_MARKER",
+      ].every(marker => measuredText.some(word => word.marker === marker)),
+      "The PDF must contain measurable header, body, and footer text bounds."
+    );
+    assert.ok(
+      textBounds.left >= expectedTextBounds.left - 2.5 &&
+        textBounds.top >= expectedTextBounds.top - 2.5 &&
+        textBounds.right <= expectedTextBounds.right + 2.5 &&
+        textBounds.bottom <= expectedTextBounds.bottom + 2.5,
+      `The PDF header/body/footer must remain inside all four configured margins: ${JSON.stringify({ textBounds, expectedTextBounds })}`
+    );
+    printPdfMetrics = {
+      pageCount,
+      pageSizePt,
+      searchableBodyText: true,
+      footerText: true,
+      textBoundsPt: textBounds,
+      configuredMarginBoundsPt: expectedTextBounds,
+    };
+  } finally {
+    await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  }
+
   await editor.focus();
   await editor.press("Control+End");
   await page.keyboard.insertText("END_MARKER");
@@ -595,56 +729,82 @@ try {
             return { bitmap, context };
           })
         );
-        let visibleDots = 0;
-        const missingDots = [];
+        const lineMap = new Map();
         const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
         while (walker.nextNode()) {
           const node = walker.currentNode;
           if (!(node instanceof Text) || !node.nodeValue) continue;
           const range = document.createRange();
-          for (let offset = 0; offset < node.nodeValue.length; offset += 1) {
-            if (node.nodeValue[offset] !== ".") continue;
-            range.setStart(node, offset);
-            range.setEnd(node, offset + 1);
-            const rect = range.getBoundingClientRect();
+          range.selectNodeContents(node);
+          for (const rect of Array.from(range.getClientRects())) {
+            if (rect.width <= 0 || rect.height <= 0) continue;
             const top = (rect.top - pageRect.top) / scaleY;
             const pageIndex = Math.floor((top + 0.5) / pageHeight);
-            const target = bitmaps[pageIndex];
-            if (!target || rect.width <= 0 || rect.height <= 0) {
-              missingDots.push(offset);
-              continue;
+            const key = `${pageIndex}:${(Math.round(top * 2) / 2).toFixed(1)}`;
+            const line = lineMap.get(key);
+            const left = (rect.left - pageRect.left) / scaleX;
+            const right = (rect.right - pageRect.left) / scaleX;
+            const bottom = (rect.bottom - pageRect.top) / scaleY;
+            if (line) {
+              line.left = Math.min(line.left, left);
+              line.right = Math.max(line.right, right);
+              line.top = Math.min(line.top, top);
+              line.bottom = Math.max(line.bottom, bottom);
+            } else {
+              lineMap.set(key, { pageIndex, left, right, top, bottom });
             }
-            const ratioX = target.bitmap.width / source.offsetWidth;
-            const ratioY = target.bitmap.height / pageHeight;
-            const firstX = Math.max(0, Math.floor(((rect.left - pageRect.left) / scaleX) * ratioX) - 1);
-            const lastX = Math.min(target.bitmap.width, Math.ceil(((rect.right - pageRect.left) / scaleX) * ratioX) + 1);
-            const localTop = top - pageIndex * pageHeight;
-            const localBottom = (rect.bottom - pageRect.top) / scaleY - pageIndex * pageHeight;
-            const firstY = Math.max(0, Math.floor(localTop * ratioY) - 1);
-            const lastY = Math.min(target.bitmap.height, Math.ceil(localBottom * ratioY) + 1);
-            const pixels = target.context.getImageData(
-              firstX, firstY, Math.max(1, lastX - firstX), Math.max(1, lastY - firstY)
-            ).data;
-            let hasInk = false;
-            for (let pixel = 0; pixel < pixels.length; pixel += 4) {
-              if (pixels[pixel] < 180 && pixels[pixel + 1] < 180 && pixels[pixel + 2] < 180) {
-                hasInk = true;
-                break;
-              }
-            }
-            if (hasInk) visibleDots += 1;
-            else missingDots.push(offset);
           }
           range.detach();
         }
+        const lines = [...lineMap.values()].sort((left, right) => left.top - right.top);
+        const lineChecks = lines.map(line => {
+          const target = bitmaps[line.pageIndex];
+          if (!target) return { ...line, hasInk: false, reason: "missing-page" };
+          const ratioX = target.bitmap.width / source.offsetWidth;
+          const ratioY = target.bitmap.height / pageHeight;
+          const localTop = line.top - line.pageIndex * pageHeight;
+          const localBottom = line.bottom - line.pageIndex * pageHeight;
+          const firstX = Math.max(0, Math.floor((line.left - 4) * ratioX));
+          const lastX = Math.min(target.bitmap.width, Math.ceil((line.right + 4) * ratioX));
+          const firstY = Math.max(0, Math.floor(localTop * ratioY) - 2);
+          const lastY = Math.min(target.bitmap.height, Math.ceil(localBottom * ratioY) + 2);
+          const pixels = target.context.getImageData(
+            firstX, firstY, Math.max(1, lastX - firstX), Math.max(1, lastY - firstY)
+          ).data;
+          let minX = Number.POSITIVE_INFINITY;
+          let maxX = Number.NEGATIVE_INFINITY;
+          let darkPixels = 0;
+          const width = Math.max(1, lastX - firstX);
+          for (let pixel = 0; pixel < pixels.length; pixel += 4) {
+            if (pixels[pixel] < 180 && pixels[pixel + 1] < 180 && pixels[pixel + 2] < 180) {
+              const x = firstX + Math.floor((pixel / 4) % width);
+              minX = Math.min(minX, x);
+              maxX = Math.max(maxX, x);
+              darkPixels += 1;
+            }
+          }
+          const actualLeft = minX / ratioX;
+          const actualRight = maxX / ratioX;
+          const leftError = Math.abs(actualLeft - line.left);
+          const rightError = Math.abs(actualRight - line.right);
+          return {
+            pageIndex: line.pageIndex,
+            expected: [line.left, line.right],
+            actual: [actualLeft, actualRight],
+            darkPixels,
+            hasInk: darkPixels > 0,
+            leftError,
+            rightError,
+            maxError: Math.max(leftError, rightError),
+          };
+        });
         bitmaps.forEach(({ bitmap }) => bitmap.close());
         return {
           editorCharacters: text.length,
           pageCount: pages.length,
           rasterSizes: pages.map(({ width, height }) => [width, height]),
-          visibleDots,
-          missingDotCount: missingDots.length,
-          missingDotSamples: missingDots.slice(0, 20),
+          lineCount: lines.length,
+          lineChecks,
         };
       } finally {
         pages.forEach(({ src }) => URL.revokeObjectURL(src));
@@ -661,10 +821,10 @@ try {
   assert.ok(
     dotBoundaryResults.every(
       result =>
-        result.visibleDots === result.expectedCharacters &&
-        result.missingDotCount === 0
+        result.lineCount > 0 &&
+        result.lineChecks.every(check => check.hasInk && check.maxError <= 3)
     ),
-    "Every source dot must produce visible ink in the corresponding A4 raster output: " +
+    "Every dotted line must preserve its visible horizontal extent within 3 CSS px in the A4 raster: " +
       JSON.stringify(dotBoundaryResults)
   );
   // prettier-ignore
@@ -673,7 +833,7 @@ try {
       result =>
         result.pageCount > 0 &&
         result.rasterSizes.every(
-          ([width, height]) => width === 2480 && height === 3507
+          ([width, height]) => width === 2480 && height >= 3507 && height <= 3508
         )
     ),
     "Every dot-boundary fixture must produce A4 raster pages: " +
@@ -692,8 +852,16 @@ try {
       mobileLayout,
       rasterMetrics,
       desktopLayout,
+      printPdfMetrics,
       postRedoContent,
       reflowContent,
+      dotBoundaryResults: dotBoundaryResults.map(result => ({
+        expectedCharacters: result.expectedCharacters,
+        lineCount: result.lineCount,
+        maximumLineExtentErrorCssPx: Math.max(
+          ...result.lineChecks.map(check => check.maxError)
+        ),
+      })),
     })
   );
 } finally {

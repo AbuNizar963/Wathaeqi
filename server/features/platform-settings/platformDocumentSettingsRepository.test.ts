@@ -157,6 +157,8 @@ describe("platform document settings nullable Appwrite columns", () => {
             pageMarginTopMmExact: 12.7,
             pageMarginRightMm: 10,
             pageMarginRightMmExact: 25.4,
+            pageMarginBottomMm: 10,
+            pageMarginLeftMm: 10,
             updatedAt: null,
           },
         },
