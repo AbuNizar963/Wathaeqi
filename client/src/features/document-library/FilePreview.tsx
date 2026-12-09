@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.mjs?url";
-import { ChevronLeft, ChevronRight, FileWarning, Loader2 } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  FileWarning,
+  Loader2,
+  Pencil,
+} from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { fileKind } from "./types";
 import { calculatePdfPreviewScale } from "./pdfPreviewSizing";
@@ -198,97 +204,97 @@ export default function FilePreview({
     if (loading || !internalEditorSource) {
       return (
         <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" /> جارٍ فتح معاينة Word
-          بالمحرر الداخلي…
+          <Loader2 className="size-4 animate-spin" /> جارٍ فتح ملف Word…
         </div>
       );
     }
     return (
       <section
         className="document-word-editor-shell min-w-0 overflow-hidden rounded-lg border bg-slate-100"
-        aria-label="معاينة Word بالمحرر الداخلي"
+        aria-label="معاينة ملف Word"
         dir="rtl"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-background px-3 py-2">
-          <div>
-            <p className="text-sm font-semibold">معاينة Word بالمحرر الداخلي</p>
-            <p className="text-xs text-muted-foreground">
-              تُعرض الوثيقة داخل المتصفح؛ فعّل التحرير عند الحاجة ثم احفظ
-              التغييرات صراحةً.
-            </p>
-          </div>
+        <div className="document-word-preview-stage">
+          <InternalWordEditor
+            src={internalEditorSource}
+            fileName={fileName}
+            author="Wathaeqi"
+            readOnly={internalEditorReadOnly}
+            className={`document-word-editor-host ${
+              internalEditorReadOnly
+                ? "document-word-editor-host--preview"
+                : "document-word-editor-host--editing"
+            } bg-slate-200`}
+            fitPageToViewport
+            onError={editorError =>
+              setInternalEditorError(
+                editorError instanceof Error
+                  ? editorError.message
+                  : "تعذر فتح ملف Word داخل المحرر."
+              )
+            }
+            onSave={async bytes => {
+              if (!documentId) {
+                setInternalEditorError("لا يمكن حفظ الملف دون معرّف الوثيقة.");
+                return;
+              }
+              if (
+                !window.confirm(
+                  `سيتم استبدال الملف الأصلي «${fileName}» بالنسخة المعدّلة داخل مستودع وثائقي. هل تريد المتابعة؟`
+                )
+              ) {
+                return;
+              }
+              setInternalEditorSaving(true);
+              setInternalEditorError(null);
+              setInternalEditorSuccess(null);
+              try {
+                const token = getSessionToken();
+                const response = await fetch(
+                  appwriteApiUrl(`/api/documents/${documentId}/file`),
+                  {
+                    method: "PUT",
+                    headers: {
+                      "Content-Type": "application/octet-stream",
+                      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                    },
+                    body: new Uint8Array(bytes),
+                  }
+                );
+                if (!response.ok) {
+                  const payload = (await response.json().catch(() => null)) as {
+                    error?: string;
+                  } | null;
+                  throw new Error(payload?.error || "تعذر حفظ الملف المعدّل.");
+                }
+                setInternalEditorSuccess(
+                  "تم حفظ النسخة المعدّلة واستبدال الملف الأصلي بنجاح."
+                );
+              } catch (saveError) {
+                setInternalEditorError(
+                  saveError instanceof Error
+                    ? saveError.message
+                    : "تعذر حفظ الملف المعدّل."
+                );
+              } finally {
+                setInternalEditorSaving(false);
+              }
+            }}
+          />
           {documentId ? (
             <button
               type="button"
-              className="rounded-md border bg-background px-3 py-1.5 text-sm hover:bg-muted"
+              className="document-word-edit-toggle inline-flex size-11 items-center justify-center rounded-full bg-[#0F2A6B] text-white shadow-lg transition hover:bg-[#0c2258] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F2A6B] focus-visible:ring-offset-2"
+              aria-label={
+                internalEditorReadOnly ? "تحرير المستند" : "إيقاف التحرير"
+              }
               aria-pressed={!internalEditorReadOnly}
               onClick={() => setInternalEditorReadOnly(value => !value)}
             >
-              {internalEditorReadOnly ? "تحرير المستند" : "إيقاف التحرير"}
+              <Pencil className="size-5" aria-hidden="true" />
             </button>
           ) : null}
         </div>
-        <InternalWordEditor
-          src={internalEditorSource}
-          fileName={fileName}
-          author="Wathaeqi"
-          readOnly={internalEditorReadOnly}
-          className="document-word-editor-host bg-slate-200"
-          onError={editorError =>
-            setInternalEditorError(
-              editorError instanceof Error
-                ? editorError.message
-                : "تعذر فتح ملف Word داخل المحرر."
-            )
-          }
-          onSave={async bytes => {
-            if (!documentId) {
-              setInternalEditorError("لا يمكن حفظ الملف دون معرّف الوثيقة.");
-              return;
-            }
-            if (
-              !window.confirm(
-                `سيتم استبدال الملف الأصلي «${fileName}» بالنسخة المعدّلة داخل مستودع وثائقي. هل تريد المتابعة؟`
-              )
-            ) {
-              return;
-            }
-            setInternalEditorSaving(true);
-            setInternalEditorError(null);
-            setInternalEditorSuccess(null);
-            try {
-              const token = getSessionToken();
-              const response = await fetch(
-                appwriteApiUrl(`/api/documents/${documentId}/file`),
-                {
-                  method: "PUT",
-                  headers: {
-                    "Content-Type": "application/octet-stream",
-                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-                  },
-                  body: new Uint8Array(bytes),
-                }
-              );
-              if (!response.ok) {
-                const payload = (await response.json().catch(() => null)) as {
-                  error?: string;
-                } | null;
-                throw new Error(payload?.error || "تعذر حفظ الملف المعدّل.");
-              }
-              setInternalEditorSuccess(
-                "تم حفظ النسخة المعدّلة واستبدال الملف الأصلي بنجاح."
-              );
-            } catch (saveError) {
-              setInternalEditorError(
-                saveError instanceof Error
-                  ? saveError.message
-                  : "تعذر حفظ الملف المعدّل."
-              );
-            } finally {
-              setInternalEditorSaving(false);
-            }
-          }}
-        />
         {internalEditorSaving ? (
           <p
             className="border-t bg-blue-50 px-3 py-2 text-sm text-blue-800"

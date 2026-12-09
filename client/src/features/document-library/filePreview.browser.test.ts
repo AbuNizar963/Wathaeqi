@@ -142,15 +142,63 @@ describe.skipIf(
           ?.textContent?.includes("Second page")
       );
 
+      expect(await page.locator('[aria-label="معاينة ملف Word"]').count()).toBe(
+        1
+      );
+      expect(await page.getByText("معاينة Word بالمحرر الداخلي").count()).toBe(
+        0
+      );
       expect(
-        await page.locator('[aria-label="معاينة Word بالمحرر الداخلي"]').count()
-      ).toBe(1);
+        await page
+          .getByText(
+            "تُعرض الوثيقة داخل المتصفح؛ فعّل التحرير عند الحاجة ثم احفظ التغييرات صراحةً."
+          )
+          .count()
+      ).toBe(0);
       expect(
         await page.locator(".odx-content").getAttribute("contenteditable")
       ).toBe("false");
       const initialText = await page.locator(".odx-canvas").innerText();
       expect(initialText).toContain("First page");
       expect(initialText).toContain("Second page");
+      expect(await page.locator(".odx-toolbar").isVisible()).toBe(false);
+      const pageFit = await page.evaluate(() => {
+        const canvas = document.querySelector<HTMLElement>(".odx-canvas")!;
+        const sheet = document.querySelector<HTMLElement>(".odx-page")!;
+        const canvasStyle = getComputedStyle(canvas);
+        const availableWidth =
+          canvas.clientWidth -
+          parseFloat(canvasStyle.paddingLeft) -
+          parseFloat(canvasStyle.paddingRight);
+        const availableHeight =
+          canvas.clientHeight -
+          parseFloat(canvasStyle.paddingTop) -
+          parseFloat(canvasStyle.paddingBottom);
+        return {
+          zoom: parseFloat(sheet.style.zoom || "1"),
+          availableWidth,
+          availableHeight,
+          renderedWidth: sheet.getBoundingClientRect().width,
+          fittedPageHeight: 1122.53 * parseFloat(sheet.style.zoom || "1"),
+          buttonPosition: getComputedStyle(
+            document.querySelector<HTMLElement>(".document-word-edit-toggle")!
+          ).position,
+          expectedZoom: Math.min(
+            availableWidth / 793.73,
+            availableHeight / 1122.53
+          ),
+        };
+      });
+      expect(pageFit.zoom).toBeCloseTo(pageFit.expectedZoom, 2);
+      expect(pageFit.renderedWidth).toBeLessThanOrEqual(
+        pageFit.availableWidth + 1
+      );
+      expect(pageFit.fittedPageHeight).toBeLessThanOrEqual(
+        pageFit.availableHeight + 1
+      );
+      expect(pageFit.buttonPosition).toBe("absolute");
+      const editButton = page.getByRole("button", { name: "تحرير المستند" });
+      expect(await editButton.locator("svg.lucide-pencil").count()).toBe(1);
 
       const fetchCalls = await page.evaluate(
         () => (window as PreviewTestWindow).previewFetchCalls
@@ -194,13 +242,14 @@ describe.skipIf(
       );
       expect(mobileLayout.horizontalOverflow).toBe(false);
 
-      await page.getByRole("button", { name: "تحرير المستند" }).click();
+      await editButton.click();
       await page.waitForFunction(
         () =>
           document
             .querySelector(".odx-content")
             ?.getAttribute("contenteditable") === "true"
       );
+      expect(await page.locator(".odx-toolbar").isVisible()).toBe(true);
       await page.getByRole("button", { name: "إيقاف التحرير" }).click();
       await page.waitForFunction(
         () =>
