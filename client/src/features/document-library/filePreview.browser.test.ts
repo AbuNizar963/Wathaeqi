@@ -166,6 +166,12 @@ describe.skipIf(
         const canvas = document.querySelector<HTMLElement>(".odx-canvas")!;
         const sheet = document.querySelector<HTMLElement>(".odx-page")!;
         const paper = document.querySelector<HTMLElement>(".odx-sheet")!;
+        const shell = document.querySelector<HTMLElement>(
+          ".document-word-editor-shell"
+        )!;
+        const editButton = document.querySelector<HTMLElement>(
+          ".document-word-edit-toggle"
+        )!;
         const canvasStyle = getComputedStyle(canvas);
         const availableWidth =
           canvas.clientWidth -
@@ -177,6 +183,7 @@ describe.skipIf(
           parseFloat(canvasStyle.paddingBottom);
         const canvasRect = canvas.getBoundingClientRect();
         const paperRect = paper.getBoundingClientRect();
+        const editButtonRect = editButton.getBoundingClientRect();
         return {
           zoom: parseFloat(sheet.style.zoom || "1"),
           availableWidth,
@@ -189,6 +196,12 @@ describe.skipIf(
           ],
           gapTop: paperRect.top - canvasRect.top,
           gapBottom: canvasRect.bottom - paperRect.bottom,
+          shellMarginBottom: parseFloat(getComputedStyle(shell).marginBottom),
+          buttonOverPaper:
+            editButtonRect.left >= paperRect.left - 1 &&
+            editButtonRect.right <= paperRect.right + 1 &&
+            editButtonRect.top >= paperRect.top - 1 &&
+            editButtonRect.bottom <= paperRect.bottom + 1,
           renderedWidth: sheet.getBoundingClientRect().width,
           fittedPageHeight: 1122.53 * parseFloat(sheet.style.zoom || "1"),
           buttonPosition: getComputedStyle(
@@ -204,6 +217,8 @@ describe.skipIf(
       expect(pageFit.padding).toEqual([0, 0, 0, 0]);
       expect(Math.abs(pageFit.gapTop)).toBeLessThanOrEqual(1);
       expect(Math.abs(pageFit.gapBottom)).toBeLessThanOrEqual(1);
+      expect(pageFit.shellMarginBottom).toBe(0);
+      expect(pageFit.buttonOverPaper).toBe(true);
       expect(pageFit.renderedWidth).toBeLessThanOrEqual(
         pageFit.availableWidth + 1
       );
@@ -285,6 +300,11 @@ describe.skipIf(
           .querySelector<HTMLElement>(".document-word-editor-host")!
           .getBoundingClientRect().width,
         bodyWidth: document.documentElement.scrollWidth,
+        shellMarginBottom: parseFloat(
+          getComputedStyle(
+            document.querySelector<HTMLElement>(".document-word-editor-shell")!
+          ).marginBottom
+        ),
         canvasPadding: (() => {
           const style = getComputedStyle(
             document.querySelector<HTMLElement>(".odx-canvas")!
@@ -305,6 +325,20 @@ describe.skipIf(
             .getBoundingClientRect();
           return [paper.top - canvas.top, canvas.bottom - paper.bottom];
         })(),
+        buttonOverPaper: (() => {
+          const button = document
+            .querySelector<HTMLElement>(".document-word-edit-toggle")!
+            .getBoundingClientRect();
+          const paper = document
+            .querySelector<HTMLElement>(".odx-sheet")!
+            .getBoundingClientRect();
+          return (
+            button.left >= paper.left - 1 &&
+            button.right <= paper.right + 1 &&
+            button.top >= paper.top - 1 &&
+            button.bottom <= paper.bottom + 1
+          );
+        })(),
       }));
       expect(desktopWidths.host).toBeLessThanOrEqual(
         desktopWidths.viewport + 1
@@ -316,6 +350,8 @@ describe.skipIf(
       expect(desktopWidths.paperGap.every(gap => Math.abs(gap) <= 1)).toBe(
         true
       );
+      expect(desktopWidths.shellMarginBottom).toBe(0);
+      expect(desktopWidths.buttonOverPaper).toBe(true);
     } finally {
       await browser.close();
     }

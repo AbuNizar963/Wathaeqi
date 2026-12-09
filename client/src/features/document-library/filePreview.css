@@ -95,10 +95,6 @@
 }
 
 @media (max-width: 767px) {
-  .document-word-editor-shell {
-    margin-bottom: calc(1rem + env(safe-area-inset-bottom));
-  }
-
   .document-word-editor-host {
     height: clamp(280px, 62dvh, 680px);
     min-height: 0;
