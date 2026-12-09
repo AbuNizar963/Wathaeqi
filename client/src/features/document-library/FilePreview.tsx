@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.mjs?url";
 import {
   ChevronLeft,
@@ -44,6 +44,61 @@ export default function FilePreview({
     string | null
   >(null);
   const pdfDocument = useRef<PDFDocumentProxy | null>(null);
+  const previewStageRef = useRef<HTMLDivElement>(null);
+  const editToggleRef = useRef<HTMLButtonElement>(null);
+  const editToggleResizeObserverRef = useRef<ResizeObserver | null>(null);
+  const observedWordSheetRef = useRef<HTMLElement | null>(null);
+
+  const updateEditTogglePosition = useCallback(() => {
+    const stage = previewStageRef.current;
+    const paper = stage?.querySelector<HTMLElement>(".odx-sheet");
+    const button = editToggleRef.current;
+    if (!stage || !paper || !button) return;
+
+    if (paper !== observedWordSheetRef.current) {
+      editToggleResizeObserverRef.current?.disconnect();
+      observedWordSheetRef.current = paper;
+      if (typeof ResizeObserver !== "undefined") {
+        const observer = new ResizeObserver(updateEditTogglePosition);
+        observer.observe(paper);
+        editToggleResizeObserverRef.current = observer;
+      }
+    }
+
+    const stageRect = stage.getBoundingClientRect();
+    const paperRect = paper.getBoundingClientRect();
+    const inlineEndOffset =
+      getComputedStyle(stage).direction === "rtl"
+        ? paperRect.left - stageRect.left
+        : stageRect.right - paperRect.right;
+    button.style.insetInlineEnd = `${Math.max(0, inlineEndOffset) + 12}px`;
+    button.style.bottom = `${Math.max(0, stageRect.bottom - paperRect.bottom) + 12}px`;
+  }, []);
+
+  useEffect(() => {
+    if (kind !== "word" || !internalEditorSource) return;
+    const stage = previewStageRef.current;
+    if (!stage) return;
+
+    editToggleResizeObserverRef.current?.disconnect();
+    editToggleResizeObserverRef.current = null;
+    observedWordSheetRef.current = null;
+    window.addEventListener("resize", updateEditTogglePosition);
+    const frame = window.requestAnimationFrame(updateEditTogglePosition);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", updateEditTogglePosition);
+      editToggleResizeObserverRef.current?.disconnect();
+      editToggleResizeObserverRef.current = null;
+      observedWordSheetRef.current = null;
+    };
+  }, [
+    kind,
+    internalEditorReadOnly,
+    internalEditorSource,
+    updateEditTogglePosition,
+  ]);
 
   useEffect(() => {
     let cancelled = false;
@@ -214,7 +269,7 @@ export default function FilePreview({
         aria-label="معاينة ملف Word"
         dir="rtl"
       >
-        <div className="document-word-preview-stage">
+        <div ref={previewStageRef} className="document-word-preview-stage">
           <InternalWordEditor
             src={internalEditorSource}
             fileName={fileName}
@@ -226,6 +281,7 @@ export default function FilePreview({
                 : "document-word-editor-host--editing"
             } bg-slate-200`}
             fitPageToViewport
+            onOpened={updateEditTogglePosition}
             onError={editorError =>
               setInternalEditorError(
                 editorError instanceof Error
@@ -284,6 +340,7 @@ export default function FilePreview({
           {documentId ? (
             <button
               type="button"
+              ref={editToggleRef}
               className="document-word-edit-toggle inline-flex size-11 items-center justify-center rounded-full bg-[#0F2A6B] text-white shadow-lg transition hover:bg-[#0c2258] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F2A6B] focus-visible:ring-offset-2"
               aria-label={
                 internalEditorReadOnly ? "تحرير المستند" : "إيقاف التحرير"
