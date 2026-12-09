@@ -5,6 +5,7 @@ import {
   type DocxSource,
   type MountOptions,
 } from "@wathaeqi/open-docx-editor";
+import { localizeWordEditorUi } from "./localizeWordEditorUi";
 
 type InternalWordEditorProps = {
   src?: DocxSource | null;
@@ -81,6 +82,7 @@ const InternalWordEditor = forwardRef<
         callbacksRef.current.onSave?.(bytes, savedFileName),
     });
     editorRef.current = editor;
+    const stopLocalization = localizeWordEditorUi(host);
     const syncRibbon = () => {
       const nextRibbon = ribbonForWidth();
       if (editor.ribbon !== nextRibbon) editor.setRibbon(nextRibbon);
@@ -101,6 +103,7 @@ const InternalWordEditor = forwardRef<
     }
 
     return () => {
+      stopLocalization();
       resizeObserver?.disconnect();
       editor.destroy();
       editorRef.current = null;
