@@ -165,7 +165,7 @@ describe.skipIf(
       const pageFit = await page.evaluate(() => {
         const canvas = document.querySelector<HTMLElement>(".odx-canvas")!;
         const sheet = document.querySelector<HTMLElement>(".odx-page")!;
-        const paper = document.querySelector<HTMLElement>(".odx-sheet")!;
+        const paper = document.querySelector<HTMLElement>(".odx-page")!;
         const shell = document.querySelector<HTMLElement>(
           ".document-word-editor-shell"
         )!;

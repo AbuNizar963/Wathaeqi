@@ -47,17 +47,57 @@ export default function FilePreview({
   const previewStageRef = useRef<HTMLDivElement>(null);
   const editToggleRef = useRef<HTMLButtonElement>(null);
   const editToggleResizeObserverRef = useRef<ResizeObserver | null>(null);
-  const observedWordSheetRef = useRef<HTMLElement | null>(null);
+  const observedWordPageRef = useRef<HTMLElement | null>(null);
+  const editToggleLayoutFrameRef = useRef<number | null>(null);
 
   const updateEditTogglePosition = useCallback(() => {
     const stage = previewStageRef.current;
-    const paper = stage?.querySelector<HTMLElement>(".odx-sheet");
+    const paper = stage?.querySelector<HTMLElement>(".odx-page");
     const button = editToggleRef.current;
-    if (!stage || !paper || !button) return;
+    if (!stage || !button) return;
+    if (!paper) {
+      if (editToggleLayoutFrameRef.current === null) {
+        editToggleLayoutFrameRef.current = window.requestAnimationFrame(() => {
+          editToggleLayoutFrameRef.current = null;
+          updateEditTogglePosition();
+        });
+      }
+      return;
+    }
 
-    if (paper !== observedWordSheetRef.current) {
+    const host = paper.closest<HTMLElement>(".document-word-editor-host");
+    const canvas = host?.querySelector<HTMLElement>(".odx-canvas");
+    if (host && canvas) {
+      if (host.classList.contains("document-word-editor-host--preview")) {
+        const canvasRect = canvas.getBoundingClientRect();
+        const sheets = Array.from(
+          canvas.querySelectorAll<HTMLElement>(".odx-sheet")
+        );
+        const contentBottom = Math.max(
+          ...sheets.map(sheet => sheet.getBoundingClientRect().bottom),
+          paper.getBoundingClientRect().bottom
+        );
+        const contentHeight = Math.max(
+          1,
+          Math.ceil(contentBottom - canvasRect.top)
+        );
+        host.style.height = `${contentHeight}px`;
+        host.style.minHeight = "0";
+        canvas.style.flex = "0 0 auto";
+        canvas.style.height = `${contentHeight}px`;
+        canvas.style.overflow = "hidden";
+      } else {
+        host.style.removeProperty("height");
+        host.style.removeProperty("min-height");
+        canvas.style.removeProperty("flex");
+        canvas.style.removeProperty("height");
+        canvas.style.removeProperty("overflow");
+      }
+    }
+
+    if (paper !== observedWordPageRef.current) {
       editToggleResizeObserverRef.current?.disconnect();
-      observedWordSheetRef.current = paper;
+      observedWordPageRef.current = paper;
       if (typeof ResizeObserver !== "undefined") {
         const observer = new ResizeObserver(updateEditTogglePosition);
         observer.observe(paper);
@@ -82,16 +122,20 @@ export default function FilePreview({
 
     editToggleResizeObserverRef.current?.disconnect();
     editToggleResizeObserverRef.current = null;
-    observedWordSheetRef.current = null;
+    observedWordPageRef.current = null;
     window.addEventListener("resize", updateEditTogglePosition);
     const frame = window.requestAnimationFrame(updateEditTogglePosition);
 
     return () => {
       window.cancelAnimationFrame(frame);
+      if (editToggleLayoutFrameRef.current !== null) {
+        window.cancelAnimationFrame(editToggleLayoutFrameRef.current);
+        editToggleLayoutFrameRef.current = null;
+      }
       window.removeEventListener("resize", updateEditTogglePosition);
       editToggleResizeObserverRef.current?.disconnect();
       editToggleResizeObserverRef.current = null;
-      observedWordSheetRef.current = null;
+      observedWordPageRef.current = null;
     };
   }, [
     kind,
