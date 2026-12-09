@@ -165,6 +165,7 @@ describe.skipIf(
       const pageFit = await page.evaluate(() => {
         const canvas = document.querySelector<HTMLElement>(".odx-canvas")!;
         const sheet = document.querySelector<HTMLElement>(".odx-page")!;
+        const paper = document.querySelector<HTMLElement>(".odx-sheet")!;
         const canvasStyle = getComputedStyle(canvas);
         const availableWidth =
           canvas.clientWidth -
@@ -174,10 +175,20 @@ describe.skipIf(
           canvas.clientHeight -
           parseFloat(canvasStyle.paddingTop) -
           parseFloat(canvasStyle.paddingBottom);
+        const canvasRect = canvas.getBoundingClientRect();
+        const paperRect = paper.getBoundingClientRect();
         return {
           zoom: parseFloat(sheet.style.zoom || "1"),
           availableWidth,
           availableHeight,
+          padding: [
+            parseFloat(canvasStyle.paddingTop),
+            parseFloat(canvasStyle.paddingRight),
+            parseFloat(canvasStyle.paddingBottom),
+            parseFloat(canvasStyle.paddingLeft),
+          ],
+          gapTop: paperRect.top - canvasRect.top,
+          gapBottom: canvasRect.bottom - paperRect.bottom,
           renderedWidth: sheet.getBoundingClientRect().width,
           fittedPageHeight: 1122.53 * parseFloat(sheet.style.zoom || "1"),
           buttonPosition: getComputedStyle(
@@ -190,6 +201,9 @@ describe.skipIf(
         };
       });
       expect(pageFit.zoom).toBeCloseTo(pageFit.expectedZoom, 2);
+      expect(pageFit.padding).toEqual([0, 0, 0, 0]);
+      expect(Math.abs(pageFit.gapTop)).toBeLessThanOrEqual(1);
+      expect(Math.abs(pageFit.gapBottom)).toBeLessThanOrEqual(1);
       expect(pageFit.renderedWidth).toBeLessThanOrEqual(
         pageFit.availableWidth + 1
       );
@@ -271,12 +285,36 @@ describe.skipIf(
           .querySelector<HTMLElement>(".document-word-editor-host")!
           .getBoundingClientRect().width,
         bodyWidth: document.documentElement.scrollWidth,
+        canvasPadding: (() => {
+          const style = getComputedStyle(
+            document.querySelector<HTMLElement>(".odx-canvas")!
+          );
+          return [
+            parseFloat(style.paddingTop),
+            parseFloat(style.paddingRight),
+            parseFloat(style.paddingBottom),
+            parseFloat(style.paddingLeft),
+          ];
+        })(),
+        paperGap: (() => {
+          const canvas = document
+            .querySelector<HTMLElement>(".odx-canvas")!
+            .getBoundingClientRect();
+          const paper = document
+            .querySelector<HTMLElement>(".odx-sheet")!
+            .getBoundingClientRect();
+          return [paper.top - canvas.top, canvas.bottom - paper.bottom];
+        })(),
       }));
       expect(desktopWidths.host).toBeLessThanOrEqual(
         desktopWidths.viewport + 1
       );
       expect(desktopWidths.bodyWidth).toBeLessThanOrEqual(
         desktopWidths.viewport + 1
+      );
+      expect(desktopWidths.canvasPadding).toEqual([0, 0, 0, 0]);
+      expect(desktopWidths.paperGap.every(gap => Math.abs(gap) <= 1)).toBe(
+        true
       );
     } finally {
       await browser.close();
