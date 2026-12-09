@@ -1,0 +1,127 @@
+.document-word-editor-shell {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.document-word-editor-host {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: min(78vh, 920px);
+  min-height: 620px;
+  overflow: hidden;
+}
+
+.document-word-editor-host .odx-toolbar {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.document-word-editor-host .odx-tabs {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.document-word-editor-host .odx-tablist {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.document-word-editor-host .odx-tablist .odx-rtab {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+
+.document-word-editor-host .odx-cmdbox {
+  flex: 0 1 160px;
+  width: min(160px, 30vw);
+  min-width: 92px;
+  margin-inline: 2px;
+}
+
+.document-word-editor-host .odx-cmdsearch {
+  width: 100%;
+  max-width: 100%;
+  min-height: 36px;
+}
+
+.document-word-editor-host .odx-tabs-fill {
+  display: none;
+}
+
+.document-word-editor-host .odx-tabs > .odx-ribbon-mode {
+  flex: 0 0 34px;
+  min-width: 34px;
+  min-height: 36px;
+  padding: 0;
+}
+
+.document-word-editor-host .odx-canvas {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 767px) {
+  .document-word-editor-shell {
+    margin-bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+
+  .document-word-editor-host {
+    height: clamp(280px, 62dvh, 680px);
+    min-height: 0;
+  }
+
+  .document-word-editor-host .odx-tabs {
+    gap: 1px;
+    padding: 4px 6px 0;
+  }
+
+  .document-word-editor-host .odx-tablist .odx-rtab {
+    min-height: 40px;
+    padding-inline: 7px;
+  }
+
+  .document-word-editor-host .odx-cmdbox {
+    flex: 0 1 clamp(88px, 27vw, 122px);
+    width: clamp(88px, 27vw, 122px);
+    min-width: 78px;
+  }
+
+  .document-word-editor-host .odx-cmdsearch {
+    min-height: 40px;
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+
+  .document-word-editor-host .odx-tabs > .odx-ribbon-mode {
+    flex-basis: 32px;
+    min-width: 32px;
+    min-height: 40px;
+  }
+
+  .document-word-editor-host .odx-canvas {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}
