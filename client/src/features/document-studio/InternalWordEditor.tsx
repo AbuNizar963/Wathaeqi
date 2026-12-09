@@ -56,12 +56,15 @@ const InternalWordEditor = forwardRef<
   useEffect(() => {
     if (!hostRef.current) return;
 
-    const editor = mountDocxEditor(hostRef.current, {
+    const host = hostRef.current;
+    const ribbonForWidth = () =>
+      host.clientWidth < 760 ? "simple" : "classic";
+    const editor = mountDocxEditor(host, {
       fileName,
       author,
       readOnly,
       toolbar: true,
-      ribbon: "classic",
+      ribbon: ribbonForWidth(),
       drafts: false,
       // Keep the embedded editor independent of a font CDN. Wathaeqi can
       // provide its own approved font files later through this same boundary.
@@ -74,6 +77,15 @@ const InternalWordEditor = forwardRef<
         callbacksRef.current.onSave?.(bytes, savedFileName),
     });
     editorRef.current = editor;
+    const syncRibbon = () => {
+      const nextRibbon = ribbonForWidth();
+      if (editor.ribbon !== nextRibbon) editor.setRibbon(nextRibbon);
+    };
+    const resizeObserver =
+      typeof ResizeObserver === "function"
+        ? new ResizeObserver(syncRibbon)
+        : null;
+    resizeObserver?.observe(host);
 
     const initialSource = src;
     if (initialSource) {
@@ -85,6 +97,7 @@ const InternalWordEditor = forwardRef<
     }
 
     return () => {
+      resizeObserver?.disconnect();
       editor.destroy();
       editorRef.current = null;
     };

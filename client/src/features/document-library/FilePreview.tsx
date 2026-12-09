@@ -4,42 +4,9 @@ import { ChevronLeft, ChevronRight, FileWarning, Loader2 } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { fileKind } from "./types";
 import { calculatePdfPreviewScale } from "./pdfPreviewSizing";
-import { normalizeDocxLayout } from "./normalizeDocxImages";
 import { appwriteApiUrl } from "@/lib/appwriteApi";
 import { getSessionToken } from "@/lib/sessionToken";
 import InternalWordEditor from "@/features/document-studio/InternalWordEditor";
-
-async function renderWordPreviewFromUrl(
-  url: string,
-  host: HTMLDivElement
-): Promise<void> {
-  const [{ renderAsync }] = await Promise.all([import("docx-preview")]);
-  const response = await fetch(url, { credentials: "omit" });
-  if (!response.ok) throw new Error("تعذر تنزيل الملف");
-  const buffer = await response.arrayBuffer();
-  host.innerHTML = "";
-  await renderAsync(buffer, host, undefined, {
-    className: "docx",
-    inWrapper: true,
-    breakPages: true,
-    ignoreLastRenderedPageBreak: false,
-    renderHeaders: true,
-    renderFooters: true,
-    useBase64URL: true,
-  });
-  await Promise.all(
-    Array.from(host.querySelectorAll("img")).map(image =>
-      image.complete
-        ? image.decode?.().catch(() => undefined)
-        : new Promise<void>(resolve => {
-            image.addEventListener("load", () => resolve(), { once: true });
-            image.addEventListener("error", () => resolve(), { once: true });
-          })
-    )
-  );
-  await window.document.fonts?.ready;
-  normalizeDocxLayout(host);
-}
 
 export default function FilePreview({
   url,
@@ -55,16 +22,14 @@ export default function FilePreview({
   documentId?: string;
 }) {
   const kind = fileKind(fileName, mimeType);
-  const [previewAsPdf, setPreviewAsPdf] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pdfPageUrl, setPdfPageUrl] = useState<string | null>(null);
   const [pdfPageCount, setPdfPageCount] = useState(0);
   const [pdfPageNumber, setPdfPageNumber] = useState(1);
-  const [internalEditorOpen, setInternalEditorOpen] = useState(false);
   const [internalEditorSource, setInternalEditorSource] =
     useState<Uint8Array | null>(null);
-  const [internalEditorLoading, setInternalEditorLoading] = useState(false);
+  const [internalEditorReadOnly, setInternalEditorReadOnly] = useState(true);
   const [internalEditorError, setInternalEditorError] = useState<string | null>(
     null
   );
@@ -73,43 +38,6 @@ export default function FilePreview({
     string | null
   >(null);
   const pdfDocument = useRef<PDFDocumentProxy | null>(null);
-  const wordHost = useRef<HTMLDivElement | null>(null);
-  const wordViewport = useRef<HTMLDivElement | null>(null);
-  const [wordLayout, setWordLayout] = useState({
-    scale: 1,
-    height: 0,
-    width: 0,
-  });
-
-  function measureWordLayout() {
-    const viewport = wordViewport.current;
-    const host = wordHost.current;
-    if (!viewport || !host) return;
-    const pages = Array.from(host.querySelectorAll<HTMLElement>(".docx"));
-    const page = pages[0];
-    // Measure the native Word sheets, not the wrapper's max-content width.
-    // The wrapper can be several thousand pixels wide because docx-preview
-    // keeps its internal layout unscaled. Including that wrapper width here
-    // made the visual zoom converge to ~12%, hiding logos and fine details.
-    const naturalWidth = Math.max(
-      ...pages.map(currentPage => currentPage.offsetWidth),
-      page?.offsetWidth ?? 0
-    );
-    const naturalHeight = Math.max(host.offsetHeight, page?.offsetHeight ?? 0);
-    if (!naturalWidth || !naturalHeight) return;
-    const availableWidth = Math.max(1, viewport.clientWidth - 16);
-    const scale = fitToViewport
-      ? Math.min(1, availableWidth / naturalWidth)
-      : 1;
-    const height = Math.ceil(naturalHeight * scale);
-    setWordLayout(current =>
-      Math.abs(current.scale - scale) < 0.001 &&
-      current.height === height &&
-      current.width === naturalWidth
-        ? current
-        : { scale, height, width: naturalWidth }
-    );
-  }
 
   useEffect(() => {
     let cancelled = false;
@@ -118,13 +46,11 @@ export default function FilePreview({
     setPdfPageUrl(null);
     setPdfPageCount(0);
     setPdfPageNumber(1);
-    setInternalEditorOpen(false);
     setInternalEditorSource(null);
+    setInternalEditorReadOnly(true);
     setInternalEditorError(null);
     setInternalEditorSuccess(null);
     pdfDocument.current = null;
-    setPreviewAsPdf(false);
-    setWordLayout({ scale: 1, height: 0, width: 0 });
     if (!kind) {
       setError("صيغة الملف غير مدعومة للمعاينة");
       setLoading(false);
@@ -134,26 +60,12 @@ export default function FilePreview({
       setLoading(false);
       return;
     }
-    if (kind === "pdf" || (kind === "word" && documentId)) {
+    if (kind === "pdf") {
       void (async () => {
         try {
           const pdfjs = await import("pdfjs-dist");
           pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
-          const sessionToken = getSessionToken();
-          const response = await fetch(
-            kind === "word" && documentId
-              ? appwriteApiUrl(`/api/documents/${documentId}/print-pdf`)
-              : url,
-            kind === "word" && documentId
-              ? {
-                  method: "POST",
-                  credentials: "include",
-                  headers: sessionToken
-                    ? { Authorization: `Bearer ${sessionToken}` }
-                    : undefined,
-                }
-              : { credentials: "omit" }
-          );
+          const response = await fetch(url, { credentials: "omit" });
           if (!response.ok) throw new Error("تعذر تنزيل الملف");
           const document = await pdfjs.getDocument({
             data: new Uint8Array(await response.arrayBuffer()),
@@ -161,30 +73,11 @@ export default function FilePreview({
             cMapPacked: true,
           }).promise;
           if (!cancelled) {
-            setPreviewAsPdf(kind === "word");
             pdfDocument.current = document;
             setPdfPageCount(document.numPages);
           }
         } catch (previewError) {
-          if (kind === "word" && documentId) {
-            const host = wordHost.current;
-            if (!cancelled && host) {
-              try {
-                await renderWordPreviewFromUrl(url, host);
-                if (!cancelled) measureWordLayout();
-              } catch {
-                if (!cancelled) {
-                  setError(
-                    "تعذر عرض ملف Word. تحقق من اتصال الإنترنت ثم أعد المحاولة."
-                  );
-                }
-              }
-            } else if (!cancelled) {
-              setError(
-                "تعذر عرض ملف Word. تحقق من اتصال الإنترنت ثم أعد المحاولة."
-              );
-            }
-          } else if (!cancelled) {
+          if (!cancelled) {
             setError(
               previewError instanceof Error
                 ? previewError.message
@@ -202,29 +95,37 @@ export default function FilePreview({
       };
     }
 
-    void (async () => {
-      try {
-        const host = wordHost.current;
-        if (cancelled || !host) return;
-        await renderWordPreviewFromUrl(url, host);
-        if (!cancelled) measureWordLayout();
-      } catch {
-        if (!cancelled) {
-          setError(
-            "تعذر عرض ملف Word. تحقق من اتصال الإنترنت ثم أعد المحاولة."
-          );
+    if (kind === "word") {
+      void (async () => {
+        try {
+          const response = await fetch(url, { credentials: "omit" });
+          if (!response.ok) throw new Error("تعذر تنزيل الملف");
+          const source = new Uint8Array(await response.arrayBuffer());
+          if (!cancelled) setInternalEditorSource(source);
+        } catch (previewError) {
+          if (!cancelled) {
+            setError(
+              previewError instanceof Error
+                ? previewError.message
+                : "تعذر عرض ملف Word. تحقق من اتصال الإنترنت ثم أعد المحاولة."
+            );
+          }
+        } finally {
+          if (!cancelled) setLoading(false);
         }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }
+
     return () => {
       cancelled = true;
     };
-  }, [url, fileName, mimeType, kind, documentId]);
+  }, [url, fileName, mimeType, kind]);
 
   useEffect(() => {
-    if (!(kind === "pdf" || previewAsPdf) || !pdfDocument.current) return;
+    if (kind !== "pdf" || !pdfDocument.current) return;
     let cancelled = false;
     let objectUrl: string | null = null;
     setLoading(true);
@@ -235,10 +136,7 @@ export default function FilePreview({
         const scale = calculatePdfPreviewScale(
           base.width,
           base.height,
-          Math.max(
-            240,
-            (wordViewport.current?.clientWidth ?? window.innerWidth) - 24
-          )
+          Math.max(240, (fitToViewport ? window.innerWidth : base.width) - 24)
         );
         const viewport = page.getViewport({ scale });
         const canvas = window.document.createElement("canvas");
@@ -272,36 +170,7 @@ export default function FilePreview({
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [kind, previewAsPdf, pdfPageNumber, pdfPageCount]);
-
-  async function openInternalWordEditor() {
-    setInternalEditorLoading(true);
-    setInternalEditorError(null);
-    try {
-      const response = await fetch(url, { credentials: "omit" });
-      if (!response.ok) throw new Error("تعذر تنزيل ملف Word للتحرير الداخلي.");
-      setInternalEditorSource(new Uint8Array(await response.arrayBuffer()));
-      setInternalEditorOpen(true);
-    } catch (editorError) {
-      setInternalEditorError(
-        editorError instanceof Error
-          ? editorError.message
-          : "تعذر فتح محرر Word الداخلي."
-      );
-    } finally {
-      setInternalEditorLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    if (kind !== "word" || documentId) return;
-    const viewport = wordViewport.current;
-    const host = wordHost.current;
-    if (!viewport || !host) return;
-    const observer = new ResizeObserver(() => measureWordLayout());
-    observer.observe(viewport);
-    return () => observer.disconnect();
-  }, [kind, documentId, fitToViewport, loading]);
+  }, [kind, pdfPageNumber, pdfPageCount, fitToViewport]);
 
   if (error) {
     return (
@@ -325,33 +194,46 @@ export default function FilePreview({
     );
   }
 
-  if (kind === "word" && internalEditorOpen && internalEditorSource) {
+  if (kind === "word") {
+    if (loading || !internalEditorSource) {
+      return (
+        <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
+          <Loader2 className="size-4 animate-spin" /> جارٍ فتح معاينة Word
+          بالمحرر الداخلي…
+        </div>
+      );
+    }
     return (
       <section
-        className="overflow-hidden rounded-lg border bg-slate-100"
-        aria-label="محرر Word الداخلي"
+        className="document-word-editor-shell min-w-0 overflow-hidden rounded-lg border bg-slate-100"
+        aria-label="معاينة Word بالمحرر الداخلي"
         dir="rtl"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-background px-3 py-2">
           <div>
-            <p className="text-sm font-semibold">محرر Word الداخلي</p>
+            <p className="text-sm font-semibold">معاينة Word بالمحرر الداخلي</p>
             <p className="text-xs text-muted-foreground">
-              تتم المعالجة داخل المتصفح ولا يغادر محتوى الوثيقة النظام.
+              تُعرض الوثيقة داخل المتصفح؛ فعّل التحرير عند الحاجة ثم احفظ
+              التغييرات صراحةً.
             </p>
           </div>
-          <button
-            type="button"
-            className="rounded-md border bg-background px-3 py-1.5 text-sm hover:bg-muted"
-            onClick={() => setInternalEditorOpen(false)}
-          >
-            العودة إلى المعاينة
-          </button>
+          {documentId ? (
+            <button
+              type="button"
+              className="rounded-md border bg-background px-3 py-1.5 text-sm hover:bg-muted"
+              aria-pressed={!internalEditorReadOnly}
+              onClick={() => setInternalEditorReadOnly(value => !value)}
+            >
+              {internalEditorReadOnly ? "تحرير المستند" : "إيقاف التحرير"}
+            </button>
+          ) : null}
         </div>
         <InternalWordEditor
           src={internalEditorSource}
           fileName={fileName}
           author="Wathaeqi"
-          className="h-[min(78vh,920px)] min-h-[620px] bg-slate-200"
+          readOnly={internalEditorReadOnly}
+          className="document-word-editor-host bg-slate-200"
           onError={editorError =>
             setInternalEditorError(
               editorError instanceof Error
@@ -435,7 +317,7 @@ export default function FilePreview({
     );
   }
 
-  if (kind === "pdf" || previewAsPdf) {
+  if (kind === "pdf") {
     return (
       <div className="relative space-y-3 overflow-x-auto rounded-lg bg-slate-100 p-2 sm:p-3">
         {loading ? (
@@ -481,51 +363,5 @@ export default function FilePreview({
     );
   }
 
-  return (
-    <div
-      ref={wordViewport}
-      className="document-word-preview-viewport relative min-w-0 overflow-hidden rounded-lg bg-slate-100 p-2 sm:p-3"
-      style={{ height: wordLayout.height ? wordLayout.height + 16 : undefined }}
-    >
-      <div className="relative z-10 mb-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">
-          المعاينة الحالية للعرض فقط. استخدم المحرر الداخلي لتحرير نسخة محلية.
-        </p>
-        <button
-          type="button"
-          className="rounded-md border bg-background px-3 py-1.5 text-sm shadow-sm hover:bg-muted disabled:opacity-50"
-          onClick={() => void openInternalWordEditor()}
-          disabled={internalEditorLoading}
-        >
-          {internalEditorLoading
-            ? "جارٍ فتح محرر Word…"
-            : "فتح محرر Word الداخلي"}
-        </button>
-      </div>
-      {internalEditorError ? (
-        <p role="alert" className="mb-2 text-sm text-red-800">
-          {internalEditorError}
-        </p>
-      ) : null}
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" /> جارٍ تجهيز معاينة Word…
-        </div>
-      ) : null}
-      <div
-        ref={wordHost}
-        dir="auto"
-        className="document-word-preview mx-auto bg-white shadow"
-        style={{
-          transform: "translateX(-50%)",
-          transformOrigin: "top center",
-          zoom: wordLayout.scale,
-          width: wordLayout.width ? `${wordLayout.width}px` : undefined,
-          position: "absolute",
-          left: "50%",
-          top: "8px",
-        }}
-      />
-    </div>
-  );
+  return null;
 }

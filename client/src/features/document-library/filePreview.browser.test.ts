@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import sparticuzChromium from "@sparticuz/chromium";
 import { build } from "esbuild";
@@ -42,7 +42,7 @@ function makeDocx(): Buffer {
 describe.skipIf(
   !chromiumPath && !(process.platform === "linux" && process.arch === "x64")
 )("Word preview in Chromium", () => {
-  it("falls back to the signed original DOCX when PDF conversion fails", async () => {
+  it("uses the internal editor by default and adapts its ribbon to phone widths", async () => {
     const bundle = await build({
       stdin: {
         contents: `import React from "react";
@@ -84,20 +84,26 @@ describe.skipIf(
       args: ["--no-sandbox"],
     });
     try {
-      const page = await browser.newPage();
+      const page = await browser.newPage({
+        viewport: { width: 390, height: 844 },
+      });
       await page.setContent(`<!doctype html><html dir="rtl"><head><style>
         * { box-sizing: border-box }
-        #root { width: 350px; }
-        .relative { position: relative }
-        .overflow-hidden { overflow: hidden }
-        .w-max { width: max-content }
-        .min-w-full { min-width: 100% }
-        .mx-auto { margin-left: auto; margin-right: auto }
-        .p-2 { padding: 8px }
-        .document-word-preview-viewport { contain: layout paint; min-height: 160px }
-        .document-word-preview .docx-wrapper { min-width: max-content; padding: 0 !important }
-        .document-word-preview .docx { margin: 0 auto 12px !important }
+        html, body { margin: 0; width: 100%; min-height: 100%; overflow-x: hidden; }
+        #root { width: 100%; min-width: 0; }
       </style></head><body><div id="root"></div></body></html>`);
+      await page.addStyleTag({
+        content: [
+          readFileSync(
+            resolve("vendor/open-docx-editor/src/editor/editor.css"),
+            "utf8"
+          ),
+          readFileSync(
+            resolve("client/src/features/document-library/filePreview.css"),
+            "utf8"
+          ),
+        ].join("\n"),
+      });
       await page.evaluate(
         ({ url, mime }) => {
           const testWindow = window as PreviewTestWindow;
@@ -120,11 +126,6 @@ describe.skipIf(
               method: init?.method ?? "GET",
               credentials: init?.credentials,
             });
-            if (
-              target.includes("/api/documents/imported-document-1/print-pdf")
-            ) {
-              return new Response("conversion unavailable", { status: 502 });
-            }
             return nativeFetch(input, init);
           };
         },
@@ -134,96 +135,100 @@ describe.skipIf(
         }
       );
       await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
-      await page.waitForSelector(".docx-wrapper > .docx");
+      await page.waitForSelector(".odx-page .odx-content");
+      await page.waitForFunction(() =>
+        document
+          .querySelector(".odx-content")
+          ?.textContent?.includes("Second page")
+      );
+
+      expect(
+        await page.locator('[aria-label="معاينة Word بالمحرر الداخلي"]').count()
+      ).toBe(1);
+      expect(
+        await page.locator(".odx-content").getAttribute("contenteditable")
+      ).toBe("false");
+      const initialText = await page.locator(".odx-canvas").innerText();
+      expect(initialText).toContain("First page");
+      expect(initialText).toContain("Second page");
+
       const fetchCalls = await page.evaluate(
         () => (window as PreviewTestWindow).previewFetchCalls
       );
-      expect(fetchCalls).toHaveLength(2);
+      expect(fetchCalls).toHaveLength(1);
       expect(fetchCalls[0]).toMatchObject({
-        method: "POST",
-        credentials: "include",
-      });
-      expect(fetchCalls[0]?.url).toContain(
-        "/api/documents/imported-document-1/print-pdf"
-      );
-      expect(fetchCalls[1]).toMatchObject({
         method: "GET",
         credentials: "omit",
       });
-      expect(fetchCalls[1]?.url).toMatch(/^data:/);
-      await page.waitForFunction(() => {
+      expect(fetchCalls[0]?.url).toMatch(/^data:/);
+
+      const mobileLayout = await page.evaluate(() => {
+        const root = document.querySelector<HTMLElement>("#root")!;
         const host = document.querySelector<HTMLElement>(
-          ".document-word-preview"
-        );
-        return host && getComputedStyle(host).transform !== "none";
+          ".document-word-editor-host"
+        )!;
+        const toolbar = document.querySelector<HTMLElement>(".odx-toolbar")!;
+        const tablist = document.querySelector<HTMLElement>(".odx-tablist")!;
+        const search = document.querySelector<HTMLElement>(".odx-cmdsearch")!;
+        const searchBox = document.querySelector<HTMLElement>(".odx-cmdbox")!;
+        return {
+          root: root.getBoundingClientRect().width,
+          host: host.getBoundingClientRect().width,
+          toolbar: toolbar.getBoundingClientRect().width,
+          simpleRibbon: toolbar.classList.contains("odx-simple"),
+          tabWrap: getComputedStyle(tablist).flexWrap,
+          tabOverflow: getComputedStyle(tablist).overflowX,
+          searchWidth: search.getBoundingClientRect().width,
+          searchBoxWidth: searchBox.getBoundingClientRect().width,
+          horizontalOverflow: document.documentElement.scrollWidth > innerWidth,
+        };
       });
+      expect(mobileLayout.root).toBeLessThanOrEqual(391);
+      expect(mobileLayout.host).toBeLessThanOrEqual(mobileLayout.root + 1);
+      expect(mobileLayout.toolbar).toBeLessThanOrEqual(mobileLayout.host + 1);
+      expect(mobileLayout.simpleRibbon).toBe(true);
+      expect(mobileLayout.tabWrap).toBe("nowrap");
+      expect(mobileLayout.tabOverflow).toBe("auto");
+      expect(mobileLayout.searchWidth).toBeLessThanOrEqual(
+        mobileLayout.searchBoxWidth + 1
+      );
+      expect(mobileLayout.horizontalOverflow).toBe(false);
 
-      for (const width of [350, 500, 900]) {
-        await page.locator("#root").evaluate((element, value) => {
-          element.style.width = `${value}px`;
-        }, width);
-        await page.waitForTimeout(100);
-        const bounds = await page.evaluate(() => {
-          const viewport = document
-            .querySelector<HTMLElement>(".document-word-preview-viewport")!
-            .getBoundingClientRect();
-          const pages = Array.from(
-            document.querySelectorAll<HTMLElement>(
-              ".document-word-preview .docx"
-            )
-          );
-          return {
-            viewport: {
-              left: viewport.left,
-              right: viewport.right,
-              width: viewport.width,
-            },
-            pages: pages.map(page => {
-              const rect = page.getBoundingClientRect();
-              return { left: rect.left, right: rect.right, width: rect.width };
-            }),
-          };
-        });
-        expect(bounds.pages).toHaveLength(2);
-        for (const doc of bounds.pages) {
-          expect(doc.width).toBeGreaterThan(0);
-          expect(doc.left).toBeGreaterThanOrEqual(bounds.viewport.left - 1);
-          expect(doc.right).toBeLessThanOrEqual(bounds.viewport.right + 1);
-          expect(
-            Math.abs(
-              (doc.left + doc.right) / 2 -
-                (bounds.viewport.left + bounds.viewport.right) / 2
-            )
-          ).toBeLessThan(2);
-        }
-      }
-
-      expect(await page.locator(".docx-wrapper").innerText()).toContain(
-        "First page"
+      await page.getByRole("button", { name: "تحرير المستند" }).click();
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector(".odx-content")
+            ?.getAttribute("contenteditable") === "true"
+      );
+      await page.getByRole("button", { name: "إيقاف التحرير" }).click();
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector(".odx-content")
+            ?.getAttribute("contenteditable") === "false"
       );
 
-      await page.evaluate(() => {
-        const root = document.querySelector<HTMLElement>("#root")!;
-        root.style.width = "350px";
-      });
-      await page.waitForTimeout(250);
-      const firstScale = await page.evaluate(() => {
-        const host = document.querySelector<HTMLElement>(
-          ".document-word-preview"
-        )!;
-        return Number.parseFloat(getComputedStyle(host).zoom);
-      });
-      await page.waitForTimeout(750);
-      const secondScale = await page.evaluate(() => {
-        const host = document.querySelector<HTMLElement>(
-          ".document-word-preview"
-        )!;
-        return Number.parseFloat(getComputedStyle(host).zoom);
-      });
-      expect(firstScale).toBeGreaterThan(0.01);
-      // Chromium may report a small layout delta while ResizeObserver settles
-      // on shared CI runners; this still catches a meaningful continued shrink.
-      expect(Math.abs(secondScale - firstScale)).toBeLessThan(0.02);
+      await page.setViewportSize({ width: 1000, height: 900 });
+      await page.waitForFunction(
+        () =>
+          !document
+            .querySelector(".odx-toolbar")
+            ?.classList.contains("odx-simple")
+      );
+      const desktopWidths = await page.evaluate(() => ({
+        viewport: innerWidth,
+        host: document
+          .querySelector<HTMLElement>(".document-word-editor-host")!
+          .getBoundingClientRect().width,
+        bodyWidth: document.documentElement.scrollWidth,
+      }));
+      expect(desktopWidths.host).toBeLessThanOrEqual(
+        desktopWidths.viewport + 1
+      );
+      expect(desktopWidths.bodyWidth).toBeLessThanOrEqual(
+        desktopWidths.viewport + 1
+      );
     } finally {
       await browser.close();
     }
