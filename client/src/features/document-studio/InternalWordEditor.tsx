@@ -13,6 +13,7 @@ type InternalWordEditorProps = {
   readOnly?: boolean;
   className?: string;
   style?: React.CSSProperties;
+  fitPageToViewport?: boolean;
   onChange?: () => void;
   onOpened?: MountOptions["onOpened"];
   onError?: MountOptions["onError"];
@@ -35,6 +36,7 @@ const InternalWordEditor = forwardRef<
     readOnly = false,
     className,
     style,
+    fitPageToViewport = false,
     onChange,
     onOpened,
     onError,
@@ -70,8 +72,10 @@ const InternalWordEditor = forwardRef<
       // provide its own approved font files later through this same boundary.
       fonts: { base: false, omf: false },
       onChange: () => callbacksRef.current.onChange?.(),
-      onOpened: (timings, openedFileName) =>
-        callbacksRef.current.onOpened?.(timings, openedFileName),
+      onOpened: (timings, openedFileName) => {
+        if (fitPageToViewport) editor.setZoom("onePage");
+        callbacksRef.current.onOpened?.(timings, openedFileName);
+      },
       onError: error => callbacksRef.current.onError?.(error),
       onSave: (bytes, savedFileName) =>
         callbacksRef.current.onSave?.(bytes, savedFileName),
