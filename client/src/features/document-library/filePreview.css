@@ -142,5 +142,5 @@
 }
 
 .document-word-editor-host--preview > .odx-canvas {
-  padding-bottom: calc(56px + env(safe-area-inset-bottom));
+  padding: 0;
 }
