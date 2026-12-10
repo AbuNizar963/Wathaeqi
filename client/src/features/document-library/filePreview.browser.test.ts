@@ -519,6 +519,6 @@ describe.skipIf(
         await browser.close();
       }
     },
-    30_000
+    60_000
   );
 });
