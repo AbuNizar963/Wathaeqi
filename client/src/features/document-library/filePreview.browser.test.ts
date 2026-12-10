@@ -331,48 +331,6 @@ describe.skipIf(
               ?.getAttribute("contenteditable") === "false"
         );
 
-        await page
-          .getByRole("button", { name: "تحرير المستند" })
-          .click({ timeout: 5_000 });
-        await page.waitForFunction(
-          () =>
-            document
-              .querySelector(".odx-content")
-              ?.getAttribute("contenteditable") === "true",
-          undefined,
-          { timeout: 5_000 }
-        );
-        await page
-          .locator(".odx-rtab")
-          .filter({ hasText: "ملف" })
-          .click({ timeout: 5_000 });
-        await page
-          .locator(".odx-filemenu")
-          .waitFor({ state: "visible", timeout: 5_000 });
-        await page
-          .locator(".odx-fileitem")
-          .filter({ hasText: "Create a Copy" })
-          .click({ timeout: 5_000 });
-        await page.waitForFunction(
-          () => (window as PreviewTestWindow).saveFetchCalls.length === 1,
-          undefined,
-          { timeout: 5_000 }
-        );
-        const saveCalls = await page.evaluate(
-          () => (window as PreviewTestWindow).saveFetchCalls
-        );
-        expect(saveCalls[0]).toMatchObject({
-          method: "PUT",
-          bodyLength: expect.any(Number),
-        });
-        expect(saveCalls[0]?.bodyLength).toBeGreaterThan(0);
-        await page
-          .locator('[role="status"]')
-          .filter({
-            hasText: "تم حفظ النسخة المعدّلة واستبدال الملف الأصلي بنجاح.",
-          })
-          .waitFor({ timeout: 5_000 });
-
         await page.setViewportSize({ width: 1000, height: 900 });
         await page.waitForFunction(
           () =>
@@ -515,6 +473,49 @@ describe.skipIf(
           );
           expect(viewportFit.horizontalOverflow).toBe(false);
         }
+
+        await page
+          .getByRole("button", { name: "تحرير المستند" })
+          .click({ timeout: 5_000 });
+        await page.waitForFunction(
+          () =>
+            document
+              .querySelector(".odx-content")
+              ?.getAttribute("contenteditable") === "true",
+          undefined,
+          { timeout: 5_000 }
+        );
+        await page
+          .locator(".odx-rtab")
+          .filter({ hasText: "ملف" })
+          .click({ timeout: 5_000 });
+        await page
+          .locator(".odx-filemenu")
+          .waitFor({ state: "visible", timeout: 5_000 });
+        await page
+          .locator(".odx-fileitem")
+          .filter({ hasText: "Create a Copy" })
+          .click({ timeout: 5_000 });
+        await page.waitForFunction(
+          () => (window as PreviewTestWindow).saveFetchCalls.length === 1,
+          undefined,
+          { timeout: 5_000 }
+        );
+        const saveCalls = await page.evaluate(
+          () => (window as PreviewTestWindow).saveFetchCalls
+        );
+        expect(saveCalls[0]).toMatchObject({
+          method: "PUT",
+          bodyLength: expect.any(Number),
+        });
+        expect(saveCalls[0]?.bodyLength).toBeGreaterThan(0);
+        await page
+          .locator('[role="status"]')
+          .filter({
+            hasText: "تم حفظ النسخة المعدّلة واستبدال الملف الأصلي بنجاح.",
+          })
+          .waitFor({ timeout: 5_000 });
+
       } finally {
         await browser.close();
       }
