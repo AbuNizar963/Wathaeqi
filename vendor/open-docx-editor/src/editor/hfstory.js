@@ -288,9 +288,10 @@ function placeStoryShapes(el) {
     const exact = host ? (er.top - host.getBoundingClientRect().top) / (scale || 1) - host.clientTop : NaN;
     const top = Math.abs(exact - geo.top) < 1 ? exact : geo.top;
     // A page-relative drawing anchored inside a header table is positioned by Word
-    // at its anchor cell. Without this correction, a logo in that cell is placed
-    // from the page's top and can appear above the header.
-    const cell = isHeader && lifted && rel === 'page' ? img.closest('td') : null;
+    // at its anchor cell. This applies to both wrapped (lrel) and behind/in-front
+    // (arel) drawings; without it, a logo in that cell is placed from the page's
+    // top and can appear above the header.
+    const cell = isHeader && rel === 'page' ? img.closest('td') : null;
     const cellTop = cell ? (cell.getBoundingClientRect().top - er.top) / (scale || 1) : null;
     const target = cellTop == null ? y - top : cellTop + y;
     st.top = `${((er.top + target * scale - now) / (scale || 1)).toFixed(2)}px`;
