@@ -45,329 +45,334 @@ const previewTestName =
 describe.skipIf(
   !chromiumPath && !(process.platform === "linux" && process.arch === "x64")
 )("Word preview in Chromium", () => {
-  it(previewTestName, async () => {
-    const bundle = await build({
-      stdin: {
-        contents: `import React from "react";
+  it(
+    previewTestName,
+    async () => {
+      const bundle = await build({
+        stdin: {
+          contents: `import React from "react";
           import { createRoot } from "react-dom/client";
           import FilePreview from "./client/src/features/document-library/FilePreview.tsx";
           createRoot(document.getElementById("root")).render(
             React.createElement(FilePreview, {url: window.fixtureUrl, fileName: "sample.docx", mimeType: window.fixtureMime, documentId: window.fixtureDocumentId})
           );`,
-        resolveDir: resolve("."),
-        loader: "tsx",
-      },
-      bundle: true,
-      write: false,
-      format: "iife",
-      platform: "browser",
-      jsx: "automatic",
-      plugins: [
-        {
-          name: "unused-pdfjs-stub",
-          setup(builder) {
-            builder.onResolve({ filter: /^pdfjs-dist(?:\/|$)/ }, (args) => ({
-              path: args.path,
-              namespace: "pdfjs-stub",
-            }));
-            builder.onLoad({ filter: /.*/, namespace: "pdfjs-stub" }, () => ({
-              contents:
-                'export const GlobalWorkerOptions = {}; export function getDocument() { throw new Error("Unexpected PDF load"); } export default "";',
-              loader: "js",
-            }));
-          },
+          resolveDir: resolve("."),
+          loader: "tsx",
         },
-      ],
-      define: { "import.meta.env.VITE_APPWRITE_API_URL": '""' },
-    });
-    const browser = await chromium.launch({
-      executablePath:
-        chromiumPath ?? (await sparticuzChromium.executablePath()),
-      headless: true,
-      args: ["--no-sandbox"],
-    });
-    try {
-      const page = await browser.newPage({
-        viewport: { width: 390, height: 844 },
+        bundle: true,
+        write: false,
+        format: "iife",
+        platform: "browser",
+        jsx: "automatic",
+        plugins: [
+          {
+            name: "unused-pdfjs-stub",
+            setup(builder) {
+              builder.onResolve({ filter: /^pdfjs-dist(?:\/|$)/ }, args => ({
+                path: args.path,
+                namespace: "pdfjs-stub",
+              }));
+              builder.onLoad({ filter: /.*/, namespace: "pdfjs-stub" }, () => ({
+                contents:
+                  'export const GlobalWorkerOptions = {}; export function getDocument() { throw new Error("Unexpected PDF load"); } export default "";',
+                loader: "js",
+              }));
+            },
+          },
+        ],
+        define: { "import.meta.env.VITE_APPWRITE_API_URL": '""' },
       });
-      await page.setContent(`<!doctype html><html dir="rtl"><head><style>
+      const browser = await chromium.launch({
+        executablePath:
+          chromiumPath ?? (await sparticuzChromium.executablePath()),
+        headless: true,
+        args: ["--no-sandbox"],
+      });
+      try {
+        const page = await browser.newPage({
+          viewport: { width: 390, height: 844 },
+        });
+        await page.setContent(`<!doctype html><html dir="rtl"><head><style>
         * { box-sizing: border-box }
         html, body { margin: 0; width: 100%; min-height: 100%; overflow-x: hidden; }
         #root { width: 100%; min-width: 0; }
       </style></head><body><div id="root"></div></body></html>`);
-      await page.addStyleTag({
-        content: [
-          readFileSync(
-            resolve("vendor/open-docx-editor/src/editor/editor.css"),
-            "utf8"
-          ),
-          readFileSync(
-            resolve("client/src/features/document-library/filePreview.css"),
-            "utf8"
-          ),
-        ].join("\n"),
-      });
-      await page.evaluate(
-        ({ url, mime }) => {
-          const testWindow = window as PreviewTestWindow;
-          Object.assign(testWindow, {
-            fixtureUrl: url,
-            fixtureMime: mime,
-            fixtureDocumentId: "imported-document-1",
-            previewFetchCalls: [],
-          });
-          const nativeFetch = window.fetch.bind(window);
-          window.fetch = async (input, init) => {
-            const target =
-              typeof input === "string"
-                ? input
-                : input instanceof Request
-                  ? input.url
-                  : input.toString();
-            testWindow.previewFetchCalls.push({
-              url: target,
-              method: init?.method ?? "GET",
-              credentials: init?.credentials,
+        await page.addStyleTag({
+          content: [
+            readFileSync(
+              resolve("vendor/open-docx-editor/src/editor/editor.css"),
+              "utf8"
+            ),
+            readFileSync(
+              resolve("client/src/features/document-library/filePreview.css"),
+              "utf8"
+            ),
+          ].join("\n"),
+        });
+        await page.evaluate(
+          ({ url, mime }) => {
+            const testWindow = window as PreviewTestWindow;
+            Object.assign(testWindow, {
+              fixtureUrl: url,
+              fixtureMime: mime,
+              fixtureDocumentId: "imported-document-1",
+              previewFetchCalls: [],
             });
-            return nativeFetch(input, init);
+            const nativeFetch = window.fetch.bind(window);
+            window.fetch = async (input, init) => {
+              const target =
+                typeof input === "string"
+                  ? input
+                  : input instanceof Request
+                    ? input.url
+                    : input.toString();
+              testWindow.previewFetchCalls.push({
+                url: target,
+                method: init?.method ?? "GET",
+                credentials: init?.credentials,
+              });
+              return nativeFetch(input, init);
+            };
+          },
+          {
+            url: `data:${docxMimeType};base64,${makeDocx().toString("base64")}`,
+            mime: docxMimeType,
+          }
+        );
+        await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
+        await page.waitForSelector(".odx-page .odx-content");
+        await page.waitForFunction(() =>
+          document
+            .querySelector(".odx-content")
+            ?.textContent?.includes("Second page")
+        );
+
+        expect(
+          await page.locator('[aria-label="معاينة ملف Word"]').count()
+        ).toBe(1);
+        expect(
+          await page.getByText("معاينة Word بالمحرر الداخلي").count()
+        ).toBe(0);
+        expect(
+          await page
+            .getByText(
+              "تُعرض الوثيقة داخل المتصفح؛ فعّل التحرير عند الحاجة ثم احفظ التغييرات صراحةً."
+            )
+            .count()
+        ).toBe(0);
+        expect(
+          await page.locator(".odx-content").getAttribute("contenteditable")
+        ).toBe("false");
+        const initialText = await page.locator(".odx-canvas").innerText();
+        expect(initialText).toContain("First page");
+        expect(initialText).toContain("Second page");
+        expect(await page.locator(".odx-toolbar").isVisible()).toBe(false);
+        const pageFit = await page.evaluate(() => {
+          const canvas = document.querySelector<HTMLElement>(".odx-canvas")!;
+          const sheet = document.querySelector<HTMLElement>(".odx-page")!;
+          const paper = document.querySelector<HTMLElement>(".odx-page")!;
+          const shell = document.querySelector<HTMLElement>(
+            ".document-word-editor-shell"
+          )!;
+          const editButton = document.querySelector<HTMLElement>(
+            ".document-word-edit-toggle"
+          )!;
+          const canvasStyle = getComputedStyle(canvas);
+          const availableWidth =
+            canvas.clientWidth -
+            parseFloat(canvasStyle.paddingLeft) -
+            parseFloat(canvasStyle.paddingRight);
+          const canvasRect = canvas.getBoundingClientRect();
+          const paperRect = paper.getBoundingClientRect();
+          const editButtonRect = editButton.getBoundingClientRect();
+          return {
+            zoom: parseFloat(sheet.style.zoom || "1"),
+            availableWidth,
+              padding: [
+              parseFloat(canvasStyle.paddingTop),
+              parseFloat(canvasStyle.paddingRight),
+              parseFloat(canvasStyle.paddingBottom),
+              parseFloat(canvasStyle.paddingLeft),
+            ],
+            gapTop: paperRect.top - canvasRect.top,
+            canvasClientHeight: canvas.clientHeight,
+            canvasScrollHeight: canvas.scrollHeight,
+            canvasOverflowY: getComputedStyle(canvas).overflowY,
+            paperHeight: paperRect.height,
+            shellMarginBottom: parseFloat(getComputedStyle(shell).marginBottom),
+            buttonOverPaper:
+              editButtonRect.left >= paperRect.left - 1 &&
+              editButtonRect.right <= paperRect.right + 1 &&
+              editButtonRect.top >= paperRect.top - 1 &&
+              editButtonRect.bottom <= paperRect.bottom + 1,
+            renderedWidth: sheet.getBoundingClientRect().width,
+            fittedPageHeight: 1122.53 * parseFloat(sheet.style.zoom || "1"),
+            buttonPosition: getComputedStyle(
+              document.querySelector<HTMLElement>(".document-word-edit-toggle")!
+            ).position,
+            expectedZoom: availableWidth / 793.73,
           };
-        },
-        {
-          url: `data:${docxMimeType};base64,${makeDocx().toString("base64")}`,
-          mime: docxMimeType,
-        }
-      );
-      await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
-      await page.waitForSelector(".odx-page .odx-content");
-      await page.waitForFunction(() =>
-        document
-          .querySelector(".odx-content")
-          ?.textContent?.includes("Second page")
-      );
+        });
+        expect(pageFit.zoom).toBeCloseTo(pageFit.expectedZoom, 2);
+        expect(pageFit.padding).toEqual([0, 0, 0, 0]);
+        expect(Math.abs(pageFit.gapTop)).toBeLessThanOrEqual(1);
+        expect(pageFit.shellMarginBottom).toBe(0);
+        expect(pageFit.buttonOverPaper).toBe(true);
+        expect(pageFit.renderedWidth).toBeLessThanOrEqual(
+          pageFit.availableWidth + 1
+        );
+        expect(pageFit.canvasOverflowY).toBe("auto");
+        expect(pageFit.canvasScrollHeight).toBeGreaterThan(
+          pageFit.canvasClientHeight
+        );
+        expect(pageFit.canvasScrollHeight).toBeGreaterThanOrEqual(
+          pageFit.paperHeight - 1
+        );
+        expect(pageFit.buttonPosition).toBe("absolute");
+        const editButton = page.getByRole("button", { name: "تحرير المستند" });
+        expect(await editButton.locator("svg.lucide-pencil").count()).toBe(1);
 
-      expect(await page.locator('[aria-label="معاينة ملف Word"]').count()).toBe(
-        1
-      );
-      expect(await page.getByText("معاينة Word بالمحرر الداخلي").count()).toBe(
-        0
-      );
-      expect(
-        await page
-          .getByText(
-            "تُعرض الوثيقة داخل المتصفح؛ فعّل التحرير عند الحاجة ثم احفظ التغييرات صراحةً."
-          )
-          .count()
-      ).toBe(0);
-      expect(
-        await page.locator(".odx-content").getAttribute("contenteditable")
-      ).toBe("false");
-      const initialText = await page.locator(".odx-canvas").innerText();
-      expect(initialText).toContain("First page");
-      expect(initialText).toContain("Second page");
-      expect(await page.locator(".odx-toolbar").isVisible()).toBe(false);
-      const pageFit = await page.evaluate(() => {
-        const canvas = document.querySelector<HTMLElement>(".odx-canvas")!;
-        const sheet = document.querySelector<HTMLElement>(".odx-page")!;
-        const paper = document.querySelector<HTMLElement>(".odx-page")!;
-        const shell = document.querySelector<HTMLElement>(
-          ".document-word-editor-shell"
-        )!;
-        const editButton = document.querySelector<HTMLElement>(
-          ".document-word-edit-toggle"
-        )!;
-        const canvasStyle = getComputedStyle(canvas);
-        const availableWidth =
-          canvas.clientWidth -
-          parseFloat(canvasStyle.paddingLeft) -
-          parseFloat(canvasStyle.paddingRight);
-        const canvasRect = canvas.getBoundingClientRect();
-        const paperRect = paper.getBoundingClientRect();
-        const editButtonRect = editButton.getBoundingClientRect();
-        return {
-          zoom: parseFloat(sheet.style.zoom || "1"),
-          availableWidth,
-          availableHeight,
-          padding: [
-            parseFloat(canvasStyle.paddingTop),
-            parseFloat(canvasStyle.paddingRight),
-            parseFloat(canvasStyle.paddingBottom),
-            parseFloat(canvasStyle.paddingLeft),
-          ],
-          gapTop: paperRect.top - canvasRect.top,
-          canvasClientHeight: canvas.clientHeight,
-          canvasScrollHeight: canvas.scrollHeight,
-          canvasOverflowY: getComputedStyle(canvas).overflowY,
-          paperHeight: paperRect.height,
-          shellMarginBottom: parseFloat(getComputedStyle(shell).marginBottom),
-          buttonOverPaper:
-            editButtonRect.left >= paperRect.left - 1 &&
-            editButtonRect.right <= paperRect.right + 1 &&
-            editButtonRect.top >= paperRect.top - 1 &&
-            editButtonRect.bottom <= paperRect.bottom + 1,
-          renderedWidth: sheet.getBoundingClientRect().width,
-          fittedPageHeight: 1122.53 * parseFloat(sheet.style.zoom || "1"),
-          buttonPosition: getComputedStyle(
-            document.querySelector<HTMLElement>(".document-word-edit-toggle")!
-          ).position,
-          expectedZoom: availableWidth / 793.73,
-        };
-      });
-      expect(pageFit.zoom).toBeCloseTo(pageFit.expectedZoom, 2);
-      expect(pageFit.padding).toEqual([0, 0, 0, 0]);
-      expect(Math.abs(pageFit.gapTop)).toBeLessThanOrEqual(1);
-      expect(pageFit.shellMarginBottom).toBe(0);
-      expect(pageFit.buttonOverPaper).toBe(true);
-      expect(pageFit.renderedWidth).toBeLessThanOrEqual(
-        pageFit.availableWidth + 1
-      );
-      expect(pageFit.canvasOverflowY).toBe("auto");
-      expect(pageFit.canvasScrollHeight).toBeGreaterThan(
-        pageFit.canvasClientHeight
-      );
-      expect(pageFit.canvasScrollHeight).toBeGreaterThanOrEqual(
-        pageFit.paperHeight - 1
-      );
-      expect(pageFit.buttonPosition).toBe("absolute");
-      const editButton = page.getByRole("button", { name: "تحرير المستند" });
-      expect(await editButton.locator("svg.lucide-pencil").count()).toBe(1);
+        const fetchCalls = await page.evaluate(
+          () => (window as PreviewTestWindow).previewFetchCalls
+        );
+        expect(fetchCalls).toHaveLength(1);
+        expect(fetchCalls[0]).toMatchObject({
+          method: "GET",
+          credentials: "omit",
+        });
+        expect(fetchCalls[0]?.url).toMatch(/^data:/);
 
-      const fetchCalls = await page.evaluate(
-        () => (window as PreviewTestWindow).previewFetchCalls
-      );
-      expect(fetchCalls).toHaveLength(1);
-      expect(fetchCalls[0]).toMatchObject({
-        method: "GET",
-        credentials: "omit",
-      });
-      expect(fetchCalls[0]?.url).toMatch(/^data:/);
+        const mobileLayout = await page.evaluate(() => {
+          const root = document.querySelector<HTMLElement>("#root")!;
+          const host = document.querySelector<HTMLElement>(
+            ".document-word-editor-host"
+          )!;
+          const toolbar = document.querySelector<HTMLElement>(".odx-toolbar")!;
+          const tablist = document.querySelector<HTMLElement>(".odx-tablist")!;
+          const search = document.querySelector<HTMLElement>(".odx-cmdsearch")!;
+          const searchBox = document.querySelector<HTMLElement>(".odx-cmdbox")!;
+          return {
+            root: root.getBoundingClientRect().width,
+            host: host.getBoundingClientRect().width,
+            toolbar: toolbar.getBoundingClientRect().width,
+            simpleRibbon: toolbar.classList.contains("odx-simple"),
+            tabWrap: getComputedStyle(tablist).flexWrap,
+            tabOverflow: getComputedStyle(tablist).overflowX,
+            searchWidth: search.getBoundingClientRect().width,
+            searchBoxWidth: searchBox.getBoundingClientRect().width,
+            horizontalOverflow:
+              document.documentElement.scrollWidth > innerWidth,
+          };
+        });
+        expect(mobileLayout.root).toBeLessThanOrEqual(391);
+        expect(mobileLayout.host).toBeLessThanOrEqual(mobileLayout.root + 1);
+        expect(mobileLayout.toolbar).toBeLessThanOrEqual(mobileLayout.host + 1);
+        expect(mobileLayout.simpleRibbon).toBe(true);
+        expect(mobileLayout.tabWrap).toBe("nowrap");
+        expect(mobileLayout.tabOverflow).toBe("auto");
+        expect(mobileLayout.searchWidth).toBeLessThanOrEqual(
+          mobileLayout.searchBoxWidth + 1
+        );
+        expect(mobileLayout.horizontalOverflow).toBe(false);
 
-      const mobileLayout = await page.evaluate(() => {
-        const root = document.querySelector<HTMLElement>("#root")!;
-        const host = document.querySelector<HTMLElement>(
-          ".document-word-editor-host"
-        )!;
-        const toolbar = document.querySelector<HTMLElement>(".odx-toolbar")!;
-        const tablist = document.querySelector<HTMLElement>(".odx-tablist")!;
-        const search = document.querySelector<HTMLElement>(".odx-cmdsearch")!;
-        const searchBox = document.querySelector<HTMLElement>(".odx-cmdbox")!;
-        return {
-          root: root.getBoundingClientRect().width,
-          host: host.getBoundingClientRect().width,
-          toolbar: toolbar.getBoundingClientRect().width,
-          simpleRibbon: toolbar.classList.contains("odx-simple"),
-          tabWrap: getComputedStyle(tablist).flexWrap,
-          tabOverflow: getComputedStyle(tablist).overflowX,
-          searchWidth: search.getBoundingClientRect().width,
-          searchBoxWidth: searchBox.getBoundingClientRect().width,
-          horizontalOverflow: document.documentElement.scrollWidth > innerWidth,
-        };
-      });
-      expect(mobileLayout.root).toBeLessThanOrEqual(391);
-      expect(mobileLayout.host).toBeLessThanOrEqual(mobileLayout.root + 1);
-      expect(mobileLayout.toolbar).toBeLessThanOrEqual(mobileLayout.host + 1);
-      expect(mobileLayout.simpleRibbon).toBe(true);
-      expect(mobileLayout.tabWrap).toBe("nowrap");
-      expect(mobileLayout.tabOverflow).toBe("auto");
-      expect(mobileLayout.searchWidth).toBeLessThanOrEqual(
-        mobileLayout.searchBoxWidth + 1
-      );
-      expect(mobileLayout.horizontalOverflow).toBe(false);
+        await editButton.click();
+        await page.waitForFunction(
+          () =>
+            document
+              .querySelector(".odx-content")
+              ?.getAttribute("contenteditable") === "true"
+        );
+        expect(await page.locator(".odx-toolbar").isVisible()).toBe(true);
+        await page.getByRole("button", { name: "إيقاف التحرير" }).click();
+        await page.waitForFunction(
+          () =>
+            document
+              .querySelector(".odx-content")
+              ?.getAttribute("contenteditable") === "false"
+        );
 
-      await editButton.click();
-      await page.waitForFunction(
-        () =>
-          document
-            .querySelector(".odx-content")
-            ?.getAttribute("contenteditable") === "true"
-      );
-      expect(await page.locator(".odx-toolbar").isVisible()).toBe(true);
-      await page.getByRole("button", { name: "إيقاف التحرير" }).click();
-      await page.waitForFunction(
-        () =>
-          document
-            .querySelector(".odx-content")
-            ?.getAttribute("contenteditable") === "false"
-      );
-
-      await page.setViewportSize({ width: 1000, height: 900 });
-      await page.waitForFunction(
-        () =>
-          !document
-            .querySelector(".odx-toolbar")
-            ?.classList.contains("odx-simple")
-      );
-      const desktopWidths = await page.evaluate(() => {
-        const canvas = document
-          .querySelector<HTMLElement>(".odx-canvas")!
-          .getBoundingClientRect();
-        const paperElement = document.querySelector<HTMLElement>(".odx-sheet")!;
-        const paper = paperElement.getBoundingClientRect();
-        return {
-          viewport: innerWidth,
-          host: document
-            .querySelector<HTMLElement>(".document-word-editor-host")!
-            .getBoundingClientRect().width,
-          bodyWidth: document.documentElement.scrollWidth,
-          zoom: parseFloat(paperElement.style.zoom || "1"),
-          canvasWidth: canvas.width,
-          paperWidth: paper.width,
-          horizontalPaperGap: [
-            paper.left - canvas.left,
-            canvas.right - paper.right,
-          ],
-          shellMarginBottom: parseFloat(
-            getComputedStyle(
-              document.querySelector<HTMLElement>(
-                ".document-word-editor-shell"
-              )!
-            ).marginBottom
-          ),
-          canvasPadding: (() => {
-            const style = getComputedStyle(
-              document.querySelector<HTMLElement>(".odx-canvas")!
-            );
-            return [
-              parseFloat(style.paddingTop),
-              parseFloat(style.paddingRight),
-              parseFloat(style.paddingBottom),
-              parseFloat(style.paddingLeft),
-            ];
-          })(),
-          buttonOverPaper: (() => {
-            const button = document
-              .querySelector<HTMLElement>(".document-word-edit-toggle")!
-              .getBoundingClientRect();
-            return (
-              button.left >= paper.left - 1 &&
-              button.right <= paper.right + 1 &&
-              button.top >= paper.top - 1 &&
-              button.bottom <= paper.bottom + 1
-            );
-          })(),
-        };
-      });
-      expect(desktopWidths.host).toBeLessThanOrEqual(
-        desktopWidths.viewport + 1
-      );
-      expect(desktopWidths.bodyWidth).toBeLessThanOrEqual(
-        desktopWidths.viewport + 1
-      );
-      expect(desktopWidths.canvasPadding).toEqual([0, 0, 0, 0]);
-      expect(desktopWidths.zoom).toBeCloseTo(
-        desktopWidths.canvasWidth / 793.73,
-        2
-      );
-      expect(desktopWidths.paperWidth).toBeCloseTo(
-        desktopWidths.canvasWidth,
-        0
-      );
-      expect(
-        desktopWidths.horizontalPaperGap.every((gap) => Math.abs(gap) <= 1)
-      ).toBe(true);
-      expect(desktopWidths.shellMarginBottom).toBe(0);
-      expect(desktopWidths.buttonOverPaper).toBe(true);
-    } finally {
-      await browser.close();
-    }
-  }, 30_000);
+        await page.setViewportSize({ width: 1000, height: 900 });
+        await page.waitForFunction(
+          () =>
+            !document
+              .querySelector(".odx-toolbar")
+              ?.classList.contains("odx-simple")
+        );
+        const desktopWidths = await page.evaluate(() => {
+          const canvas = document
+            .querySelector<HTMLElement>(".odx-canvas")!
+            .getBoundingClientRect();
+          const paperElement =
+            document.querySelector<HTMLElement>(".odx-sheet")!;
+          const paper = paperElement.getBoundingClientRect();
+          return {
+            viewport: innerWidth,
+            host: document
+              .querySelector<HTMLElement>(".document-word-editor-host")!
+              .getBoundingClientRect().width,
+            bodyWidth: document.documentElement.scrollWidth,
+            zoom: parseFloat(paperElement.style.zoom || "1"),
+            canvasWidth: canvas.width,
+            paperWidth: paper.width,
+            horizontalPaperGap: [
+              paper.left - canvas.left,
+              canvas.right - paper.right,
+            ],
+            shellMarginBottom: parseFloat(
+              getComputedStyle(
+                document.querySelector<HTMLElement>(
+                  ".document-word-editor-shell"
+                )!
+              ).marginBottom
+            ),
+            canvasPadding: (() => {
+              const style = getComputedStyle(
+                document.querySelector<HTMLElement>(".odx-canvas")!
+              );
+              return [
+                parseFloat(style.paddingTop),
+                parseFloat(style.paddingRight),
+                parseFloat(style.paddingBottom),
+                parseFloat(style.paddingLeft),
+              ];
+            })(),
+            buttonOverPaper: (() => {
+              const button = document
+                .querySelector<HTMLElement>(".document-word-edit-toggle")!
+                .getBoundingClientRect();
+              return (
+                button.left >= paper.left - 1 &&
+                button.right <= paper.right + 1 &&
+                button.top >= paper.top - 1 &&
+                button.bottom <= paper.bottom + 1
+              );
+            })(),
+          };
+        });
+        expect(desktopWidths.host).toBeLessThanOrEqual(
+          desktopWidths.viewport + 1
+        );
+        expect(desktopWidths.bodyWidth).toBeLessThanOrEqual(
+          desktopWidths.viewport + 1
+        );
+        expect(desktopWidths.canvasPadding).toEqual([0, 0, 0, 0]);
+        expect(desktopWidths.zoom).toBeCloseTo(
+          desktopWidths.canvasWidth / 793.73,
+          2
+        );
+        expect(desktopWidths.paperWidth).toBeCloseTo(
+          desktopWidths.canvasWidth,
+          0
+        );
+        expect(
+          desktopWidths.horizontalPaperGap.every(gap => Math.abs(gap) <= 1)
+        ).toBe(true);
+        expect(desktopWidths.shellMarginBottom).toBe(0);
+        expect(desktopWidths.buttonOverPaper).toBe(true);
+      } finally {
+        await browser.close();
+      }
+    },
+    30_000
+  );
 });
