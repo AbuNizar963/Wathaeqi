@@ -18,7 +18,7 @@ type InternalWordEditorProps = {
   onChange?: () => void;
   onOpened?: MountOptions["onOpened"];
   onError?: MountOptions["onError"];
-  onSave?: (bytes: Uint8Array, fileName: string) => void;
+  onSave?: (bytes: Uint8Array, fileName: string) => boolean | Promise<boolean>;
 };
 
 /**
@@ -47,6 +47,8 @@ const InternalWordEditor = forwardRef<
 ) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const editorRef = useRef<DocxEditorApi | null>(null);
+  const documentGenerationRef = useRef(0);
+  const changeGenerationRef = useRef(0);
   const callbacksRef = useRef({ onChange, onOpened, onError, onSave });
   callbacksRef.current = { onChange, onOpened, onError, onSave };
 
@@ -72,14 +74,35 @@ const InternalWordEditor = forwardRef<
       // Keep the embedded editor independent of a font CDN. Wathaeqi can
       // provide its own approved font files later through this same boundary.
       fonts: { base: false, omf: false },
-      onChange: () => callbacksRef.current.onChange?.(),
+      onChange: () => {
+        changeGenerationRef.current += 1;
+        callbacksRef.current.onChange?.();
+      },
       onOpened: (timings, openedFileName) => {
         if (fitPageToViewport) editor.setZoom("pageWidth");
         callbacksRef.current.onOpened?.(timings, openedFileName);
       },
       onError: error => callbacksRef.current.onError?.(error),
-      onSave: (bytes, savedFileName) =>
-        callbacksRef.current.onSave?.(bytes, savedFileName),
+      onSave: (bytes, savedFileName) => {
+        const documentGeneration = documentGenerationRef.current;
+        const changeGeneration = changeGenerationRef.current;
+        const save = callbacksRef.current.onSave;
+        if (!save) return;
+
+        void Promise.resolve()
+          .then(() => save(bytes, savedFileName))
+          .then(saved => {
+            if (
+              !saved ||
+              documentGeneration !== documentGenerationRef.current ||
+              changeGeneration !== changeGenerationRef.current
+            ) {
+              return;
+            }
+            editorRef.current?.markSaved();
+          })
+          .catch(error => callbacksRef.current.onError?.(error));
+      },
     });
     editorRef.current = editor;
     const stopLocalization = localizeWordEditorUi(host);
@@ -93,14 +116,7 @@ const InternalWordEditor = forwardRef<
         : null;
     resizeObserver?.observe(host);
 
-    const initialSource = src;
-    if (initialSource) {
-      void editor
-        .open(initialSource, fileName)
-        .catch(error => callbacksRef.current.onError?.(error));
-    } else {
-      editor.newDocument();
-    }
+    if (src == null) editor.newDocument();
 
     return () => {
       stopLocalization();
@@ -118,8 +134,11 @@ const InternalWordEditor = forwardRef<
   }, [readOnly]);
 
   useEffect(() => {
-    if (!editorRef.current || src == null) return;
-    void editorRef.current
+    const editor = editorRef.current;
+    if (!editor || src == null) return;
+
+    documentGenerationRef.current += 1;
+    void editor
       .open(src, fileName)
       .catch(error => callbacksRef.current.onError?.(error));
   }, [src, fileName]);
