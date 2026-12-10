@@ -99,8 +99,17 @@ export default function FilePreview({
       editToggleResizeObserverRef.current?.disconnect();
       observedWordPageRef.current = paper;
       if (typeof ResizeObserver !== "undefined") {
-        const observer = new ResizeObserver(updateEditTogglePosition);
+        const observer = new ResizeObserver(() => {
+          if (editToggleLayoutFrameRef.current !== null) return;
+          editToggleLayoutFrameRef.current = window.requestAnimationFrame(
+            () => {
+              editToggleLayoutFrameRef.current = null;
+              updateEditTogglePosition();
+            }
+          );
+        });
         observer.observe(paper);
+        if (canvas) observer.observe(canvas);
         editToggleResizeObserverRef.current = observer;
       }
     }
@@ -123,7 +132,14 @@ export default function FilePreview({
     editToggleResizeObserverRef.current?.disconnect();
     editToggleResizeObserverRef.current = null;
     observedWordPageRef.current = null;
-    window.addEventListener("resize", updateEditTogglePosition);
+    const scheduleUpdate = () => {
+      if (editToggleLayoutFrameRef.current !== null) return;
+      editToggleLayoutFrameRef.current = window.requestAnimationFrame(() => {
+        editToggleLayoutFrameRef.current = null;
+        updateEditTogglePosition();
+      });
+    };
+    window.addEventListener("resize", scheduleUpdate);
     const frame = window.requestAnimationFrame(updateEditTogglePosition);
 
     return () => {
@@ -132,7 +148,7 @@ export default function FilePreview({
         window.cancelAnimationFrame(editToggleLayoutFrameRef.current);
         editToggleLayoutFrameRef.current = null;
       }
-      window.removeEventListener("resize", updateEditTogglePosition);
+      window.removeEventListener("resize", scheduleUpdate);
       editToggleResizeObserverRef.current?.disconnect();
       editToggleResizeObserverRef.current = null;
       observedWordPageRef.current = null;

@@ -188,7 +188,7 @@ describe.skipIf(
           return {
             zoom: parseFloat(sheet.style.zoom || "1"),
             availableWidth,
-              padding: [
+            padding: [
               parseFloat(canvasStyle.paddingTop),
               parseFloat(canvasStyle.paddingRight),
               parseFloat(canvasStyle.paddingBottom),
@@ -305,6 +305,7 @@ describe.skipIf(
           const canvas = document
             .querySelector<HTMLElement>(".odx-canvas")!
             .getBoundingClientRect();
+          const pageElement = document.querySelector<HTMLElement>(".odx-page")!;
           const paperElement =
             document.querySelector<HTMLElement>(".odx-sheet")!;
           const paper = paperElement.getBoundingClientRect();
@@ -314,7 +315,7 @@ describe.skipIf(
               .querySelector<HTMLElement>(".document-word-editor-host")!
               .getBoundingClientRect().width,
             bodyWidth: document.documentElement.scrollWidth,
-            zoom: parseFloat(paperElement.style.zoom || "1"),
+            zoom: parseFloat(pageElement.style.zoom || "1"),
             canvasWidth: canvas.width,
             paperWidth: paper.width,
             horizontalPaperGap: [
@@ -339,15 +340,16 @@ describe.skipIf(
                 parseFloat(style.paddingLeft),
               ];
             })(),
-            buttonOverPaper: (() => {
+            buttonOverPage: (() => {
               const button = document
                 .querySelector<HTMLElement>(".document-word-edit-toggle")!
                 .getBoundingClientRect();
+              const page = pageElement.getBoundingClientRect();
               return (
-                button.left >= paper.left - 1 &&
-                button.right <= paper.right + 1 &&
-                button.top >= paper.top - 1 &&
-                button.bottom <= paper.bottom + 1
+                button.left >= page.left - 1 &&
+                button.right <= page.right + 1 &&
+                button.top >= page.top - 1 &&
+                button.bottom <= page.bottom + 1
               );
             })(),
           };
@@ -371,7 +373,62 @@ describe.skipIf(
           desktopWidths.horizontalPaperGap.every(gap => Math.abs(gap) <= 1)
         ).toBe(true);
         expect(desktopWidths.shellMarginBottom).toBe(0);
-        expect(desktopWidths.buttonOverPaper).toBe(true);
+        expect(desktopWidths.buttonOverPage).toBe(true);
+
+        for (const width of [360, 390, 430, 768, 1000]) {
+          await page.setViewportSize({ width, height: 900 });
+          await page.waitForFunction(() => {
+            const canvas = document.querySelector<HTMLElement>(".odx-canvas")!;
+            const pageElement =
+              document.querySelector<HTMLElement>(".odx-page")!;
+            const expectedZoom = canvas.clientWidth / 793.73;
+            return (
+              Math.abs(
+                parseFloat(pageElement.style.zoom || "1") - expectedZoom
+              ) < 0.01
+            );
+          });
+          await page.waitForFunction(() => {
+            const canvas = document.querySelector<HTMLElement>(".odx-canvas")!;
+            const pageElement =
+              document.querySelector<HTMLElement>(".odx-page")!;
+            return (
+              canvas.clientHeight >=
+              pageElement.getBoundingClientRect().height - 1
+            );
+          });
+          const viewportFit = await page.evaluate(() => {
+            const canvas = document.querySelector<HTMLElement>(".odx-canvas")!;
+            const pageElement =
+              document.querySelector<HTMLElement>(".odx-page")!;
+            const canvasRect = canvas.getBoundingClientRect();
+            const pageRect = pageElement.getBoundingClientRect();
+            const host = document.querySelector<HTMLElement>(
+              ".document-word-editor-host"
+            )!;
+            return {
+              zoom: parseFloat(pageElement.style.zoom || "1"),
+              expectedZoom: canvas.clientWidth / 793.73,
+              hostWidth: host.getBoundingClientRect().width,
+              pageWidth: pageRect.width,
+              canvasWidth: canvasRect.width,
+              canvasHeight: canvas.clientHeight,
+              pageHeight: pageRect.height,
+              horizontalOverflow:
+                document.documentElement.scrollWidth > innerWidth,
+            };
+          });
+          expect(viewportFit.zoom).toBeCloseTo(viewportFit.expectedZoom, 2);
+          expect(viewportFit.hostWidth).toBeLessThanOrEqual(width + 1);
+          expect(viewportFit.pageWidth).toBeLessThanOrEqual(
+            viewportFit.canvasWidth + 1
+          );
+          expect(viewportFit.canvasHeight).toBeGreaterThanOrEqual(
+            viewportFit.pageHeight - 1,
+            JSON.stringify({ width, ...viewportFit })
+          );
+          expect(viewportFit.horizontalOverflow).toBe(false);
+        }
       } finally {
         await browser.close();
       }
