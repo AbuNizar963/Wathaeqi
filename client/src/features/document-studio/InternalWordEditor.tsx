@@ -79,6 +79,7 @@ const InternalWordEditor = forwardRef<
         callbacksRef.current.onChange?.();
       },
       onOpened: (timings, openedFileName) => {
+        documentGenerationRef.current += 1;
         if (fitPageToViewport) editor.setZoom("pageWidth");
         callbacksRef.current.onOpened?.(timings, openedFileName);
       },
@@ -95,7 +96,8 @@ const InternalWordEditor = forwardRef<
             if (
               !saved ||
               documentGeneration !== documentGenerationRef.current ||
-              changeGeneration !== changeGenerationRef.current
+              changeGeneration !== changeGenerationRef.current ||
+              editorRef.current?.fileName !== savedFileName
             ) {
               return;
             }
