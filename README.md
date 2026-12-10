@@ -15,7 +15,7 @@
 
 - **الواجهة:** React 19 وTypeScript وVite وTailwind CSS، مع دعم RTL وخطوط عربية.
 - **API:** tRPC مستضاف في Appwrite Function باسم `wathaeqi-api`، مع مسار رفع خام `POST /api/documents/upload`.
-- **المصادقة:** Appwrite Auth، مع رمز جلسة Bearer مشفّر وموقّع/متحقق من سلامته على الخادم، يُرسل عبر ترويسة `Authorization`.
+- **المصادقة:** Appwrite Auth، مع رمز جلسة Bearer مشفّر ومتحقق من سلامته على الخادم، يُرسل عبر ترويسة `Authorization`.
 - **قاعدة البيانات:** Appwrite TablesDB ضمن قاعدة `wathaeqi-db`.
 - **الملفات:** Appwrite Storage عبر موفر التخزين الخادمي، بمفاتيح آمنة تحت `documents/{userId}/`.
 - **معاينة الملفات:** `pdfjs-dist` لـPDF، و`docx-preview` لـWord، و`html-to-image` لتحويل الصفحات إلى صور عند الطباعة والتنزيل.
