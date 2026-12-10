@@ -42,7 +42,9 @@ function makeDocx(): Buffer {
 describe.skipIf(
   !chromiumPath && !(process.platform === "linux" && process.arch === "x64")
 )("Word preview in Chromium", () => {
-  it("uses the internal editor by default and adapts its ribbon to phone widths", async () => {
+  it(
+    "uses the internal editor by default and adapts its ribbon to phone widths",
+    async () => {
     const bundle = await build({
       stdin: {
         contents: `import React from "react";
@@ -63,7 +65,7 @@ describe.skipIf(
         {
           name: "unused-pdfjs-stub",
           setup(builder) {
-            builder.onResolve({ filter: /^pdfjs-dist(?:\/|$)/ }, args => ({
+            builder.onResolve({ filter: /^pdfjs-dist(?:\/|$)/ }, (args) => ({
               path: args.path,
               namespace: "pdfjs-stub",
             }));
@@ -314,7 +316,9 @@ describe.skipIf(
           ],
           shellMarginBottom: parseFloat(
             getComputedStyle(
-              document.querySelector<HTMLElement>(".document-word-editor-shell")!
+              document.querySelector<HTMLElement>(
+                ".document-word-editor-shell"
+              )!
             ).marginBottom
           ),
           canvasPadding: (() => {
@@ -357,12 +361,14 @@ describe.skipIf(
         0
       );
       expect(
-        desktopWidths.horizontalPaperGap.every(gap => Math.abs(gap) <= 1)
+        desktopWidths.horizontalPaperGap.every((gap) => Math.abs(gap) <= 1)
       ).toBe(true);
       expect(desktopWidths.shellMarginBottom).toBe(0);
       expect(desktopWidths.buttonOverPaper).toBe(true);
     } finally {
       await browser.close();
     }
-  }, 30_000);
+    },
+    30_000
+  );
 });
