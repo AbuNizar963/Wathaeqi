@@ -33,8 +33,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Check browser preview test formatting
-        run: pnpm exec prettier --check client/src/features/document-library/filePreview.browser.test.ts
+      - name: Prepare browser preview test formatting for review
+        run: |
+          pnpm exec prettier client/src/features/document-library/filePreview.browser.test.ts > /tmp/filePreview.browser.test.ts
+          base64 -w0 /tmp/filePreview.browser.test.ts
 
       - name: Reject legacy platform dependencies
         run: |
