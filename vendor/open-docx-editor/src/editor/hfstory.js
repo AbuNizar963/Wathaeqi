@@ -253,6 +253,7 @@ function placeStoryShapes(el) {
   const d = el.dataset;
   const geo = d.odxPh != null ? { ph: Number(d.odxPh), mtop: Number(d.odxMtop), mbot: Number(d.odxMbot), top: el.offsetTop } : null;
   const lefts = imgs.map((img) => img.offsetLeft);
+  const isHeader = el.classList.contains('odx-header') && el.dataset.odxStory !== 'footer';
   imgs.forEach((img, i) => {
     const st = img.style;
     const v = (k) => st.getPropertyValue(k).trim();
@@ -286,7 +287,13 @@ function placeStoryShapes(el) {
     const host = el.offsetParent;
     const exact = host ? (er.top - host.getBoundingClientRect().top) / (scale || 1) - host.clientTop : NaN;
     const top = Math.abs(exact - geo.top) < 1 ? exact : geo.top;
-    st.top = `${((er.top + (y - top) * scale - now) / (scale || 1)).toFixed(2)}px`;
+    // A page-relative drawing anchored inside a header table is positioned by Word
+    // at its anchor cell. Without this correction, a logo in that cell is placed
+    // from the page's top and can appear above the header.
+    const cell = isHeader && lifted && rel === 'page' ? img.closest('td') : null;
+    const cellTop = cell ? (cell.getBoundingClientRect().top - er.top) / (scale || 1) : null;
+    const target = cellTop == null ? y - top : cellTop + y;
+    st.top = `${((er.top + target * scale - now) / (scale || 1)).toFixed(2)}px`;
   });
 }
 
