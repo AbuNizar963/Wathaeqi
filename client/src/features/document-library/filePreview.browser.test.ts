@@ -39,12 +39,13 @@ function makeDocx(): Buffer {
   );
 }
 
+const previewTestName =
+  "uses the internal editor by default and adapts its ribbon to phone widths";
+
 describe.skipIf(
   !chromiumPath && !(process.platform === "linux" && process.arch === "x64")
 )("Word preview in Chromium", () => {
-  it(
-    "uses the internal editor by default and adapts its ribbon to phone widths",
-    async () => {
+  it(previewTestName, async () => {
     const bundle = await build({
       stdin: {
         contents: `import React from "react";
@@ -368,7 +369,5 @@ describe.skipIf(
     } finally {
       await browser.close();
     }
-    },
-    30_000
-  );
+  }, 30_000);
 });
