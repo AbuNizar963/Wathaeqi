@@ -156,7 +156,7 @@
   background: #fff;
   padding: 0;
   overflow-x: hidden;
-  overflow-y: visible;
+  overflow-y: auto;
 }
 
 .document-word-editor-host--preview .odx-page {
