@@ -331,12 +331,16 @@ describe.skipIf(
               ?.getAttribute("contenteditable") === "false"
         );
 
-        await page.getByRole("button", { name: "تحرير المستند" }).click();
+        await page
+          .getByRole("button", { name: "تحرير المستند" })
+          .click({ timeout: 5_000 });
         await page.waitForFunction(
           () =>
             document
               .querySelector(".odx-content")
-              ?.getAttribute("contenteditable") === "true"
+              ?.getAttribute("contenteditable") === "true",
+          undefined,
+          { timeout: 5_000 }
         );
         await page
           .locator(".odx-rtab")
