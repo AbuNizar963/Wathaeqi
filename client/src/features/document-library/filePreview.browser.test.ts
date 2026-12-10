@@ -165,9 +165,7 @@ describe.skipIf(
                   url: target,
                   method,
                   bodyLength:
-                    init?.body instanceof Uint8Array
-                      ? init.body.byteLength
-                      : 0,
+                    init?.body instanceof Uint8Array ? init.body.byteLength : 0,
                 });
                 return new Response(null, { status: 200 });
               }
@@ -353,9 +351,12 @@ describe.skipIf(
           bodyLength: expect.any(Number),
         });
         expect(saveCalls[0]?.bodyLength).toBeGreaterThan(0);
-        await page.getByRole("status").filter({
-          hasText: "تم حفظ النسخة المعدّلة واستبدال الملف الأصلي بنجاح.",
-        }).waitFor();
+        await page
+          .getByRole("status")
+          .filter({
+            hasText: "تم حفظ النسخة المعدّلة واستبدال الملف الأصلي بنجاح.",
+          })
+          .waitFor();
 
         await page.setViewportSize({ width: 1000, height: 900 });
         await page.waitForFunction(
