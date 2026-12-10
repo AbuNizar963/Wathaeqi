@@ -177,10 +177,6 @@ describe.skipIf(
           canvas.clientWidth -
           parseFloat(canvasStyle.paddingLeft) -
           parseFloat(canvasStyle.paddingRight);
-        const availableHeight =
-          canvas.clientHeight -
-          parseFloat(canvasStyle.paddingTop) -
-          parseFloat(canvasStyle.paddingBottom);
         const canvasRect = canvas.getBoundingClientRect();
         const paperRect = paper.getBoundingClientRect();
         const editButtonRect = editButton.getBoundingClientRect();
@@ -195,7 +191,10 @@ describe.skipIf(
             parseFloat(canvasStyle.paddingLeft),
           ],
           gapTop: paperRect.top - canvasRect.top,
-          gapBottom: canvasRect.bottom - paperRect.bottom,
+          canvasClientHeight: canvas.clientHeight,
+          canvasScrollHeight: canvas.scrollHeight,
+          canvasOverflowY: getComputedStyle(canvas).overflowY,
+          paperHeight: paperRect.height,
           shellMarginBottom: parseFloat(getComputedStyle(shell).marginBottom),
           buttonOverPaper:
             editButtonRect.left >= paperRect.left - 1 &&
@@ -207,23 +206,23 @@ describe.skipIf(
           buttonPosition: getComputedStyle(
             document.querySelector<HTMLElement>(".document-word-edit-toggle")!
           ).position,
-          expectedZoom: Math.min(
-            availableWidth / 793.73,
-            availableHeight / 1122.53
-          ),
+          expectedZoom: availableWidth / 793.73,
         };
       });
       expect(pageFit.zoom).toBeCloseTo(pageFit.expectedZoom, 2);
       expect(pageFit.padding).toEqual([0, 0, 0, 0]);
       expect(Math.abs(pageFit.gapTop)).toBeLessThanOrEqual(1);
-      expect(Math.abs(pageFit.gapBottom)).toBeLessThanOrEqual(1);
       expect(pageFit.shellMarginBottom).toBe(0);
       expect(pageFit.buttonOverPaper).toBe(true);
       expect(pageFit.renderedWidth).toBeLessThanOrEqual(
         pageFit.availableWidth + 1
       );
-      expect(pageFit.fittedPageHeight).toBeLessThanOrEqual(
-        pageFit.availableHeight + 1
+      expect(pageFit.canvasOverflowY).toBe("auto");
+      expect(pageFit.canvasScrollHeight).toBeGreaterThan(
+        pageFit.canvasClientHeight
+      );
+      expect(pageFit.canvasScrollHeight).toBeGreaterThanOrEqual(
+        pageFit.paperHeight - 1
       );
       expect(pageFit.buttonPosition).toBe("absolute");
       const editButton = page.getByRole("button", { name: "تحرير المستند" });
