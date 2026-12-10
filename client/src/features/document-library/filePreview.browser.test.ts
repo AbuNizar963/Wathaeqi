@@ -21,6 +21,8 @@ type PreviewTestWindow = Window & {
   fixtureMime: string;
   fixtureDocumentId: string;
   previewFetchCalls: PreviewFetchCall[];
+  editorCanvasMounts: number;
+  saveFetchCalls: Array<{ url: string; method: string; bodyLength: number }>;
 };
 
 function makeDocx(): Buffer {
@@ -97,6 +99,30 @@ describe.skipIf(
         html, body { margin: 0; width: 100%; min-height: 100%; overflow-x: hidden; }
         #root { width: 100%; min-width: 0; }
       </style></head><body><div id="root"></div></body></html>`);
+        await page.evaluate(() => {
+          const testWindow = window as PreviewTestWindow;
+          Object.assign(testWindow, {
+            editorCanvasMounts: 0,
+            saveFetchCalls: [],
+          });
+          const root = document.getElementById("root");
+          if (!root) throw new Error("Preview test root was not created.");
+          const observer = new MutationObserver(records => {
+            for (const record of records) {
+              for (const node of record.addedNodes) {
+                if (
+                  node instanceof Element &&
+                  (node.matches(".odx-canvas") ||
+                    node.querySelector(".odx-canvas"))
+                ) {
+                  testWindow.editorCanvasMounts += 1;
+                }
+              }
+            }
+          });
+          observer.observe(root, { childList: true, subtree: true });
+          window.confirm = () => true;
+        });
         await page.addStyleTag({
           content: [
             readFileSync(
@@ -117,6 +143,8 @@ describe.skipIf(
               fixtureMime: mime,
               fixtureDocumentId: "imported-document-1",
               previewFetchCalls: [],
+              editorCanvasMounts: 0,
+              saveFetchCalls: [],
             });
             const nativeFetch = window.fetch.bind(window);
             window.fetch = async (input, init) => {
@@ -126,11 +154,21 @@ describe.skipIf(
                   : input instanceof Request
                     ? input.url
                     : input.toString();
+              const method = init?.method ?? "GET";
               testWindow.previewFetchCalls.push({
                 url: target,
-                method: init?.method ?? "GET",
+                method,
                 credentials: init?.credentials,
               });
+              if (method === "PUT") {
+                testWindow.saveFetchCalls.push({
+                  url: target,
+                  method,
+                  bodyLength:
+                    init?.body instanceof Uint8Array ? init.body.byteLength : 0,
+                });
+                return new Response(null, { status: 200 });
+              }
               return nativeFetch(input, init);
             };
           },
@@ -146,6 +184,12 @@ describe.skipIf(
             .querySelector(".odx-content")
             ?.textContent?.includes("Second page")
         );
+        await page.waitForTimeout(150);
+        expect(
+          await page.evaluate(
+            () => (window as PreviewTestWindow).editorCanvasMounts
+          )
+        ).toBe(1);
 
         expect(
           await page.locator('[aria-label="معاينة ملف Word"]').count()
@@ -429,10 +473,52 @@ describe.skipIf(
           );
           expect(viewportFit.horizontalOverflow).toBe(false);
         }
+
+        await page
+          .getByRole("button", { name: "تحرير المستند" })
+          .click({ timeout: 5_000 });
+        await page.waitForFunction(
+          () =>
+            document
+              .querySelector(".odx-content")
+              ?.getAttribute("contenteditable") === "true",
+          undefined,
+          { timeout: 5_000 }
+        );
+        await page
+          .locator(".odx-rtab")
+          .filter({ hasText: "ملف" })
+          .click({ timeout: 5_000 });
+        await page
+          .locator(".odx-filemenu")
+          .waitFor({ state: "visible", timeout: 5_000 });
+        await page
+          .locator(".odx-fileitem")
+          .filter({ hasText: "Create a Copy" })
+          .click({ timeout: 5_000 });
+        await page.waitForFunction(
+          () => (window as PreviewTestWindow).saveFetchCalls.length === 1,
+          undefined,
+          { timeout: 5_000 }
+        );
+        const saveCalls = await page.evaluate(
+          () => (window as PreviewTestWindow).saveFetchCalls
+        );
+        expect(saveCalls[0]).toMatchObject({
+          method: "PUT",
+          bodyLength: expect.any(Number),
+        });
+        expect(saveCalls[0]?.bodyLength).toBeGreaterThan(0);
+        await page
+          .locator('[role="status"]')
+          .filter({
+            hasText: "تم حفظ النسخة المعدّلة واستبدال الملف الأصلي بنجاح.",
+          })
+          .waitFor({ timeout: 5_000 });
       } finally {
         await browser.close();
       }
     },
-    30_000
+    60_000
   );
 });
