@@ -74,7 +74,7 @@ const InternalWordEditor = forwardRef<
       fonts: { base: false, omf: false },
       onChange: () => callbacksRef.current.onChange?.(),
       onOpened: (timings, openedFileName) => {
-        if (fitPageToViewport) editor.setZoom("onePage");
+        if (fitPageToViewport) editor.setZoom("pageWidth");
         callbacksRef.current.onOpened?.(timings, openedFileName);
       },
       onError: error => callbacksRef.current.onError?.(error),

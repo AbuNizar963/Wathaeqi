@@ -140,3 +140,92 @@
 .document-word-editor-host--preview > .odx-canvas {
   padding: 0;
 }
+
+/* Word page presentation: keep the document itself as the visual surface. */
+.document-word-editor-shell {
+  border-color: transparent;
+  border-radius: 0;
+  background: #fff;
+}
+
+.document-word-editor-host--preview {
+  background: #fff;
+}
+
+.document-word-editor-host--preview > .odx-canvas {
+  background: #fff;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: visible;
+}
+
+.document-word-editor-host--preview .odx-page {
+  margin-inline: auto;
+}
+
+/* Responsive Word ribbon: preserve every command while making controls usable
+   with touch, keyboard, and narrow viewports. */
+.document-word-editor-host--editing .odx-toolbar {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.document-word-editor-host--editing .odx-tabs {
+  min-width: 0;
+}
+
+.document-word-editor-host--editing .odx-tablist {
+  overscroll-behavior-inline: contain;
+  scroll-padding-inline: 8px;
+}
+
+.document-word-editor-host--editing .odx-tablist .odx-rtab {
+  min-height: 42px;
+}
+
+.document-word-editor-host--editing .odx-panel {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.document-word-editor-host--editing .odx-toolbar button:focus-visible,
+.document-word-editor-host--editing .odx-toolbar input:focus-visible,
+.document-word-editor-host--editing .odx-toolbar select:focus-visible {
+  outline: 2px solid var(--odx-accent, #2b6cdf);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  .document-word-editor-host--editing {
+    height: min(72dvh, 760px);
+    min-height: 360px;
+  }
+
+  .document-word-editor-host--editing .odx-tabs {
+    padding-inline: 4px;
+  }
+
+  .document-word-editor-host--editing .odx-tablist .odx-rtab {
+    min-height: 44px;
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+
+  .document-word-editor-host--editing .odx-panel {
+    padding-bottom: 4px;
+  }
+
+  .document-word-editor-host--editing .odx-toolbar button {
+    min-height: 38px;
+  }
+}
+
+@media (min-width: 768px) {
+  .document-word-editor-host--editing .odx-tabs {
+    flex-wrap: wrap;
+  }
+}

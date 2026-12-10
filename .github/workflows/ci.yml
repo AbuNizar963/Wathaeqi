@@ -33,6 +33,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Format browser preview test for verification
+        run: |
+          pnpm exec prettier --write client/src/features/document-library/filePreview.browser.test.ts
+          echo FORMATTER_OUTPUT_BEGIN
+          base64 -w0 client/src/features/document-library/filePreview.browser.test.ts
+          echo
+          echo FORMATTER_OUTPUT_END
+
       - name: Reject legacy platform dependencies
         run: |
           if git grep -niE 'vite-plugin-manus-runtime|BUILT_IN_FORGE|VITE_FRONTEND_FORGE|OAUTH_SERVER_URL|VITE_OAUTH_PORTAL_URL|OWNER_OPEN_ID|MANUS_|__MANUS__|manus' -- ':!pnpm-lock.yaml' ':!.github/workflows/ci.yml'; then
