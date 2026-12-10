@@ -338,10 +338,20 @@ describe.skipIf(
               .querySelector(".odx-content")
               ?.getAttribute("contenteditable") === "true"
         );
-        await page.getByRole("tab", { name: "ملف" }).click();
-        await page.getByRole("button", { name: "Create a Copy" }).click();
+        await page
+          .locator(".odx-rtab")
+          .filter({ hasText: "ملف" })
+          .click({ timeout: 5_000 });
+        await page
+          .locator(".odx-filemenu")
+          .waitFor({ state: "visible", timeout: 5_000 });
+        await page
+          .locator(".odx-fileitem")
+          .filter({ hasText: "Create a Copy" })
+          .click({ timeout: 5_000 });
         await page.waitForFunction(
-          () => (window as PreviewTestWindow).saveFetchCalls.length === 1
+          () => (window as PreviewTestWindow).saveFetchCalls.length === 1,
+          { timeout: 5_000 }
         );
         const saveCalls = await page.evaluate(
           () => (window as PreviewTestWindow).saveFetchCalls
@@ -352,11 +362,11 @@ describe.skipIf(
         });
         expect(saveCalls[0]?.bodyLength).toBeGreaterThan(0);
         await page
-          .getByRole("status")
+          .locator('[role="status"]')
           .filter({
             hasText: "تم حفظ النسخة المعدّلة واستبدال الملف الأصلي بنجاح.",
           })
-          .waitFor();
+          .waitFor({ timeout: 5_000 });
 
         await page.setViewportSize({ width: 1000, height: 900 });
         await page.waitForFunction(
