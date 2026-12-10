@@ -186,6 +186,10 @@ describe.skipIf(
           const paperRect = paper.getBoundingClientRect();
           const editButtonRect = editButton.getBoundingClientRect();
           return {
+            viewportWidth: window.innerWidth,
+            hostWidth: canvas.parentElement?.clientWidth,
+            canvasWidth: canvas.clientWidth,
+            sheetBaseWidth: sheet.offsetWidth,
             zoom: parseFloat(sheet.style.zoom || "1"),
             availableWidth,
               padding: [
@@ -212,7 +216,11 @@ describe.skipIf(
             expectedZoom: availableWidth / 793.73,
           };
         });
-        expect(pageFit.zoom).toBeCloseTo(pageFit.expectedZoom, 2);
+        console.log("Word preview fit diagnostics", pageFit);
+        expect(pageFit.zoom, JSON.stringify(pageFit)).toBeCloseTo(
+          pageFit.expectedZoom,
+          2
+        );
         expect(pageFit.padding).toEqual([0, 0, 0, 0]);
         expect(Math.abs(pageFit.gapTop)).toBeLessThanOrEqual(1);
         expect(pageFit.shellMarginBottom).toBe(0);
