@@ -195,9 +195,8 @@ describe.skipIf(
               parseFloat(canvasStyle.paddingLeft),
             ],
             gapTop: paperRect.top - canvasRect.top,
-            canvasClientHeight: canvas.clientHeight,
-            canvasScrollHeight: canvas.scrollHeight,
-            canvasOverflowY: getComputedStyle(canvas).overflowY,
+            gapBottom: canvasRect.bottom - paperRect.bottom,
+            canvasHeight: canvas.clientHeight,
             paperHeight: paperRect.height,
             shellMarginBottom: parseFloat(getComputedStyle(shell).marginBottom),
             buttonOverPaper:
@@ -221,11 +220,8 @@ describe.skipIf(
         expect(pageFit.renderedWidth).toBeLessThanOrEqual(
           pageFit.availableWidth + 1
         );
-        expect(pageFit.canvasOverflowY).toBe("auto");
-        expect(pageFit.canvasScrollHeight).toBeGreaterThan(
-          pageFit.canvasClientHeight
-        );
-        expect(pageFit.canvasScrollHeight).toBeGreaterThanOrEqual(
+        expect(Math.abs(pageFit.gapBottom)).toBeLessThanOrEqual(1);
+        expect(pageFit.canvasHeight).toBeGreaterThanOrEqual(
           pageFit.paperHeight - 1
         );
         expect(pageFit.buttonPosition).toBe("absolute");
