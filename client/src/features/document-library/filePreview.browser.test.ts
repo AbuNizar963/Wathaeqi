@@ -351,6 +351,7 @@ describe.skipIf(
           .click({ timeout: 5_000 });
         await page.waitForFunction(
           () => (window as PreviewTestWindow).saveFetchCalls.length === 1,
+          undefined,
           { timeout: 5_000 }
         );
         const saveCalls = await page.evaluate(
