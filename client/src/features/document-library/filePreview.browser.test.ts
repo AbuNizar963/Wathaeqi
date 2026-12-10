@@ -294,52 +294,54 @@ describe.skipIf(
             .querySelector(".odx-toolbar")
             ?.classList.contains("odx-simple")
       );
-      const desktopWidths = await page.evaluate(() => ({
-        viewport: innerWidth,
-        host: document
-          .querySelector<HTMLElement>(".document-word-editor-host")!
-          .getBoundingClientRect().width,
-        bodyWidth: document.documentElement.scrollWidth,
-        shellMarginBottom: parseFloat(
-          getComputedStyle(
-            document.querySelector<HTMLElement>(".document-word-editor-shell")!
-          ).marginBottom
-        ),
-        canvasPadding: (() => {
-          const style = getComputedStyle(
-            document.querySelector<HTMLElement>(".odx-canvas")!
-          );
-          return [
-            parseFloat(style.paddingTop),
-            parseFloat(style.paddingRight),
-            parseFloat(style.paddingBottom),
-            parseFloat(style.paddingLeft),
-          ];
-        })(),
-        paperGap: (() => {
-          const canvas = document
-            .querySelector<HTMLElement>(".odx-canvas")!
-            .getBoundingClientRect();
-          const paper = document
-            .querySelector<HTMLElement>(".odx-sheet")!
-            .getBoundingClientRect();
-          return [paper.top - canvas.top, canvas.bottom - paper.bottom];
-        })(),
-        buttonOverPaper: (() => {
-          const button = document
-            .querySelector<HTMLElement>(".document-word-edit-toggle")!
-            .getBoundingClientRect();
-          const paper = document
-            .querySelector<HTMLElement>(".odx-sheet")!
-            .getBoundingClientRect();
-          return (
-            button.left >= paper.left - 1 &&
-            button.right <= paper.right + 1 &&
-            button.top >= paper.top - 1 &&
-            button.bottom <= paper.bottom + 1
-          );
-        })(),
-      }));
+      const desktopWidths = await page.evaluate(() => {
+        const canvas = document
+          .querySelector<HTMLElement>(".odx-canvas")!
+          .getBoundingClientRect();
+        const paperElement = document.querySelector<HTMLElement>(".odx-sheet")!;
+        const paper = paperElement.getBoundingClientRect();
+        return {
+          viewport: innerWidth,
+          host: document
+            .querySelector<HTMLElement>(".document-word-editor-host")!
+            .getBoundingClientRect().width,
+          bodyWidth: document.documentElement.scrollWidth,
+          zoom: parseFloat(paperElement.style.zoom || "1"),
+          canvasWidth: canvas.width,
+          paperWidth: paper.width,
+          horizontalPaperGap: [
+            paper.left - canvas.left,
+            canvas.right - paper.right,
+          ],
+          shellMarginBottom: parseFloat(
+            getComputedStyle(
+              document.querySelector<HTMLElement>(".document-word-editor-shell")!
+            ).marginBottom
+          ),
+          canvasPadding: (() => {
+            const style = getComputedStyle(
+              document.querySelector<HTMLElement>(".odx-canvas")!
+            );
+            return [
+              parseFloat(style.paddingTop),
+              parseFloat(style.paddingRight),
+              parseFloat(style.paddingBottom),
+              parseFloat(style.paddingLeft),
+            ];
+          })(),
+          buttonOverPaper: (() => {
+            const button = document
+              .querySelector<HTMLElement>(".document-word-edit-toggle")!
+              .getBoundingClientRect();
+            return (
+              button.left >= paper.left - 1 &&
+              button.right <= paper.right + 1 &&
+              button.top >= paper.top - 1 &&
+              button.bottom <= paper.bottom + 1
+            );
+          })(),
+        };
+      });
       expect(desktopWidths.host).toBeLessThanOrEqual(
         desktopWidths.viewport + 1
       );
@@ -347,9 +349,17 @@ describe.skipIf(
         desktopWidths.viewport + 1
       );
       expect(desktopWidths.canvasPadding).toEqual([0, 0, 0, 0]);
-      expect(desktopWidths.paperGap.every(gap => Math.abs(gap) <= 1)).toBe(
-        true
+      expect(desktopWidths.zoom).toBeCloseTo(
+        desktopWidths.canvasWidth / 793.73,
+        2
       );
+      expect(desktopWidths.paperWidth).toBeCloseTo(
+        desktopWidths.canvasWidth,
+        0
+      );
+      expect(
+        desktopWidths.horizontalPaperGap.every(gap => Math.abs(gap) <= 1)
+      ).toBe(true);
       expect(desktopWidths.shellMarginBottom).toBe(0);
       expect(desktopWidths.buttonOverPaper).toBe(true);
     } finally {
