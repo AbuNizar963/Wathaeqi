@@ -40,6 +40,7 @@ export default function FilePreview({
     null
   );
   const [internalEditorSaving, setInternalEditorSaving] = useState(false);
+  const internalEditorSaveInFlightRef = useRef(false);
   const [internalEditorSuccess, setInternalEditorSuccess] = useState<
     string | null
   >(null);
@@ -350,17 +351,20 @@ export default function FilePreview({
               )
             }
             onSave={async bytes => {
+              if (internalEditorSaveInFlightRef.current) return false;
               if (!documentId) {
                 setInternalEditorError("لا يمكن حفظ الملف دون معرّف الوثيقة.");
-                return;
+                return false;
               }
               if (
                 !window.confirm(
                   `سيتم استبدال الملف الأصلي «${fileName}» بالنسخة المعدّلة داخل مستودع وثائقي. هل تريد المتابعة؟`
                 )
               ) {
-                return;
+                return false;
               }
+
+              internalEditorSaveInFlightRef.current = true;
               setInternalEditorSaving(true);
               setInternalEditorError(null);
               setInternalEditorSuccess(null);
@@ -386,13 +390,16 @@ export default function FilePreview({
                 setInternalEditorSuccess(
                   "تم حفظ النسخة المعدّلة واستبدال الملف الأصلي بنجاح."
                 );
+                return true;
               } catch (saveError) {
                 setInternalEditorError(
                   saveError instanceof Error
                     ? saveError.message
                     : "تعذر حفظ الملف المعدّل."
                 );
+                return false;
               } finally {
+                internalEditorSaveInFlightRef.current = false;
                 setInternalEditorSaving(false);
               }
             }}
