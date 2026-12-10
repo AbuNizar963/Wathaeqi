@@ -515,7 +515,6 @@ describe.skipIf(
             hasText: "تم حفظ النسخة المعدّلة واستبدال الملف الأصلي بنجاح.",
           })
           .waitFor({ timeout: 5_000 });
-
       } finally {
         await browser.close();
       }
