@@ -55,6 +55,72 @@ describe("Appwrite login rate limiter", () => {
     );
   });
 
+  it("bounds tracked account and IP buckets under high-cardinality login traffic", async () => {
+    const { enforceLoginRateLimit } = await loadRateLimiter();
+    const res = { setHeader: vi.fn() } as never;
+
+    for (let attempt = 0; attempt < 5_000; attempt += 1) {
+      const clientIp = `client-${attempt}`;
+      const req = {
+        ip: clientIp,
+        socket: { remoteAddress: clientIp },
+      } as never;
+
+      await expect(
+        enforceLoginRateLimit(req, res, `user-${attempt}`)
+      ).resolves.toBeTypeOf("string");
+    }
+
+    const overflowIp = "client-over-capacity";
+    const overflowRequest = {
+      ip: overflowIp,
+      socket: { remoteAddress: overflowIp },
+    } as never;
+
+    await expect(
+      enforceLoginRateLimit(overflowRequest, res, "overflow-user")
+    ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
+    expect(res.setHeader).toHaveBeenCalledWith(
+      "Retry-After",
+      expect.stringMatching(/^\d+$/)
+    );
+  });
+
+  it("keeps an account/IP block active for the full delay after the final failed attempt", async () => {
+    vi.useFakeTimers();
+    try {
+      const { enforceLoginRateLimit } = await loadRateLimiter();
+      const req = {
+        ip: "192.0.2.20",
+        socket: { remoteAddress: "192.0.2.20" },
+      } as never;
+      const res = { setHeader: vi.fn() } as never;
+
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        await expect(
+          enforceLoginRateLimit(req, res, "delayed-block-user")
+        ).resolves.toBeTypeOf("string");
+      }
+
+      vi.advanceTimersByTime(10 * 60 * 1_000);
+      await expect(
+        enforceLoginRateLimit(req, res, "delayed-block-user")
+      ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
+
+      vi.advanceTimersByTime(5 * 60 * 1_000 + 1);
+      await expect(
+        enforceLoginRateLimit(req, res, "delayed-block-user")
+      ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
+
+      vi.advanceTimersByTime(10 * 60 * 1_000 - 1);
+      await expect(
+        enforceLoginRateLimit(req, res, "delayed-block-user")
+      ).resolves.toBeTypeOf("string");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("enforces the per-IP ceiling across different account names", async () => {
     const { enforceLoginRateLimit } = await loadRateLimiter();
     const req = {

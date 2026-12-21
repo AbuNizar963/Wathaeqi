@@ -15,6 +15,7 @@ type LoginRateLimitBucket = {
 };
 
 const WINDOW_MS = 15 * 60 * 1000;
+const MAX_TRACKED_BUCKETS = 10_000;
 const loginRateLimitBuckets = new Map<string, LoginRateLimitBucket>();
 
 function hashLoginRateLimitKey(value: string): string {
@@ -27,6 +28,31 @@ function hashLoginRateLimitKey(value: string): string {
     .digest("hex");
 }
 
+function bucketExpiresAt(bucket: LoginRateLimitBucket): number {
+  return Math.max(bucket.windowStartedAt + WINDOW_MS, bucket.blockedUntil);
+}
+
+function pruneExpiredBuckets(now: number): void {
+  for (const [key, bucket] of loginRateLimitBuckets) {
+    if (bucketExpiresAt(bucket) <= now) {
+      loginRateLimitBuckets.delete(key);
+    }
+  }
+}
+
+function getCapacityRetryAfterSeconds(now: number): number {
+  let earliestExpiry = Number.POSITIVE_INFINITY;
+  for (const bucket of loginRateLimitBuckets.values()) {
+    earliestExpiry = Math.min(earliestExpiry, bucketExpiresAt(bucket));
+  }
+
+  if (!Number.isFinite(earliestExpiry)) {
+    return Math.ceil(WINDOW_MS / 1000);
+  }
+
+  return Math.max(1, Math.ceil((earliestExpiry - now) / 1000));
+}
+
 function consumeLoginRateLimit(
   keyHash: string,
   maxAttempts: number,
@@ -34,20 +60,41 @@ function consumeLoginRateLimit(
 ): LoginRateLimitResult {
   let bucket = loginRateLimitBuckets.get(keyHash);
 
-  if (!bucket || now - bucket.windowStartedAt >= WINDOW_MS) {
+  // A block starts on the final failed attempt, not at the beginning of the
+  // original window. Check it before resetting an older window so the caller
+  // cannot resume attempts before the complete block duration has elapsed.
+  if (bucket && bucket.blockedUntil > now) {
+    return {
+      allowed: false,
+      retryAfterSeconds: Math.ceil((bucket.blockedUntil - now) / 1000),
+    };
+  }
+
+  if (bucket && now - bucket.windowStartedAt >= WINDOW_MS) {
+    loginRateLimitBuckets.delete(keyHash);
+    bucket = undefined;
+  }
+
+  if (!bucket) {
+    if (loginRateLimitBuckets.size >= MAX_TRACKED_BUCKETS) {
+      pruneExpiredBuckets(now);
+    }
+
+    // Do not evict active buckets: that would let an attacker reset another
+    // account's protection by flooding the map with unique usernames/IPs.
+    if (loginRateLimitBuckets.size >= MAX_TRACKED_BUCKETS) {
+      return {
+        allowed: false,
+        retryAfterSeconds: getCapacityRetryAfterSeconds(now),
+      };
+    }
+
     bucket = {
       attempts: 0,
       windowStartedAt: now,
       blockedUntil: 0,
     };
     loginRateLimitBuckets.set(keyHash, bucket);
-  }
-
-  if (bucket.blockedUntil > now) {
-    return {
-      allowed: false,
-      retryAfterSeconds: Math.ceil((bucket.blockedUntil - now) / 1000),
-    };
   }
 
   bucket.attempts += 1;
@@ -59,17 +106,6 @@ function consumeLoginRateLimit(
     };
   }
 
-  if (loginRateLimitBuckets.size > 10_000) {
-    for (const [key, value] of loginRateLimitBuckets) {
-      if (
-        value.blockedUntil <= now &&
-        now - value.windowStartedAt >= WINDOW_MS
-      ) {
-        loginRateLimitBuckets.delete(key);
-      }
-    }
-  }
-
   return { allowed: true, retryAfterSeconds: 0 };
 }
 
@@ -77,7 +113,8 @@ function consumeLoginRateLimit(
  * Appwrite Auth enforces provider-side limits. This process-local account/IP
  * guard adds a short-window layer without a separate legacy database rate-limit RPC.
  * Function instances are ephemeral, so this is defense in depth rather than
- * a durable cross-instance limiter.
+ * a durable cross-instance limiter. The in-memory bucket count is strictly
+ * bounded; when full, new keys fail closed until an existing window expires.
  */
 export async function enforceLoginRateLimit(
   req: Request,
@@ -110,7 +147,7 @@ export async function enforceLoginRateLimit(
   return accountIpKeyHash;
 }
 
-/** Clear only the account/IP bucket after a successful Appwrite login. */
+/** Clear only the account/IP bucket after successful authentication. */
 export async function clearSuccessfulLoginRateLimit(
   accountIpKeyHash: string
 ): Promise<void> {
