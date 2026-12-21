@@ -532,6 +532,11 @@ export default function DocumentStudioPage() {
         toast.success(
           "تمت استعادة النسخة وحفظ الحالة السابقة في سجل الإصدارات"
         );
+        if (!saved.auditLogRecorded) {
+          toast.warning(
+            "تمت الاستعادة، لكن تعذر تسجيل العملية في سجل التدقيق."
+          );
+        }
       },
       onError: error => toast.error(error.message),
     });
