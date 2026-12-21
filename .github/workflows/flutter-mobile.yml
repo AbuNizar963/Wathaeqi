@@ -54,7 +54,9 @@ jobs:
         with:
           flutter-version: ${{ steps.fvm_version.outputs.version }}
           channel: stable
-          cache: true
+          # The action's nested actions/cache@v5 tag is blocked by the repository's full-SHA policy.
+          # Flutter setup remains fully functional; only the optional download cache is omitted.
+          cache: false
 
       - name: Install dependencies
         run: flutter pub get --enforce-lockfile
@@ -194,7 +196,9 @@ jobs:
         with:
           flutter-version: ${{ steps.fvm_version.outputs.version }}
           channel: stable
-          cache: true
+          # The action's nested actions/cache@v5 tag is blocked by the repository's full-SHA policy.
+          # Flutter setup remains fully functional; only the optional download cache is omitted.
+          cache: false
 
       - name: Install dependencies
         run: flutter pub get --enforce-lockfile
@@ -347,7 +351,9 @@ jobs:
         with:
           flutter-version: ${{ steps.fvm_version.outputs.version }}
           channel: stable
-          cache: true
+          # The action's nested actions/cache@v5 tag is blocked by the repository's full-SHA policy.
+          # Flutter setup remains fully functional; only the optional download cache is omitted.
+          cache: false
 
       - name: Install dependencies
         run: flutter pub get --enforce-lockfile
