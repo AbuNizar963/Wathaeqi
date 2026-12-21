@@ -15,7 +15,6 @@ blockExoticSubdeps: true
 
 patchedDependencies:
   wouter@3.7.1: patches/wouter@3.7.1.patch
-  picomatch@4.0.7: patches/picomatch@4.0.7.patch
 
 overrides:
   tailwindcss>nanoid: 3.3.7
@@ -44,6 +43,7 @@ overrides:
   rimraf@5.0.10: 6.1.4
   postcss-selector-parser@6.0.10: 6.1.6
   websocket-driver: 0.8.3
+  semver@7.8.5: 7.8.6
 
 allowBuilds:
   "@firebase/util": true
