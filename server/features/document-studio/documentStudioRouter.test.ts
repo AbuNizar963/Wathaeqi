@@ -833,7 +833,9 @@ describe("document studio authorization and API", () => {
     for (const status of ["issued", "archived"] as const) {
       mocks.deleteOfficialDocument.mockRejectedValueOnce(
         new mocks.DocumentStudioConflictError(
-          "لا يمكن حذف وثيقة صادرة أو مؤرشفة."
+          status === "issued"
+            ? "لا يمكن حذف وثيقة صادرة."
+            : "لا يمكن حذف وثيقة مؤرشفة."
         )
       );
       await expect(
