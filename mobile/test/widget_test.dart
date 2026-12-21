@@ -313,8 +313,8 @@ void main() {
   setUp(() {
     _secureStorageForTest.clear();
     AppLockService.pinHashIterationsForTesting = 10_000;
-    AppLockService.pinHashDeriverForTesting =
-        (pin, salt, iterations) async => List<int>.generate(
+    AppLockService.pinHashDeriverForTesting = (pin, salt, iterations) async =>
+        List<int>.generate(
           32,
           (index) =>
               (pin.codeUnitAt(index % pin.length) ^
