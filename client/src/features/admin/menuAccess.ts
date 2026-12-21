@@ -1,6 +1,7 @@
 const organizationSettingsRoles = new Set([
   "system_admin",
   "organization_admin",
+  "regional_admin",
 ]);
 
 export function hasOrganizationSettingsMenuAccess(input: {
