@@ -2,8 +2,11 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { MAX_ORGANIZATION_LOGO_BYTES } from "@shared/organizationLogoLimits";
 import { getOrganizationLogoValidationError } from "./organizationLogoValidation";
-import { authenticatedProcedure, router } from "../../_core/ownerTrpc";
-import { isPlatformOwner } from "../../ownerAccess";
+import {
+  authenticatedProcedure,
+  platformOwnerProcedure,
+  router,
+} from "../../_core/ownerTrpc";
 import { resolveOrganizationScope } from "./organizationAccess";
 import {
   buildOrganizationTree,
@@ -50,17 +53,6 @@ const legacySettingsInput = z.object({
   numberSystem: z.enum(["latin", "arabic"]),
   logoUrl: z.string().max(1024).nullable(),
 });
-
-async function requireOwner(ctx: {
-  user: Parameters<typeof isPlatformOwner>[0];
-}) {
-  if (!isPlatformOwner(ctx.user)) {
-    throw new TRPCError({
-      code: "FORBIDDEN",
-      message: "هذه العملية متاحة لمالك المنصة فقط.",
-    });
-  }
-}
 
 export const organizationRouter = router({
   context: authenticatedProcedure.query(async ({ ctx }) => {
@@ -271,6 +263,12 @@ export const organizationRouter = router({
     .input(z.object({ organizationId: z.string().min(1).max(36) }))
     .query(async ({ ctx, input }) => {
       const scope = await resolveOrganizationScope(ctx.user);
+      if (!scope.canAdministrate) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "عرض حسابات المستخدمين متاح لمدير الجهة أو مالك المنصة فقط.",
+        });
+      }
       if (!(scope.organizationIds ?? []).includes(input.organizationId)) {
         throw new TRPCError({
           code: "FORBIDDEN",
@@ -283,6 +281,12 @@ export const organizationRouter = router({
 
   allAccounts: authenticatedProcedure.query(async ({ ctx }) => {
     const scope = await resolveOrganizationScope(ctx.user);
+    if (!scope.canAdministrate) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "عرض حسابات المستخدمين متاح لمدير الجهة أو مالك المنصة فقط.",
+      });
+    }
     const users = await listManagedUsers();
     const allowed = scope.organizationIds
       ? new Set(scope.organizationIds)
@@ -290,7 +294,8 @@ export const organizationRouter = router({
     return users.filter(user => !allowed || allowed.has(user.organizationId));
   }),
 
-  provisionAccount: authenticatedProcedure
+  // Keep account provisioning behind the shared platform-owner middleware.
+  provisionAccount: platformOwnerProcedure
     .input(
       z.object({
         organizationId: z.string().min(1).max(36),
@@ -306,7 +311,6 @@ export const organizationRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      requireOwner(ctx);
       const scope = await resolveOrganizationScope(ctx.user);
       if (input.organizationId !== scope.organizationId) {
         throw new TRPCError({
@@ -335,15 +339,14 @@ export const organizationRouter = router({
       });
     }),
 
-  purgeArchived: authenticatedProcedure
+  purgeArchived: platformOwnerProcedure
     .input(
       z.object({
         organizationId: z.string().min(1).max(36),
         confirmation: z.string().optional(),
       })
     )
-    .mutation(async ({ ctx }) => {
-      requireOwner(ctx);
+    .mutation(() => {
       throw new TRPCError({
         code: "PRECONDITION_FAILED",
         message:

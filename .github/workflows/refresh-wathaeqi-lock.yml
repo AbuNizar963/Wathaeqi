@@ -1,4 +1,4 @@
-name: Refresh Wathaeqi lockfile and format Appwrite foundation tests
+name: Refresh Wathaeqi lockfile and format server files
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
       - migration/appwrite-phase-1
       - migration/appwrite-functions-transfer
       - refactor/document-studio-web
+      - fix/security-dependency-advisories-20261221
     paths:
       - package.json
       - pnpm-workspace.yaml
@@ -15,6 +16,8 @@ on:
       - server/_core/env.ts
       - server/app.bodyLimits.test.ts
       - server/features/document-studio/documentStudioRouter.test.ts
+      - server/features/organizations/organizationRouter.ts
+      - server/features/organizations/organizationRouter.test.ts
       - .github/workflows/refresh-wathaeqi-lock.yml
 
 permissions:
@@ -41,17 +44,17 @@ jobs:
           node-version: 24
       - name: Regenerate pnpm lockfile
         run: pnpm install --no-frozen-lockfile
-      - name: Format Appwrite foundation and owner API tests
-        run: pnpm exec prettier --write server/_core/appwrite.test.ts server/_core/env.ts server/app.bodyLimits.test.ts server/features/document-studio/documentStudioRouter.test.ts
+      - name: Format server tests and organization authorization code
+        run: pnpm exec prettier --write server/_core/appwrite.test.ts server/_core/env.ts server/app.bodyLimits.test.ts server/features/document-studio/documentStudioRouter.test.ts server/features/organizations/organizationRouter.ts server/features/organizations/organizationRouter.test.ts
       - name: Commit generated maintenance changes if needed
         run: |
           set -euo pipefail
-          if git diff --quiet -- pnpm-lock.yaml server/_core/appwrite.test.ts server/_core/env.ts server/app.bodyLimits.test.ts server/features/document-studio/documentStudioRouter.test.ts; then
-            echo "Lockfile and Appwrite foundation files are already current."
+          if git diff --quiet -- pnpm-lock.yaml server/_core/appwrite.test.ts server/_core/env.ts server/app.bodyLimits.test.ts server/features/document-studio/documentStudioRouter.test.ts server/features/organizations/organizationRouter.ts server/features/organizations/organizationRouter.test.ts; then
+            echo "Lockfile and selected server files are already current."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pnpm-lock.yaml server/_core/appwrite.test.ts server/_core/env.ts server/app.bodyLimits.test.ts server/features/document-studio/documentStudioRouter.test.ts
-          git commit -m "chore: refresh dependencies and format Appwrite tests"
+          git add pnpm-lock.yaml server/_core/appwrite.test.ts server/_core/env.ts server/app.bodyLimits.test.ts server/features/document-studio/documentStudioRouter.test.ts server/features/organizations/organizationRouter.ts server/features/organizations/organizationRouter.test.ts
+          git commit -m "chore: refresh dependencies and format server files"
           git push
