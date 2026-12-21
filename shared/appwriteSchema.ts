@@ -978,7 +978,7 @@ export const appwriteSchema: SchemaTable[] = [
       { key: "signatureFontSizePt", type: "integer", required: false, min: 9, max: 36, default: 12 },
       { key: "signatureFontWeight", type: "integer", required: false, default: 600 },
       { key: "signatureFontColor", type: "string", size: 7, required: false, default: "#0f172a" },
-      { key: "headerFontFamily", type: "string", size: 32, required: false, default: "Arial" },
+      { key: "headerFontFamily", type: "string", size: 32, required: false, default: "Amiri" },
       { key: "headerFontSizePt", type: "integer", required: false, min: 8, max: 30, default: 12 },
       { key: "headerFontWeight", type: "integer", required: false, default: 600 },
       { key: "headerFontColor", type: "string", size: 7, required: false, default: "#0f172a" },

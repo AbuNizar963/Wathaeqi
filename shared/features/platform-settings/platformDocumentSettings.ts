@@ -108,7 +108,7 @@ export const DEFAULT_PLATFORM_DOCUMENT_SETTINGS = {
   signatureFontSizePt: 12,
   signatureFontWeight: 600 as const,
   signatureFontColor: "#0f172a",
-  headerFontFamily: "Arial" as const,
+  headerFontFamily: "Amiri" as const,
   headerFontSizePt: 12,
   headerFontWeight: 600 as const,
   headerFontColor: "#0f172a",
