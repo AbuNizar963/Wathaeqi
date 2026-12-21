@@ -45,6 +45,12 @@ export default function DocumentLetterhead({
   );
   const showLogo = settings.headerShowLogo !== false;
   const logoSize = settings.headerLogoSize;
+  const headerTextStyle = {
+    fontFamily: settings.headerFontFamily,
+    fontSize: `${settings.headerFontSizePt}pt`,
+    fontWeight: settings.headerFontWeight,
+    color: settings.headerFontColor,
+  };
 
   return (
     <header
@@ -79,6 +85,7 @@ export default function DocumentLetterhead({
             headerRows.length ? "document-custom-header-rows-right" : undefined
           }
           dir="rtl"
+          style={headerTextStyle}
         >
           {headerRows.map((row, index) => (
             <p
@@ -116,6 +123,7 @@ export default function DocumentLetterhead({
             headerRows.length ? "document-custom-header-rows-left" : undefined
           }
           dir="ltr"
+          style={headerTextStyle}
         >
           {headerRows.map((row, index) => (
             <p
@@ -149,9 +157,10 @@ export default function DocumentLetterhead({
       ) : null}
       {showSerial || showDate ? (
         <div
-          className="mt-1 text-right text-[12pt] font-semibold leading-[1.6]"
+          className="mt-1 text-right leading-[1.6]"
           dir="rtl"
           data-testid="document-letterhead-metadata"
+          style={headerTextStyle}
         >
           {showSerial ? (
             <p className="whitespace-pre">
