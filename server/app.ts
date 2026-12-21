@@ -661,8 +661,8 @@ export function createApp(
 
       let existing: Awaited<ReturnType<typeof getOfficialDocument>>;
       try {
-        const scope = await resolveOrganizationScope(user);
         existing = await getOfficialDocument(user.authUserId, documentId);
+        const scope = await resolveOrganizationScope(user);
         if (
           existing?.organizationId != null &&
           existing.organizationId !== scope.organizationId
@@ -775,8 +775,8 @@ export function createApp(
 
       let document: Awaited<ReturnType<typeof getOfficialDocument>>;
       try {
-        const scope = await resolveOrganizationScope(user);
         document = await getOfficialDocument(user.authUserId, documentId);
+        const scope = await resolveOrganizationScope(user);
         if (
           document?.organizationId != null &&
           document.organizationId !== scope.organizationId
