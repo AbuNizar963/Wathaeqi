@@ -51,6 +51,10 @@ export default function DocumentLetterhead({
       className="document-letterhead"
       data-document-print-section="header"
       style={{
+        fontFamily: settings.headerFontFamily,
+        fontSize: `${settings.headerFontSizePt}pt`,
+        fontWeight: settings.headerFontWeight,
+        color: settings.headerFontColor,
         borderBottom:
           settings.headerDividerStyle === "tricolor-stars"
             ? "none"

@@ -104,6 +104,14 @@ export const DEFAULT_PLATFORM_DOCUMENT_SETTINGS = {
   recipientFontSizePt: 12,
   recipientFontWeight: 600 as const,
   recipientFontColor: "#0f172a",
+  signatureFontFamily: "Amiri" as const,
+  signatureFontSizePt: 12,
+  signatureFontWeight: 600 as const,
+  signatureFontColor: "#0f172a",
+  headerFontFamily: "Arial" as const,
+  headerFontSizePt: 12,
+  headerFontWeight: 600 as const,
+  headerFontColor: "#0f172a",
   showVerificationQr: true,
 } as const;
 
@@ -147,6 +155,14 @@ export type PlatformDocumentSettings = {
   recipientFontSizePt: number;
   recipientFontWeight: DocumentFontWeight;
   recipientFontColor: string;
+  signatureFontFamily: DocumentFontFamily;
+  signatureFontSizePt: number;
+  signatureFontWeight: DocumentFontWeight;
+  signatureFontColor: string;
+  headerFontFamily: DocumentFontFamily;
+  headerFontSizePt: number;
+  headerFontWeight: DocumentFontWeight;
+  headerFontColor: string;
   showVerificationQr: boolean;
   updatedAt?: string | Date | null;
 };
@@ -166,4 +182,8 @@ export const MIN_DOCUMENT_FONT_SIZE_PT = 9;
 export const MAX_DOCUMENT_FONT_SIZE_PT = 24;
 export const MIN_RECIPIENT_FONT_SIZE_PT = 9;
 export const MAX_RECIPIENT_FONT_SIZE_PT = 24;
+export const MIN_SIGNATURE_FONT_SIZE_PT = 9;
+export const MAX_SIGNATURE_FONT_SIZE_PT = 36;
+export const MIN_HEADER_FONT_SIZE_PT = 8;
+export const MAX_HEADER_FONT_SIZE_PT = 30;
 export const HEX_COLOR_PATTERN = /^#[0-9A-Fa-f]{6}$/;

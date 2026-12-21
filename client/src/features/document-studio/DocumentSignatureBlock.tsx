@@ -50,11 +50,15 @@ export default function DocumentSignatureBlock({
 
   return (
     <footer
-      className="document-signature-block mt-8 space-y-1 text-center text-[12pt] font-semibold leading-[1.7]"
+      className="document-signature-block mt-8 space-y-1 text-center leading-[1.7]"
       style={{
         width: "min(48%, 320px)",
         marginRight: "auto",
         marginLeft: 0,
+        fontFamily: normalizedSettings.signatureFontFamily,
+        fontSize: `${normalizedSettings.signatureFontSizePt}pt`,
+        fontWeight: normalizedSettings.signatureFontWeight,
+        color: normalizedSettings.signatureFontColor,
       }}
       dir="rtl"
       data-testid="document-signature-block"

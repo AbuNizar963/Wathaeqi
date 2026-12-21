@@ -8,6 +8,10 @@ import {
   MAX_DOCUMENT_FONT_SIZE_PT,
   MIN_RECIPIENT_FONT_SIZE_PT,
   MAX_RECIPIENT_FONT_SIZE_PT,
+  MIN_SIGNATURE_FONT_SIZE_PT,
+  MAX_SIGNATURE_FONT_SIZE_PT,
+  MIN_HEADER_FONT_SIZE_PT,
+  MAX_HEADER_FONT_SIZE_PT,
   MAX_HEADER_LOGO_SIZE,
   MIN_HEADER_LOGO_SIZE,
   isDocumentFrameStyle,
@@ -269,6 +273,14 @@ export function normalizePlatformDocumentSettings(
       source.recipientFontColor,
       defaults.recipientFontColor
     ),
+    signatureFontFamily: safeFontFamily(source.signatureFontFamily, defaults.signatureFontFamily) as PlatformDocumentSettings["signatureFontFamily"],
+    signatureFontSizePt: boundedFontSize(source.signatureFontSizePt, defaults.signatureFontSizePt, MIN_SIGNATURE_FONT_SIZE_PT, MAX_SIGNATURE_FONT_SIZE_PT),
+    signatureFontWeight: safeFontWeight(source.signatureFontWeight, defaults.signatureFontWeight) as PlatformDocumentSettings["signatureFontWeight"],
+    signatureFontColor: safeHexColor(source.signatureFontColor, defaults.signatureFontColor),
+    headerFontFamily: safeFontFamily(source.headerFontFamily, defaults.headerFontFamily) as PlatformDocumentSettings["headerFontFamily"],
+    headerFontSizePt: boundedFontSize(source.headerFontSizePt, defaults.headerFontSizePt, MIN_HEADER_FONT_SIZE_PT, MAX_HEADER_FONT_SIZE_PT),
+    headerFontWeight: safeFontWeight(source.headerFontWeight, defaults.headerFontWeight) as PlatformDocumentSettings["headerFontWeight"],
+    headerFontColor: safeHexColor(source.headerFontColor, defaults.headerFontColor),
     showVerificationQr: safeBoolean(
       source.showVerificationQr,
       defaults.showVerificationQr
