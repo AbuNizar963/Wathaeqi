@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   ensureDepartmentSettings: vi.fn(),
   updateDepartmentSettings: vi.fn(),
   writeAuditLog: vi.fn(),
+  createManagedUser: vi.fn(),
 }));
 
 vi.mock("./organizationAccess", () => ({
@@ -30,6 +31,11 @@ vi.mock("../settings/departmentSettingsRepository", () => ({
   ensureDepartmentSettings: mocks.ensureDepartmentSettings,
   updateDepartmentSettings: mocks.updateDepartmentSettings,
 }));
+
+vi.mock("../users/userService", async importOriginal => {
+  const actual = await importOriginal<typeof import("../users/userService")>();
+  return { ...actual, createManagedUser: mocks.createManagedUser };
+});
 
 vi.mock("../audit/appwriteAuditRepository", () => ({
   writeAuditLog: mocks.writeAuditLog,
@@ -56,6 +62,7 @@ function caller() {
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.resolveOrganizationScope.mockResolvedValue(adminScope);
+  mocks.createManagedUser.mockResolvedValue({ id: 8 });
   mocks.renameOrganization.mockResolvedValue({
     id: "org-current",
     name: "الاسم الجديد",
@@ -278,5 +285,56 @@ describe("single-organization mode", () => {
     await expect(caller().routingTargets()).resolves.toEqual([]);
     await expect(caller().descendants()).resolves.toEqual([]);
     await expect(caller().routingDirectory()).resolves.toEqual([]);
+  });
+});
+
+
+describe("organizations.provisionAccount", () => {
+  const input = {
+    organizationId: "org-current",
+    name: "مستخدم جديد",
+    username: "new.user",
+    email: "new.user@example.test",
+    password: "A-strong-password-2026",
+  };
+
+  it("denies account provisioning to organization administrators who are not platform owners", async () => {
+    await expect(caller().provisionAccount(input)).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+
+    expect(mocks.resolveOrganizationScope).not.toHaveBeenCalled();
+    expect(mocks.createManagedUser).not.toHaveBeenCalled();
+  });
+
+  it("allows platform owners to provision accounts within the fixed organization", async () => {
+    mocks.resolveOrganizationScope.mockResolvedValue({
+      ...adminScope,
+      isOwner: true,
+    });
+    const ownerCaller = organizationRouter.createCaller({
+      user: {
+        id: 7,
+        name: "Owner",
+        role: "admin",
+        isPlatformOwner: true,
+        organizationId: "org-current",
+      },
+    } as never);
+
+    await expect(ownerCaller.provisionAccount(input)).resolves.toEqual({
+      id: 8,
+    });
+
+    expect(mocks.createManagedUser).toHaveBeenCalledWith({
+      ...input,
+      role: "user",
+      membershipRole: "member",
+      rank: null,
+      badgeNumber: null,
+      phone: null,
+      unit: null,
+      mustChangePassword: true,
+    });
   });
 });
