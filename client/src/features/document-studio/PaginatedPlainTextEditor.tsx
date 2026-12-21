@@ -50,6 +50,32 @@ function editorDocumentFromContent(
   ) as JSONContent;
 }
 
+function paragraphLayoutSignature(document: JSONContent): string {
+  return JSON.stringify(
+    (document.content ?? []).map(node => ({
+      type: node.type,
+      textAlign: node.attrs?.textAlign ?? null,
+      lineHeight: node.attrs?.lineHeight ?? null,
+      blockType: node.attrs?.blockType ?? null,
+    }))
+  );
+}
+
+/**
+ * Compare the visible editor state with incoming plain-text content.
+ * Text alone is insufficient: formatting can change while the words stay the
+ * same, for example when a saved document is reloaded or a paragraph is styled.
+ */
+export function editorDocumentsMatch(
+  current: JSONContent,
+  incoming: JSONContent
+): boolean {
+  return (
+    editorTextFromJson(current) === editorTextFromJson(incoming) &&
+    paragraphLayoutSignature(current) === paragraphLayoutSignature(incoming)
+  );
+}
+
 const ParagraphLayoutAttributes = Extension.create({
   name: "documentParagraphLayoutAttributes",
 
@@ -155,11 +181,9 @@ export default function PaginatedPlainTextEditor({
 
   useEffect(() => {
     if (!editor) return;
-    const currentText = editorTextFromJson(editor.getJSON());
-    if (currentText !== text) {
-      editor.commands.setContent(editorDocumentFromContent(content, text), {
-        emitUpdate: false,
-      });
+    const nextDocument = editorDocumentFromContent(content, text);
+    if (!editorDocumentsMatch(editor.getJSON(), nextDocument)) {
+      editor.commands.setContent(nextDocument, { emitUpdate: false });
     }
   }, [content, editor, text]);
 
