@@ -8,7 +8,7 @@ import {
 } from "./menuAccess";
 
 describe("management menu access mirrors server procedures", () => {
-  it("allows organization settings for platform owners and organization admins", () => {
+  it("allows organization settings for platform owners and administrative organization roles", () => {
     expect(
       hasOrganizationSettingsMenuAccess({
         organizationRole: "system_admin",
@@ -18,6 +18,12 @@ describe("management menu access mirrors server procedures", () => {
     expect(
       hasOrganizationSettingsMenuAccess({
         organizationRole: "organization_admin",
+        isPlatformOwner: false,
+      })
+    ).toBe(true);
+    expect(
+      hasOrganizationSettingsMenuAccess({
+        organizationRole: "regional_admin",
         isPlatformOwner: false,
       })
     ).toBe(true);
@@ -40,7 +46,6 @@ describe("management menu access mirrors server procedures", () => {
 
   it("denies organization settings to report-only and scoped non-admin roles", () => {
     for (const organizationRole of [
-      "regional_admin",
       "organization_supervisor",
       "reviewer",
       "reader",
@@ -56,14 +61,7 @@ describe("management menu access mirrors server procedures", () => {
     }
   });
 
-  it("allows user management for global admins, owners, and scoped managers", () => {
-    expect(
-      hasUserManagementMenuAccess({
-        accountRole: "admin",
-        organizationRole: null,
-        isPlatformOwner: false,
-      })
-    ).toBe(true);
+  it("allows user management only for the platform owner", () => {
     expect(
       hasUserManagementMenuAccess({
         accountRole: "user",
@@ -71,25 +69,22 @@ describe("management menu access mirrors server procedures", () => {
         isPlatformOwner: true,
       })
     ).toBe(true);
+  });
+
+  it("denies user management to non-owner account and organization roles", () => {
+    expect(
+      hasUserManagementMenuAccess({
+        accountRole: "admin",
+        organizationRole: null,
+        isPlatformOwner: false,
+      })
+    ).toBe(false);
 
     for (const organizationRole of [
       "system_admin",
       "organization_admin",
       "regional_admin",
       "organization_supervisor",
-    ]) {
-      expect(
-        hasUserManagementMenuAccess({
-          accountRole: "user",
-          organizationRole,
-          isPlatformOwner: false,
-        })
-      ).toBe(true);
-    }
-  });
-
-  it("denies user management to roles limited to report or operational access", () => {
-    for (const organizationRole of [
       "reviewer",
       "reader",
       "auditor",
