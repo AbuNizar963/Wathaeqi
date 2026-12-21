@@ -38,6 +38,12 @@ class AppLockService {
   static const int defaultPinHashIterations = 120_000;
   @visibleForTesting
   static int pinHashIterationsForTesting = defaultPinHashIterations;
+  @visibleForTesting
+  static Future<List<int>> Function(
+    String pin,
+    List<int> salt,
+    int iterations,
+  )? pinHashDeriverForTesting;
   static final Random _secureRandom = Random.secure();
   static const String _biometricKey = 'mobile_app_lock_biometric';
   static const String _pinFailedAttemptsKey =
@@ -75,6 +81,10 @@ class AppLockService {
     List<int> salt,
     int iterations,
   ) async {
+    final testDeriver = pinHashDeriverForTesting;
+    if (testDeriver != null) {
+      return testDeriver(pin, salt, iterations);
+    }
     final algorithm = Pbkdf2(
       macAlgorithm: Hmac.sha256(),
       iterations: iterations,
