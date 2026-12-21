@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
@@ -21,6 +20,7 @@ class _StoredPinVerifier {
   final List<int> salt;
   final List<int> hash;
 }
+
 class AppLockService {
   AppLockService._();
 
@@ -68,7 +68,7 @@ class AppLockService {
     return pin.codeUnits.every((unit) => unit >= 48 && unit <= 57);
   }
 
-  static String get _pinHashPrefix => _pinHashVersion + ':';
+  static String get _pinHashPrefix => '$_pinHashVersion:';
 
   static Future<List<int>> _derivePinHash(
     String pin,
@@ -121,11 +121,7 @@ class AppLockService {
       if (salt.length != _pinHashSaltLength || hash.length != _pinHashLength) {
         return null;
       }
-      return _StoredPinVerifier(
-        iterations: iterations,
-        salt: salt,
-        hash: hash,
-      );
+      return _StoredPinVerifier(iterations: iterations, salt: salt, hash: hash);
     } catch (_) {
       return null;
     }
@@ -184,6 +180,7 @@ class AppLockService {
       AppLockRuntime.notifySettingsChanged();
     }
   }
+
   /// Returns the remaining local PIN lockout, if a previous attempt triggered it.
   static Future<Duration> pinLockRemaining() async {
     final lockedUntil = int.tryParse(
@@ -256,6 +253,7 @@ class AppLockService {
 
     return false;
   }
+
   static Future<void> setEnabled(bool enabled) async {
     if (!enabled) {
       throw StateError('رمز PIN إلزامي لحماية التطبيق ولا يمكن تعطيل القفل.');
