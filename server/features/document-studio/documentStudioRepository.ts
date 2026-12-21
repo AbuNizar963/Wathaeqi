@@ -407,15 +407,29 @@ export async function deleteOfficialDocument(
   ownerId: string,
   documentId: string
 ): Promise<OfficialDocument | null> {
-  const row = await getRowOrNull(DOCUMENTS_TABLE_ID, documentId);
-  if (!row || rowData(row).ownerId !== ownerId) return null;
-  const document = mapDocumentRow(row);
-  await getAppwriteTablesDB().deleteRow({
-    databaseId: getAppwriteDatabaseId(),
-    tableId: DOCUMENTS_TABLE_ID,
-    rowId: documentId,
+  return withTableTransaction(async transactionId => {
+    const row = await getRowOrNull(
+      DOCUMENTS_TABLE_ID,
+      documentId,
+      transactionId
+    );
+    if (!row || rowData(row).ownerId !== ownerId) return null;
+
+    const document = mapDocumentRow(row);
+    if (document.status !== "draft") {
+      throw new DocumentStudioConflictError(
+        "لا يمكن حذف وثيقة صادرة أو مؤرشفة. انقل الوثيقة الصادرة إلى الأرشيف."
+      );
+    }
+
+    await getAppwriteTablesDB().deleteRow({
+      databaseId: getAppwriteDatabaseId(),
+      tableId: DOCUMENTS_TABLE_ID,
+      rowId: documentId,
+      transactionId,
+    });
+    return document;
   });
-  return document;
 }
 
 export async function updateOfficialDocument(
