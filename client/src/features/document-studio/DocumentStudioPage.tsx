@@ -2706,6 +2706,11 @@ export default function DocumentStudioPage() {
                       <footer
                         className="space-y-1 pb-8 pt-4 text-xs text-slate-500"
                         data-document-print-section="footer"
+                        style={{
+                          fontFamily: documentRenderSettings.documentFontFamily,
+                          fontWeight: documentRenderSettings.documentFontWeight,
+                          color: documentRenderSettings.documentFontColor,
+                        }}
                       >
                         {platformDocumentSettings.data?.pageFooterRows?.map(
                           (row, index) => (

@@ -463,6 +463,10 @@ try {
   await page.emulateMedia({ media: "print" });
   const repeatedLayout = await page.evaluate(() => {
     const root = document.getElementById("wathaeqi-print-root");
+    const sourceEditor = document.querySelector(".document-editor");
+    const expectedDocumentFontFamily = sourceEditor
+      ? getComputedStyle(sourceEditor).fontFamily
+      : "";
     return ["header", "footer"].map(section => {
       const element = root?.querySelector(
         `[data-document-print-repeat="${section}"]`
@@ -487,6 +491,7 @@ try {
           : null;
       return {
         section,
+        expectedDocumentFontFamily,
         position: style.position,
         breakInside: style.breakInside,
         groupDisplay: groupElement
@@ -575,9 +580,13 @@ try {
       "rtl",
       `Repeated ${section.section} must preserve RTL direction`
     );
+    const expectedFont = section.expectedDocumentFontFamily
+      ?.split(",", 1)[0]
+      ?.trim()
+      .replace(/^['"]|['"]$/g, "");
     assert.ok(
-      section.fontFamily?.includes("Amiri"),
-      `Repeated ${section.section} must preserve the document font family`
+      expectedFont && section.fontFamily?.includes(expectedFont),
+      `Repeated ${section.section} must preserve the document font family: expected=${expectedFont} actual=${section.fontFamily}`
     );
     assert.ok(
       Number.parseFloat(section.width ?? "0") <= printRootWidth + 1,
