@@ -378,9 +378,7 @@ describe("authenticated document HTTP routes", () => {
         })
       );
 
-      const response = await fetch(
-        `${baseUrl}/api/documents/document-1/file`
-      );
+      const response = await fetch(`${baseUrl}/api/documents/document-1/file`);
 
       expect(response.status).toBe(404);
       expect(mocks.getOfficialDocument).toHaveBeenCalledWith(
