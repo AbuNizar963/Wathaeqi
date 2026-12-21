@@ -297,7 +297,6 @@ describe("single-organization mode", () => {
   });
 });
 
-
 describe("organizations.provisionAccount", () => {
   const input = {
     organizationId: "org-current",
@@ -347,7 +346,6 @@ describe("organizations.provisionAccount", () => {
     });
   });
 });
-
 
 describe("organizations.accounts", () => {
   it("denies account listings to members without organization administration permission", async () => {
