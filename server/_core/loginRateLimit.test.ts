@@ -86,6 +86,41 @@ describe("Appwrite login rate limiter", () => {
     );
   });
 
+  it("keeps an account/IP block active for the full delay after the final failed attempt", async () => {
+    vi.useFakeTimers();
+    try {
+      const { enforceLoginRateLimit } = await loadRateLimiter();
+      const req = {
+        ip: "192.0.2.20",
+        socket: { remoteAddress: "192.0.2.20" },
+      } as never;
+      const res = { setHeader: vi.fn() } as never;
+
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        await expect(
+          enforceLoginRateLimit(req, res, "delayed-block-user")
+        ).resolves.toBeTypeOf("string");
+      }
+
+      vi.advanceTimersByTime(10 * 60 * 1_000);
+      await expect(
+        enforceLoginRateLimit(req, res, "delayed-block-user")
+      ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
+
+      vi.advanceTimersByTime(5 * 60 * 1_000 + 1);
+      await expect(
+        enforceLoginRateLimit(req, res, "delayed-block-user")
+      ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
+
+      vi.advanceTimersByTime(10 * 60 * 1_000 - 1);
+      await expect(
+        enforceLoginRateLimit(req, res, "delayed-block-user")
+      ).resolves.toBeTypeOf("string");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("enforces the per-IP ceiling across different account names", async () => {
     const { enforceLoginRateLimit } = await loadRateLimiter();
     const req = {
