@@ -288,9 +288,9 @@ describe("document studio authorization and API", () => {
     await expect(caller.listTemplates()).rejects.toMatchObject({
       code: "FORBIDDEN",
     });
-    await expect(
-      caller.getTemplate({ id: template.id })
-    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.getTemplate({ id: template.id })).rejects.toMatchObject(
+      { code: "FORBIDDEN" }
+    );
     await expect(caller.createTemplate(templateInput)).rejects.toMatchObject({
       code: "FORBIDDEN",
     });
