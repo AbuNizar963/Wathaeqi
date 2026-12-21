@@ -289,7 +289,7 @@ describe("document studio authorization and API", () => {
         code: "FORBIDDEN",
       });
       expect(mocks.listOfficialDocuments).not.toHaveBeenCalled();
-    }
+    },
   );
 
   it(
@@ -307,7 +307,7 @@ describe("document studio authorization and API", () => {
       ).rejects.toMatchObject({
         code: "FORBIDDEN",
       });
-    }
+    },
   );
 
   it("hides documents assigned to a different organization", async () => {
@@ -340,7 +340,7 @@ describe("document studio authorization and API", () => {
       ).rejects.toMatchObject({
         code: "NOT_FOUND",
       });
-    }
+    },
   );
 
   it("scopes lists to the authenticated owner", async () => {
