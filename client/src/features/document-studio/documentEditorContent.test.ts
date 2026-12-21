@@ -2,6 +2,7 @@ import { Children, isValidElement, type ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import DocumentEditor from "./DocumentEditor";
 import PaginatedPlainTextEditor from "./PaginatedPlainTextEditor";
+import { editorDocumentsMatch } from "./PaginatedPlainTextEditor";
 import {
   applyFieldValues,
   contentForSave,
@@ -36,6 +37,32 @@ function paginatedEditor(children: unknown[]) {
 }
 
 describe("Document Studio safe content editing", () => {
+  it("detects paragraph formatting changes even when the document text is unchanged", () => {
+    const current = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          attrs: { textAlign: null, lineHeight: null, blockType: null },
+          content: [{ type: "text", text: "نص الوثيقة" }],
+        },
+      ],
+    };
+    const incoming = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          attrs: { textAlign: "center", lineHeight: null, blockType: null },
+          content: [{ type: "text", text: "نص الوثيقة" }],
+        },
+      ],
+    };
+
+    expect(editorDocumentsMatch(current, incoming)).toBe(false);
+    expect(editorDocumentsMatch(incoming, incoming)).toBe(true);
+  });
+
   it("passes legacy plain text to the paginated editor and preserves blank and trailing lines when serialized", () => {
     const { children, onChange } = editorChildren({
       type: "legacy-text",
