@@ -55,6 +55,37 @@ describe("Appwrite login rate limiter", () => {
     );
   });
 
+  it("bounds tracked account and IP buckets under high-cardinality login traffic", async () => {
+    const { enforceLoginRateLimit } = await loadRateLimiter();
+    const res = { setHeader: vi.fn() } as never;
+
+    for (let attempt = 0; attempt < 5_000; attempt += 1) {
+      const clientIp = `client-${attempt}`;
+      const req = {
+        ip: clientIp,
+        socket: { remoteAddress: clientIp },
+      } as never;
+
+      await expect(
+        enforceLoginRateLimit(req, res, `user-${attempt}`)
+      ).resolves.toBeTypeOf("string");
+    }
+
+    const overflowIp = "client-over-capacity";
+    const overflowRequest = {
+      ip: overflowIp,
+      socket: { remoteAddress: overflowIp },
+    } as never;
+
+    await expect(
+      enforceLoginRateLimit(overflowRequest, res, "overflow-user")
+    ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
+    expect(res.setHeader).toHaveBeenCalledWith(
+      "Retry-After",
+      expect.stringMatching(/^\\d+$/)
+    );
+  });
+
   it("enforces the per-IP ceiling across different account names", async () => {
     const { enforceLoginRateLimit } = await loadRateLimiter();
     const req = {
