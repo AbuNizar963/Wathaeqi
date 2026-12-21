@@ -7,6 +7,7 @@ void main() {
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
+    AppLockService.pinHashIterationsForTesting = 10_000;
   });
 
   test('locks PIN verification after five consecutive failures', () async {
@@ -53,13 +54,17 @@ void main() {
     );
   });
 
+  test('keeps the production PBKDF2 work factor deliberately high', () {
+    expect(AppLockService.defaultPinHashIterations, 120_000);
+  });
+
   test('stores a salted PBKDF2 PIN verifier instead of plaintext', () async {
     await AppLockService.savePin('2468');
 
     final stored = await const FlutterSecureStorage().read(
       key: 'mobile_app_lock_pin',
     );
-    expect(stored, startsWith('pbkdf2-sha256-v1$'));
+    expect(stored, startsWith('pbkdf2-sha256-v1:10000:'));
     expect(stored, isNot('2468'));
     expect(await AppLockService.verifyPin('2468'), isTrue);
     expect(await AppLockService.verifyPin('0000'), isFalse);
@@ -75,7 +80,7 @@ void main() {
     final stored = await const FlutterSecureStorage().read(
       key: 'mobile_app_lock_pin',
     );
-    expect(stored, startsWith('pbkdf2-sha256-v1$'));
+    expect(stored, startsWith('pbkdf2-sha256-v1:10000:'));
     expect(stored, isNot('2468'));
     expect(await AppLockService.verifyPin('2468'), isTrue);
   });
@@ -90,7 +95,7 @@ void main() {
     final migrated = await const FlutterSecureStorage().read(
       key: 'mobile_app_lock_pin',
     );
-    expect(migrated, startsWith('pbkdf2-sha256-v1$'));
+    expect(migrated, startsWith('pbkdf2-sha256-v1:10000:'));
     expect(migrated, isNot('12345678'));
     expect(await AppLockService.verifyPin('12345678'), isTrue);
     expect(await AppLockService.hasLegacyPin(), isTrue);
