@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:cryptography/cryptography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -5,12 +9,39 @@ import 'package:local_auth/local_auth.dart';
 
 import '../notifications/toast.dart';
 
+class _StoredPinVerifier {
+  const _StoredPinVerifier({
+    required this.iterations,
+    required this.salt,
+    required this.hash,
+  });
+
+  final int iterations;
+  final List<int> salt;
+  final List<int> hash;
+}
+
 class AppLockService {
   AppLockService._();
 
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
   static const String _enabledKey = 'mobile_app_lock_enabled';
   static const String _pinKey = 'mobile_app_lock_pin';
+  static const String _legacyPinMigrationKey =
+      'mobile_app_lock_legacy_pin_migration_v1';
+  static const String _pinHashVersion = 'pbkdf2-sha256-v1';
+  static const int _pinHashSaltLength = 16;
+  static const int _pinHashLength = 32;
+  static const int _minimumPinHashIterations = 10_000;
+  static const int _maximumPinHashIterations = 1_000_000;
+  @visibleForTesting
+  static const int defaultPinHashIterations = 120_000;
+  @visibleForTesting
+  static int pinHashIterationsForTesting = defaultPinHashIterations;
+  @visibleForTesting
+  static Future<List<int>> Function(String pin, List<int> salt, int iterations)?
+  pinHashDeriverForTesting;
+  static final Random _secureRandom = Random.secure();
   static const String _biometricKey = 'mobile_app_lock_biometric';
   static const String _pinFailedAttemptsKey =
       'mobile_app_lock_pin_failed_attempts';
@@ -35,17 +66,118 @@ class AppLockService {
   static Future<bool> isBiometricEnabled() async =>
       await _storage.read(key: _biometricKey) == 'true';
 
+  static bool _isFourDigitPin(String pin) {
+    if (pin.length != 4) return false;
+    return pin.codeUnits.every((unit) => unit >= 48 && unit <= 57);
+  }
+
+  static String get _pinHashPrefix => '$_pinHashVersion:';
+
+  static Future<List<int>> _derivePinHash(
+    String pin,
+    List<int> salt,
+    int iterations,
+  ) async {
+    final testDeriver = pinHashDeriverForTesting;
+    if (testDeriver != null) {
+      return testDeriver(pin, salt, iterations);
+    }
+    final algorithm = Pbkdf2(
+      macAlgorithm: Hmac.sha256(),
+      iterations: iterations,
+      bits: _pinHashLength * 8,
+    );
+    final key = await algorithm.deriveKeyFromPassword(
+      password: pin,
+      nonce: salt,
+    );
+    return key.extractBytes();
+  }
+
+  static Future<String> _createStoredPinVerifier(String pin) async {
+    final iterations = pinHashIterationsForTesting;
+    if (iterations < _minimumPinHashIterations ||
+        iterations > _maximumPinHashIterations) {
+      throw StateError('PIN hash iteration count is outside the safe range.');
+    }
+    final salt = List<int>.generate(
+      _pinHashSaltLength,
+      (_) => _secureRandom.nextInt(256),
+    );
+    final hash = await _derivePinHash(pin, salt, iterations);
+    return [
+      _pinHashVersion,
+      iterations.toString(),
+      base64Url.encode(salt),
+      base64Url.encode(hash),
+    ].join(':');
+  }
+
+  static _StoredPinVerifier? _parseStoredPinVerifier(String stored) {
+    final parts = stored.split(':');
+    if (parts.length != 4 || parts[0] != _pinHashVersion) return null;
+    final iterations = int.tryParse(parts[1]);
+    if (iterations == null ||
+        iterations < _minimumPinHashIterations ||
+        iterations > _maximumPinHashIterations) {
+      return null;
+    }
+    try {
+      final salt = base64Url.decode(parts[2]);
+      final hash = base64Url.decode(parts[3]);
+      if (salt.length != _pinHashSaltLength || hash.length != _pinHashLength) {
+        return null;
+      }
+      return _StoredPinVerifier(iterations: iterations, salt: salt, hash: hash);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<bool> _verifyStoredPin(String pin, String stored) async {
+    final verifier = _parseStoredPinVerifier(stored);
+    if (verifier == null) return false;
+    final candidate = await _derivePinHash(
+      pin,
+      verifier.salt,
+      verifier.iterations,
+    );
+    if (candidate.length != verifier.hash.length) return false;
+    var difference = 0;
+    for (var index = 0; index < candidate.length; index += 1) {
+      difference |= candidate[index] ^ verifier.hash[index];
+    }
+    return difference == 0;
+  }
+
   static Future<bool> hasLegacyPin() async {
-    final pin = await _storage.read(key: _pinKey);
-    return pin != null && !RegExp(r'^\d{4}$').hasMatch(pin);
+    final storedPin = await _storage.read(key: _pinKey);
+    if (storedPin == null || storedPin.isEmpty) return false;
+    if (storedPin.startsWith(_pinHashPrefix)) {
+      return await _storage.read(key: _legacyPinMigrationKey) == 'true';
+    }
+    // Migrate old plaintext values as soon as secure storage is available.
+    // Legacy eight-digit PINs keep a marker until the user replaces the PIN.
+    final requiresUserMigration = !_isFourDigitPin(storedPin);
+    if (requiresUserMigration) {
+      await _storage.write(key: _legacyPinMigrationKey, value: 'true');
+    }
+    final verifier = await _createStoredPinVerifier(storedPin);
+    await _storage.write(key: _pinKey, value: verifier);
+    if (!requiresUserMigration) {
+      await _storage.delete(key: _legacyPinMigrationKey);
+    }
+    return requiresUserMigration;
   }
 
   static Future<void> savePin(String pin) async {
-    if (!RegExp(r'^\d{4}$').hasMatch(pin)) {
+    if (!_isFourDigitPin(pin)) {
       throw const FormatException('يجب أن يتكون رمز PIN من 4 أرقام بالضبط.');
     }
     try {
-      await _storage.write(key: _pinKey, value: pin);
+      final verifier = await _createStoredPinVerifier(pin);
+      await _storage.write(key: _pinKey, value: verifier);
+      await _storage.delete(key: _legacyPinMigrationKey);
       await _storage.write(key: _enabledKey, value: 'true');
       await _storage.write(key: _pinFailedAttemptsKey, value: '0');
       await _storage.write(key: _pinLockedUntilKey, value: '0');
@@ -76,9 +208,25 @@ class AppLockService {
   /// and expiry timestamp are stored in the device's secure storage.
   static Future<bool> verifyPin(String pin) async {
     if (await pinLockRemaining() > Duration.zero) return false;
-
     final storedPin = await _storage.read(key: _pinKey);
-    if (storedPin != null && pin == storedPin) {
+    var verified = false;
+    if (storedPin != null && storedPin.isNotEmpty) {
+      if (storedPin.startsWith(_pinHashPrefix)) {
+        verified = await _verifyStoredPin(pin, storedPin);
+      } else if (pin == storedPin) {
+        final requiresUserMigration = !_isFourDigitPin(storedPin);
+        if (requiresUserMigration) {
+          await _storage.write(key: _legacyPinMigrationKey, value: 'true');
+        }
+        final verifier = await _createStoredPinVerifier(storedPin);
+        await _storage.write(key: _pinKey, value: verifier);
+        if (!requiresUserMigration) {
+          await _storage.delete(key: _legacyPinMigrationKey);
+        }
+        verified = true;
+      }
+    }
+    if (verified) {
       await _storage.write(key: _pinFailedAttemptsKey, value: '0');
       await _storage.write(key: _pinLockedUntilKey, value: '0');
       return true;

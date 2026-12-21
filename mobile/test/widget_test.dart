@@ -312,6 +312,17 @@ class _StalledPdfDocumentRenderer
 void main() {
   setUp(() {
     _secureStorageForTest.clear();
+    AppLockService.pinHashIterationsForTesting = 10_000;
+    AppLockService.pinHashDeriverForTesting = (pin, salt, iterations) async =>
+        List<int>.generate(
+          32,
+          (index) =>
+              (pin.codeUnitAt(index % pin.length) ^
+                  salt[index % salt.length] ^
+                  (iterations & 0xff) ^
+                  index) &
+              0xff,
+        );
     AppLockRuntime.setSessionActive(false);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
@@ -884,7 +895,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(configured, isTrue);
-    expect(_secureStorageForTest['mobile_app_lock_pin'], '1234');
+    expect(
+      _secureStorageForTest['mobile_app_lock_pin'],
+      startsWith('pbkdf2-sha256-v1:'),
+    );
+    expect(await AppLockService.verifyPin('1234'), isTrue);
     expect(_secureStorageForTest['mobile_app_lock_enabled'], 'true');
   });
 
@@ -934,7 +949,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('protected content'), findsOneWidget);
-    expect(_secureStorageForTest['mobile_app_lock_pin'], '4321');
+    expect(
+      _secureStorageForTest['mobile_app_lock_pin'],
+      startsWith('pbkdf2-sha256-v1:'),
+    );
     expect(await AppLockService.verifyPin('123456'), isFalse);
     expect(await AppLockService.verifyPin('4321'), isTrue);
   });

@@ -35,6 +35,7 @@ const brandBlue = AppPalette.brandBlue;
 const canvas = AppPalette.canvas;
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   WathaeqiApp.restoreThemeMode();
   runApp(const WathaeqiApp());
 }
