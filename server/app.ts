@@ -51,12 +51,10 @@ function getContentDisposition(
 ): string {
   const safeName = safeUploadName(fileName);
   const asciiFallback =
-    safeName.replace(/[^\x20-\x7E]/g, "_").replace(/["\\]/g, "_") ||
-    "document";
+    safeName.replace(/[^\x20-\x7E]/g, "_").replace(/["\\]/g, "_") || "document";
   const encodedName = encodeURIComponent(safeName).replace(
     /['()*]/g,
-    character =>
-      `%${character.charCodeAt(0).toString(16).toUpperCase()}`
+    character => `%${character.charCodeAt(0).toString(16).toUpperCase()}`
   );
 
   return (
