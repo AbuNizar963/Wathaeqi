@@ -1,10 +1,3 @@
-const organizationUserManagementRoles = new Set([
-  "system_admin",
-  "organization_admin",
-  "regional_admin",
-  "organization_supervisor",
-]);
-
 const organizationSettingsRoles = new Set([
   "system_admin",
   "organization_admin",
@@ -25,11 +18,9 @@ export function hasUserManagementMenuAccess(input: {
   organizationRole?: string | null;
   isPlatformOwner: boolean;
 }): boolean {
-  return (
-    input.accountRole === "admin" ||
-    input.isPlatformOwner ||
-    organizationUserManagementRoles.has(input.organizationRole ?? "")
-  );
+  // Every userManagementRouter procedure is guarded by assertOwner().
+  // Keep the navigation gate aligned with that server-side authorization.
+  return input.isPlatformOwner;
 }
 
 export function hasOrganizationStructureEditAccess(
