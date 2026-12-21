@@ -361,6 +361,13 @@ assert(
 );
 
 assert(
+  documentStudio.includes(
+    '["system_admin", "organization_admin", "regional_admin"].includes('
+  ),
+  "Document issuance controls must match the server's authorized administrator roles."
+);
+
+assert(
   documentStudio.includes('aria-label="تصفية الوثائق حسب الحالة"') &&
     [
       '["all", "الكل"]',
