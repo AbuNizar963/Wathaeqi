@@ -298,6 +298,34 @@ describe("document studio authorization and API", () => {
     });
   });
 
+  it("hides documents assigned to a different organization", async () => {
+    mocks.listOfficialDocuments.mockResolvedValueOnce([
+      { ...document, organizationId: "org-1" },
+      { ...document, id: "document-other-org", organizationId: "org-2" },
+      { ...document, id: "legacy-document", organizationId: null },
+    ]);
+    const caller = documentStudioRouter.createCaller(context());
+
+    const result = await caller.listDocuments();
+
+    expect(result.map(item => item.id)).toEqual([
+      "document-1",
+      "legacy-document",
+    ]);
+  });
+
+  it("does not expose a document assigned to a different organization", async () => {
+    mocks.getOfficialDocument.mockResolvedValueOnce({
+      ...document,
+      organizationId: "org-2",
+    });
+    const caller = documentStudioRouter.createCaller(context());
+
+    await expect(caller.getDocument({ id: document.id })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+  });
+
   it("scopes lists to the authenticated owner", async () => {
     const caller = documentStudioRouter.createCaller(context());
 
