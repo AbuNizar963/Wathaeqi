@@ -313,6 +313,16 @@ void main() {
   setUp(() {
     _secureStorageForTest.clear();
     AppLockService.pinHashIterationsForTesting = 10_000;
+    AppLockService.pinHashDeriverForTesting =
+        (pin, salt, iterations) async => List<int>.generate(
+          32,
+          (index) =>
+              (pin.codeUnitAt(index % pin.length) ^
+                  salt[index % salt.length] ^
+                  (iterations & 0xff) ^
+                  index) &
+              0xff,
+        );
     AppLockRuntime.setSessionActive(false);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
