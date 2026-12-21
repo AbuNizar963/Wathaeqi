@@ -975,7 +975,7 @@ export default function DocumentStudioPage() {
   const canIssueDocuments =
     Boolean(letterheadSettings.data) &&
     (organizationContext.data?.isOwner === true ||
-      ["system_admin", "organization_admin"].includes(
+      ["system_admin", "organization_admin", "regional_admin"].includes(
         organizationContext.data?.role ?? ""
       ));
   const hasUnsavedDocumentChanges = selectedDocument
