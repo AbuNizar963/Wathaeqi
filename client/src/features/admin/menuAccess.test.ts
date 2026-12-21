@@ -8,7 +8,7 @@ import {
 } from "./menuAccess";
 
 describe("management menu access mirrors server procedures", () => {
-  it("allows organization settings for platform owners and organization admins", () => {
+  it("allows organization settings for platform owners and administrative organization roles", () => {
     expect(
       hasOrganizationSettingsMenuAccess({
         organizationRole: "system_admin",
