@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   updateDepartmentSettings: vi.fn(),
   writeAuditLog: vi.fn(),
   createManagedUser: vi.fn(),
+  listManagedUsers: vi.fn(),
 }));
 
 vi.mock("./organizationAccess", () => ({
@@ -34,7 +35,11 @@ vi.mock("../settings/departmentSettingsRepository", () => ({
 
 vi.mock("../users/userService", async importOriginal => {
   const actual = await importOriginal<typeof import("../users/userService")>();
-  return { ...actual, createManagedUser: mocks.createManagedUser };
+  return {
+    ...actual,
+    createManagedUser: mocks.createManagedUser,
+    listManagedUsers: mocks.listManagedUsers,
+  };
 });
 
 vi.mock("../audit/appwriteAuditRepository", () => ({
@@ -63,6 +68,10 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.resolveOrganizationScope.mockResolvedValue(adminScope);
   mocks.createManagedUser.mockResolvedValue({ id: 8 });
+  mocks.listManagedUsers.mockResolvedValue([
+    { id: 1, organizationId: "org-current" },
+    { id: 2, organizationId: "org-other" },
+  ]);
   mocks.renameOrganization.mockResolvedValue({
     id: "org-current",
     name: "الاسم الجديد",
@@ -336,5 +345,35 @@ describe("organizations.provisionAccount", () => {
       unit: null,
       mustChangePassword: true,
     });
+  });
+});
+
+
+describe("organizations.accounts", () => {
+  it("denies account listings to members without organization administration permission", async () => {
+    mocks.resolveOrganizationScope.mockResolvedValue({
+      ...adminScope,
+      canAdministrate: false,
+    });
+
+    await expect(
+      caller().accounts({ organizationId: "org-current" })
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller().allAccounts()).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+
+    expect(mocks.listManagedUsers).not.toHaveBeenCalled();
+  });
+
+  it("keeps administrator account listings inside the fixed organization", async () => {
+    await expect(
+      caller().accounts({ organizationId: "org-current" })
+    ).resolves.toEqual([{ id: 1, organizationId: "org-current" }]);
+    await expect(caller().allAccounts()).resolves.toEqual([
+      { id: 1, organizationId: "org-current" },
+    ]);
+
+    expect(mocks.listManagedUsers).toHaveBeenCalledTimes(2);
   });
 });
