@@ -271,6 +271,12 @@ export const organizationRouter = router({
     .input(z.object({ organizationId: z.string().min(1).max(36) }))
     .query(async ({ ctx, input }) => {
       const scope = await resolveOrganizationScope(ctx.user);
+      if (!scope.canAdministrate) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "عرض حسابات المستخدمين متاح لمدير الجهة أو مالك المنصة فقط.",
+        });
+      }
       if (!(scope.organizationIds ?? []).includes(input.organizationId)) {
         throw new TRPCError({
           code: "FORBIDDEN",
@@ -283,6 +289,12 @@ export const organizationRouter = router({
 
   allAccounts: authenticatedProcedure.query(async ({ ctx }) => {
     const scope = await resolveOrganizationScope(ctx.user);
+    if (!scope.canAdministrate) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "عرض حسابات المستخدمين متاح لمدير الجهة أو مالك المنصة فقط.",
+      });
+    }
     const users = await listManagedUsers();
     const allowed = scope.organizationIds
       ? new Set(scope.organizationIds)
