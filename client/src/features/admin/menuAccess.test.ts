@@ -23,6 +23,12 @@ describe("management menu access mirrors server procedures", () => {
     ).toBe(true);
     expect(
       hasOrganizationSettingsMenuAccess({
+        organizationRole: "regional_admin",
+        isPlatformOwner: false,
+      })
+    ).toBe(true);
+    expect(
+      hasOrganizationSettingsMenuAccess({
         organizationRole: null,
         isPlatformOwner: true,
       })
@@ -40,7 +46,6 @@ describe("management menu access mirrors server procedures", () => {
 
   it("denies organization settings to report-only and scoped non-admin roles", () => {
     for (const organizationRole of [
-      "regional_admin",
       "organization_supervisor",
       "reviewer",
       "reader",
