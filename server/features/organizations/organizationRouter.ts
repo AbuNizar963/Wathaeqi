@@ -294,6 +294,7 @@ export const organizationRouter = router({
     return users.filter(user => !allowed || allowed.has(user.organizationId));
   }),
 
+  // Keep account provisioning behind the shared platform-owner middleware.
   provisionAccount: platformOwnerProcedure
     .input(
       z.object({
