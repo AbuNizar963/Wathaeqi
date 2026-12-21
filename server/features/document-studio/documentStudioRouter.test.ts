@@ -275,7 +275,9 @@ describe("document studio authorization and API", () => {
     ).not.toHaveBeenCalled();
   });
 
-  it("denies document listing when organization membership is inactive", async () => {
+  it(
+    "denies document listing when organization membership is inactive",
+    async () => {
     dbMocks.resolveOrganizationScope.mockRejectedValueOnce(
       Object.assign(new Error("inactive membership"), {
         code: "FORBIDDEN",
@@ -289,7 +291,9 @@ describe("document studio authorization and API", () => {
     expect(mocks.listOfficialDocuments).not.toHaveBeenCalled();
   });
 
-  it("denies document reads when organization membership is inactive", async () => {
+  it(
+    "denies document reads when organization membership is inactive",
+    async () => {
     dbMocks.resolveOrganizationScope.mockRejectedValueOnce(
       Object.assign(new Error("inactive membership"), {
         code: "FORBIDDEN",
@@ -320,7 +324,9 @@ describe("document studio authorization and API", () => {
     ]);
   });
 
-  it("does not expose a document assigned to a different organization", async () => {
+  it(
+    "does not expose a document assigned to a different organization",
+    async () => {
     mocks.getOfficialDocument.mockResolvedValueOnce({
       ...document,
       organizationId: "org-2",
