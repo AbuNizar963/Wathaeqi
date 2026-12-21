@@ -275,40 +275,34 @@ describe("document studio authorization and API", () => {
     ).not.toHaveBeenCalled();
   });
 
-  it(
-    "denies document listing when organization membership is inactive",
-    async () => {
-      dbMocks.resolveOrganizationScope.mockRejectedValueOnce(
-        Object.assign(new Error("inactive membership"), {
-          code: "FORBIDDEN",
-        }),
-      );
-      const caller = documentStudioRouter.createCaller(context());
-
-      await expect(caller.listDocuments()).rejects.toMatchObject({
+  it("denies document listing when organization membership is inactive", async () => {
+    dbMocks.resolveOrganizationScope.mockRejectedValueOnce(
+      Object.assign(new Error("inactive membership"), {
         code: "FORBIDDEN",
-      });
-      expect(mocks.listOfficialDocuments).not.toHaveBeenCalled();
-    },
-  );
+      })
+    );
+    const caller = documentStudioRouter.createCaller(context());
 
-  it(
-    "denies document reads when organization membership is inactive",
-    async () => {
-      dbMocks.resolveOrganizationScope.mockRejectedValueOnce(
-        Object.assign(new Error("inactive membership"), {
-          code: "FORBIDDEN",
-        }),
-      );
-      const caller = documentStudioRouter.createCaller(context());
+    await expect(caller.listDocuments()).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    expect(mocks.listOfficialDocuments).not.toHaveBeenCalled();
+  });
 
-      await expect(
-        caller.getDocument({ id: document.id }),
-      ).rejects.toMatchObject({
+  it("denies document reads when organization membership is inactive", async () => {
+    dbMocks.resolveOrganizationScope.mockRejectedValueOnce(
+      Object.assign(new Error("inactive membership"), {
         code: "FORBIDDEN",
-      });
-    },
-  );
+      })
+    );
+    const caller = documentStudioRouter.createCaller(context());
+
+    await expect(caller.getDocument({ id: document.id })).rejects.toMatchObject(
+      {
+        code: "FORBIDDEN",
+      }
+    );
+  });
 
   it("hides documents assigned to a different organization", async () => {
     mocks.listOfficialDocuments.mockResolvedValueOnce([
@@ -326,22 +320,19 @@ describe("document studio authorization and API", () => {
     ]);
   });
 
-  it(
-    "does not expose a document assigned to a different organization",
-    async () => {
-      mocks.getOfficialDocument.mockResolvedValueOnce({
-        ...document,
-        organizationId: "org-2",
-      });
-      const caller = documentStudioRouter.createCaller(context());
+  it("does not expose a document assigned to a different organization", async () => {
+    mocks.getOfficialDocument.mockResolvedValueOnce({
+      ...document,
+      organizationId: "org-2",
+    });
+    const caller = documentStudioRouter.createCaller(context());
 
-      await expect(
-        caller.getDocument({ id: document.id }),
-      ).rejects.toMatchObject({
+    await expect(caller.getDocument({ id: document.id })).rejects.toMatchObject(
+      {
         code: "NOT_FOUND",
-      });
-    },
-  );
+      }
+    );
+  });
 
   it("scopes lists to the authenticated owner", async () => {
     const caller = documentStudioRouter.createCaller(context());
