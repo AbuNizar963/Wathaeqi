@@ -39,11 +39,8 @@ class AppLockService {
   @visibleForTesting
   static int pinHashIterationsForTesting = defaultPinHashIterations;
   @visibleForTesting
-  static Future<List<int>> Function(
-    String pin,
-    List<int> salt,
-    int iterations,
-  )? pinHashDeriverForTesting;
+  static Future<List<int>> Function(String pin, List<int> salt, int iterations)?
+      pinHashDeriverForTesting;
   static final Random _secureRandom = Random.secure();
   static const String _biometricKey = 'mobile_app_lock_biometric';
   static const String _pinFailedAttemptsKey =
