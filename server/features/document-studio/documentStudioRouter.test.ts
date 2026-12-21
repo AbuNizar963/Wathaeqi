@@ -293,7 +293,9 @@ describe("document studio authorization and API", () => {
     );
     const caller = documentStudioRouter.createCaller(context());
 
-    await expect(caller.getDocument({ id: document.id })).rejects.toMatchObject({
+    await expect(
+      caller.getDocument({ id: document.id })
+    ).rejects.toMatchObject({
       code: "FORBIDDEN",
     });
   });
@@ -321,7 +323,9 @@ describe("document studio authorization and API", () => {
     });
     const caller = documentStudioRouter.createCaller(context());
 
-    await expect(caller.getDocument({ id: document.id })).rejects.toMatchObject({
+    await expect(
+      caller.getDocument({ id: document.id })
+    ).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
   });
