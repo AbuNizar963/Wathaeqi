@@ -448,18 +448,49 @@ export const documentStudioRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
+      const existing = await getOfficialDocument(ctx.user.authUserId, input.id);
+      if (!existing) throwIfNotFound("الوثيقة غير موجودة");
+
+      let restored: OfficialDocument | null;
       try {
-        const restored = await restoreOfficialDocumentVersion(
+        restored = await restoreOfficialDocumentVersion(
           ctx.user.authUserId,
           input.id,
           input.version,
           input.expectedUpdatedAt
         );
         if (!restored) throwIfNotFound("الوثيقة غير موجودة");
-        return toClientDocument(restored);
       } catch (error) {
         throwConflict(error);
       }
+
+      const auditLogRecorded = await recordAuditEvent(
+        {
+          ...getRequestAuditContext(ctx.req),
+          actorUserId: ctx.user.id,
+          actorName: ctx.user.name ?? ctx.user.email ?? "مستخدم",
+          actorRole: ctx.user.role,
+          organizationId: restored.organizationId ?? undefined,
+          action: "document.version.restored",
+          entityType: "document",
+          entityId: restored.id,
+          metadata: { restoredVersion: input.version },
+          beforeState: {
+            title: existing.title,
+            category: existing.category,
+            updatedAt: existing.updatedAt,
+          },
+          afterState: {
+            title: restored.title,
+            category: restored.category,
+            updatedAt: restored.updatedAt,
+            restoredVersion: input.version,
+          },
+        },
+        "Document version restore"
+      );
+
+      return { ...toClientDocument(restored), auditLogRecorded };
     }),
 
   createUploadedDocument: authenticatedProcedure
