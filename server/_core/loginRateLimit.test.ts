@@ -82,7 +82,7 @@ describe("Appwrite login rate limiter", () => {
     ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
     expect(res.setHeader).toHaveBeenCalledWith(
       "Retry-After",
-      expect.stringMatching(/^\\d+$/)
+      expect.stringMatching(/^\d+$/)
     );
   });
 
