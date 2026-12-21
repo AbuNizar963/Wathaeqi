@@ -2008,7 +2008,7 @@ export default function DocumentStudioPage() {
                           أرشفة
                         </Button>
                       ) : null}
-                      {selectedDocument ? (
+                      {selectedDocument?.status === "draft" ? (
                         <Button
                           type="button"
                           variant="destructive"
