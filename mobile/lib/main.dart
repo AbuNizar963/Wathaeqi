@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:cryptography_flutter/cryptography_flutter.dart'
-    show FlutterCryptography;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_quill/flutter_quill.dart'
@@ -38,7 +36,6 @@ const canvas = AppPalette.canvas;
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  FlutterCryptography.enable();
   WathaeqiApp.restoreThemeMode();
   runApp(const WathaeqiApp());
 }
