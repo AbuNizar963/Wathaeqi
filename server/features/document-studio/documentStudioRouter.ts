@@ -565,10 +565,12 @@ export const documentStudioRouter = router({
   deleteDocument: authenticatedProcedure
     .input(z.object({ id: z.string().min(1).max(36) }))
     .mutation(async ({ ctx, input }) => {
-      const removed = await deleteOfficialDocument(
-        ctx.user.authUserId,
-        input.id
-      );
+      let removed: OfficialDocument | null;
+      try {
+        removed = await deleteOfficialDocument(ctx.user.authUserId, input.id);
+      } catch (error) {
+        throwConflict(error);
+      }
       if (!removed) throwIfNotFound("الوثيقة غير موجودة");
 
       let fileCleanupSucceeded = true;
