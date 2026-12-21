@@ -796,7 +796,41 @@ describe("document studio authorization and API", () => {
     expect(result).toMatchObject({
       id: document.id,
       title: "عنوان سابق",
+      auditLogRecorded: true,
     });
+    expect(dbMocks.writeAuditLog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        actorUserId: 7,
+        action: "document.version.restored",
+        entityType: "document",
+        entityId: document.id,
+        metadata: { restoredVersion: 1 },
+        beforeState: expect.objectContaining({ title: document.title }),
+        afterState: expect.objectContaining({ title: "عنوان سابق" }),
+      })
+    );
+  });
+
+  it("keeps a successful restore when audit logging is unavailable", async () => {
+    const logError = vi.spyOn(console, "error").mockImplementation(() => {});
+    dbMocks.writeAuditLog.mockRejectedValueOnce(new Error("audit unavailable"));
+    const caller = documentStudioRouter.createCaller(context());
+
+    try {
+      const result = await caller.restoreDocumentVersion({
+        id: document.id,
+        version: 1,
+        expectedUpdatedAt: timestamp,
+      });
+
+      expect(result).toMatchObject({
+        id: document.id,
+        title: "عنوان سابق",
+        auditLogRecorded: false,
+      });
+    } finally {
+      logError.mockRestore();
+    }
   });
 
   it("audits an owned document deletion and reports successful cleanup", async () => {
