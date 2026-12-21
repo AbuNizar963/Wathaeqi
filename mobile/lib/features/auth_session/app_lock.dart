@@ -227,9 +227,35 @@ class AppLockService {
       await _storage.write(key: _pinLockedUntilKey, value: '0');
       return true;
     }
+
     final previousAttempts =
         int.tryParse(await _storage.read(key: _pinFailedAttemptsKey) ?? '') ??
         0;
+    final failedAttempts = (previousAttempts + 1).clamp(0, 1000000).toInt();
+    await _storage.write(
+      key: _pinFailedAttemptsKey,
+      value: failedAttempts.toString(),
+    );
+
+    if (failedAttempts >= _pinLockoutThreshold) {
+      final exponent = (failedAttempts - _pinLockoutThreshold)
+          .clamp(0, 5)
+          .toInt();
+      final multiplier = 1 << exponent;
+      final lockoutSeconds = (_initialPinLockoutSeconds * multiplier)
+          .clamp(_initialPinLockoutSeconds, _maximumPinLockoutSeconds)
+          .toInt();
+      final lockedUntil = DateTime.now()
+          .add(Duration(seconds: lockoutSeconds))
+          .millisecondsSinceEpoch;
+      await _storage.write(
+        key: _pinLockedUntilKey,
+        value: lockedUntil.toString(),
+      );
+    }
+
+    return false;
+  }
   static Future<void> setEnabled(bool enabled) async {
     if (!enabled) {
       throw StateError('رمز PIN إلزامي لحماية التطبيق ولا يمكن تعطيل القفل.');
