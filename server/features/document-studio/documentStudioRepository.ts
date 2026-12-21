@@ -55,6 +55,7 @@ export type DocumentWriteInput = {
   templateId: string | null;
   templateRevision: number | null;
   templateFieldsSnapshot: DocumentTemplateField[];
+  documentTypography?: OfficialDocument["documentTypography"];
   file?: UploadedDocumentFile | null;
 };
 
@@ -113,6 +114,7 @@ function toDocumentVersionSnapshot(
     templateId: document.templateId,
     templateRevision: document.templateRevision,
     templateFieldsSnapshot: document.templateFieldsSnapshot,
+    documentTypography: document.documentTypography,
   };
 }
 
@@ -138,6 +140,7 @@ function mapDocumentRow(row: AppwriteRow): OfficialDocument {
     templateId: decoded.templateId,
     templateRevision: decoded.templateRevision,
     templateFieldsSnapshot: decoded.templateFieldsSnapshot,
+    documentTypography: decoded.documentTypography,
     title: String(data.title ?? ""),
     category: String(data.category ?? "general"),
     subject: decoded.subject,
@@ -395,6 +398,7 @@ export async function createOfficialDocument(
         file: input.file ?? null,
         templateId: input.templateId,
         templateRevision: input.templateRevision,
+        documentTypography: input.documentTypography ?? null,
         issuedAt: null,
         archivedAt: null,
       }),
@@ -471,7 +475,9 @@ export async function updateOfficialDocument(
       JSON.stringify(existing.fieldValues) !==
         JSON.stringify(input.fieldValues) ||
       existing.templateId !== input.templateId ||
-      existing.templateRevision !== input.templateRevision;
+      existing.templateRevision !== input.templateRevision ||
+      JSON.stringify(existing.documentTypography) !==
+        JSON.stringify(input.documentTypography);
     const now = new Date().toISOString();
     const latestVersion = storedContent.versions.reduce(
       (latest, item) => Math.max(latest, item.version),
@@ -506,6 +512,7 @@ export async function updateOfficialDocument(
             file: existing.file,
             templateId: input.templateId,
             templateRevision: input.templateRevision,
+            documentTypography: input.documentTypography ?? null,
             issuedAt: existing.issuedAt,
             archivedAt: existing.archivedAt,
           },
@@ -571,6 +578,7 @@ export async function replaceOfficialDocumentFile(
             file,
             templateId: existing.templateId,
             templateRevision: existing.templateRevision,
+            documentTypography: existing.documentTypography,
             issuedAt: existing.issuedAt,
             archivedAt: existing.archivedAt,
           },
@@ -640,6 +648,7 @@ export async function issueOfficialDocument(
             file: existing.file,
             templateId: existing.templateId,
             templateRevision: existing.templateRevision,
+            documentTypography: existing.documentTypography,
             issuedAt: input.issuedAt,
             archivedAt: null,
           },
@@ -748,6 +757,7 @@ export async function restoreOfficialDocumentVersion(
             file: existing.file,
             templateId: target.templateId,
             templateRevision: target.templateRevision,
+            documentTypography: target.documentTypography,
             issuedAt: existing.issuedAt,
             archivedAt: existing.archivedAt,
           },
@@ -811,6 +821,7 @@ export async function archiveOfficialDocument(
             file: existing.file,
             templateId: existing.templateId,
             templateRevision: existing.templateRevision,
+            documentTypography: existing.documentTypography,
             issuedAt: existing.issuedAt,
             archivedAt: now,
           },

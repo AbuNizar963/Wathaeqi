@@ -12,6 +12,7 @@ type DocumentForm = Pick<
   | "fieldValues"
   | "templateId"
   | "templateRevision"
+  | "documentTypography"
 > & { documentDate: string };
 
 type SavedDocument = Pick<OfficialDocument, keyof DocumentForm>;
@@ -98,7 +99,9 @@ export function isDocumentFormDirty(
     saved.templateId !== form.templateId ||
     saved.templateRevision !== form.templateRevision ||
     JSON.stringify(saved.content) !== JSON.stringify(form.content) ||
-    JSON.stringify(saved.fieldValues) !== JSON.stringify(form.fieldValues)
+    JSON.stringify(saved.fieldValues) !== JSON.stringify(form.fieldValues) ||
+    JSON.stringify(saved.documentTypography) !==
+      JSON.stringify(form.documentTypography)
   );
 }
 

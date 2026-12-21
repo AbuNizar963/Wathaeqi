@@ -7,6 +7,8 @@
  * by the server; clients never choose another owner's identity.
  */
 
+import type { DocumentTypographySettings } from "./features/platform-settings/platformDocumentSettings";
+
 export type DocumentTemplateFieldType =
   "text" | "multiline" | "date" | "number" | "select";
 
@@ -54,6 +56,7 @@ export interface DocumentVersionSnapshot {
   templateId: string | null;
   templateRevision: number | null;
   templateFieldsSnapshot: DocumentTemplateField[];
+  documentTypography?: DocumentTypographySettings | null;
 }
 
 export interface DocumentVersionSummary {
@@ -70,6 +73,8 @@ export interface OfficialDocument {
   templateId: string | null;
   templateRevision: number | null;
   templateFieldsSnapshot: DocumentTemplateField[];
+  /** Per-document typography; null means use platform settings. */
+  documentTypography?: DocumentTypographySettings | null;
   title: string;
   category: string;
   subject: string;
@@ -287,6 +292,7 @@ export interface DecodedOfficialDocumentContent {
   file: UploadedDocumentFile | null;
   templateId: string | null;
   templateRevision: number | null;
+  documentTypography?: DocumentTypographySettings | null;
   issuedAt: string | null;
   archivedAt: string | null;
 }
@@ -311,6 +317,7 @@ export function encodeOfficialDocumentStorageContent(
     | "file"
     | "templateId"
     | "templateRevision"
+    | "documentTypography"
     | "issuedAt"
     | "archivedAt"
   >,
@@ -330,6 +337,7 @@ export function encodeOfficialDocumentStorageContent(
     file: document.file,
     templateId: document.templateId,
     templateRevision: document.templateRevision,
+    documentTypography: document.documentTypography,
     issuedAt: document.issuedAt,
     archivedAt: document.archivedAt,
     versions: versions.slice(-20),
@@ -415,6 +423,14 @@ export function decodeOfficialDocumentStorageContent(
         Number.isSafeInteger(parsed.templateRevision)
           ? parsed.templateRevision
           : null,
+      ...(isRecord(parsed.documentTypography) ||
+      parsed.documentTypography === null
+        ? {
+            documentTypography: isRecord(parsed.documentTypography)
+              ? (parsed.documentTypography as DocumentTypographySettings)
+              : null,
+          }
+        : {}),
       issuedAt: typeof parsed.issuedAt === "string" ? parsed.issuedAt : null,
       archivedAt:
         typeof parsed.archivedAt === "string" ? parsed.archivedAt : null,

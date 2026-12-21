@@ -136,6 +136,66 @@ const fieldValuesSchema = z.record(
   z.string().max(10000)
 );
 
+const documentTypographySchema = z
+  .object({
+    documentFontFamily: z.enum([
+      "Amiri",
+      "IBM Plex Sans Arabic",
+      "Cairo",
+      "Arial",
+      "Tahoma",
+      "Traditional Arabic",
+      "Times New Roman",
+    ]),
+    documentFontSizePt: z.number().min(9).max(24),
+    documentFontWeight: z.union([
+      z.literal(400),
+      z.literal(500),
+      z.literal(600),
+      z.literal(700),
+      z.literal(800),
+    ]),
+    documentFontColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+    recipientFontFamily: z.enum([
+      "Amiri",
+      "IBM Plex Sans Arabic",
+      "Cairo",
+      "Arial",
+      "Tahoma",
+      "Traditional Arabic",
+      "Times New Roman",
+    ]),
+    recipientFontSizePt: z.number().min(9).max(24),
+    recipientFontWeight: z.number().int().min(400).max(800),
+    recipientFontColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+    signatureFontFamily: z.enum([
+      "Amiri",
+      "IBM Plex Sans Arabic",
+      "Cairo",
+      "Arial",
+      "Tahoma",
+      "Traditional Arabic",
+      "Times New Roman",
+    ]),
+    signatureFontSizePt: z.number().min(9).max(36),
+    signatureFontWeight: z.number().int().min(400).max(800),
+    signatureFontColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+    headerFontFamily: z.enum([
+      "Amiri",
+      "IBM Plex Sans Arabic",
+      "Cairo",
+      "Arial",
+      "Tahoma",
+      "Traditional Arabic",
+      "Times New Roman",
+    ]),
+    headerFontSizePt: z.number().min(8).max(30),
+    headerFontWeight: z.number().int().min(400).max(800),
+    headerFontColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  })
+  .nullable()
+  .optional();
+
 const documentWriteSchema = z.object({
   title: z.string().trim().min(1).max(256),
   category: z.string().trim().min(1).max(100),
@@ -151,6 +211,7 @@ const documentWriteSchema = z.object({
   documentDate: z.union([z.string().datetime(), z.literal(" ")]).optional(),
   templateId: z.string().min(1).max(36).nullable().optional(),
   templateRevision: z.number().int().positive().nullable().optional(),
+  documentTypography: documentTypographySchema,
 });
 
 function throwIfNotFound(message: string): never {
@@ -709,6 +770,9 @@ export const documentStudioRouter = router({
         documentDate: input.documentDate ?? "",
         organizationId: scope.organizationId,
         ...snapshot,
+        ...(input.documentTypography
+          ? { documentTypography: input.documentTypography }
+          : {}),
       });
       await writeAuditLog({
         ...getRequestAuditContext(ctx.req),
@@ -784,6 +848,9 @@ export const documentStudioRouter = router({
             documentDate: input.documentDate ?? "",
             organizationId: existing.organizationId,
             ...snapshot,
+            ...(input.documentTypography
+              ? { documentTypography: input.documentTypography }
+              : {}),
           }
         );
         if (!saved) throwIfNotFound("الوثيقة غير موجودة");

@@ -32,6 +32,25 @@ export const DOCUMENT_FONT_WEIGHTS = [400, 500, 600, 700, 800] as const;
 
 export type DocumentFontWeight = (typeof DOCUMENT_FONT_WEIGHTS)[number];
 
+export type DocumentTypographySettings = {
+  documentFontFamily: DocumentFontFamily;
+  documentFontSizePt: number;
+  documentFontWeight: DocumentFontWeight;
+  documentFontColor: string;
+  recipientFontFamily: DocumentFontFamily;
+  recipientFontSizePt: number;
+  recipientFontWeight: number;
+  recipientFontColor: string;
+  signatureFontFamily: DocumentFontFamily;
+  signatureFontSizePt: number;
+  signatureFontWeight: number;
+  signatureFontColor: string;
+  headerFontFamily: DocumentFontFamily;
+  headerFontSizePt: number;
+  headerFontWeight: number;
+  headerFontColor: string;
+};
+
 export const REFERENCE_DOCUMENT_LOGO_SIZE = 120;
 export const DEFAULT_PAGE_MARGIN_MM = 5;
 export const DOCUMENT_DATE_FORMATS = [
@@ -96,19 +115,19 @@ export const DEFAULT_PLATFORM_DOCUMENT_SETTINGS = {
   frameStyle: "none" as const,
   frameColor: "#000000",
   frameWidthPt: 1,
-  documentFontFamily: "Amiri" as const,
+  documentFontFamily: "Arial" as const,
   documentFontSizePt: 12,
   documentFontWeight: 400 as const,
   documentFontColor: "#0f172a",
-  recipientFontFamily: "Amiri" as const,
+  recipientFontFamily: "Arial" as const,
   recipientFontSizePt: 12,
   recipientFontWeight: 600 as const,
   recipientFontColor: "#0f172a",
-  signatureFontFamily: "Amiri" as const,
+  signatureFontFamily: "Arial" as const,
   signatureFontSizePt: 12,
   signatureFontWeight: 600 as const,
   signatureFontColor: "#0f172a",
-  headerFontFamily: "Amiri" as const,
+  headerFontFamily: "Arial" as const,
   headerFontSizePt: 12,
   headerFontWeight: 600 as const,
   headerFontColor: "#0f172a",

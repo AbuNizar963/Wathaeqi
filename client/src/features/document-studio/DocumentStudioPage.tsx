@@ -60,6 +60,8 @@ import type {
   DocumentTemplateFieldType,
   OfficialDocument,
 } from "../../../../shared/documentStudio";
+import type { DocumentTypographySettings } from "@shared/features/platform-settings/platformDocumentSettings";
+import { normalizePlatformDocumentSettings } from "../platform-settings/normalizePlatformDocumentSettings";
 import FilePreview from "../document-library/FilePreview";
 import PrintDialog from "../document-library/PrintDialog";
 import UploadDialog from "../document-library/UploadDialog";
@@ -238,6 +240,11 @@ export default function DocumentStudioPage() {
   >({});
   const [templateValuesApplied, setTemplateValuesApplied] = useState(false);
   const [manualTemplateEditing, setManualTemplateEditing] = useState(false);
+  const [documentTypography, setDocumentTypography] =
+    useState<DocumentTypographySettings | null>(null);
+  const [typographySection, setTypographySection] = useState<
+    "document" | "recipient" | "signature" | "header"
+  >("document");
 
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(
     null
@@ -454,6 +461,7 @@ export default function DocumentStudioPage() {
     setManualTemplateEditing(true);
     setSelectedTemplateId(selectedDocument.templateId);
     setSelectedTemplateRevision(selectedDocument.templateRevision);
+    setDocumentTypography(selectedDocument.documentTypography ?? null);
   }, [selectedDocument]);
 
   const handleDocumentContentChange = useCallback(
@@ -477,6 +485,7 @@ export default function DocumentStudioPage() {
         setSelectedDocumentId(saved.id);
         setSelectedTemplateId(saved.templateId);
         setSelectedTemplateRevision(saved.templateRevision);
+        setDocumentTypography(saved.documentTypography ?? null);
         toast.success("تم حفظ الوثيقة");
       },
       onError: error => toast.error(error.message),
@@ -502,6 +511,7 @@ export default function DocumentStudioPage() {
         setDocumentFieldValues(saved.fieldValues);
         setSelectedTemplateId(saved.templateId);
         setSelectedTemplateRevision(saved.templateRevision);
+        setDocumentTypography(saved.documentTypography ?? null);
         setTemplateValuesApplied(true);
         setPreviewMode(false);
         toast.success("تم تحديث الوثيقة");
@@ -528,6 +538,7 @@ export default function DocumentStudioPage() {
         setDocumentFieldValues(saved.fieldValues);
         setSelectedTemplateId(saved.templateId);
         setSelectedTemplateRevision(saved.templateRevision);
+        setDocumentTypography(saved.documentTypography ?? null);
         setTemplateValuesApplied(true);
         toast.success(
           "تمت استعادة النسخة وحفظ الحالة السابقة في سجل الإصدارات"
@@ -656,6 +667,7 @@ export default function DocumentStudioPage() {
     setDocumentDate("");
     setDocumentContent(EMPTY_DOCUMENT_CONTENT);
     setDocumentFieldValues({});
+    setDocumentTypography(null);
     setTemplateValuesApplied(false);
     setManualTemplateEditing(false);
     setActiveTab("documents");
@@ -673,6 +685,7 @@ export default function DocumentStudioPage() {
     setDocumentDate("");
     setDocumentContent(template.content);
     setDocumentFieldValues(defaultFieldValues(template.fields));
+    setDocumentTypography(null);
     setTemplateValuesApplied(false);
     setManualTemplateEditing(false);
     setActiveTab("documents");
@@ -727,6 +740,7 @@ export default function DocumentStudioPage() {
           : (validDate ?? undefined),
       templateId: selectedTemplateId,
       templateRevision: selectedTemplateRevision,
+      documentTypography,
     };
 
     if (selectedDocument) {
@@ -993,26 +1007,34 @@ export default function DocumentStudioPage() {
         fieldValues: documentFieldValues,
         templateId: selectedTemplateId,
         templateRevision: selectedTemplateRevision,
+        documentTypography,
       })
     : false;
   const documentRecipientLine = getDocumentRecipientLine(documentFieldValues);
+  const effectiveTypography = documentTypography
+    ? documentTypography
+    : normalizePlatformDocumentSettings(platformDocumentSettings.data);
+  const documentRenderSettings = normalizePlatformDocumentSettings({
+    ...platformDocumentSettings.data,
+    ...(documentTypography ?? {}),
+  } as any);
   // prettier-ignore
   const documentFontStyle = {
-    fontFamily: platformDocumentSettings.data?.documentFontFamily ?? "Cairo",
+    fontFamily: effectiveTypography.documentFontFamily,
     fontSize: pointsToCssMillimeters(
-      platformDocumentSettings.data?.documentFontSizePt ?? 12
+      effectiveTypography.documentFontSizePt
     ),
-    fontWeight: platformDocumentSettings.data?.documentFontWeight ?? 400,
-    color: platformDocumentSettings.data?.documentFontColor ?? "#0f172a",
+    fontWeight: effectiveTypography.documentFontWeight,
+    color: effectiveTypography.documentFontColor,
   };
   // prettier-ignore
   const recipientFontStyle = {
-    fontFamily: platformDocumentSettings.data?.recipientFontFamily ?? "Cairo",
+    fontFamily: effectiveTypography.recipientFontFamily,
     fontSize: pointsToCssMillimeters(
-      platformDocumentSettings.data?.recipientFontSizePt ?? 12
+      effectiveTypography.recipientFontSizePt
     ),
-    fontWeight: platformDocumentSettings.data?.recipientFontWeight ?? 600,
-    color: platformDocumentSettings.data?.recipientFontColor ?? "#0f172a",
+    fontWeight: effectiveTypography.recipientFontWeight,
+    color: effectiveTypography.recipientFontColor,
   };
   const isDataTabActive = !previewMode && !nativePrintOpen && !importPrintOpen;
   const isPreviewTabActive =
@@ -1021,6 +1043,48 @@ export default function DocumentStudioPage() {
   const showMobileDocumentTabs =
     (activeTab === "documents" || activeTab === "archive") &&
     (selectedDocument || isCreatingDocument);
+  const typographySectionConfig = {
+    document: {
+      label: "نص الوثيقة",
+      family: "documentFontFamily",
+      size: "documentFontSizePt",
+      weight: "documentFontWeight",
+      color: "documentFontColor",
+    },
+    recipient: {
+      label: "الجهة المستلمة",
+      family: "recipientFontFamily",
+      size: "recipientFontSizePt",
+      weight: "recipientFontWeight",
+      color: "recipientFontColor",
+    },
+    signature: {
+      label: "التوقيع",
+      family: "signatureFontFamily",
+      size: "signatureFontSizePt",
+      weight: "signatureFontWeight",
+      color: "signatureFontColor",
+    },
+    header: {
+      label: "رأس الصفحة",
+      family: "headerFontFamily",
+      size: "headerFontSizePt",
+      weight: "headerFontWeight",
+      color: "headerFontColor",
+    },
+  }[typographySection];
+  const updateTypography = (
+    key: keyof DocumentTypographySettings,
+    value: string | number
+  ) => {
+    setDocumentTypography(
+      current =>
+        ({
+          ...(current ?? effectiveTypography),
+          [key]: value,
+        }) as DocumentTypographySettings
+    );
+  };
 
   return (
     <div className="document-studio-shell space-y-4" dir="rtl">
@@ -1854,7 +1918,7 @@ export default function DocumentStudioPage() {
                     )}
                   </section>
 
-                  <ResponsiveA4Preview settings={platformDocumentSettings.data}>
+                  <ResponsiveA4Preview settings={documentRenderSettings}>
                     <DocumentWatermark
                       logoUrl={logoUrl}
                       watermarkText={
@@ -1877,7 +1941,7 @@ export default function DocumentStudioPage() {
                     <DocumentLetterhead
                       logoUrl={logoUrl}
                       dividerColor={dividerColor}
-                      headerSettings={platformDocumentSettings.data}
+                      headerSettings={documentRenderSettings}
                     />
                     <div className="py-6">
                       <DocumentEditor
@@ -1894,7 +1958,7 @@ export default function DocumentStudioPage() {
                       unitName={settings?.unitName ?? ""}
                       chiefRank={settings?.unitChiefRank ?? ""}
                       chiefName={settings?.unitChiefName ?? ""}
-                      settings={platformDocumentSettings.data}
+                      settings={documentRenderSettings}
                     />
                   </ResponsiveA4Preview>
                 </Card>
@@ -2187,6 +2251,162 @@ export default function DocumentStudioPage() {
                       </div>
                     </div>
 
+                    <section
+                      className={`rounded-lg border bg-muted/20 p-3 document-studio-no-print ${previewMode ? "hidden" : ""}`}
+                      aria-label="إعدادات تنسيق الوثيقة"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <h3 className="text-sm font-semibold">
+                            تنسيق هذه الوثيقة
+                          </h3>
+                          <p className="text-xs text-muted-foreground">
+                            عند الإيقاف تستخدم الوثيقة إعدادات المنصة العامة.
+                          </p>
+                        </div>
+                        <label className="flex items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={documentTypography !== null}
+                            disabled={!canEditDocument}
+                            onChange={event =>
+                              setDocumentTypography(
+                                event.target.checked
+                                  ? effectiveTypography
+                                  : null
+                              )
+                            }
+                          />{" "}
+                          تخصيص إعدادات الوثيقة
+                        </label>
+                      </div>
+                      {documentTypography ? (
+                        <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+                          <div className="space-y-1 md:col-span-2">
+                            <label className="text-sm font-medium">القسم</label>
+                            <select
+                              value={typographySection}
+                              onChange={event =>
+                                setTypographySection(
+                                  event.target.value as typeof typographySection
+                                )
+                              }
+                              className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                              disabled={!canEditDocument}
+                            >
+                              <option value="document">نص الوثيقة</option>
+                              <option value="recipient">الجهة المستلمة</option>
+                              <option value="signature">التوقيع</option>
+                              <option value="header">رأس الصفحة</option>
+                            </select>
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-sm font-medium">
+                              نوع الخط — {typographySectionConfig.label}
+                            </label>
+                            <select
+                              value={
+                                documentTypography[
+                                  typographySectionConfig.family as keyof DocumentTypographySettings
+                                ] as string
+                              }
+                              onChange={event =>
+                                updateTypography(
+                                  typographySectionConfig.family as keyof DocumentTypographySettings,
+                                  event.target.value
+                                )
+                              }
+                              className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                              disabled={!canEditDocument}
+                            >
+                              {[
+                                "Amiri",
+                                "IBM Plex Sans Arabic",
+                                "Cairo",
+                                "Arial",
+                                "Tahoma",
+                                "Traditional Arabic",
+                                "Times New Roman",
+                              ].map(font => (
+                                <option key={font} value={font}>
+                                  {font}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-sm font-medium">
+                              حجم الخط (نقطة)
+                            </label>
+                            <Input
+                              type="number"
+                              min={8}
+                              max={36}
+                              value={
+                                documentTypography[
+                                  typographySectionConfig.size as keyof DocumentTypographySettings
+                                ] as number
+                              }
+                              onChange={event =>
+                                updateTypography(
+                                  typographySectionConfig.size as keyof DocumentTypographySettings,
+                                  Number(event.target.value)
+                                )
+                              }
+                              disabled={!canEditDocument}
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-sm font-medium">
+                              سماكة الخط
+                            </label>
+                            <select
+                              value={
+                                documentTypography[
+                                  typographySectionConfig.weight as keyof DocumentTypographySettings
+                                ] as number
+                              }
+                              onChange={event =>
+                                updateTypography(
+                                  typographySectionConfig.weight as keyof DocumentTypographySettings,
+                                  Number(event.target.value)
+                                )
+                              }
+                              className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                              disabled={!canEditDocument}
+                            >
+                              <option value={400}>عادي</option>
+                              <option value={500}>متوسط</option>
+                              <option value={600}>شبه عريض</option>
+                              <option value={700}>عريض</option>
+                              <option value={800}>عريض جدًا</option>
+                            </select>
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-sm font-medium">
+                              لون الخط
+                            </label>
+                            <Input
+                              type="color"
+                              value={
+                                documentTypography[
+                                  typographySectionConfig.color as keyof DocumentTypographySettings
+                                ] as string
+                              }
+                              onChange={event =>
+                                updateTypography(
+                                  typographySectionConfig.color as keyof DocumentTypographySettings,
+                                  event.target.value
+                                )
+                              }
+                              disabled={!canEditDocument}
+                              className="h-10 p-1"
+                            />
+                          </div>
+                        </div>
+                      ) : null}
+                    </section>
+
                     <div
                       className={`grid grid-cols-1 gap-3 md:grid-cols-2 document-studio-no-print ${previewMode ? "hidden" : ""}`}
                     >
@@ -2391,7 +2611,7 @@ export default function DocumentStudioPage() {
                   ) : (
                     <ResponsiveA4Preview
                       pageRef={documentPageRef}
-                      settings={platformDocumentSettings.data}
+                      settings={documentRenderSettings}
                     >
                       <DocumentWatermark
                         logoUrl={logoUrl}
@@ -2412,7 +2632,7 @@ export default function DocumentStudioPage() {
                       <DocumentLetterhead
                         logoUrl={logoUrl}
                         dividerColor={dividerColor}
-                        headerSettings={platformDocumentSettings.data}
+                        headerSettings={documentRenderSettings}
                         serial={displayedDocumentNumber || undefined}
                         date={formatDocumentDate(
                           makeDocumentDate(documentDate),
@@ -2480,7 +2700,7 @@ export default function DocumentStudioPage() {
                           unitName={settings?.unitName ?? ""}
                           chiefRank={settings?.unitChiefRank ?? ""}
                           chiefName={settings?.unitChiefName ?? ""}
-                          settings={platformDocumentSettings.data}
+                          settings={documentRenderSettings}
                         />
                       </div>
                       <footer
@@ -2579,7 +2799,7 @@ export default function DocumentStudioPage() {
         onOpenChange={setNativePrintOpen}
         title={(selectedDocument?.title ?? documentTitle) || "وثيقة جديدة"}
         pageElement={documentPageRef.current}
-        settings={platformDocumentSettings.data}
+        settings={documentRenderSettings}
         onBeforePrint={async () => {
           if (selectedDocument) {
             await recordDocumentPrintMutation.mutateAsync({
