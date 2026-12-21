@@ -1,3 +1,4 @@
+import { TRPCError } from "@trpc/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { zipSync } from "fflate";
 import type { TrpcContext } from "../../_core/context";
@@ -277,8 +278,9 @@ describe("document studio authorization and API", () => {
 
   it("denies document listing when organization membership is inactive", async () => {
     dbMocks.resolveOrganizationScope.mockRejectedValueOnce(
-      Object.assign(new Error("inactive membership"), {
+      new TRPCError({
         code: "FORBIDDEN",
+        message: "inactive membership",
       })
     );
     const caller = documentStudioRouter.createCaller(context());
@@ -291,8 +293,9 @@ describe("document studio authorization and API", () => {
 
   it("denies document reads when organization membership is inactive", async () => {
     dbMocks.resolveOrganizationScope.mockRejectedValueOnce(
-      Object.assign(new Error("inactive membership"), {
+      new TRPCError({
         code: "FORBIDDEN",
+        message: "inactive membership",
       })
     );
     const caller = documentStudioRouter.createCaller(context());
