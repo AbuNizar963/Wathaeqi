@@ -303,14 +303,42 @@ function mapPlatformDocumentSettings(
       HEX_COLOR_PATTERN.test(row.recipientFontColor)
         ? row.recipientFontColor
         : DEFAULT_PLATFORM_DOCUMENT_SETTINGS.recipientFontColor,
-    signatureFontFamily: isDocumentFontFamily(row.signatureFontFamily) ? row.signatureFontFamily : DEFAULT_PLATFORM_DOCUMENT_SETTINGS.signatureFontFamily,
-    signatureFontSizePt: boundedNumber(row.signatureFontSizePt, MIN_SIGNATURE_FONT_SIZE_PT, MAX_SIGNATURE_FONT_SIZE_PT, DEFAULT_PLATFORM_DOCUMENT_SETTINGS.signatureFontSizePt),
-    signatureFontWeight: safeDocumentFontWeight(row.signatureFontWeight, DEFAULT_PLATFORM_DOCUMENT_SETTINGS.signatureFontWeight),
-    signatureFontColor: typeof row.signatureFontColor === "string" && HEX_COLOR_PATTERN.test(row.signatureFontColor) ? row.signatureFontColor : DEFAULT_PLATFORM_DOCUMENT_SETTINGS.signatureFontColor,
-    headerFontFamily: isDocumentFontFamily(row.headerFontFamily) ? row.headerFontFamily : DEFAULT_PLATFORM_DOCUMENT_SETTINGS.headerFontFamily,
-    headerFontSizePt: boundedNumber(row.headerFontSizePt, MIN_HEADER_FONT_SIZE_PT, MAX_HEADER_FONT_SIZE_PT, DEFAULT_PLATFORM_DOCUMENT_SETTINGS.headerFontSizePt),
-    headerFontWeight: safeDocumentFontWeight(row.headerFontWeight, DEFAULT_PLATFORM_DOCUMENT_SETTINGS.headerFontWeight),
-    headerFontColor: typeof row.headerFontColor === "string" && HEX_COLOR_PATTERN.test(row.headerFontColor) ? row.headerFontColor : DEFAULT_PLATFORM_DOCUMENT_SETTINGS.headerFontColor,
+    signatureFontFamily: isDocumentFontFamily(row.signatureFontFamily)
+      ? row.signatureFontFamily
+      : DEFAULT_PLATFORM_DOCUMENT_SETTINGS.signatureFontFamily,
+    signatureFontSizePt: boundedNumber(
+      row.signatureFontSizePt,
+      MIN_SIGNATURE_FONT_SIZE_PT,
+      MAX_SIGNATURE_FONT_SIZE_PT,
+      DEFAULT_PLATFORM_DOCUMENT_SETTINGS.signatureFontSizePt
+    ),
+    signatureFontWeight: safeDocumentFontWeight(
+      row.signatureFontWeight,
+      DEFAULT_PLATFORM_DOCUMENT_SETTINGS.signatureFontWeight
+    ),
+    signatureFontColor:
+      typeof row.signatureFontColor === "string" &&
+      HEX_COLOR_PATTERN.test(row.signatureFontColor)
+        ? row.signatureFontColor
+        : DEFAULT_PLATFORM_DOCUMENT_SETTINGS.signatureFontColor,
+    headerFontFamily: isDocumentFontFamily(row.headerFontFamily)
+      ? row.headerFontFamily
+      : DEFAULT_PLATFORM_DOCUMENT_SETTINGS.headerFontFamily,
+    headerFontSizePt: boundedNumber(
+      row.headerFontSizePt,
+      MIN_HEADER_FONT_SIZE_PT,
+      MAX_HEADER_FONT_SIZE_PT,
+      DEFAULT_PLATFORM_DOCUMENT_SETTINGS.headerFontSizePt
+    ),
+    headerFontWeight: safeDocumentFontWeight(
+      row.headerFontWeight,
+      DEFAULT_PLATFORM_DOCUMENT_SETTINGS.headerFontWeight
+    ),
+    headerFontColor:
+      typeof row.headerFontColor === "string" &&
+      HEX_COLOR_PATTERN.test(row.headerFontColor)
+        ? row.headerFontColor
+        : DEFAULT_PLATFORM_DOCUMENT_SETTINGS.headerFontColor,
     showVerificationQr:
       typeof row.showVerificationQr === "boolean"
         ? row.showVerificationQr

@@ -399,13 +399,62 @@ const ownerPlatformDocumentSettingsRouter = router({
           .string()
           .regex(HEX_COLOR_PATTERN)
           .default("#0f172a"),
-        signatureFontFamily: z.enum(["Amiri", "IBM Plex Sans Arabic", "Cairo", "Arial", "Tahoma", "Traditional Arabic", "Times New Roman"]).default("Amiri"),
-        signatureFontSizePt: z.number().int().min(MIN_SIGNATURE_FONT_SIZE_PT).max(MAX_SIGNATURE_FONT_SIZE_PT).default(12),
-        signatureFontWeight: z.union([z.literal(400), z.literal(500), z.literal(600), z.literal(700), z.literal(800)]).default(600),
-        signatureFontColor: z.string().regex(HEX_COLOR_PATTERN).default("#0f172a"),
-        headerFontFamily: z.enum(["Amiri", "IBM Plex Sans Arabic", "Cairo", "Arial", "Tahoma", "Traditional Arabic", "Times New Roman"]).default("Amiri"),
-        headerFontSizePt: z.number().int().min(MIN_HEADER_FONT_SIZE_PT).max(MAX_HEADER_FONT_SIZE_PT).default(12),
-        headerFontWeight: z.union([z.literal(400), z.literal(500), z.literal(600), z.literal(700), z.literal(800)]).default(600),
+        signatureFontFamily: z
+          .enum([
+            "Amiri",
+            "IBM Plex Sans Arabic",
+            "Cairo",
+            "Arial",
+            "Tahoma",
+            "Traditional Arabic",
+            "Times New Roman",
+          ])
+          .default("Amiri"),
+        signatureFontSizePt: z
+          .number()
+          .int()
+          .min(MIN_SIGNATURE_FONT_SIZE_PT)
+          .max(MAX_SIGNATURE_FONT_SIZE_PT)
+          .default(12),
+        signatureFontWeight: z
+          .union([
+            z.literal(400),
+            z.literal(500),
+            z.literal(600),
+            z.literal(700),
+            z.literal(800),
+          ])
+          .default(600),
+        signatureFontColor: z
+          .string()
+          .regex(HEX_COLOR_PATTERN)
+          .default("#0f172a"),
+        headerFontFamily: z
+          .enum([
+            "Amiri",
+            "IBM Plex Sans Arabic",
+            "Cairo",
+            "Arial",
+            "Tahoma",
+            "Traditional Arabic",
+            "Times New Roman",
+          ])
+          .default("Amiri"),
+        headerFontSizePt: z
+          .number()
+          .int()
+          .min(MIN_HEADER_FONT_SIZE_PT)
+          .max(MAX_HEADER_FONT_SIZE_PT)
+          .default(12),
+        headerFontWeight: z
+          .union([
+            z.literal(400),
+            z.literal(500),
+            z.literal(600),
+            z.literal(700),
+            z.literal(800),
+          ])
+          .default(600),
         headerFontColor: z.string().regex(HEX_COLOR_PATTERN).default("#0f172a"),
         showVerificationQr: z.boolean(),
       })
