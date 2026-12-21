@@ -277,7 +277,9 @@ describe("document studio authorization and API", () => {
 
   it("denies document listing when organization membership is inactive", async () => {
     dbMocks.resolveOrganizationScope.mockRejectedValueOnce(
-      Object.assign(new Error("inactive membership"), { code: "FORBIDDEN" })
+      Object.assign(new Error("inactive membership"), {
+        code: "FORBIDDEN",
+      })
     );
     const caller = documentStudioRouter.createCaller(context());
 
@@ -289,7 +291,9 @@ describe("document studio authorization and API", () => {
 
   it("denies document reads when organization membership is inactive", async () => {
     dbMocks.resolveOrganizationScope.mockRejectedValueOnce(
-      Object.assign(new Error("inactive membership"), { code: "FORBIDDEN" })
+      Object.assign(new Error("inactive membership"), {
+        code: "FORBIDDEN",
+      })
     );
     const caller = documentStudioRouter.createCaller(context());
 
