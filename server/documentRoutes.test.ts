@@ -366,6 +366,56 @@ describe("authenticated document HTTP routes", () => {
     });
   });
 
+  it("denies file downloads for inactive members even when a legacy document has no organization id", async () => {
+    await withServer(async baseUrl => {
+      mocks.getOfficialDocument.mockResolvedValueOnce({
+        ...ownedDocument(),
+        organizationId: null,
+      });
+      mocks.resolveOrganizationScope.mockRejectedValueOnce(
+        Object.assign(new Error("inactive membership"), {
+          code: "FORBIDDEN",
+        })
+      );
+
+      const response = await fetch(
+        `${baseUrl}/api/documents/document-1/file`
+      );
+
+      expect(response.status).toBe(404);
+      expect(mocks.getOfficialDocument).toHaveBeenCalledWith(
+        ownerId,
+        "document-1"
+      );
+      expect(mocks.getObjectInfo).not.toHaveBeenCalled();
+      expect(mocks.download).not.toHaveBeenCalled();
+    });
+  });
+
+  it("denies file replacement for inactive members even when a legacy document has no organization id", async () => {
+    await withServer(async baseUrl => {
+      mocks.getOfficialDocument.mockResolvedValueOnce({
+        ...ownedDocument(),
+        organizationId: null,
+      });
+      mocks.resolveOrganizationScope.mockRejectedValueOnce(
+        Object.assign(new Error("inactive membership"), {
+          code: "FORBIDDEN",
+        })
+      );
+
+      const response = await replaceRequest(baseUrl);
+
+      expect(response.status).toBe(404);
+      expect(mocks.getOfficialDocument).toHaveBeenCalledWith(
+        ownerId,
+        "document-1"
+      );
+      expect(mocks.upload).not.toHaveBeenCalled();
+      expect(mocks.replaceOfficialDocumentFile).not.toHaveBeenCalled();
+    });
+  });
+
   it("removes the uploaded object when linking it to a document fails", async () => {
     await withServer(async baseUrl => {
       mocks.createOfficialDocument.mockRejectedValueOnce(
