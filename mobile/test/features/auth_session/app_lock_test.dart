@@ -52,4 +52,51 @@ void main() {
       throwsA(isA<FormatException>()),
     );
   });
+
+  test('stores a salted PBKDF2 PIN verifier instead of plaintext', () async {
+    await AppLockService.savePin('2468');
+
+    final stored = await const FlutterSecureStorage().read(
+      key: 'mobile_app_lock_pin',
+    );
+    expect(stored, startsWith('pbkdf2-sha256-v1$'));
+    expect(stored, isNot('2468'));
+    expect(await AppLockService.verifyPin('2468'), isTrue);
+    expect(await AppLockService.verifyPin('0000'), isFalse);
+  });
+
+  test('migrates a legacy four-digit PIN to a salted verifier', () async {
+    FlutterSecureStorage.setMockInitialValues({
+      'mobile_app_lock_pin': '2468',
+      'mobile_app_lock_enabled': 'true',
+    });
+
+    expect(await AppLockService.hasLegacyPin(), isFalse);
+    final stored = await const FlutterSecureStorage().read(
+      key: 'mobile_app_lock_pin',
+    );
+    expect(stored, startsWith('pbkdf2-sha256-v1$'));
+    expect(stored, isNot('2468'));
+    expect(await AppLockService.verifyPin('2468'), isTrue);
+  });
+
+  test('hashes legacy PINs while retaining their mandatory migration state', () async {
+    FlutterSecureStorage.setMockInitialValues({
+      'mobile_app_lock_pin': '12345678',
+      'mobile_app_lock_enabled': 'true',
+    });
+
+    expect(await AppLockService.hasLegacyPin(), isTrue);
+    final migrated = await const FlutterSecureStorage().read(
+      key: 'mobile_app_lock_pin',
+    );
+    expect(migrated, startsWith('pbkdf2-sha256-v1$'));
+    expect(migrated, isNot('12345678'));
+    expect(await AppLockService.verifyPin('12345678'), isTrue);
+    expect(await AppLockService.hasLegacyPin(), isTrue);
+
+    await AppLockService.savePin('2468');
+    expect(await AppLockService.hasLegacyPin(), isFalse);
+    expect(await AppLockService.verifyPin('2468'), isTrue);
+  });
 }
