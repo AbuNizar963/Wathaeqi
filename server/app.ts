@@ -661,16 +661,23 @@ export function createApp(
 
       let existing: Awaited<ReturnType<typeof getOfficialDocument>>;
       try {
+        const scope = await resolveOrganizationScope(user);
         existing = await getOfficialDocument(user.authUserId, documentId);
-        if (existing?.organizationId != null) {
-          const scope = await resolveOrganizationScope(user);
-          if (existing.organizationId !== scope.organizationId) {
-            res.status(404).json({ error: "الوثيقة غير موجودة" });
-            return;
-          }
+        if (
+          existing?.organizationId != null &&
+          existing.organizationId !== scope.organizationId
+        ) {
+          res.status(404).json({ error: "الوثيقة غير موجودة" });
+          return;
         }
-      } catch {
-        res.status(502).json({ error: "تعذر التحقق من صلاحية الوثيقة" });
+      } catch (error) {
+        const code =
+          error && typeof error === "object" && "code" in error
+            ? String((error as { code?: unknown }).code)
+            : "";
+        res
+          .status(code === "FORBIDDEN" ? 404 : 502)
+          .json({ error: "تعذر التحقق من صلاحية الوثيقة" });
         return;
       }
       if (!existing?.file) {
@@ -768,13 +775,14 @@ export function createApp(
 
       let document: Awaited<ReturnType<typeof getOfficialDocument>>;
       try {
+        const scope = await resolveOrganizationScope(user);
         document = await getOfficialDocument(user.authUserId, documentId);
-        if (document?.organizationId != null) {
-          const scope = await resolveOrganizationScope(user);
-          if (document.organizationId !== scope.organizationId) {
-            res.status(404).json({ error: "الوثيقة غير موجودة" });
-            return;
-          }
+        if (
+          document?.organizationId != null &&
+          document.organizationId !== scope.organizationId
+        ) {
+          res.status(404).json({ error: "الوثيقة غير موجودة" });
+          return;
         }
       } catch (error) {
         const code =
