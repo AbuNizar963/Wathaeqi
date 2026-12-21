@@ -418,7 +418,7 @@ export async function deleteOfficialDocument(
     const document = mapDocumentRow(row);
     if (document.status !== "draft") {
       throw new DocumentStudioConflictError(
-        "لا يمكن حذف وثيقة صادرة أو مؤرشفة. انقل الوثيقة الصادرة إلى الأرشيف."
+        "لا يمكن حذف الوثائق الصادرة أو المؤرشفة نهائيًا. يمكن أرشفة الوثائق الصادرة بدلًا من حذفها."
       );
     }
 
