@@ -275,6 +275,29 @@ describe("document studio authorization and API", () => {
     ).not.toHaveBeenCalled();
   });
 
+  it("denies document listing when organization membership is inactive", async () => {
+    dbMocks.resolveOrganizationScope.mockRejectedValueOnce(
+      Object.assign(new Error("inactive membership"), { code: "FORBIDDEN" })
+    );
+    const caller = documentStudioRouter.createCaller(context());
+
+    await expect(caller.listDocuments()).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    expect(mocks.listOfficialDocuments).not.toHaveBeenCalled();
+  });
+
+  it("denies document reads when organization membership is inactive", async () => {
+    dbMocks.resolveOrganizationScope.mockRejectedValueOnce(
+      Object.assign(new Error("inactive membership"), { code: "FORBIDDEN" })
+    );
+    const caller = documentStudioRouter.createCaller(context());
+
+    await expect(caller.getDocument({ id: document.id })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+  });
+
   it("scopes lists to the authenticated owner", async () => {
     const caller = documentStudioRouter.createCaller(context());
 
