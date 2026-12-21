@@ -602,6 +602,46 @@ describe("authenticated document HTTP routes", () => {
     });
   });
 
+  it("serves Arabic PDF filenames with an RFC 5987 encoded Content-Disposition header", async () => {
+    await withServer(async baseUrl => {
+      const arabicFileName = "وثيقة رسمية.pdf";
+      const arabicStorageKey = `documents/${ownerId}/550e8400-e29b-41d4-a716-446655440004-${arabicFileName}`;
+      mocks.getOfficialDocument.mockResolvedValueOnce({
+        id: "document-arabic-pdf",
+        organizationId: "org-1",
+        file: {
+          storageKey: arabicStorageKey,
+          fileName: arabicFileName,
+          mimeType: "application/pdf",
+          sizeBytes: pdfBytes.length,
+          pageCount: 1,
+        },
+      });
+      mocks.getObjectInfo.mockResolvedValueOnce({
+        size: pdfBytes.length,
+        contentType: "application/pdf",
+      });
+      mocks.download.mockResolvedValueOnce({
+        body: pdfBytes,
+        contentType: "application/pdf",
+      });
+
+      const response = await fetch(
+        `${baseUrl}/api/documents/document-arabic-pdf/print-pdf`,
+        { method: "POST" }
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-disposition")).toContain(
+        "filename*=UTF-8''%D9%88%D8%AB%D9%8A%D9%82%D8%A9%20%D8%B1%D8%B3%D9%85%D9%8A%D8%A9.pdf"
+      );
+      expect(response.headers.get("content-disposition")).toMatch(
+        /^inline; filename="[^"]+"; filename\*=UTF-8''/
+      );
+      expect(Buffer.from(await response.arrayBuffer())).toEqual(pdfBytes);
+    });
+  });
+
   it("accepts generic storage MIME after signature checks and rejects corrupt or mislabeled data", async () => {
     await withServer(async baseUrl => {
       mocks.getOfficialDocument.mockResolvedValue({
