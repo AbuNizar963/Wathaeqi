@@ -276,13 +276,15 @@ export const documentStudioRouter = router({
         timezone: settings.timezone,
       };
     }),
-  listTemplates: authenticatedProcedure.query(({ ctx }) =>
-    listDocumentTemplates(ctx.user.authUserId)
-  ),
+  listTemplates: authenticatedProcedure.query(async ({ ctx }) => {
+    await resolveOrganizationScope(ctx.user);
+    return listDocumentTemplates(ctx.user.authUserId);
+  }),
 
   getTemplate: authenticatedProcedure
     .input(z.object({ id: z.string().min(1).max(36) }))
     .query(async ({ ctx, input }) => {
+      await resolveOrganizationScope(ctx.user);
       const template = await getDocumentTemplate(ctx.user.authUserId, input.id);
       if (!template) throwIfNotFound("النموذج غير موجود");
       return template;
@@ -291,6 +293,7 @@ export const documentStudioRouter = router({
   createTemplate: authenticatedProcedure
     .input(templateWriteSchema)
     .mutation(async ({ ctx, input }) => {
+      await resolveOrganizationScope(ctx.user);
       const saved = await createDocumentTemplate(ctx.user.authUserId, {
         ...input,
         description: input.description ?? null,
@@ -329,6 +332,7 @@ export const documentStudioRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
+      await resolveOrganizationScope(ctx.user);
       const existing = await getDocumentTemplate(ctx.user.authUserId, input.id);
       if (!existing) throwIfNotFound("النموذج غير موجود");
       try {
@@ -388,6 +392,7 @@ export const documentStudioRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
+      await resolveOrganizationScope(ctx.user);
       const existing = await getDocumentTemplate(ctx.user.authUserId, input.id);
       if (!existing) throwIfNotFound("النموذج غير موجود");
       try {

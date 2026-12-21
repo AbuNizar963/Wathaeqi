@@ -276,6 +276,46 @@ describe("document studio authorization and API", () => {
     ).not.toHaveBeenCalled();
   });
 
+  it("denies every template operation when organization membership is inactive", async () => {
+    dbMocks.resolveOrganizationScope.mockRejectedValue(
+      new TRPCError({
+        code: "FORBIDDEN",
+        message: "inactive membership",
+      })
+    );
+    const caller = documentStudioRouter.createCaller(context());
+
+    await expect(caller.listTemplates()).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(caller.getTemplate({ id: template.id })).rejects.toMatchObject(
+      { code: "FORBIDDEN" }
+    );
+    await expect(caller.createTemplate(templateInput)).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(
+      caller.updateTemplate({
+        ...templateInput,
+        id: template.id,
+        expectedRevision: template.revision,
+      })
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      caller.deactivateTemplate({
+        id: template.id,
+        expectedRevision: template.revision,
+      })
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    expect(mocks.listDocumentTemplates).not.toHaveBeenCalled();
+    expect(mocks.getDocumentTemplate).not.toHaveBeenCalled();
+    expect(mocks.createDocumentTemplate).not.toHaveBeenCalled();
+    expect(mocks.updateDocumentTemplate).not.toHaveBeenCalled();
+    expect(mocks.deactivateDocumentTemplate).not.toHaveBeenCalled();
+    expect(dbMocks.writeAuditLog).not.toHaveBeenCalled();
+  });
+
   it("denies document listing when organization membership is inactive", async () => {
     dbMocks.resolveOrganizationScope.mockRejectedValueOnce(
       new TRPCError({
