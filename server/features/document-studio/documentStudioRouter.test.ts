@@ -281,7 +281,7 @@ describe("document studio authorization and API", () => {
       dbMocks.resolveOrganizationScope.mockRejectedValueOnce(
         Object.assign(new Error("inactive membership"), {
           code: "FORBIDDEN",
-        })
+        }),
       );
       const caller = documentStudioRouter.createCaller(context());
 
@@ -298,7 +298,7 @@ describe("document studio authorization and API", () => {
       dbMocks.resolveOrganizationScope.mockRejectedValueOnce(
         Object.assign(new Error("inactive membership"), {
           code: "FORBIDDEN",
-        })
+        }),
       );
       const caller = documentStudioRouter.createCaller(context());
 
