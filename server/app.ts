@@ -59,7 +59,10 @@ function getContentDisposition(
       `%${character.charCodeAt(0).toString(16).toUpperCase()}`
   );
 
-  return `${disposition}; filename="${asciiFallback}"; filename*=UTF-8''${encodedName}`;
+  return (
+    `${disposition}; filename="${asciiFallback}"; ` +
+    `filename*=UTF-8''${encodedName}`
+  );
 }
 
 function getSafeLogoErrorDetails(error: unknown): {
