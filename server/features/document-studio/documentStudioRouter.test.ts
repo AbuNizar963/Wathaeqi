@@ -828,6 +828,22 @@ describe("document studio authorization and API", () => {
     });
   });
 
+  it("rejects deletion of issued and archived documents", async () => {
+    const caller = documentStudioRouter.createCaller(context());
+    for (const status of ["issued", "archived"] as const) {
+      mocks.deleteOfficialDocument.mockRejectedValueOnce(
+        new mocks.DocumentStudioConflictError(
+          "لا يمكن حذف وثيقة صادرة أو مؤرشفة."
+        )
+      );
+      await expect(
+        caller.deleteDocument({ id: document.id })
+      ).rejects.toMatchObject({ code: "CONFLICT" });
+    }
+    expect(storageMocks.remove).not.toHaveBeenCalled();
+    expect(dbMocks.writeAuditLog).not.toHaveBeenCalled();
+  });
+
   it("reports failed attachment cleanup without hiding the deletion result", async () => {
     const logError = vi.spyOn(console, "error").mockImplementation(() => {});
     const documentWithFile = {
