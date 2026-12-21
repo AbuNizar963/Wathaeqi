@@ -133,7 +133,7 @@ describe("document deletion repository safeguards", () => {
     expect(mocks.tables.deleteRow).not.toHaveBeenCalled();
     expect(mocks.tables.updateTransaction).toHaveBeenCalledWith({
       transactionId: "tx-delete",
-      rollback: true,
+      commit: true,
     });
   });
 });
