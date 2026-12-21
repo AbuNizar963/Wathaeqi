@@ -29,10 +29,7 @@ function hashLoginRateLimitKey(value: string): string {
 }
 
 function bucketExpiresAt(bucket: LoginRateLimitBucket): number {
-  return Math.max(
-    bucket.windowStartedAt + WINDOW_MS,
-    bucket.blockedUntil
-  );
+  return Math.max(bucket.windowStartedAt + WINDOW_MS, bucket.blockedUntil);
 }
 
 function pruneExpiredBuckets(now: number): void {
