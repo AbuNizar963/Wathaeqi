@@ -274,17 +274,33 @@ export function freezeDocumentEditorLineLayout(
       }
       if (lineKeys.length !== text.length) return;
 
-      const fragment = document.createDocumentFragment();
+      const sourceStyle = window.getComputedStyle(sourceBlock);
+      const isJustified = sourceStyle.textAlign === "justify";
+      const lines: string[] = [];
       let chunk = "";
       for (let index = 0; index < text.length; index += 1) {
         if (index > 0 && lineKeys[index] !== lineKeys[index - 1]) {
-          if (chunk) fragment.append(document.createTextNode(chunk));
-          fragment.append(document.createElement("br"));
+          lines.push(chunk);
           chunk = "";
         }
         chunk += text[index];
       }
-      if (chunk) fragment.append(document.createTextNode(chunk));
+      if (chunk) lines.push(chunk);
+
+      const fragment = document.createDocumentFragment();
+      lines.forEach((line, lineIndex) => {
+        const lineElement = document.createElement("span");
+        lineElement.style.display = "block";
+        lineElement.textContent = line;
+        if (isJustified && lineIndex < lines.length - 1) {
+          // A forced <br> makes a wrapped line behave like a paragraph's last
+          // line in some browsers. Give each frozen non-final line its own
+          // block and explicitly justify it to preserve the source geometry.
+          lineElement.style.textAlign = "justify";
+          lineElement.style.textAlignLast = "justify";
+        }
+        fragment.append(lineElement);
+      });
       cloneBlock.replaceChildren(fragment);
     });
   });
