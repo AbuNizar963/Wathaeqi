@@ -78,6 +78,20 @@ try {
 
   const editor = page.locator(".document-page-aware-input");
   await editor.waitFor();
+  const defaultBodyAlignment = await editor.evaluate(element => {
+    const paragraph = element.querySelector(
+      'p:not([data-block-type="heading"]):not([data-text-align])'
+    );
+    if (!paragraph) {
+      throw new Error("The document body paragraph is missing.");
+    }
+    return getComputedStyle(paragraph).textAlign;
+  });
+  assert.equal(
+    defaultBodyAlignment,
+    "justify",
+    "Unformatted Arabic body paragraphs must use justified alignment."
+  );
   await page.evaluate(async () => {
     const source = document.querySelector(".document-a4-preview-page");
     if (!source) throw new Error("The A4 page is missing.");
