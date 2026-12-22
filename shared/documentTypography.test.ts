@@ -11,18 +11,14 @@ import {
 
 describe("Document Studio Arabic typography", () => {
   it("uses Cairo as the default font in all document sections", () => {
-    expect(DEFAULT_PLATFORM_DOCUMENT_SETTINGS.documentFontFamily).toBe(
-      "Cairo"
-    );
+    expect(DEFAULT_PLATFORM_DOCUMENT_SETTINGS.documentFontFamily).toBe("Cairo");
     expect(DEFAULT_PLATFORM_DOCUMENT_SETTINGS.recipientFontFamily).toBe(
       "Cairo"
     );
     expect(DEFAULT_PLATFORM_DOCUMENT_SETTINGS.signatureFontFamily).toBe(
       "Cairo"
     );
-    expect(DEFAULT_PLATFORM_DOCUMENT_SETTINGS.headerFontFamily).toBe(
-      "Cairo"
-    );
+    expect(DEFAULT_PLATFORM_DOCUMENT_SETTINGS.headerFontFamily).toBe("Cairo");
   });
 
   it("offers the bundled Arabic families for Naskh, Ruqah, and modern text", () => {
