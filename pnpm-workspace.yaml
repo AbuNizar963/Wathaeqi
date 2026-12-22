@@ -38,6 +38,7 @@ overrides:
   glob: ">=14.0.2"
   minimatch: 11.0.10
   esbuild: ">=0.25.0"
+  es-toolkit: 1.53.1
   postcss-selector-parser: ">=7.1.6"
   esbuild@0.18.20: 0.25.12
   rimraf@5.0.10: 6.1.4
