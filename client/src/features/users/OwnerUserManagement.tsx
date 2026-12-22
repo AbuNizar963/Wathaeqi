@@ -103,7 +103,11 @@ function matchesUserSearch(user: ManagedUser, query: string): boolean {
     .some(value => String(value).toLocaleLowerCase("ar").includes(query));
 }
 
-export default function OwnerUserManagement() {
+export default function OwnerUserManagement({
+  openSignal,
+}: {
+  openSignal: number;
+}) {
   const [open, setOpen] = useState(false);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [selectedOrganizationId, setSelectedOrganizationId] = useState("");
@@ -271,10 +275,8 @@ export default function OwnerUserManagement() {
   });
 
   useEffect(() => {
-    const show = () => setOpen(true);
-    window.addEventListener("open-owner-user-management", show);
-    return () => window.removeEventListener("open-owner-user-management", show);
-  }, []);
+    if (openSignal > 0) setOpen(true);
+  }, [openSignal]);
 
   useEffect(() => {
     setUserPage(1);
