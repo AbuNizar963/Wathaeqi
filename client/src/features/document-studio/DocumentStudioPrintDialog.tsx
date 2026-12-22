@@ -297,12 +297,29 @@ function assertEditorPrintLineFidelity(
         Math.abs(line.right - printLine.right) > 1
       );
     });
-    const mismatchLine =
+    const mismatchIndex =
       firstDifferentLine >= 0
-        ? firstDifferentLine + 1
-        : Math.min(sourceLines.length, cloneLines.length) + 1;
+        ? firstDifferentLine
+        : Math.min(sourceLines.length, cloneLines.length);
+    const sourceLine = sourceLines[mismatchIndex] ?? null;
+    const printLine = cloneLines[mismatchIndex] ?? null;
+    const diagnostics = {
+      sourceLineCount: sourceLines.length,
+      printLineCount: cloneLines.length,
+      mismatchLine: mismatchIndex + 1,
+      sourceLine,
+      printLine,
+      delta:
+        sourceLine && printLine
+          ? {
+              characters: sourceLine.characters - printLine.characters,
+              left: Number((sourceLine.left - printLine.left).toFixed(2)),
+              right: Number((sourceLine.right - printLine.right).toFixed(2)),
+            }
+          : null,
+    };
     throw new Error(
-      `اختلف التفاف النص أو موضع نهايات السطور بين المعاينة ونسخة الطباعة؛ أُوقف التصدير لحماية تطابق التخطيط. (أسطر المعاينة: ${sourceLines.length}، أسطر الطباعة: ${cloneLines.length}، أول اختلاف: ${mismatchLine}).`
+      `اختلف التفاف النص أو موضع نهايات السطور بين المعاينة ونسخة الطباعة؛ أُوقف التصدير لحماية تطابق التخطيط. ${JSON.stringify(diagnostics)}`
     );
   }
 }
