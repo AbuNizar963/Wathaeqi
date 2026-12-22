@@ -700,6 +700,9 @@ export default function PlatformDocumentSettingsPage() {
                 <p className="mt-1 text-xs text-muted-foreground">
                   اختر القسم من القائمة ثم اضبط نوع الخط والحجم والسماكة واللون، وتظهر النتيجة مباشرة في المعاينة والطباعة.
                 </p>
+                <p className="text-xs text-muted-foreground">
+                  Cairo وAmiri وAref Ruqaa وIBM Plex Sans Arabic خطوط عربية مضمّنة في النظام. قد يختلف Arial وTahoma والخط التقليدي بحسب الخطوط المثبتة على جهاز المستخدم.
+                </p>
               </div>
               <label className="block space-y-1 text-sm">
                 <span className="font-medium">القسم المراد تنسيقه</span>
