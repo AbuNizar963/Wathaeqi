@@ -1,17 +1,21 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Redirect, Route, Switch, useSearch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import DashboardLayout from "./components/DashboardLayout";
-import OwnerUserManagement from "./features/users/OwnerUserManagement";
-import PlatformDocumentSettingsPage from "./features/platform-settings/PlatformDocumentSettingsPage";
-import WorkspacePage from "./features/workspace/WorkspacePage";
 import { legacyWorkspaceTarget } from "./features/document-studio/workspaceRoutes";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { PwaInstallProvider } from "./contexts/PwaInstallContext";
 
 const NotFound = lazy(() => import("@/pages/NotFound"));
+const OwnerUserManagement = lazy(
+  () => import("./features/users/OwnerUserManagement")
+);
+const PlatformDocumentSettingsPage = lazy(
+  () => import("./features/platform-settings/PlatformDocumentSettingsPage")
+);
+const WorkspacePage = lazy(() => import("./features/workspace/WorkspacePage"));
 const DocumentStudioPage = lazy(
   () => import("./features/document-studio/DocumentStudioPage")
 );
@@ -24,8 +28,27 @@ function DashboardPage({ children }: { children: React.ReactNode }) {
   return (
     <>
       <DashboardLayout>{children}</DashboardLayout>
-      <OwnerUserManagement />
+      <OwnerUserManagementPortal />
     </>
+  );
+}
+
+function OwnerUserManagementPortal() {
+  const [openSignal, setOpenSignal] = useState(0);
+
+  useEffect(() => {
+    const requestOpen = () => setOpenSignal(current => current + 1);
+    window.addEventListener("open-owner-user-management", requestOpen);
+    return () =>
+      window.removeEventListener("open-owner-user-management", requestOpen);
+  }, []);
+
+  if (openSignal === 0) return null;
+
+  return (
+    <Suspense fallback={null}>
+      <OwnerUserManagement openSignal={openSignal} />
+    </Suspense>
   );
 }
 
