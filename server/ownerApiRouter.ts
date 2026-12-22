@@ -342,6 +342,7 @@ const ownerPlatformDocumentSettingsRouter = router({
         documentFontFamily: z
           .enum([
             "Amiri",
+            "Aref Ruqaa",
             "IBM Plex Sans Arabic",
             "Cairo",
             "Arial",
@@ -349,7 +350,7 @@ const ownerPlatformDocumentSettingsRouter = router({
             "Traditional Arabic",
             "Times New Roman",
           ])
-          .default("Amiri"),
+          .default("Cairo"),
         documentFontSizePt: z
           .number()
           .int()
@@ -372,6 +373,7 @@ const ownerPlatformDocumentSettingsRouter = router({
         recipientFontFamily: z
           .enum([
             "Amiri",
+            "Aref Ruqaa",
             "IBM Plex Sans Arabic",
             "Cairo",
             "Arial",
@@ -379,7 +381,7 @@ const ownerPlatformDocumentSettingsRouter = router({
             "Traditional Arabic",
             "Times New Roman",
           ])
-          .default("Amiri"),
+          .default("Cairo"),
         recipientFontSizePt: z
           .number()
           .int()
@@ -402,6 +404,7 @@ const ownerPlatformDocumentSettingsRouter = router({
         signatureFontFamily: z
           .enum([
             "Amiri",
+            "Aref Ruqaa",
             "IBM Plex Sans Arabic",
             "Cairo",
             "Arial",
@@ -409,7 +412,7 @@ const ownerPlatformDocumentSettingsRouter = router({
             "Traditional Arabic",
             "Times New Roman",
           ])
-          .default("Amiri"),
+          .default("Cairo"),
         signatureFontSizePt: z
           .number()
           .int()
@@ -432,6 +435,7 @@ const ownerPlatformDocumentSettingsRouter = router({
         headerFontFamily: z
           .enum([
             "Amiri",
+            "Aref Ruqaa",
             "IBM Plex Sans Arabic",
             "Cairo",
             "Arial",
@@ -439,7 +443,7 @@ const ownerPlatformDocumentSettingsRouter = router({
             "Traditional Arabic",
             "Times New Roman",
           ])
-          .default("Amiri"),
+          .default("Cairo"),
         headerFontSizePt: z
           .number()
           .int()
