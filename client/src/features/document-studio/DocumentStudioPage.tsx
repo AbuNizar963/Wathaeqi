@@ -180,6 +180,7 @@ export default function DocumentStudioPage() {
   const [nativePrintOpen, setNativePrintOpen] = useState(false);
   const documentPageRef = useRef<HTMLDivElement>(null);
   const handledPrintIntentRef = useRef<string | null>(null);
+  const hydratedDocumentSnapshotRef = useRef<string | null>(null);
   const [search, setSearch] = useState("");
   const [documentStatusFilter, setDocumentStatusFilter] = useState<
     "all" | "draft" | "issued" | "archived"
@@ -448,7 +449,15 @@ export default function DocumentStudioPage() {
   }, [search, templates]);
 
   useEffect(() => {
-    if (!selectedDocument) return;
+    if (!selectedDocument) {
+      hydratedDocumentSnapshotRef.current = null;
+      return;
+    }
+
+    const snapshotKey = `${selectedDocument.id}:${selectedDocument.updatedAt}`;
+    if (hydratedDocumentSnapshotRef.current === snapshotKey) return;
+    hydratedDocumentSnapshotRef.current = snapshotKey;
+
     setDocumentTitle(selectedDocument.title);
     setDocumentCategory(selectedDocument.category);
     setDocumentSubject(
@@ -2321,6 +2330,7 @@ export default function DocumentStudioPage() {
                             >
                               {[
                                 "Amiri",
+                                "Aref Ruqaa",
                                 "IBM Plex Sans Arabic",
                                 "Cairo",
                                 "Arial",
@@ -2329,7 +2339,11 @@ export default function DocumentStudioPage() {
                                 "Times New Roman",
                               ].map(font => (
                                 <option key={font} value={font}>
-                                  {font}
+                                  {font === "Aref Ruqaa"
+                                    ? "Aref Ruqaa — خط الرقعة"
+                                    : font === "Amiri"
+                                      ? "Amiri — خط النسخ"
+                                      : font}
                                 </option>
                               ))}
                             </select>
