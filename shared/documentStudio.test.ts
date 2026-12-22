@@ -215,6 +215,7 @@ describe("Document Studio Appwrite content codecs", () => {
 
     expect(restored.documentTypography).toEqual(typography);
   });
+
   it("preserves existing HTML documents without rewriting them", () => {
     const legacyHtml = '<p dir="rtl">وثيقة محفوظة</p>';
     const restored = decodeOfficialDocumentStorageContent(
