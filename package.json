@@ -137,10 +137,5 @@
     "vite": "^7.3.8",
     "vitest": "5.0.5"
   },
-  "packageManager": "pnpm@12.14.0",
-  "pnpm": {
-    "overrides": {
-      "es-toolkit": "1.53.1"
-    }
-  }
+  "packageManager": "pnpm@12.14.0"
 }
