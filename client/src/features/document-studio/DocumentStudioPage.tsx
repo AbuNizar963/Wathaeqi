@@ -19,7 +19,7 @@ import {
   Share2,
   Trash2,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { toast } from "sonner";
 import "./documentStudioDesktop.css";
@@ -62,9 +62,6 @@ import type {
 } from "../../../../shared/documentStudio";
 import type { DocumentTypographySettings } from "@shared/features/platform-settings/platformDocumentSettings";
 import { normalizePlatformDocumentSettings } from "../platform-settings/normalizePlatformDocumentSettings";
-import FilePreview from "../document-library/FilePreview";
-import PrintDialog from "../document-library/PrintDialog";
-import UploadDialog from "../document-library/UploadDialog";
 import { signedFileQueryOptions } from "../document-library/signedFileQueryOptions";
 import DocumentOperationProgress from "../document-progress/DocumentOperationProgress";
 import { useDocumentProgress } from "../document-progress/useDocumentProgress";
@@ -93,19 +90,26 @@ import {
   resolveDisplayedDocumentNumber,
 } from "./documentFormState";
 import { applyDocumentTemplateVariables } from "../../../../shared/documentTemplateVariables";
-import { importDocxTemplate } from "./docxTemplateImporter";
 import ResponsiveA4Preview from "./ResponsiveA4Preview";
 import WorkspaceWelcome from "./WorkspaceWelcome";
-import DocumentLibraryPage from "../document-library/DocumentLibraryPage";
 import { workspaceTabFromSearch, type WorkspaceTab } from "./workspaceRoutes";
-import DocumentStudioPrintDialog from "./DocumentStudioPrintDialog";
-import DocumentVersionHistory from "./DocumentVersionHistory";
 import {
   documentFileUrl,
   downloadA4PageAsPng,
   downloadDocumentFile,
   shareDocument,
 } from "./documentActions";
+
+const FilePreview = lazy(() => import("../document-library/FilePreview"));
+const PrintDialog = lazy(() => import("../document-library/PrintDialog"));
+const UploadDialog = lazy(() => import("../document-library/UploadDialog"));
+const DocumentLibraryPage = lazy(
+  () => import("../document-library/DocumentLibraryPage")
+);
+const DocumentStudioPrintDialog = lazy(
+  () => import("./DocumentStudioPrintDialog")
+);
+const DocumentVersionHistory = lazy(() => import("./DocumentVersionHistory"));
 
 type StudioTab = WorkspaceTab;
 
@@ -849,6 +853,7 @@ export default function DocumentStudioPage() {
     if (!file) return;
     setImportingTemplate(true);
     try {
+      const { importDocxTemplate } = await import("./docxTemplateImporter");
       const imported = await importDocxTemplate(file);
       setEditingTemplateId(null);
       setEditingTemplateRevision(1);
