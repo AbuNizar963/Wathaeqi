@@ -2347,6 +2347,9 @@ export default function DocumentStudioPage() {
                                 </option>
                               ))}
                             </select>
+                            <p className="text-xs text-muted-foreground">
+                              Cairo وAmiri وAref Ruqaa وIBM Plex Sans Arabic خطوط مضمّنة في النظام؛ أما Arial وTahoma والخطوط التقليدية فتتأثر بما هو مثبت على الجهاز.
+                            </p>
                           </div>
                           <div className="space-y-1">
                             <label className="text-sm font-medium">
