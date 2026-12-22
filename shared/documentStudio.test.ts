@@ -8,7 +8,10 @@ import {
   validateTemplateFieldValues,
 } from "./documentStudio";
 import type { DocumentTemplateField } from "./documentStudio";
-import { DEFAULT_PLATFORM_DOCUMENT_SETTINGS, DOCUMENT_FONT_FAMILIES } from "./features/platform-settings/platformDocumentSettings";
+import {
+  DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+  DOCUMENT_FONT_FAMILIES,
+} from "./features/platform-settings/platformDocumentSettings";
 
 const fields: DocumentTemplateField[] = [
   {
@@ -111,10 +114,18 @@ describe("legacy starter document visibility", () => {
 
 describe("Document Studio Arabic font defaults", () => {
   it("uses Cairo by default and exposes bundled Arabic script families", () => {
-    expect(DEFAULT_PLATFORM_DOCUMENT_SETTINGS.documentFontFamily).toBe("Cairo");
-    expect(DEFAULT_PLATFORM_DOCUMENT_SETTINGS.recipientFontFamily).toBe("Cairo");
-    expect(DEFAULT_PLATFORM_DOCUMENT_SETTINGS.signatureFontFamily).toBe("Cairo");
-    expect(DEFAULT_PLATFORM_DOCUMENT_SETTINGS.headerFontFamily).toBe("Cairo");
+    expect(
+      DEFAULT_PLATFORM_DOCUMENT_SETTINGS.documentFontFamily
+    ).toBe("Cairo");
+    expect(
+      DEFAULT_PLATFORM_DOCUMENT_SETTINGS.recipientFontFamily
+    ).toBe("Cairo");
+    expect(
+      DEFAULT_PLATFORM_DOCUMENT_SETTINGS.signatureFontFamily
+    ).toBe("Cairo");
+    expect(
+      DEFAULT_PLATFORM_DOCUMENT_SETTINGS.headerFontFamily
+    ).toBe("Cairo");
     expect(DOCUMENT_FONT_FAMILIES).toContain("Aref Ruqaa");
     expect(DOCUMENT_FONT_FAMILIES).toContain("Amiri");
     expect(DOCUMENT_FONT_FAMILIES).toContain("IBM Plex Sans Arabic");
