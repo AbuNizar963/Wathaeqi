@@ -298,11 +298,13 @@ function assertEditorPrintLineFidelity(
       ) {
         return [];
       }
-      return [{
-        index,
-        source: line,
-        print: printLine ?? null,
-      }];
+      return [
+        {
+          index,
+          source: line,
+          print: printLine ?? null,
+        },
+      ];
     });
     throw new Error(
       `اختلف التفاف النص أو موضع نهايات السطور بين المعاينة ونسخة الطباعة؛ أُوقف التصدير لحماية تطابق التخطيط. ${JSON.stringify({
