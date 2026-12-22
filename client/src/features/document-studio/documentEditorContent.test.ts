@@ -134,6 +134,64 @@ describe("Document Studio safe content editing", () => {
   );
 });
 
+describe("Document Studio paragraph alignment", () => {
+  it("justifies unformatted body paragraphs while preserving explicit and heading alignment", () => {
+    const { children } = editorChildren({
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "فقرة عربية طويلة للاختبار",
+              marks: [{ type: "bold" }],
+            },
+          ],
+        },
+        {
+          type: "paragraph",
+          attrs: { textAlign: "right" },
+          content: [
+            {
+              type: "text",
+              text: "فقرة بمحاذاة اليمين",
+              marks: [{ type: "bold" }],
+            },
+          ],
+        },
+        {
+          type: "paragraph",
+          attrs: { blockType: "heading" },
+          content: [
+            {
+              type: "text",
+              text: "عنوان الوثيقة",
+              marks: [{ type: "bold" }],
+            },
+          ],
+        },
+      ],
+    });
+
+    const preview = children.find(
+      child =>
+        isValidElement(child) &&
+        typeof child.props.className === "string" &&
+        child.props.className.includes("document-editor-copy")
+    ) as ReactElement<ElementProps> | undefined;
+    const paragraphs = Children.toArray(
+      preview?.props.children
+    ) as ReactElement<{ style?: { textAlign?: string } }>[];
+
+    expect(paragraphs.map(paragraph => paragraph.props.style?.textAlign)).toEqual([
+      "justify",
+      "right",
+      "right",
+    ]);
+  });
+});
+
 describe("template substitutions", () => {
   it("updates text only in known content nodes, preserving marks, attrs and unknown nodes", () => {
     const content = {
