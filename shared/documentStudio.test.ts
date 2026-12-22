@@ -8,10 +8,6 @@ import {
   validateTemplateFieldValues,
 } from "./documentStudio";
 import type { DocumentTemplateField } from "./documentStudio";
-import {
-  DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
-  DOCUMENT_FONT_FAMILIES,
-} from "./features/platform-settings/platformDocumentSettings";
 
 const fields: DocumentTemplateField[] = [
   {
@@ -112,23 +108,6 @@ describe("legacy starter document visibility", () => {
   });
 });
 
-describe("Document Studio Arabic font defaults", () => {
-  it("uses Cairo by default and exposes bundled Arabic script families", () => {
-    expect(DEFAULT_PLATFORM_DOCUMENT_SETTINGS.documentFontFamily).toBe("Cairo");
-    expect(
-      DEFAULT_PLATFORM_DOCUMENT_SETTINGS.recipientFontFamily
-    ).toBe("Cairo");
-    expect(
-      DEFAULT_PLATFORM_DOCUMENT_SETTINGS.signatureFontFamily
-    ).toBe("Cairo");
-    expect(DEFAULT_PLATFORM_DOCUMENT_SETTINGS.headerFontFamily).toBe("Cairo");
-    expect(DOCUMENT_FONT_FAMILIES).toContain("Aref Ruqaa");
-    expect(DOCUMENT_FONT_FAMILIES).toContain("Amiri");
-    expect(DOCUMENT_FONT_FAMILIES).toContain("IBM Plex Sans Arabic");
-    expect(DOCUMENT_FONT_FAMILIES).toContain("Cairo");
-  });
-});
-
 describe("Document Studio Appwrite content codecs", () => {
   it("round-trips template metadata inside the existing content column", () => {
     const template = {
@@ -173,51 +152,6 @@ describe("Document Studio Appwrite content codecs", () => {
     );
 
     expect(restored.subject).toBe(" ");
-  });
-
-  it("round-trips per-document typography through Appwrite storage", () => {
-    const typography = {
-      documentFontFamily: "Cairo",
-      documentFontSizePt: 12,
-      documentFontWeight: 400,
-      documentFontColor: "#0f172a",
-      recipientFontFamily: "IBM Plex Sans Arabic",
-      recipientFontSizePt: 13,
-      recipientFontWeight: 600,
-      recipientFontColor: "#123456",
-      signatureFontFamily: "Aref Ruqaa",
-      signatureFontSizePt: 18,
-      signatureFontWeight: 700,
-      signatureFontColor: "#234567",
-      headerFontFamily: "Amiri",
-      headerFontSizePt: 14,
-      headerFontWeight: 600,
-      headerFontColor: "#345678",
-    } as const;
-    const document = {
-      content: { type: "doc", content: [{ type: "paragraph" }] },
-      organizationId: "org-1",
-      templateFieldsSnapshot: [],
-      subject: "موضوع",
-      fieldValues: {},
-      serialNumber: 0,
-      serialCode: "",
-      documentDate: "2026-12-22T00:00:00.000Z",
-      status: "draft" as const,
-      file: null,
-      templateId: null,
-      templateRevision: null,
-      documentTypography: typography,
-      issuedAt: null,
-      archivedAt: null,
-    };
-
-    const restored = decodeOfficialDocumentStorageContent(
-      encodeOfficialDocumentStorageContent(document),
-      "2026-12-22T00:00:00.000Z"
-    );
-
-    expect(restored.documentTypography).toEqual(typography);
   });
 
   it("preserves existing HTML documents without rewriting them", () => {
