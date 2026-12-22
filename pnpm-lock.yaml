@@ -339,7 +339,7 @@ importers:
         version: link:vendor/open-docx-editor
       axios:
         specifier: ^1.21.0
-        version: 1.20.0(debug@4.4.3)
+        version: 1.21.0(debug@4.4.3)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
