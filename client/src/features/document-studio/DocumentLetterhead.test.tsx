@@ -112,7 +112,7 @@ describe("DocumentLetterhead", () => {
     expect(dateIndex).toBeGreaterThan(metadataIndex);
     expect(markup).toContain('class="mt-1 text-right leading-[1.6]"');
     expect(markup).toContain(
-      'data-testid="document-letterhead-metadata" style="font-family:Arial;font-size:12pt;font-weight:600;color:#0f172a"'
+      'data-testid="document-letterhead-metadata" style="font-family:Cairo;font-size:12pt;font-weight:600;color:#0f172a"'
     );
     expect(markup).toContain("الرقم:");
     expect(markup.indexOf("الرقم:")).toBeLessThan(dateIndex);
