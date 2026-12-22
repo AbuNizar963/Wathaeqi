@@ -1084,8 +1084,12 @@
   overflow-wrap: anywhere;
 }
 
-.document-page-aware-input p:not([data-text-align], [data-block-type=heading]) {
+.document-page-aware-input p:not([data-text-align]) {
   text-align: justify;
+}
+
+.document-page-aware-input p[data-block-type="heading"]:not([data-text-align]) {
+  text-align: right;
 }
 
 .document-page-aware-input p[data-text-align="right"] {
