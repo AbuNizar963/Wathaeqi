@@ -288,8 +288,28 @@ function assertEditorPrintLineFidelity(
       );
     });
   if (hasDifferentLineLayout) {
+    const differences = sourceLines.flatMap((line, index) => {
+      const printLine = cloneLines[index];
+      if (
+        printLine &&
+        line.characters === printLine.characters &&
+        Math.abs(line.left - printLine.left) <= 1 &&
+        Math.abs(line.right - printLine.right) <= 1
+      ) {
+        return [];
+      }
+      return [{
+        index,
+        source: line,
+        print: printLine ?? null,
+      }];
+    });
     throw new Error(
-      "اختلف التفاف النص أو موضع نهايات السطور بين المعاينة ونسخة الطباعة؛ أُوقف التصدير لحماية تطابق التخطيط."
+      `اختلف التفاف النص أو موضع نهايات السطور بين المعاينة ونسخة الطباعة؛ أُوقف التصدير لحماية تطابق التخطيط. ${JSON.stringify({
+        sourceLineCount: sourceLines.length,
+        printLineCount: cloneLines.length,
+        differences: differences.slice(0, 8),
+      })}`
     );
   }
 }
