@@ -265,9 +265,9 @@ function previewParagraphs(content: EditorContentValue): ReactNode {
   return content.content.map((rawNode, index) => {
     const node = rawNode as Record<string, unknown>;
     const attrs = (node.attrs ?? {}) as Record<string, unknown>;
-    const align = String(attrs.textAlign ?? "right");
-    const lineHeight = String(attrs.lineHeight ?? "normal");
     const isHeading = attrs.blockType === "heading";
+    const align = String(attrs.textAlign ?? (isHeading ? "right" : "justify"));
+    const lineHeight = String(attrs.lineHeight ?? "normal");
     return (
       <div
         key={index}

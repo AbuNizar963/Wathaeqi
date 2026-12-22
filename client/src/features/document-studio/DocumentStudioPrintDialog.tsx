@@ -207,7 +207,7 @@ function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
       const codePoint = value.codePointAt(offset);
       const length = codePoint !== undefined && codePoint > 0xffff ? 2 : 1;
       const character = value.slice(offset, offset + length);
-      if (!/\\s/u.test(character)) {
+      if (!/\s/u.test(character)) {
         range.setStart(node, offset);
         range.setEnd(node, offset + length);
         const rect = range.getBoundingClientRect();
@@ -288,8 +288,38 @@ function assertEditorPrintLineFidelity(
       );
     });
   if (hasDifferentLineLayout) {
+    const firstDifferentLine = sourceLines.findIndex((line, index) => {
+      const printLine = cloneLines[index];
+      return (
+        !printLine ||
+        line.characters !== printLine.characters ||
+        Math.abs(line.left - printLine.left) > 1 ||
+        Math.abs(line.right - printLine.right) > 1
+      );
+    });
+    const mismatchIndex =
+      firstDifferentLine >= 0
+        ? firstDifferentLine
+        : Math.min(sourceLines.length, cloneLines.length);
+    const sourceLine = sourceLines[mismatchIndex] ?? null;
+    const printLine = cloneLines[mismatchIndex] ?? null;
+    const diagnostics = {
+      sourceLineCount: sourceLines.length,
+      printLineCount: cloneLines.length,
+      mismatchLine: mismatchIndex + 1,
+      sourceLine,
+      printLine,
+      delta:
+        sourceLine && printLine
+          ? {
+              characters: sourceLine.characters - printLine.characters,
+              left: Number((sourceLine.left - printLine.left).toFixed(2)),
+              right: Number((sourceLine.right - printLine.right).toFixed(2)),
+            }
+          : null,
+    };
     throw new Error(
-      "اختلف التفاف النص أو موضع نهايات السطور بين المعاينة ونسخة الطباعة؛ أُوقف التصدير لحماية تطابق التخطيط."
+      `اختلف التفاف النص أو موضع نهايات السطور بين المعاينة ونسخة الطباعة؛ أُوقف التصدير لحماية تطابق التخطيط. ${JSON.stringify(diagnostics)}`
     );
   }
 }
