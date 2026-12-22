@@ -114,18 +114,10 @@ describe("legacy starter document visibility", () => {
 
 describe("Document Studio Arabic font defaults", () => {
   it("uses Cairo by default and exposes bundled Arabic script families", () => {
-    expect(
-      DEFAULT_PLATFORM_DOCUMENT_SETTINGS.documentFontFamily
-    ).toBe("Cairo");
-    expect(
-      DEFAULT_PLATFORM_DOCUMENT_SETTINGS.recipientFontFamily
-    ).toBe("Cairo");
-    expect(
-      DEFAULT_PLATFORM_DOCUMENT_SETTINGS.signatureFontFamily
-    ).toBe("Cairo");
-    expect(
-      DEFAULT_PLATFORM_DOCUMENT_SETTINGS.headerFontFamily
-    ).toBe("Cairo");
+    expect(DEFAULT_PLATFORM_DOCUMENT_SETTINGS.documentFontFamily).toBe("Cairo");
+    expect(DEFAULT_PLATFORM_DOCUMENT_SETTINGS.recipientFontFamily).toBe("Cairo");
+    expect(DEFAULT_PLATFORM_DOCUMENT_SETTINGS.signatureFontFamily).toBe("Cairo");
+    expect(DEFAULT_PLATFORM_DOCUMENT_SETTINGS.headerFontFamily).toBe("Cairo");
     expect(DOCUMENT_FONT_FAMILIES).toContain("Aref Ruqaa");
     expect(DOCUMENT_FONT_FAMILIES).toContain("Amiri");
     expect(DOCUMENT_FONT_FAMILIES).toContain("IBM Plex Sans Arabic");
@@ -179,7 +171,9 @@ describe("Document Studio Appwrite content codecs", () => {
     expect(restored.subject).toBe(" ");
   });
 
-  it("round-trips per-document typography, including header and signature fonts", () => {
+  it(
+    "round-trips per-document typography, including header and signature fonts",
+    () => {
     const typography = {
       documentFontFamily: "Cairo",
       documentFontSizePt: 12,
@@ -221,8 +215,9 @@ describe("Document Studio Appwrite content codecs", () => {
       "2026-12-22T00:00:00.000Z"
     );
 
-    expect(restored.documentTypography).toEqual(typography);
-  });
+      expect(restored.documentTypography).toEqual(typography);
+    }
+  );
 
   it("preserves existing HTML documents without rewriting them", () => {
     const legacyHtml = '<p dir="rtl">وثيقة محفوظة</p>';
