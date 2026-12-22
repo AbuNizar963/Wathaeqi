@@ -280,12 +280,15 @@ export function freezeDocumentEditorLineLayout(
       let chunk = "";
       for (let index = 0; index < text.length; index += 1) {
         if (index > 0 && lineKeys[index] !== lineKeys[index - 1]) {
-          lines.push(chunk);
+          // Whitespace at a visual line boundary is collapsed by normal HTML
+          // layout. Remove it from the frozen line so a detached block does
+          // not measure or justify a boundary space differently.
+          lines.push(chunk.trim());
           chunk = "";
         }
         chunk += text[index];
       }
-      if (chunk) lines.push(chunk);
+      if (chunk) lines.push(chunk.trim());
 
       const fragment = document.createDocumentFragment();
       lines.forEach((line, lineIndex) => {
