@@ -140,6 +140,7 @@ const documentTypographySchema = z
   .object({
     documentFontFamily: z.enum([
       "Amiri",
+      "Aref Ruqaa",
       "IBM Plex Sans Arabic",
       "Cairo",
       "Arial",
@@ -158,6 +159,7 @@ const documentTypographySchema = z
     documentFontColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
     recipientFontFamily: z.enum([
       "Amiri",
+      "Aref Ruqaa",
       "IBM Plex Sans Arabic",
       "Cairo",
       "Arial",
@@ -170,6 +172,7 @@ const documentTypographySchema = z
     recipientFontColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
     signatureFontFamily: z.enum([
       "Amiri",
+      "Aref Ruqaa",
       "IBM Plex Sans Arabic",
       "Cairo",
       "Arial",
@@ -182,6 +185,7 @@ const documentTypographySchema = z
     signatureFontColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
     headerFontFamily: z.enum([
       "Amiri",
+      "Aref Ruqaa",
       "IBM Plex Sans Arabic",
       "Cairo",
       "Arial",

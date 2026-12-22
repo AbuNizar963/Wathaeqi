@@ -77,11 +77,11 @@ describe("platform document settings nullable Appwrite columns", () => {
     });
 
     await expect(getPlatformDocumentSettings()).resolves.toMatchObject({
-      documentFontFamily: "Arial",
+      documentFontFamily: "Cairo",
       documentFontSizePt: 12,
       documentFontWeight: 400,
       documentFontColor: "#0f172a",
-      recipientFontFamily: "Arial",
+      recipientFontFamily: "Cairo",
       recipientFontSizePt: 12,
       recipientFontWeight: 600,
       recipientFontColor: "#0f172a",

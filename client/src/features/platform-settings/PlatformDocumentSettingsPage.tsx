@@ -700,6 +700,9 @@ export default function PlatformDocumentSettingsPage() {
                 <p className="mt-1 text-xs text-muted-foreground">
                   اختر القسم من القائمة ثم اضبط نوع الخط والحجم والسماكة واللون، وتظهر النتيجة مباشرة في المعاينة والطباعة.
                 </p>
+                <p className="text-xs text-muted-foreground">
+                  Cairo وAmiri وAref Ruqaa وIBM Plex Sans Arabic خطوط عربية مضمّنة في النظام. قد يختلف Arial وTahoma والخط التقليدي بحسب الخطوط المثبتة على جهاز المستخدم.
+                </p>
               </div>
               <label className="block space-y-1 text-sm">
                 <span className="font-medium">القسم المراد تنسيقه</span>
@@ -726,7 +729,8 @@ export default function PlatformDocumentSettingsPage() {
                       }
                       className="w-full rounded-lg border bg-background px-3 py-2"
                     >
-                      <option value="Amiri">Amiri — للوثائق الرسمية</option>
+                      <option value="Amiri">Amiri — خط النسخ</option>
+                      <option value="Aref Ruqaa">Aref Ruqaa — خط الرقعة</option>
                       <option value="IBM Plex Sans Arabic">IBM Plex Sans Arabic</option>
                       <option value="Cairo">Cairo</option>
                       <option value="Arial">Arial</option>
@@ -803,7 +807,8 @@ export default function PlatformDocumentSettingsPage() {
                       }
                       className="w-full rounded-lg border bg-background px-3 py-2"
                     >
-                      <option value="Amiri">Amiri — للوثائق الرسمية</option>
+                      <option value="Amiri">Amiri — خط النسخ</option>
+                      <option value="Aref Ruqaa">Aref Ruqaa — خط الرقعة</option>
                       <option value="IBM Plex Sans Arabic">IBM Plex Sans Arabic</option>
                       <option value="Cairo">Cairo</option>
                       <option value="Arial">Arial</option>
@@ -867,14 +872,56 @@ export default function PlatformDocumentSettingsPage() {
                 </section>
                 <section hidden={activeTypographySection !== "signature"} className="space-y-3 rounded-lg bg-muted/30 p-3">
                   <h3 className="font-medium">التوقيع</h3>
-                  <label className="block space-y-1 text-sm"><span>نوع الخط</span><select value={values.signatureFontFamily} onChange={event => updateValue("signatureFontFamily", event.target.value as SettingsForm["signatureFontFamily"])} className="w-full rounded-lg border bg-background px-3 py-2"><option value="Amiri">Amiri — للوثائق الرسمية</option><option value="IBM Plex Sans Arabic">IBM Plex Sans Arabic</option><option value="Cairo">Cairo</option><option value="Arial">Arial</option><option value="Tahoma">Tahoma</option><option value="Traditional Arabic">Traditional Arabic</option><option value="Times New Roman">Times New Roman</option></select></label>
+                  <label className="block space-y-1 text-sm">
+                    <span>نوع الخط</span>
+                    <select
+                      value={values.signatureFontFamily}
+                      onChange={event =>
+                        updateValue(
+                          "signatureFontFamily",
+                          event.target.value as SettingsForm["signatureFontFamily"]
+                        )
+                      }
+                      className="w-full rounded-lg border bg-background px-3 py-2"
+                    >
+                      <option value="Amiri">Amiri — خط النسخ</option>
+                      <option value="Aref Ruqaa">Aref Ruqaa — خط الرقعة</option>
+                      <option value="IBM Plex Sans Arabic">IBM Plex Sans Arabic</option>
+                      <option value="Cairo">Cairo</option>
+                      <option value="Arial">Arial</option>
+                      <option value="Tahoma">Tahoma</option>
+                      <option value="Traditional Arabic">Traditional Arabic</option>
+                      <option value="Times New Roman">Times New Roman</option>
+                    </select>
+                  </label>
                   <label className="block space-y-1 text-sm"><span className="flex justify-between"><span>حجم الخط</span><output>{values.signatureFontSizePt} نقطة</output></span><input type="range" min={MIN_SIGNATURE_FONT_SIZE_PT} max={MAX_SIGNATURE_FONT_SIZE_PT} step={1} value={values.signatureFontSizePt} onChange={event => updateValue("signatureFontSizePt", Number(event.target.value))} className="w-full accent-primary" /></label>
                   <label className="block space-y-1 text-sm"><span>سماكة الخط</span><select value={values.signatureFontWeight} onChange={event => updateValue("signatureFontWeight", Number(event.target.value) as SettingsForm["signatureFontWeight"])} className="w-full rounded-lg border bg-background px-3 py-2"><option value={400}>عادي</option><option value={500}>متوسط</option><option value={600}>شبه عريض</option><option value={700}>عريض</option><option value={800}>عريض جداً</option></select></label>
                   <label className="flex items-center justify-between gap-3 text-sm"><span>لون الخط</span><input type="color" value={values.signatureFontColor} onChange={event => updateValue("signatureFontColor", event.target.value)} aria-label="لون خط التوقيع" className="h-10 w-16 cursor-pointer rounded border bg-background p-1" /></label>
                 </section>
                 <section hidden={activeTypographySection !== "header"} className="space-y-3 rounded-lg bg-muted/30 p-3">
                   <h3 className="font-medium">رأس الصفحة</h3>
-                  <label className="block space-y-1 text-sm"><span>نوع الخط</span><select value={values.headerFontFamily} onChange={event => updateValue("headerFontFamily", event.target.value as SettingsForm["headerFontFamily"])} className="w-full rounded-lg border bg-background px-3 py-2"><option value="Amiri">Amiri — للوثائق الرسمية</option><option value="IBM Plex Sans Arabic">IBM Plex Sans Arabic</option><option value="Cairo">Cairo</option><option value="Arial">Arial</option><option value="Tahoma">Tahoma</option><option value="Traditional Arabic">Traditional Arabic</option><option value="Times New Roman">Times New Roman</option></select></label>
+                  <label className="block space-y-1 text-sm">
+                    <span>نوع الخط</span>
+                    <select
+                      value={values.headerFontFamily}
+                      onChange={event =>
+                        updateValue(
+                          "headerFontFamily",
+                          event.target.value as SettingsForm["headerFontFamily"]
+                        )
+                      }
+                      className="w-full rounded-lg border bg-background px-3 py-2"
+                    >
+                      <option value="Amiri">Amiri — خط النسخ</option>
+                      <option value="Aref Ruqaa">Aref Ruqaa — خط الرقعة</option>
+                      <option value="IBM Plex Sans Arabic">IBM Plex Sans Arabic</option>
+                      <option value="Cairo">Cairo</option>
+                      <option value="Arial">Arial</option>
+                      <option value="Tahoma">Tahoma</option>
+                      <option value="Traditional Arabic">Traditional Arabic</option>
+                      <option value="Times New Roman">Times New Roman</option>
+                    </select>
+                  </label>
                   <label className="block space-y-1 text-sm"><span className="flex justify-between"><span>حجم الخط</span><output>{values.headerFontSizePt} نقطة</output></span><input type="range" min={MIN_HEADER_FONT_SIZE_PT} max={MAX_HEADER_FONT_SIZE_PT} step={1} value={values.headerFontSizePt} onChange={event => updateValue("headerFontSizePt", Number(event.target.value))} className="w-full accent-primary" /></label>
                   <label className="block space-y-1 text-sm"><span>سماكة الخط</span><select value={values.headerFontWeight} onChange={event => updateValue("headerFontWeight", Number(event.target.value) as SettingsForm["headerFontWeight"])} className="w-full rounded-lg border bg-background px-3 py-2"><option value={400}>عادي</option><option value={500}>متوسط</option><option value={600}>شبه عريض</option><option value={700}>عريض</option><option value={800}>عريض جداً</option></select></label>
                   <label className="flex items-center justify-between gap-3 text-sm"><span>لون الخط</span><input type="color" value={values.headerFontColor} onChange={event => updateValue("headerFontColor", event.target.value)} aria-label="لون خط رأس الصفحة" className="h-10 w-16 cursor-pointer rounded border bg-background p-1" /></label>

@@ -923,7 +923,7 @@ export const appwriteSchema: SchemaTable[] = [
         type: "string",
         size: 32,
         required: false,
-        default: "Arial",
+        default: "Cairo",
       },
       {
         key: "documentFontSizePt",
@@ -951,7 +951,7 @@ export const appwriteSchema: SchemaTable[] = [
         type: "string",
         size: 32,
         required: false,
-        default: "Arial",
+        default: "Cairo",
       },
       {
         key: "recipientFontSizePt",
@@ -979,7 +979,7 @@ export const appwriteSchema: SchemaTable[] = [
         type: "string",
         size: 32,
         required: false,
-        default: "Arial",
+        default: "Cairo",
       },
       {
         key: "signatureFontSizePt",
@@ -1007,7 +1007,7 @@ export const appwriteSchema: SchemaTable[] = [
         type: "string",
         size: 32,
         required: false,
-        default: "Arial",
+        default: "Cairo",
       },
       {
         key: "headerFontSizePt",
