@@ -184,11 +184,9 @@ describe("Document Studio paragraph alignment", () => {
       preview?.props.children
     ) as ReactElement<{ style?: { textAlign?: string } }>[];
 
-    expect(paragraphs.map(paragraph => paragraph.props.style?.textAlign)).toEqual([
-      "justify",
-      "right",
-      "right",
-    ]);
+    expect(
+      paragraphs.map(paragraph => paragraph.props.style?.textAlign)
+    ).toEqual(["justify", "right", "right"]);
   });
 });
 
