@@ -1084,7 +1084,9 @@
   overflow-wrap: anywhere;
 }
 
-.document-page-aware-input p:not([data-text-align]):not([data-block-type="heading"]) {
+.document-page-aware-input p:not([data-text-align]):not(
+    [data-block-type="heading"]
+  ) {
   text-align: justify;
 }
 
