@@ -12,6 +12,8 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout
@@ -33,10 +35,16 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Generate safe Axios lockfile update
+      - name: Generate and commit safe Axios lockfile update
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           pnpm add -w axios@^1.22.0
-          git diff -- package.json pnpm-lock.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json pnpm-lock.yaml
+          git commit -m "fix(deps): upgrade axios to 1.22.0"
+          git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${{ github.event.pull_request.head.ref }}"
 
       - name: Check browser preview test formatting
         run: pnpm exec prettier --check client/src/features/document-library/filePreview.browser.test.ts
