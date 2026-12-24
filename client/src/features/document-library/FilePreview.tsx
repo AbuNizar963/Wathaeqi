@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.mjs?url";
 import {
   ChevronLeft,
@@ -12,7 +19,22 @@ import { fileKind } from "./types";
 import { calculatePdfPreviewScale } from "./pdfPreviewSizing";
 import { appwriteApiUrl } from "@/lib/appwriteApi";
 import { getSessionToken } from "@/lib/sessionToken";
-import InternalWordEditor from "@/features/document-studio/InternalWordEditor";
+
+const InternalWordEditor = lazy(
+  () => import("@/features/document-studio/InternalWordEditor")
+);
+
+function WordEditorLoading() {
+  return (
+    <div
+      className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground"
+      role="status"
+      aria-live="polite"
+    >
+      <Loader2 className="size-4 animate-spin" /> جارٍ تحميل محرر Word…
+    </div>
+  );
+}
 
 export default function FilePreview({
   url,
@@ -331,79 +353,86 @@ export default function FilePreview({
         dir="rtl"
       >
         <div ref={previewStageRef} className="document-word-preview-stage">
-          <InternalWordEditor
-            src={internalEditorSource}
-            fileName={fileName}
-            author="Wathaeqi"
-            readOnly={internalEditorReadOnly}
-            className={`document-word-editor-host ${
-              internalEditorReadOnly
-                ? "document-word-editor-host--preview"
-                : "document-word-editor-host--editing"
-            } bg-slate-200`}
-            fitPageToViewport
-            onOpened={updateEditTogglePosition}
-            onError={editorError =>
-              setInternalEditorError(
-                editorError instanceof Error
-                  ? editorError.message
-                  : "تعذر فتح ملف Word داخل المحرر."
-              )
-            }
-            onSave={async bytes => {
-              if (internalEditorSaveInFlightRef.current) return false;
-              if (!documentId) {
-                setInternalEditorError("لا يمكن حفظ الملف دون معرّف الوثيقة.");
-                return false;
-              }
-              if (
-                !window.confirm(
-                  `سيتم استبدال الملف الأصلي «${fileName}» بالنسخة المعدّلة داخل مستودع وثائقي. هل تريد المتابعة؟`
-                )
-              ) {
-                return false;
-              }
-
-              internalEditorSaveInFlightRef.current = true;
-              setInternalEditorSaving(true);
-              setInternalEditorError(null);
-              setInternalEditorSuccess(null);
-              try {
-                const token = getSessionToken();
-                const response = await fetch(
-                  appwriteApiUrl(`/api/documents/${documentId}/file`),
-                  {
-                    method: "PUT",
-                    headers: {
-                      "Content-Type": "application/octet-stream",
-                      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-                    },
-                    body: new Uint8Array(bytes),
-                  }
-                );
-                if (!response.ok) {
-                  const payload = (await response.json().catch(() => null)) as {
-                    error?: string;
-                  } | null;
-                  throw new Error(payload?.error || "تعذر حفظ الملف المعدّل.");
-                }
-                setInternalEditorSuccess(
-                  "تم حفظ النسخة المعدّلة واستبدال الملف الأصلي بنجاح."
-                );
-                return true;
-              } catch (saveError) {
+          <Suspense fallback={<WordEditorLoading />}>
+            <InternalWordEditor
+              src={internalEditorSource}
+              fileName={fileName}
+              author="Wathaeqi"
+              readOnly={internalEditorReadOnly}
+              className={`document-word-editor-host ${
+                internalEditorReadOnly
+                  ? "document-word-editor-host--preview"
+                  : "document-word-editor-host--editing"
+              } bg-slate-200`}
+              fitPageToViewport
+              onOpened={updateEditTogglePosition}
+              onError={editorError =>
                 setInternalEditorError(
-                  saveError instanceof Error
-                    ? saveError.message
-                    : "تعذر حفظ الملف المعدّل."
-                );
-                return false;
-              } finally {
-                internalEditorSaveInFlightRef.current = false;
-                setInternalEditorSaving(false);
+                  editorError instanceof Error
+                    ? editorError.message
+                    : "تعذر فتح ملف Word داخل المحرر."
+                )
               }
-            }}
-          />
+              onSave={async bytes => {
+                if (internalEditorSaveInFlightRef.current) return false;
+                if (!documentId) {
+                  setInternalEditorError(
+                    "لا يمكن حفظ الملف دون معرّف الوثيقة."
+                  );
+                  return false;
+                }
+                if (
+                  !window.confirm(
+                    `سيتم استبدال الملف الأصلي «${fileName}» بالنسخة المعدّلة داخل مستودع وثائقي. هل تريد المتابعة؟`
+                  )
+                ) {
+                  return false;
+                }
+
+                internalEditorSaveInFlightRef.current = true;
+                setInternalEditorSaving(true);
+                setInternalEditorError(null);
+                setInternalEditorSuccess(null);
+                try {
+                  const token = getSessionToken();
+                  const response = await fetch(
+                    appwriteApiUrl(`/api/documents/${documentId}/file`),
+                    {
+                      method: "PUT",
+                      headers: {
+                        "Content-Type": "application/octet-stream",
+                        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                      },
+                      body: new Uint8Array(bytes),
+                    }
+                  );
+                  if (!response.ok) {
+                    const responseBody = await response
+                      .json()
+                      .catch(() => null);
+                    const payload = responseBody as { error?: string } | null;
+                    throw new Error(
+                      payload?.error || "تعذر حفظ الملف المعدّل."
+                    );
+                  }
+                  setInternalEditorSuccess(
+                    "تم حفظ النسخة المعدّلة واستبدال الملف الأصلي بنجاح."
+                  );
+                  return true;
+                } catch (saveError) {
+                  setInternalEditorError(
+                    saveError instanceof Error
+                      ? saveError.message
+                      : "تعذر حفظ الملف المعدّل."
+                  );
+                  return false;
+                } finally {
+                  internalEditorSaveInFlightRef.current = false;
+                  setInternalEditorSaving(false);
+                }
+              }}
+            />
+          </Suspense>
           {documentId ? (
             <button
               type="button"
