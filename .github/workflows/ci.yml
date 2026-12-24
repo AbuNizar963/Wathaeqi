@@ -33,6 +33,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Generate safe Axios lockfile update
+        run: |
+          pnpm add axios@^1.22.0
+          git diff -- package.json pnpm-lock.yaml
+
       - name: Check browser preview test formatting
         run: pnpm exec prettier --check client/src/features/document-library/filePreview.browser.test.ts
 
