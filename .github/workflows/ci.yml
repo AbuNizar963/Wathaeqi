@@ -35,7 +35,7 @@ jobs:
 
       - name: Generate safe Axios lockfile update
         run: |
-          pnpm add axios@^1.22.0
+          pnpm add -w axios@^1.22.0
           git diff -- package.json pnpm-lock.yaml
 
       - name: Check browser preview test formatting
