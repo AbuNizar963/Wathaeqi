@@ -1976,17 +1976,21 @@ export default function DocumentStudioPage() {
                             >
                               {DOCUMENT_LINE_SPACING_OPTIONS.map(spacing => (
                                 <option key={spacing} value={spacing}>
-                                  {spacing === 1 ? "مفرد (1.0)" :
-                                    spacing === 1.15 ? "افتراضي (1.15)" :
-                                      spacing === 1.5 ? "1.5 سطر" :
-                                        spacing === 2 ? "مزدوج (2.0)" :
-                                          String(spacing) + " سطر"}
+                                  {spacing === 1
+                                    ? "مفرد (1.0)"
+                                    : spacing === 1.15
+                                      ? "افتراضي (1.15)"
+                                      : spacing === 1.5
+                                        ? "1.5 سطر"
+                                        : spacing === 2
+                                          ? "مزدوج (2.0)"
+                                          : String(spacing) + " سطر"}
                                 </option>
                               ))}
                             </select>
                             <p className="text-xs text-muted-foreground">
-                              يطبق على هذه الوثيقة فقط، ولا يغيّر التباعد الافتراضي
-                              في إعدادات المنصة.
+                              يطبق على هذه الوثيقة فقط، ولا يغيّر التباعد
+                              الافتراضي في إعدادات المنصة.
                             </p>
                           </div>
                         ) : null}
