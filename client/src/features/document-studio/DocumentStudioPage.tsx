@@ -797,8 +797,7 @@ export default function DocumentStudioPage() {
       }
       const baseName = (selectedDocument.title || "وثيقة")
         .replace(/[\\/:*?"<>|]+/g, "-")
-        .trim();
-      const page = documentPageRef.current;
+        .trim();      const page = documentPageRef.current;
       await downloadOperation.run(options =>
         downloadA4PageAsPng(page, `${baseName || "وثيقة"}.png`, options)
       );
@@ -1543,7 +1542,7 @@ export default function DocumentStudioPage() {
                   );
                 })}
               </nav>
-          ) : null}
+            ) : null}
 
           <div
             className={`document-studio-workspace-grid grid grid-cols-1 gap-4 ${
@@ -1597,8 +1596,7 @@ export default function DocumentStudioPage() {
               </Card>
 
               {activeTab === "templates" ? (
-                <Card className="space-y-2 p-3">
-                  <div className="flex items-center justify-between">
+                <Card className="space-y-2 p-3">                  <div className="flex items-center justify-between">
                     <h2 className="font-semibold">مكتبة النماذج</h2>
                     <Badge variant="secondary">{visibleTemplates.length}</Badge>
                   </div>
@@ -2397,8 +2395,7 @@ export default function DocumentStudioPage() {
                             <Input
                               type="number"
                               min={8}
-                              max={36}
-                              value={
+                              max={36}                              value={
                                 documentTypography[
                                   typographySectionConfig.size as keyof DocumentTypographySettings
                                 ] as number
