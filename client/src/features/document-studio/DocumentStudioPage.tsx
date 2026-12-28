@@ -1054,6 +1054,7 @@ export default function DocumentStudioPage() {
       effectiveTypography.documentFontSizePt
     ),
     fontWeight: effectiveTypography.documentFontWeight,
+    lineHeight: documentRenderSettings.documentLineSpacing,
     color: effectiveTypography.documentFontColor,
   };
   // prettier-ignore
