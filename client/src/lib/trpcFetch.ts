@@ -5,6 +5,21 @@ export const LOGIN_REQUEST_TIMEOUT_MS = 30_000;
 const READ_RETRY_DELAYS_MS = [250, 750] as const;
 const RETRYABLE_HTTP_STATUSES = new Set([502, 503, 504]);
 
+/** Return true only for failures that can reasonably recover on retry. */
+export function isTransientApiError(error: unknown): boolean {
+  if (error instanceof TypeError) return true;
+  if (!error || typeof error !== "object") return false;
+
+  const data = (error as { data?: unknown }).data;
+  if (!data || typeof data !== "object") return false;
+
+  const status = (data as { httpStatus?: unknown }).httpStatus;
+  return (
+    typeof status === "number" &&
+    [408, 429, 502, 503, 504].includes(status)
+  );
+}
+
 function isRetryableNetworkError(error: unknown): boolean {
   return error instanceof TypeError;
 }

@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { clearSessionToken, setSessionToken } from "./sessionToken";
-import { fetchWithSession, LOGIN_REQUEST_TIMEOUT_MS } from "./trpcFetch";
+import {
+  fetchWithSession,
+  isTransientApiError,
+  LOGIN_REQUEST_TIMEOUT_MS,
+} from "./trpcFetch";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -33,6 +37,14 @@ describe("fetchWithSession", () => {
     expect(new Headers(init?.headers).get("Authorization")).toBe(
       "Bearer signed-session-token"
     );
+  });
+
+  it("classifies only transient API failures as retryable", () => {
+    expect(isTransientApiError(new TypeError("Failed to fetch"))).toBe(true);
+    expect(isTransientApiError({ data: { httpStatus: 503 } })).toBe(true);
+    expect(isTransientApiError({ data: { httpStatus: 429 } })).toBe(true);
+    expect(isTransientApiError({ data: { httpStatus: 400 } })).toBe(false);
+    expect(isTransientApiError(new Error("Validation failed"))).toBe(false);
   });
 
   it("retries transient GET network failures with a bounded delay", async () => {

@@ -4,7 +4,7 @@ import { httpBatchLink } from "@trpc/client";
 import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import { appwriteApiUrl } from "@/lib/appwriteApi";
-import { fetchWithSession } from "@/lib/trpcFetch";
+import { fetchWithSession, isTransientApiError } from "@/lib/trpcFetch";
 import App from "./App";
 import { initializeAnalytics } from "./analytics";
 import "./index.css";
@@ -19,7 +19,8 @@ const queryClient = new QueryClient({
     queries: {
       refetchInterval: LIVE_QUERY_REFRESH_INTERVAL_MS,
       refetchIntervalInBackground: false,
-      retry: 1,
+      retry: (failureCount, error) =>
+        failureCount < 1 && isTransientApiError(error),
       retryDelay: attemptIndex => Math.min(1_000 * 2 ** attemptIndex, 4_000),
       refetchOnWindowFocus: true,
       refetchOnReconnect: true,

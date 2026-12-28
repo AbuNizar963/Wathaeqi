@@ -65,6 +65,7 @@ import { normalizePlatformDocumentSettings } from "../platform-settings/normaliz
 import { signedFileQueryOptions } from "../document-library/signedFileQueryOptions";
 import DocumentOperationProgress from "../document-progress/DocumentOperationProgress";
 import { useDocumentProgress } from "../document-progress/useDocumentProgress";
+import { getDocumentOperationErrorNotice } from "./documentOperationError";
 import { useIsMobile } from "@/hooks/useMobile";
 import DocumentEditor from "./DocumentEditor";
 import { pointsToCssMillimeters } from "./documentTypography";
@@ -110,6 +111,16 @@ const DocumentStudioPrintDialog = lazy(
   () => import("./DocumentStudioPrintDialog")
 );
 const DocumentVersionHistory = lazy(() => import("./DocumentVersionHistory"));
+
+function notifyDocumentOperationError(error: unknown): void {
+  const notice = getDocumentOperationErrorNotice(error);
+  toast.error(
+    notice.title,
+    notice.description
+      ? { description: notice.description, duration: 12_000 }
+      : undefined
+  );
+}
 
 type StudioTab = WorkspaceTab;
 
@@ -488,7 +499,7 @@ export default function DocumentStudioPage() {
 
   const recordDocumentPrintMutation =
     trpc.documentStudio.recordPrint.useMutation({
-      onError: error => toast.error(error.message),
+      onError: notifyDocumentOperationError,
     });
 
   const createDocumentMutation = trpc.documentStudio.createDocument.useMutation(
@@ -501,7 +512,7 @@ export default function DocumentStudioPage() {
         setDocumentTypography(saved.documentTypography ?? null);
         toast.success("تم حفظ الوثيقة");
       },
-      onError: error => toast.error(error.message),
+      onError: notifyDocumentOperationError,
     }
   );
 
@@ -529,7 +540,7 @@ export default function DocumentStudioPage() {
         setPreviewMode(false);
         toast.success("تم تحديث الوثيقة");
       },
-      onError: error => toast.error(error.message),
+      onError: notifyDocumentOperationError,
     }
   );
 
@@ -562,7 +573,7 @@ export default function DocumentStudioPage() {
           );
         }
       },
-      onError: error => toast.error(error.message),
+      onError: notifyDocumentOperationError,
     });
 
   const createTemplateMutation = trpc.documentStudio.createTemplate.useMutation(
@@ -579,7 +590,7 @@ export default function DocumentStudioPage() {
           );
         }
       },
-      onError: error => toast.error(error.message),
+      onError: notifyDocumentOperationError,
     }
   );
 
@@ -597,7 +608,7 @@ export default function DocumentStudioPage() {
           );
         }
       },
-      onError: error => toast.error(error.message),
+      onError: notifyDocumentOperationError,
     }
   );
 
@@ -616,7 +627,7 @@ export default function DocumentStudioPage() {
         );
       }
     },
-    onError: error => toast.error(error.message),
+    onError: notifyDocumentOperationError,
   });
 
   const archiveDocumentMutation =
@@ -630,7 +641,7 @@ export default function DocumentStudioPage() {
           toast.warning("تمت الأرشفة، لكن تعذر تسجيل العملية في سجل الحركات");
         }
       },
-      onError: error => toast.error(error.message),
+      onError: notifyDocumentOperationError,
     });
 
   const deleteDocumentMutation = trpc.documentStudio.deleteDocument.useMutation(
@@ -648,7 +659,7 @@ export default function DocumentStudioPage() {
           toast.warning("تم الحذف، لكن تعذر تسجيل العملية في سجل الحركات.");
         }
       },
-      onError: error => toast.error(error.message),
+      onError: notifyDocumentOperationError,
     }
   );
 
@@ -665,7 +676,7 @@ export default function DocumentStudioPage() {
           );
         }
       },
-      onError: error => toast.error(error.message),
+      onError: notifyDocumentOperationError,
     });
 
   function startNewDocument() {
