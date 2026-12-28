@@ -934,6 +934,14 @@ export const appwriteSchema: SchemaTable[] = [
         default: 12,
       },
       {
+        key: "documentLineSpacing",
+        type: "double",
+        required: false,
+        min: 1,
+        max: 3,
+        default: 1.15,
+      },
+      {
         key: "documentFontWeight",
         type: "integer",
         required: false,
