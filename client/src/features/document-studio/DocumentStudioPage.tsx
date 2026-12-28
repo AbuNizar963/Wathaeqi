@@ -1126,7 +1126,9 @@ export default function DocumentStudioPage() {
         </div>
       ) : null}
       <div
-        className={`document-page-header document-studio-header document-studio-no-print ${previewMode && selectedDocument ? "hidden" : ""}`}
+        className={`document-page-header document-studio-header document-studio-no-print ${
+          previewMode && selectedDocument ? "hidden" : ""
+        }`}
       >
         <div className="document-studio-heading">
           <p className="document-section-label mb-1">وثائقي · إدارة الوثائق</p>
@@ -1995,7 +1997,11 @@ export default function DocumentStudioPage() {
                     previewMode ? "is-preview-mode" : ""
                   }`}
                 >
-                  <div className={`document-studio-editor-heading flex flex-wrap items-center justify-between gap-2 document-studio-no-print ${previewMode ? "hidden" : ""}`}>
+                  <div
+                    className={`document-studio-editor-heading flex flex-wrap items-center justify-between gap-2 document-studio-no-print ${
+                      previewMode ? "hidden" : ""
+                    }`}
+                  >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h2 className="text-lg font-semibold">
@@ -2027,7 +2033,11 @@ export default function DocumentStudioPage() {
                           <span
                             role="status"
                             aria-live="polite"
-                            className={`text-xs ${hasUnsavedDocumentChanges ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground"}`}
+                            className={`text-xs ${
+                              hasUnsavedDocumentChanges
+                                ? "text-amber-700 dark:text-amber-300"
+                                : "text-muted-foreground"
+                            }`}
                           >
                             {isSavingDocument
                               ? "جارٍ الحفظ..."
@@ -2764,7 +2774,9 @@ export default function DocumentStudioPage() {
                         type="button"
                         variant="outline"
                         className="min-h-12 gap-2"
-                        disabled={!selectedDocument || Boolean(selectedDocument.file && !importedFileUrlQuery.data?.url)}
+                        disabled={Boolean(
+                          selectedDocument.file && !importedFileUrlQuery.data?.url
+                        )}
                         onClick={downloadSelectedDocument}
                       >
                         <Download className="h-4 w-4" />
