@@ -390,15 +390,12 @@ assert(
 );
 
 assert(
-  documentStudio.includes('window.matchMedia("(max-width: 767px)").matches') &&
-    documentStudio.includes("العودة إلى قائمة الوثائق") &&
-    documentStudio.includes("document-preview-actions") &&
-    /\.document-preview-actions\s*\{[^}]*position:\s*static/s.test(
-      globalStyles
-    ) &&
-    !/\.document-preview-actions\s*\{[^}]*position:\s*fixed/s.test(
-      globalStyles
-    ) &&
+  documentStudio.includes('data-testid="document-preview-actions"') &&
+    documentStudio.includes('aria-label="إجراءات الوثيقة"') &&
+    globalStyles.includes("@media (max-width: 767px)") &&
+    globalStyles.includes(".document-preview-actions {") &&
+    globalStyles.includes("position: static;") &&
+    !globalStyles.includes("position: fixed;") &&
     globalStyles.includes("padding-bottom: 1rem;"),
   "Mobile document preview actions must remain in normal page flow and never cover settings or content."
 );
