@@ -52,14 +52,10 @@ export default function DocumentVersionHistory({
                 : errorMessage
                   ? "غير متاح"
                   : expanded
-                    ? `${versions.length} نسخة`
+                    ? versions.length
                     : "مطوي"}
             </Badge>
           </div>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            تُحفظ التعديلات الفعلية فقط؛ الإصدار الرسمي حالة مستقلة عن سجل
-            النسخ.
-          </p>
         </div>
         <Button
           type="button"
