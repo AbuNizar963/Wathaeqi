@@ -30,8 +30,12 @@ import type { OfficialDocument } from "../../../../shared/documentStudio";
 type StatusFilter = "all" | "draft" | "issued" | "archived";
 type SortOrder = "updated-desc" | "updated-asc" | "title-asc";
 
+type DocumentLibraryItem = Omit<OfficialDocument, "file"> & {
+  file: Omit<NonNullable<OfficialDocument["file"]>, "storageKey"> | null;
+};
+
 type Props = {
-  documents: OfficialDocument[];
+  documents: DocumentLibraryItem[];
   search: string;
   onSearchChange: (value: string) => void;
   status: StatusFilter;
@@ -41,8 +45,8 @@ type Props = {
   onRetry: () => void;
   onCreate: () => void;
   onUpload: () => void;
-  onOpenDocument: (document: OfficialDocument) => void;
-  onEditDocument: (document: OfficialDocument) => void;
+  onOpenDocument: (document: DocumentLibraryItem) => void;
+  onEditDocument: (document: DocumentLibraryItem) => void;
 };
 
 const CATEGORIES: Record<string, string> = {
@@ -99,7 +103,7 @@ function formatDocumentDate(value: string): string {
   }).format(date);
 }
 
-function getFilePresentation(document: OfficialDocument) {
+function getFilePresentation(document: DocumentLibraryItem) {
   const fileName = document.file?.fileName ?? "";
   const extension = fileName.includes(".")
     ? (fileName.split(".").pop()?.trim().toLowerCase() ?? "")
