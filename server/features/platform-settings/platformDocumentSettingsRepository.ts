@@ -16,6 +16,7 @@ import {
   MAX_FRAME_WIDTH_PT,
   DOCUMENT_FONT_FAMILIES,
   DOCUMENT_FONT_WEIGHTS,
+  DOCUMENT_LINE_SPACING_OPTIONS,
   MIN_DOCUMENT_FONT_SIZE_PT,
   MAX_DOCUMENT_FONT_SIZE_PT,
   MIN_RECIPIENT_FONT_SIZE_PT,
@@ -100,6 +101,7 @@ const SETTINGS_DATA_KEYS = [
   "documentFontFamily",
   "documentFontSizePt",
   "documentFontWeight",
+  "documentLineSpacing",
   "documentFontColor",
   "recipientFontFamily",
   "recipientFontSizePt",
@@ -280,6 +282,11 @@ function mapPlatformDocumentSettings(
       row.documentFontWeight,
       DEFAULT_PLATFORM_DOCUMENT_SETTINGS.documentFontWeight
     ),
+    documentLineSpacing: DOCUMENT_LINE_SPACING_OPTIONS.includes(
+      Number(row.documentLineSpacing) as (typeof DOCUMENT_LINE_SPACING_OPTIONS)[number]
+    )
+      ? (Number(row.documentLineSpacing) as PlatformDocumentSettings["documentLineSpacing"])
+      : DEFAULT_PLATFORM_DOCUMENT_SETTINGS.documentLineSpacing,
     documentFontColor:
       typeof row.documentFontColor === "string" &&
       HEX_COLOR_PATTERN.test(row.documentFontColor)
