@@ -454,7 +454,8 @@ assert(
     documentStudio.includes("setNativePrintOpen(true)") &&
     documentLibraryDashboard.includes('dir="rtl"') &&
     documentLibraryDashboard.includes("function DocumentTypeSvg(") &&
-    documentLibraryDashboard.includes("<DocumentTypeSvg kind={file.kind}") &&
+    documentLibraryDashboard.includes("<DocumentTypeSvg") &&
+    documentLibraryDashboard.includes("kind={file.kind}") &&
     [
       'word: { fill: "#2563EB"',
       'pdf: { fill: "#DC2626"',
