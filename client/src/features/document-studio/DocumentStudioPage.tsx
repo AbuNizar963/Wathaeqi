@@ -2365,6 +2365,7 @@ export default function DocumentStudioPage() {
                       )}
                     </footer>
                   </ResponsiveA4Preview>
+                  </div>
                 )}
                 {previewMode && selectedDocument ? (
                   <div className="document-view-page-count document-studio-no-print" dir="rtl">
