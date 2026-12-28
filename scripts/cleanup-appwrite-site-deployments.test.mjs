@@ -13,14 +13,17 @@ test("retains the active deployment and the four newest ready backups", () => {
   const rows = [
     deployment("active", "2026-12-28T12:00:00Z", { activate: true }),
     ...Array.from({ length: 6 }, (_, index) =>
-      deployment(`backup-${index}`, `2026-12-${String(27 - index).padStart(2, "0")}T12:00:00Z`),
+      deployment(
+        `backup-${index}`,
+        `2026-12-${String(27 - index).padStart(2, "0")}T12:00:00Z`
+      )
     ),
   ];
   const plan = selectRetentionSet(rows, "active");
   assert.equal(plan.retainedIds.size, 5);
   assert.deepEqual(
-    plan.deletions.map((item) => item.$id),
-    ["backup-4", "backup-5"],
+    plan.deletions.map(item => item.$id),
+    ["backup-4", "backup-5"]
   );
 });
 
@@ -38,8 +41,12 @@ test("does not count failed or in-progress builds as backups", () => {
 
 test("fails closed if active deployment cannot be proven", () => {
   assert.throws(
-    () => selectRetentionSet([deployment("candidate", "2026-12-28T12:00:00Z")], "missing"),
-    /active deployment/,
+    () =>
+      selectRetentionSet(
+        [deployment("candidate", "2026-12-28T12:00:00Z")],
+        "missing"
+      ),
+    /active deployment/
   );
 });
 
@@ -47,9 +54,14 @@ test("fails closed if active deployment is not ready", () => {
   assert.throws(
     () =>
       selectRetentionSet(
-        [deployment("active", "2026-12-28T12:00:00Z", { activate: true, status: "building" })],
-        "active",
+        [
+          deployment("active", "2026-12-28T12:00:00Z", {
+            activate: true,
+            status: "building",
+          }),
+        ],
+        "active"
       ),
-    /not in ready state/,
+    /not in ready state/
   );
 });
