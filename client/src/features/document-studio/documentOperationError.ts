@@ -3,9 +3,6 @@ export type DocumentOperationErrorNotice = {
   description?: string;
 };
 
-/**
- * Produce a safe, actionable notice without implying a mutation was rolled back.
- */
 export function getDocumentOperationErrorNotice(
   error: unknown
 ): DocumentOperationErrorNotice {
