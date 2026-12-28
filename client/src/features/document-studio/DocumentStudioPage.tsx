@@ -1096,14 +1096,20 @@ export default function DocumentStudioPage() {
       {activeTab === "templates" && !selectedDocument ? (
         <div className="document-page-header document-studio-header document-studio-no-print">
           <div className="document-studio-heading">
-            <p className="document-section-label mb-1">وثائقي · مكتبة النماذج</p>
+            <p className="document-section-label mb-1">
+              وثائقي · مكتبة النماذج
+            </p>
             <h1 className="text-2xl font-bold text-foreground">النماذج</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               إدارة النماذج الرسمية وحقولها دون التأثير في سجل الوثائق.
             </p>
           </div>
           <div className="document-studio-controls">
-            <Button size="sm" variant="outline" onClick={() => selectWorkspaceTab("documents")}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => selectWorkspaceTab("documents")}
+            >
               <FolderOpen className="ml-2 h-4 w-4" />
               العودة إلى الوثائق
             </Button>
