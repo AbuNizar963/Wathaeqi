@@ -1553,7 +1553,10 @@ export default function DocumentStudioPage() {
                 } ${previewFullscreen ? "document-view-fullscreen" : ""}`}
               >
                 {previewMode && selectedDocument ? (
-                  <div className="document-view-topbar document-studio-no-print" dir="rtl">
+                  <div
+                    className="document-view-topbar document-studio-no-print"
+                    dir="rtl"
+                  >
                     <Button
                       type="button"
                       variant="outline"
@@ -1562,7 +1565,11 @@ export default function DocumentStudioPage() {
                       onClick={() => {
                         setSelectedDocumentId(null);
                         setPreviewMode(false);
-                        setLocation(activeTab === "archive" ? "/documents?tab=archive" : "/documents");
+                        setLocation(
+                          activeTab === "archive"
+                            ? "/documents?tab=archive"
+                            : "/documents"
+                        );
                       }}
                     >
                       رجوع <span aria-hidden="true">←</span>
@@ -1585,7 +1592,11 @@ export default function DocumentStudioPage() {
                     </div>
                   </div>
                 ) : null}
-                <div className={`document-studio-editor-heading document-view-heading flex flex-wrap items-center justify-between gap-2 document-studio-no-print ${previewMode ? "document-view-heading-preview" : ""}`}>
+                <div
+                  className={`document-studio-editor-heading document-view-heading flex flex-wrap items-center justify-between gap-2 document-studio-no-print ${
+                    previewMode ? "document-view-heading-preview" : ""
+                  }`}
+                >
                   <div className="flex min-w-0 items-center gap-3">
                     {selectedDocument && !previewMode ? (
                       <Button
@@ -1661,7 +1672,8 @@ export default function DocumentStudioPage() {
                       {previewMode && selectedDocument ? (
                         <div className="document-view-metadata" dir="rtl">
                           <span>
-                            النوع: <b dir="ltr">{documentFileType(selectedDocument)}</b>
+                            النوع:{" "}
+                            <b dir="ltr">{documentFileType(selectedDocument)}</b>
                           </span>
                           <i aria-hidden="true">•</i>
                           <span>
@@ -1674,7 +1686,11 @@ export default function DocumentStudioPage() {
                           <i aria-hidden="true">•</i>
                           <span>
                             آخر تحديث:{" "}
-                            <b>{formatDocumentMetadataDate(selectedDocument.updatedAt)}</b>
+                            <b>
+                              {formatDocumentMetadataDate(
+                                selectedDocument.updatedAt
+                              )}
+                            </b>
                           </span>
                         </div>
                       ) : null}
@@ -2214,7 +2230,9 @@ export default function DocumentStudioPage() {
                 </div>
 
                 {selectedDocument?.file ? (
-                  <section className="document-studio-imported-preview document-view-preview-panel space-y-3 rounded-lg border p-3">
+                  <section
+                    className="document-studio-imported-preview document-view-preview-panel space-y-3 rounded-lg border p-3"
+                  >
                     <div>
                       <h3 className="font-semibold">الملف المستورد</h3>
                       <p className="mt-1 text-xs text-muted-foreground">
@@ -2241,9 +2259,9 @@ export default function DocumentStudioPage() {
                 ) : (
                   <div className="document-view-preview-panel">
                     <ResponsiveA4Preview
-                    pageRef={documentPageRef}
-                    settings={documentRenderSettings}
-                  >
+                      pageRef={documentPageRef}
+                      settings={documentRenderSettings}
+                    >
                     <DocumentWatermark
                       logoUrl={logoUrl}
                       watermarkText={documentWatermarkText}
@@ -2361,8 +2379,17 @@ export default function DocumentStudioPage() {
                   </div>
                 )}
                 {previewMode && selectedDocument ? (
-                  <div className="document-view-page-count document-studio-no-print" dir="rtl">
-                    صفحة <bdi dir="ltr">1</bdi> من <bdi dir="ltr">{selectedDocument.file?.pageCount && selectedDocument.file.pageCount > 0 ? selectedDocument.file.pageCount : "1"}</bdi>
+                  <div
+                    className="document-view-page-count document-studio-no-print"
+                    dir="rtl"
+                  >
+                    صفحة <bdi dir="ltr">1</bdi> من{" "}
+                    <bdi dir="ltr">
+                      {selectedDocument.file?.pageCount &&
+                      selectedDocument.file.pageCount > 0
+                        ? selectedDocument.file.pageCount
+                        : "1"}
+                    </bdi>
                   </div>
                 ) : null}
                 {selectedDocument && platformDocumentSettings.isError ? (
