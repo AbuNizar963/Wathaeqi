@@ -3,6 +3,7 @@ import {
   DOCUMENT_DATE_FORMATS,
   DOCUMENT_FONT_FAMILIES,
   DOCUMENT_FONT_WEIGHTS,
+  DOCUMENT_LINE_SPACING_OPTIONS,
   HEX_COLOR_PATTERN,
   MIN_DOCUMENT_FONT_SIZE_PT,
   MAX_DOCUMENT_FONT_SIZE_PT,
@@ -251,6 +252,11 @@ export function normalizePlatformDocumentSettings(
       source.documentFontWeight,
       defaults.documentFontWeight
     ) as PlatformDocumentSettings["documentFontWeight"],
+    documentLineSpacing: DOCUMENT_LINE_SPACING_OPTIONS.includes(
+      source.documentLineSpacing as (typeof DOCUMENT_LINE_SPACING_OPTIONS)[number]
+    )
+      ? (source.documentLineSpacing as PlatformDocumentSettings["documentLineSpacing"])
+      : defaults.documentLineSpacing,
     documentFontColor: safeHexColor(
       source.documentFontColor,
       defaults.documentFontColor
