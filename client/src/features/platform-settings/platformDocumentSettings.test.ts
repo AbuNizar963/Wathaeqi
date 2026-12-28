@@ -261,13 +261,45 @@ describe("platform document settings UI normalization", () => {
     });
 
     expect(normalized.documentFontFamily).toBe("Cairo");
-    expect(normalized.documentFontSizePt).toBe(24);
+    expect(normalized.documentFontSizePt).toBe(40);
     expect(normalized.documentFontWeight).toBe(400);
     expect(normalized.documentFontColor).toBe("#0f172a");
     expect(normalized.recipientFontFamily).toBe("Arial");
     expect(normalized.recipientFontSizePt).toBe(9);
     expect(normalized.recipientFontWeight).toBe(700);
     expect(normalized.recipientFontColor).toBe("#123456");
+  });
+
+  it("preserves large document typography sizes up to 72 points", () => {
+    const normalized = normalizePlatformDocumentSettings({
+      documentFontSizePt: 40,
+      recipientFontSizePt: 48,
+      signatureFontSizePt: 56,
+      headerFontSizePt: 64,
+    });
+
+    expect(normalized).toMatchObject({
+      documentFontSizePt: 40,
+      recipientFontSizePt: 48,
+      signatureFontSizePt: 56,
+      headerFontSizePt: 64,
+    });
+  });
+
+  it("clamps all document typography sizes to the supported 72-point maximum", () => {
+    const normalized = normalizePlatformDocumentSettings({
+      documentFontSizePt: 100,
+      recipientFontSizePt: 100,
+      signatureFontSizePt: 100,
+      headerFontSizePt: 100,
+    });
+
+    expect(normalized).toMatchObject({
+      documentFontSizePt: 72,
+      recipientFontSizePt: 72,
+      signatureFontSizePt: 72,
+      headerFontSizePt: 72,
+    });
   });
 
   it("uses the default date format when a saved value is unsupported", () => {

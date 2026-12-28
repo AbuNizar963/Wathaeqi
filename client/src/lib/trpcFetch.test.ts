@@ -35,6 +35,55 @@ describe("fetchWithSession", () => {
     );
   });
 
+  it("retries transient GET network failures with a bounded delay", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const request = fetchWithSession(
+      "https://api.example.test/api/trpc/auth.me"
+    );
+    await vi.advanceTimersByTimeAsync(250);
+    await expect(request).resolves.toMatchObject({ status: 200 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries transient gateway responses for GET requests", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response("temporarily unavailable", { status: 503 })
+      )
+      .mockResolvedValueOnce(new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const request = fetchWithSession(
+      "https://api.example.test/api/trpc/auth.me"
+    );
+    await vi.advanceTimersByTimeAsync(250);
+    await expect(request).resolves.toMatchObject({ status: 200 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("never retries POST mutations after a network failure", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValue(new TypeError("Failed to fetch"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      fetchWithSession(
+        "https://api.example.test/api/trpc/documentStudio.updateDocument",
+        { method: "POST", body: "{}" }
+      )
+    ).rejects.toThrow("Failed to fetch");
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
   it("aborts and reports a login request that exceeds its timeout", async () => {
     vi.useFakeTimers();
     const fetchMock = vi.fn(

@@ -930,7 +930,7 @@ export const appwriteSchema: SchemaTable[] = [
         type: "integer",
         required: false,
         min: 9,
-        max: 24,
+        max: 72,
         default: 12,
       },
       {
@@ -958,7 +958,7 @@ export const appwriteSchema: SchemaTable[] = [
         type: "integer",
         required: false,
         min: 9,
-        max: 24,
+        max: 72,
         default: 12,
       },
       {
@@ -986,7 +986,7 @@ export const appwriteSchema: SchemaTable[] = [
         type: "integer",
         required: false,
         min: 9,
-        max: 36,
+        max: 72,
         default: 12,
       },
       {
@@ -1014,7 +1014,7 @@ export const appwriteSchema: SchemaTable[] = [
         type: "integer",
         required: false,
         min: 8,
-        max: 30,
+        max: 72,
         default: 12,
       },
       {

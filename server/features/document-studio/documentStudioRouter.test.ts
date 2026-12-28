@@ -735,6 +735,42 @@ describe("document studio authorization and API", () => {
     );
   });
 
+  it("accepts document typography above 24 points up to 72 points", async () => {
+    const caller = documentStudioRouter.createCaller(context());
+    const documentTypography = {
+      documentFontFamily: "Cairo",
+      documentFontSizePt: 72,
+      documentFontWeight: 400,
+      documentFontColor: "#0f172a",
+      recipientFontFamily: "Cairo",
+      recipientFontSizePt: 64,
+      recipientFontWeight: 600,
+      recipientFontColor: "#0f172a",
+      signatureFontFamily: "Cairo",
+      signatureFontSizePt: 56,
+      signatureFontWeight: 600,
+      signatureFontColor: "#0f172a",
+      headerFontFamily: "Cairo",
+      headerFontSizePt: 48,
+      headerFontWeight: 600,
+      headerFontColor: "#0f172a",
+    };
+
+    await caller.createDocument({ ...documentInput, documentTypography });
+
+    expect(mocks.createOfficialDocument).toHaveBeenCalledWith(
+      ownerId,
+      expect.objectContaining({ documentTypography })
+    );
+    await expect(
+      caller.createDocument({
+        ...documentInput,
+        documentTypography: { ...documentTypography, documentFontSizePt: 73 },
+      })
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(mocks.createOfficialDocument).toHaveBeenCalledOnce();
+  });
+
   it("snapshots template revision on document creation", async () => {
     const caller = documentStudioRouter.createCaller(context());
 

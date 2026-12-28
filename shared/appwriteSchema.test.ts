@@ -222,7 +222,7 @@ describe("Appwrite operational schema", () => {
           key: "documentFontSizePt",
           type: "integer",
           min: 9,
-          max: 24,
+          max: 72,
           required: false,
           default: 12,
         }),
@@ -240,6 +240,20 @@ describe("Appwrite operational schema", () => {
         }),
       ])
     );
+  });
+
+  it("allows up to 72 points for every document typography region", () => {
+    const settings = findSchemaTable("platform_document_settings");
+    const columns = settings?.columns ?? [];
+
+    for (const key of [
+      "documentFontSizePt",
+      "recipientFontSizePt",
+      "signatureFontSizePt",
+      "headerFontSizePt",
+    ]) {
+      expect(columns.find(column => column.key === key)?.max).toBe(72);
+    }
   });
 
   it("does not duplicate table identifiers in the provisioned schema", () => {

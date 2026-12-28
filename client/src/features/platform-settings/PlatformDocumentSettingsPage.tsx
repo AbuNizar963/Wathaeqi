@@ -28,6 +28,8 @@ import {
   MIN_WATERMARK_SCALE_PERCENT,
   MAX_WATERMARK_SCALE_PERCENT,
   MAX_PAGE_MARGIN_MM,
+  MAX_DOCUMENT_FONT_SIZE_PT,
+  MAX_RECIPIENT_FONT_SIZE_PT,
   MIN_SIGNATURE_FONT_SIZE_PT,
   MAX_SIGNATURE_FONT_SIZE_PT,
   MIN_HEADER_FONT_SIZE_PT,
@@ -747,7 +749,7 @@ export default function PlatformDocumentSettingsPage() {
                     <input
                       type="range"
                       min={9}
-                      max={24}
+                      max={MAX_DOCUMENT_FONT_SIZE_PT}
                       step={1}
                       value={values.documentFontSizePt}
                       onChange={event =>
@@ -825,7 +827,7 @@ export default function PlatformDocumentSettingsPage() {
                     <input
                       type="range"
                       min={9}
-                      max={24}
+                      max={MAX_RECIPIENT_FONT_SIZE_PT}
                       step={1}
                       value={values.recipientFontSizePt}
                       onChange={event =>

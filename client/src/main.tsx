@@ -13,12 +13,14 @@ import "./features/document-library/filePreview.css";
 
 // Keep every visible screen fresh without replacing the document or resetting
 // local UI state. Individual screens may still opt into a shorter interval.
-const LIVE_QUERY_REFRESH_INTERVAL_MS = 15_000;
+const LIVE_QUERY_REFRESH_INTERVAL_MS = 30_000;
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       refetchInterval: LIVE_QUERY_REFRESH_INTERVAL_MS,
-      refetchIntervalInBackground: true,
+      refetchIntervalInBackground: false,
+      retry: 1,
+      retryDelay: attemptIndex => Math.min(1_000 * 2 ** attemptIndex, 4_000),
       refetchOnWindowFocus: true,
       refetchOnReconnect: true,
     },
