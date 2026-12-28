@@ -1954,6 +1954,42 @@ export default function DocumentStudioPage() {
                             <option value="header">رأس الصفحة</option>
                           </select>
                         </div>
+                        {typographySection === "document" ? (
+                          <div className="space-y-1 md:col-span-2">
+                            <label className="text-sm font-medium" htmlFor="document-line-spacing">
+                              تباعد الأسطر لهذه الوثيقة
+                            </label>
+                            <select
+                              id="document-line-spacing"
+                              value={documentRenderSettings.documentLineSpacing}
+                              onChange={event =>
+                                updateTypography(
+                                  "documentLineSpacing",
+                                  Number(event.target.value)
+                                )
+                              }
+                              className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                              disabled={!canEditDocument}
+                            >
+                              {DOCUMENT_LINE_SPACING_OPTIONS.map(spacing => (
+                                <option key={spacing} value={spacing}>
+                                  {spacing === 1
+                                    ? "مفرد (1.0)"
+                                    : spacing === 1.15
+                                      ? "افتراضي (1.15)"
+                                      : spacing === 1.5
+                                        ? "1.5 سطر"
+                                        : spacing === 2
+                                          ? "مزدوج (2.0)"
+                                          : `${spacing} سطر`}
+                                </option>
+                              ))}
+                            </select>
+                            <p className="text-xs text-muted-foreground">
+                              يطبق على هذه الوثيقة فقط، ولا يغيّر التباعد الافتراضي في إعدادات المنصة.
+                            </p>
+                          </div>
+                        ) : null}
                         <div className="space-y-1">
                           <label className="text-sm font-medium">
                             نوع الخط — {typographySectionConfig.label}
