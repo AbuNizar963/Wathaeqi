@@ -467,8 +467,9 @@ assert(
     !workspacePage.includes(">معاينة</Button>") &&
     !workspacePage.includes("documentsQuery.data?.length ?? 0") &&
     documentStudio.includes(
-      'className="hidden md:inline-flex"\n                        onClick={() => setCreationDialogOpen(true)}'
+      "onCreate={() => setCreationDialogOpen(true)}"
     ) &&
+    documentLibraryDashboard.includes("onClick={onCreate}") &&
     documentLibraryPage.includes("{!embedded ? ("),
   "The mobile dashboard and document workspace must not duplicate global create/navigation actions or repeat a preview button."
 );
