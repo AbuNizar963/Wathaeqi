@@ -133,6 +133,38 @@ function formatArabicDate(value: string): string {
   }).format(date);
 }
 
+
+function formatDocumentFileSize(sizeBytes: number | undefined): string {
+  if (!Number.isFinite(sizeBytes) || !sizeBytes || sizeBytes < 1) {
+    return "غير متاح";
+  }
+  if (sizeBytes < 1024 * 1024) {
+    return `${new Intl.NumberFormat("ar", { maximumFractionDigits: 1 }).format(sizeBytes / 1024)} كيلوبايت`;
+  }
+  return `${new Intl.NumberFormat("ar", { maximumFractionDigits: 1 }).format(sizeBytes / (1024 * 1024))} ميجابايت`;
+}
+
+function documentFileType(document: OfficialDocument): string {
+  const extension = document.file?.fileName.split(".").pop()?.toUpperCase();
+  if (extension && extension !== document.file?.fileName.toUpperCase()) {
+    return extension;
+  }
+  if (document.file?.mimeType.includes("pdf")) return "PDF";
+  if (document.file?.mimeType.includes("word")) return "DOCX";
+  return "DOC";
+}
+
+function formatDocumentMetadataDate(value: string): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "غير متاح";
+  return new Intl.DateTimeFormat("ar", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    numberingSystem: "latn",
+  }).format(date);
+}
+
 function dateInputValue(value: string): string {
   return restoreDocumentDateInputValue(value);
 }
@@ -194,6 +226,7 @@ export default function DocumentStudioPage() {
     null
   );
   const [versionHistoryExpanded, setVersionHistoryExpanded] = useState(false);
+  const [previewFullscreen, setPreviewFullscreen] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(routeSearch);
     const documentId = params.get("document");
@@ -1525,11 +1558,36 @@ export default function DocumentStudioPage() {
               </Card>
             ) : selectedDocument || isCreatingDocument ? (
               <Card
-                className={`document-studio-editor-card space-y-4 p-3 pb-24 sm:p-4 sm:pb-4 ${
+                className={`document-studio-editor-card document-view-glass-card space-y-4 p-3 pb-24 sm:p-4 sm:pb-4 ${
                   previewMode ? "is-preview-mode" : ""
-                }`}
+                } ${previewFullscreen ? "document-view-fullscreen" : ""}`}
               >
-                <div className="document-studio-editor-heading flex flex-wrap items-center justify-between gap-2 document-studio-no-print">
+                {previewMode && selectedDocument ? (
+                  <div className="document-view-topbar document-studio-no-print" dir="rtl">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="document-view-back"
+                      onClick={() => {
+                        setSelectedDocumentId(null);
+                        setPreviewMode(false);
+                        setLocation(activeTab === "archive" ? "/documents?tab=archive" : "/documents");
+                      }}
+                    >
+                      رجوع <span aria-hidden="true">←</span>
+                    </Button>
+                    <div className="document-view-topbar-title">
+                      <FileText className="size-5" aria-hidden="true" />
+                      <span>عرض الوثيقة</span>
+                    </div>
+                    <div className="document-view-topbar-tools">
+                      <span aria-hidden="true" className="document-view-tool-dot" />
+                      <span aria-hidden="true" className="document-view-tool-dot" />
+                    </div>
+                  </div>
+                ) : null}
+                <div className={`document-studio-editor-heading document-view-heading flex flex-wrap items-center justify-between gap-2 document-studio-no-print ${previewMode ? "document-view-heading-preview" : ""}`}>
                   <div className="flex min-w-0 items-center gap-3">
                     {selectedDocument ? (
                       <Button
@@ -1595,11 +1653,26 @@ export default function DocumentStudioPage() {
                           </span>
                         ) : null}
                       </div>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        {selectedDocument
-                          ? `الرقم الرسمي: ${selectedDocument.serialCode || "غير صادر"} · آخر تحديث: ${formatArabicDate(selectedDocument.updatedAt)}`
-                          : "الحفظ يتم بزر «حفظ الوثيقة»؛ ويُخصص الرقم الرسمي عند إصدار الوثيقة."}
-                      </p>
+                      {!previewMode ? (
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          {selectedDocument
+                            ? `الرقم الرسمي: ${selectedDocument.serialCode || "غير صادر"} · آخر تحديث: ${formatArabicDate(selectedDocument.updatedAt)}`
+                            : "الحفظ يتم بزر «حفظ الوثيقة»؛ ويُخصص الرقم الرسمي عند إصدار الوثيقة."}
+                        </p>
+                      ) : null}
+                      {previewMode && selectedDocument ? (
+                        <div className="document-view-metadata" dir="rtl">
+                          <span>النوع: <b dir="ltr">{documentFileType(selectedDocument)}</b></span>
+                          <i>•</i>
+                          <span>الصفحات: <b dir="ltr">{selectedDocument.file?.pageCount && selectedDocument.file.pageCount > 0 ? selectedDocument.file.pageCount : "غير متاح"}</b></span>
+                          <i>•</i>
+                          <span>الحجم: <b>{formatDocumentFileSize(selectedDocument.file?.sizeBytes)}</b></span>
+                          <i>•</i>
+                          <span>المعرّف: <b dir="ltr">{selectedDocument.serialCode || `DOC-${selectedDocument.id.slice(0, 8).toUpperCase()}`}</b></span>
+                          <i>•</i>
+                          <span>آخر تحديث: <b>{formatDocumentMetadataDate(selectedDocument.updatedAt)}</b></span>
+                        </div>
+                      ) : null}
                     </div>
                   </div>
                   <div
@@ -2136,12 +2209,18 @@ export default function DocumentStudioPage() {
                 </div>
 
                 {selectedDocument?.file ? (
-                  <section className="document-studio-imported-preview space-y-3 rounded-lg border p-3">
+                  <section className="document-studio-imported-preview document-view-preview-panel space-y-3 rounded-lg border p-3">
                     <div>
                       <h3 className="font-semibold">الملف المستورد</h3>
                       <p className="mt-1 text-xs text-muted-foreground">
                         {selectedDocument.file.fileName} · الأصل محفوظ دون تغيير
                       </p>
+                    </div>
+                    <div className="document-view-preview-tools document-studio-no-print">
+                      <Button type="button" size="sm" variant="outline" onClick={() => setPreviewFullscreen(value => !value)}>
+                        <Eye className="size-4" aria-hidden="true" />
+                        {previewFullscreen ? "إنهاء التكبير" : "ملء الشاشة"}
+                      </Button>
                     </div>
                     {importedFileUrlQuery.isLoading ? (
                       <p className="py-8 text-center text-sm text-muted-foreground">
@@ -2161,7 +2240,14 @@ export default function DocumentStudioPage() {
                     )}
                   </section>
                 ) : (
-                  <ResponsiveA4Preview
+                  <div className="document-view-preview-panel">
+                    <div className="document-view-preview-tools document-studio-no-print">
+                      <Button type="button" size="sm" variant="outline" onClick={() => setPreviewFullscreen(value => !value)}>
+                        <Eye className="size-4" aria-hidden="true" />
+                        {previewFullscreen ? "إنهاء التكبير" : "ملء الشاشة"}
+                      </Button>
+                    </div>
+                    <ResponsiveA4Preview
                     pageRef={documentPageRef}
                     settings={documentRenderSettings}
                   >
@@ -2350,7 +2436,7 @@ export default function DocumentStudioPage() {
                 ) : null}
                 {previewMode && selectedDocument ? (
                   <div
-                    className="document-preview-actions document-studio-no-print mt-4 grid grid-cols-2 gap-2 border-t pt-4 sm:grid-cols-3"
+                    className="document-preview-actions document-view-actions document-studio-no-print mt-4 grid grid-cols-2 gap-2 border-t pt-4 sm:grid-cols-3"
                     aria-label="إجراءات الوثيقة"
                     data-testid="document-preview-actions"
                   >
@@ -2427,7 +2513,7 @@ export default function DocumentStudioPage() {
                       <Button
                         type="button"
                         variant="secondary"
-                        className="min-h-12 gap-2"
+                        className="document-view-issue-action min-h-12 gap-2"
                         disabled={
                           issueDocumentMutation.isPending ||
                           isSavingDocument ||
@@ -2453,7 +2539,7 @@ export default function DocumentStudioPage() {
                       <Button
                         type="button"
                         variant="destructive"
-                        className="min-h-12 gap-2"
+                        className="document-view-delete-action min-h-12 gap-2"
                         disabled={deleteDocumentMutation.isPending}
                         onClick={() => {
                           if (
