@@ -1,4 +1,4 @@
-import { FileText, Printer } from "lucide-react";
+import { FileText, Pencil } from "lucide-react";
 import type { OfficialDocument } from "../../../../shared/documentStudio";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,12 +12,12 @@ export default function RecentDocumentRow({
   document,
   dateLabel,
   onOpen,
-  onPrint,
+  onEdit,
 }: {
   document: RecentDocument;
   dateLabel: string;
   onOpen: () => void;
-  onPrint: () => void;
+  onEdit: () => void;
 }) {
   const statusClassName =
     document.status === "issued"
@@ -89,13 +89,13 @@ export default function RecentDocumentRow({
         type="button"
         size="sm"
         variant="outline"
-        data-testid="recent-document-print"
+        data-testid="recent-document-edit"
         className="min-h-10 shrink-0 gap-2 sm:col-start-2 sm:row-start-1 sm:justify-self-end lg:col-auto lg:row-auto"
-        onClick={onPrint}
-        aria-label={`طباعة الوثيقة ${document.title}`}
+        onClick={onEdit}
+        aria-label={`تعديل الوثيقة ${document.title}`}
       >
-        <Printer className="size-4" aria-hidden="true" />
-        طباعة
+        <Pencil className="size-4" aria-hidden="true" />
+        تعديل
       </Button>
     </article>
   );
