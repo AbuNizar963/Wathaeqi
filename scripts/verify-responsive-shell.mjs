@@ -372,9 +372,7 @@ assert(
 );
 
 assert(
-  documentLibraryDashboard.includes(
-    'aria-label="تصفية الوثائق حسب الحالة"'
-  ) &&
+  documentLibraryDashboard.includes('aria-label="تصفية الوثائق حسب الحالة"') &&
     [
       '{ id: "all", label: "الكل", Icon: FileText }',
       '{ id: "draft", label: "مسودات", Icon: Pencil }',
