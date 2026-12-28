@@ -772,7 +772,10 @@ describe("document studio authorization and API", () => {
     await expect(
       caller.createDocument({
         ...documentInput,
-        documentTypography: { ...documentTypography, documentLineSpacing: 1.25 },
+        documentTypography: {
+          ...documentTypography,
+          documentLineSpacing: 1.25,
+        },
       })
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     expect(mocks.createOfficialDocument).toHaveBeenCalledOnce();
