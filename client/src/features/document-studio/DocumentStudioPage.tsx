@@ -1122,36 +1122,20 @@ export default function DocumentStudioPage() {
           }`}
         >
           {activeTab === "templates" ? (
-          <aside
-            className={`document-studio-document-list document-studio-no-print space-y-3 ${
-              activeTab !== "templates" || selectedDocument || previewMode || isNewDocumentWorkspace
-                ? "hidden"
-                : ""
-            }`}
-          >
-            <Card className="document-studio-list-search p-3">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="document-studio-search-heading">
-                  سجل الوثائق
-                </span>
-              </div>
-              <div className="document-studio-search-field relative">
-                <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={search}
-                  onChange={event => setSearch(event.target.value)}
-                  placeholder="ابحث..."
-                  className="pr-9"
-                />
-              </div>
-            </Card>
-
-            {activeTab === "templates" ? (
-              <Card className="space-y-2 p-3">
-                {" "}
-                <div className="flex items-center justify-between">
+            <aside className="document-studio-document-list document-studio-no-print space-y-3">
+              <Card className="space-y-3 p-3">
+                <div className="flex items-center justify-between gap-2">
                   <h2 className="font-semibold">مكتبة النماذج</h2>
                   <Badge variant="secondary">{visibleTemplates.length}</Badge>
+                </div>
+                <div className="relative">
+                  <Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={search}
+                    onChange={event => setSearch(event.target.value)}
+                    placeholder="ابحث في النماذج..."
+                    className="pr-9"
+                  />
                 </div>
                 {templatesQuery.isLoading ? (
                   <p className="py-4 text-center text-sm text-muted-foreground">
@@ -1159,7 +1143,7 @@ export default function DocumentStudioPage() {
                   </p>
                 ) : visibleTemplates.length === 0 ? (
                   <p className="py-4 text-center text-sm text-muted-foreground">
-                    لا توجد نماذج بعد. أنشئ أول نموذج معتمد.
+                    لا توجد نماذج مطابقة.
                   </p>
                 ) : (
                   <div className="space-y-2">
@@ -1181,6 +1165,7 @@ export default function DocumentStudioPage() {
                           </span>
                         </button>
                         <Button
+                          type="button"
                           size="sm"
                           variant="outline"
                           className="mt-2 w-full"
@@ -1193,70 +1178,7 @@ export default function DocumentStudioPage() {
                   </div>
                 )}
               </Card>
-            ) : (
-              <Card className="space-y-2 p-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-semibold">
-                    {activeTab === "archive"
-                      ? "الوثائق المؤرشفة"
-                      : "قائمة الوثائق"}
-                  </h2>
-                  <Badge variant="secondary">{visibleDocuments.length}</Badge>
-                </div>
-                {documentsQuery.isLoading ? (
-                  <p className="py-4 text-center text-sm text-muted-foreground">
-                    جارٍ تحميل الوثائق...
-                  </p>
-                ) : visibleDocuments.length === 0 ? (
-                  <div className="py-6 text-center">
-                    <FolderOpen className="mx-auto mb-2 h-8 w-8 text-muted-foreground" />
-                    <p className="text-sm text-muted-foreground">
-                      لا توجد وثائق في هذه القائمة
-                    </p>
-                  </div>
-                ) : (
-                  <div className="document-workspace-list max-h-[70vh] space-y-2 overflow-y-auto">
-                    {visibleDocuments.map(document => (
-                      <button
-                        key={document.id}
-                        type="button"
-                        onClick={() => {
-                          setIsCreatingDocument(false);
-                          setSelectedDocumentId(document.id);
-                          // Open the comprehensive detail view first on all screens.
-                          setPreviewMode(true);
-                        }}
-                        className={`w-full rounded-lg border p-3 text-right transition-colors ${selectedDocumentId === document.id ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}
-                      >
-                        <span className="flex min-w-0 items-center gap-2">
-                          <FileText
-                            className="size-4 shrink-0 text-primary"
-                            aria-hidden="true"
-                          />
-                          <span className="truncate font-medium">
-                            {document.title}
-                          </span>
-                        </span>
-                        <span className="mt-1 block truncate text-xs text-muted-foreground">
-                          {document.subject ||
-                            document.file?.fileName ||
-                            document.category}
-                        </span>
-                        <span className="mt-2 flex items-center justify-between gap-2">
-                          <Badge variant="outline">
-                            {statusLabel(document.status)}
-                          </Badge>
-                          <span className="text-[11px] text-muted-foreground">
-                            {formatArabicDate(document.updatedAt)}
-                          </span>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </Card>
-            )}
-          </aside>
+            </aside>
           ) : (
             <DocumentStudioLibraryDashboard
               documents={visibleDocuments}
