@@ -9,10 +9,10 @@ import {
 
 describe("official document watermark", () => {
   it("exposes its opacity setting to the shared watermark stylesheet", () => {
-    const css = buildDocumentWatermarkCss(0.12, 1.25);
+    const css = buildDocumentWatermarkCss(0.2, 1.25);
     expect(DOCUMENT_WATERMARK_ROWS).toBe(33);
     expect(DOCUMENT_WATERMARK_COLUMNS).toBe(13);
-    expect(css).toContain("--document-watermark-opacity: 0.12;");
+    expect(css).toContain("--document-watermark-opacity: 0.2;");
     expect(css).toContain("--document-watermark-scale: 1.25;");
   });
 
@@ -35,10 +35,10 @@ describe("official document watermark", () => {
     expect(buildDocumentWatermarkCss(Number.NaN)).toContain(
       `--document-watermark-opacity: ${DOCUMENT_WATERMARK_DEFAULT_OPACITY};`
     );
-    expect(buildDocumentWatermarkCss(0.12, 3)).toContain(
+    expect(buildDocumentWatermarkCss(0.2, 3)).toContain(
       "--document-watermark-scale: 1.8;"
     );
-    expect(buildDocumentWatermarkCss(0.12, 0)).toContain(
+    expect(buildDocumentWatermarkCss(0.2, 0)).toContain(
       "--document-watermark-scale: 0.4;"
     );
   });
