@@ -1,4 +1,4 @@
-const CACHE_NAME = "wathaeqi-shell-v15";
+const CACHE_NAME = "wathaeqi-shell-v16";
 const APP_BASE_URL = new URL("./", self.location.href);
 const APP_BASE_PATH = APP_BASE_URL.pathname;
 
@@ -13,6 +13,8 @@ const SHELL = [
   appUrl("favicon.ico"),
   appUrl("assets/icons/icon-192x192.png"),
   appUrl("assets/icons/icon-512x512.png"),
+  appUrl("assets/icons/icon-192x192-maskable.png"),
+  appUrl("assets/icons/icon-512x512-maskable.png"),
   appUrl("assets/icons/apple-touch-icon.png"),
   appUrl("notification-icon.png"),
   appUrl("notification-badge.png"),
