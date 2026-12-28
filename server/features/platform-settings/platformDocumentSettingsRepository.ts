@@ -57,6 +57,16 @@ function safeDocumentFontWeight(
     : fallback;
 }
 
+function readDocumentLineSpacing(
+  value: unknown
+): PlatformDocumentSettings["documentLineSpacing"] {
+  const spacing = Number(value);
+  if (DOCUMENT_LINE_SPACING_OPTIONS.some(option => option === spacing)) {
+    return spacing as PlatformDocumentSettings["documentLineSpacing"];
+  }
+  return DEFAULT_PLATFORM_DOCUMENT_SETTINGS.documentLineSpacing;
+}
+
 type AppwriteRow = Record<string, unknown> & {
   $id: string;
   data?: Record<string, unknown>;
@@ -282,13 +292,7 @@ function mapPlatformDocumentSettings(
       row.documentFontWeight,
       DEFAULT_PLATFORM_DOCUMENT_SETTINGS.documentFontWeight
     ),
-    documentLineSpacing: DOCUMENT_LINE_SPACING_OPTIONS.includes(
-      Number(row.documentLineSpacing) as
-        (typeof DOCUMENT_LINE_SPACING_OPTIONS)[number]
-    )
-      ? (Number(row.documentLineSpacing) as
-          PlatformDocumentSettings["documentLineSpacing"])
-      : DEFAULT_PLATFORM_DOCUMENT_SETTINGS.documentLineSpacing,
+    documentLineSpacing: readDocumentLineSpacing(row.documentLineSpacing),
     documentFontColor:
       typeof row.documentFontColor === "string" &&
       HEX_COLOR_PATTERN.test(row.documentFontColor)
