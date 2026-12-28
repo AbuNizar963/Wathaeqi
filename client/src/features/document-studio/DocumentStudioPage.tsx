@@ -1589,7 +1589,7 @@ export default function DocumentStudioPage() {
                 ) : null}
                 <div className={`document-studio-editor-heading document-view-heading flex flex-wrap items-center justify-between gap-2 document-studio-no-print ${previewMode ? "document-view-heading-preview" : ""}`}>
                   <div className="flex min-w-0 items-center gap-3">
-                    {selectedDocument ? (
+                    {selectedDocument && !previewMode ? (
                       <Button
                         type="button"
                         size="sm"
