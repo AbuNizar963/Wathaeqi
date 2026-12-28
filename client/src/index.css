@@ -1067,8 +1067,10 @@
   overflow-wrap: anywhere;
 }
 
+/* Let the signature follow the actual document text instead of reserving
+ * a half-page editor area for short one-line documents. */
 .document-page-aware-input {
-  min-height: 570px;
+  min-height: 0;
   outline: none;
   font-size: inherit !important;
   text-align: right;
