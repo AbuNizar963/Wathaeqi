@@ -33,6 +33,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Inspect responsive shell script formatting
+        run: |
+          pnpm exec prettier scripts/verify-responsive-shell.mjs > /tmp/responsive-shell-formatted.mjs
+          diff -u scripts/verify-responsive-shell.mjs /tmp/responsive-shell-formatted.mjs || true
+
       - name: Check browser preview test formatting
         run: pnpm exec prettier --check client/src/features/document-library/filePreview.browser.test.ts
 
