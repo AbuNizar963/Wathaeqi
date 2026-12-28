@@ -37,6 +37,7 @@ describe("Document Studio Arabic typography", () => {
       documentFontFamily: "Cairo",
       documentFontSizePt: 12,
       documentFontWeight: 400,
+      documentLineSpacing: 2.5,
       documentFontColor: "#0f172a",
       recipientFontFamily: "IBM Plex Sans Arabic",
       recipientFontSizePt: 13,
