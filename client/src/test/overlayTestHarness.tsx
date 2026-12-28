@@ -213,7 +213,7 @@ function OverlayTestHarness() {
             document={recentDocument}
             dateLabel="2026/12/01"
             onOpen={() => undefined}
-            onPrint={() => undefined}
+            onEdit={() => undefined}
           />
         </div>
       </section>
