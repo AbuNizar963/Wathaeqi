@@ -42,6 +42,7 @@ describe("platform document settings nullable Appwrite columns", () => {
             documentFontFamily: "Arial",
             documentFontSizePt: 40,
             documentFontWeight: 700,
+            documentLineSpacing: 2.5,
             documentFontColor: "#123456",
             recipientFontFamily: "Tahoma",
             recipientFontSizePt: 48,
@@ -59,6 +60,7 @@ describe("platform document settings nullable Appwrite columns", () => {
       documentFontFamily: "Arial",
       documentFontSizePt: 40,
       documentFontWeight: 700,
+      documentLineSpacing: 2.5,
       documentFontColor: "#123456",
       recipientFontFamily: "Tahoma",
       recipientFontSizePt: 48,
@@ -84,6 +86,7 @@ describe("platform document settings nullable Appwrite columns", () => {
       documentFontFamily: "Cairo",
       documentFontSizePt: 12,
       documentFontWeight: 400,
+      documentLineSpacing: 1.15,
       documentFontColor: "#0f172a",
       recipientFontFamily: "Cairo",
       recipientFontSizePt: 12,
@@ -94,6 +97,7 @@ describe("platform document settings nullable Appwrite columns", () => {
 
   it.each([
     ["pageMarginTopMm", DEFAULT_PLATFORM_DOCUMENT_SETTINGS.pageMarginTopMm],
+    ["documentLineSpacing", DEFAULT_PLATFORM_DOCUMENT_SETTINGS.documentLineSpacing],
     [
       "watermarkScalePercent",
       DEFAULT_PLATFORM_DOCUMENT_SETTINGS.watermarkScalePercent,
