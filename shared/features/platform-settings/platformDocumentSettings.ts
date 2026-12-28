@@ -91,7 +91,7 @@ export const DOCUMENT_DATE_FORMAT_LABELS: Record<DocumentDateFormat, string> = {
 export const DEFAULT_PLATFORM_DOCUMENT_SETTINGS = {
   showMinistryWatermarkText: true,
   watermarkText: "وزارة الداخلية",
-  watermarkOpacityPercent: 12,
+  watermarkOpacityPercent: 20,
   watermarkScalePercent: 100,
   headerDividerColor: "#b49a55",
   headerDividerStyle: "double" as const,

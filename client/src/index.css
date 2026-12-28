@@ -1230,7 +1230,7 @@
   height: 93.75%;
   transform: translate(-50%, -50%) scale(var(--document-watermark-scale, 1));
   object-fit: contain;
-  opacity: var(--document-watermark-opacity, 0.12);
+  opacity: var(--document-watermark-opacity, 0.2);
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
@@ -1245,7 +1245,7 @@
   justify-content: space-between;
   gap: 0;
   overflow: hidden;
-  opacity: var(--document-watermark-opacity, 0.12);
+  opacity: var(--document-watermark-opacity, 0.2);
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
@@ -1263,11 +1263,11 @@
 }
 
 .page-watermark .watermark-text-pattern span {
-  color: #73777d;
+  color: #475569;
   text-align: center;
   font-family: "Aref Ruqaa", serif;
   font-size: 11pt;
-  font-weight: 400;
+  font-weight: 600;
   display: inline-block;
   transform: scale(var(--document-watermark-scale, 1));
   transform-origin: center;

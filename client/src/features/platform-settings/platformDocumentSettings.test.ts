@@ -36,8 +36,15 @@ describe("document settings for export", () => {
     ).resolves.toMatchObject({ headerLogoSize: 60, frameStyle: "f01g" });
   });
 
-  it("defaults the watermark opacity to 12 percent", () => {
-    expect(DEFAULT_PLATFORM_DOCUMENT_SETTINGS.watermarkOpacityPercent).toBe(12);
+  it("defaults the watermark opacity to 20 percent", () => {
+    expect(DEFAULT_PLATFORM_DOCUMENT_SETTINGS.watermarkOpacityPercent).toBe(20);
+  });
+
+  it("preserves the configured watermark size for the repeated text pattern", () => {
+    expect(
+      normalizePlatformDocumentSettings({ watermarkScalePercent: 145 })
+        .watermarkScalePercent
+    ).toBe(145);
   });
   it("accepts defaults explicitly returned by the server", async () => {
     await expect(

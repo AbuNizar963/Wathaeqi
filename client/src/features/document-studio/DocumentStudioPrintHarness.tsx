@@ -142,8 +142,8 @@ export default function DocumentStudioPrintHarness() {
           <DocumentWatermark
             logoUrl={null}
             watermarkText="وثائقي"
-            opacityPercent={12}
-            scalePercent={100}
+            opacityPercent={settings.watermarkOpacityPercent}
+            scalePercent={settings.watermarkScalePercent}
             showMinistryText
           />
           <DocumentLetterhead
