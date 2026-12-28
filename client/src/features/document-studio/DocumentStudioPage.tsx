@@ -1185,7 +1185,7 @@ export default function DocumentStudioPage() {
                 )}
               </Card>
             </aside>
-          ) : (
+          ) : selectedDocument || isCreatingDocument ? null : (
             <DocumentStudioLibraryDashboard
               documents={userDocuments}
               search={search}
@@ -1210,11 +1210,19 @@ export default function DocumentStudioPage() {
                 setIsCreatingDocument(false);
                 setSelectedDocumentId(document.id);
                 setPreviewMode(true);
+                const params = new URLSearchParams(window.location.search);
+                params.set("document", document.id);
+                params.delete("edit");
+                setLocation(`/documents?${params.toString()}`);
               }}
               onEditDocument={document => {
                 setIsCreatingDocument(false);
                 setSelectedDocumentId(document.id);
                 setPreviewMode(false);
+                const params = new URLSearchParams(window.location.search);
+                params.set("document", document.id);
+                params.set("edit", "1");
+                setLocation(`/documents?${params.toString()}`);
               }}
             />
           )}
