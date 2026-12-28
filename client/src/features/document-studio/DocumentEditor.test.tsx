@@ -40,6 +40,34 @@ describe("DocumentEditor", () => {
     expect(markup).toMatch(/line-height:2/);
   });
 
+  it("applies the selected line spacing to structured read-only content", () => {
+    const markup = renderToStaticMarkup(
+      <DocumentEditor
+        content={{
+          type: "doc",
+          content: [
+            {
+              type: "paragraph",
+              content: [
+                {
+                  type: "text",
+                  text: "نص منسق",
+                  marks: [{ type: "bold" }],
+                },
+              ],
+            },
+          ],
+        }}
+        onChange={() => undefined}
+        editable={false}
+        textStyle={{ fontFamily: "Cairo", lineHeight: 1.5 }}
+      />
+    );
+
+    expect(markup).toContain("line-height:1.5");
+    expect(markup).toContain("font-family:Cairo");
+  });
+
   it("uses the same page-aware editor engine for read-only plain-text preview", () => {
     const markup = renderToStaticMarkup(
       <DocumentEditor
