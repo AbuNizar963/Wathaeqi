@@ -332,6 +332,7 @@ export default function DocumentEditor({
         supportsFaithfulPrintPreview(content) ? "structured-text" : "text-only"
       }
       dir="rtl"
+      style={textStyle}
     >
       {editable && !canEditText ? (
         <p
