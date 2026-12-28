@@ -42,7 +42,6 @@ import {
 } from "./features/organizations/appwriteOwnerOrganizationRepository";
 import {
   DOCUMENT_DATE_FORMATS,
-  DOCUMENT_LINE_SPACING_OPTIONS,
   HEX_COLOR_PATTERN,
   MAX_HEADER_LOGO_SIZE,
   MAX_HEADER_PADDING_MM,
