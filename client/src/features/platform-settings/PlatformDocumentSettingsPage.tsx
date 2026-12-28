@@ -766,13 +766,20 @@ export default function PlatformDocumentSettingsPage() {
                     <span>تباعد الأسطر</span>
                     <select
                       value={values.documentLineSpacing}
-                      onChange={event =>
-                        updateValue(
-                          "documentLineSpacing",
-                          Number(event.target.value) as SettingsForm["documentLineSpacing"]
-                        )
-                      }
-                      className="w-full rounded-lg border bg-background px-3 py-2"
+                      disabled={saveMutation.isPending}
+                      onChange={event => {
+                        const documentLineSpacing = Number(
+                          event.target.value
+                        ) as SettingsForm["documentLineSpacing"];
+                        const nextValues = { ...values, documentLineSpacing };
+
+                        // Persist the selected spacing immediately. Reuse the
+                        // complete settings payload so the server validates
+                        // and stores it through the same authoritative path.
+                        setValues(nextValues);
+                        saveMutation.mutate(nextValues);
+                      }}
+                      className="w-full rounded-lg border bg-background px-3 py-2 disabled:cursor-wait disabled:opacity-60"
                     >
                       {DOCUMENT_LINE_SPACING_OPTIONS.map(spacing => (
                         <option key={spacing} value={spacing}>
