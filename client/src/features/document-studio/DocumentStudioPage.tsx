@@ -224,7 +224,7 @@ export default function DocumentStudioPage() {
     if (documentId) {
       setActiveTab("documents");
       setSelectedDocumentId(documentId);
-      setPreviewMode(true);
+      setPreviewMode(params.get("edit") !== "1");
     }
     if (params.has("tab")) {
       const nextTab = workspaceTabFromSearch(routeSearch);
