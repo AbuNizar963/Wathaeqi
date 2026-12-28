@@ -17,6 +17,7 @@ import {
   MAX_RECIPIENT_FONT_SIZE_PT,
   DOCUMENT_FONT_FAMILIES,
   DOCUMENT_FONT_WEIGHTS,
+  DOCUMENT_LINE_SPACING_OPTIONS,
   isDocumentFrameStyle,
   type PlatformDocumentSettings,
 } from "@shared/features/platform-settings/platformDocumentSettings";
@@ -57,6 +58,7 @@ export async function loadDocumentSettingsForExport(
       settings.documentFontSizePt < MIN_DOCUMENT_FONT_SIZE_PT ||
       settings.documentFontSizePt > MAX_DOCUMENT_FONT_SIZE_PT ||
       !DOCUMENT_FONT_WEIGHTS.includes(settings.documentFontWeight) ||
+      !DOCUMENT_LINE_SPACING_OPTIONS.includes(settings.documentLineSpacing) ||
       !HEX_COLOR_PATTERN.test(settings.documentFontColor) ||
       !DOCUMENT_FONT_FAMILIES.includes(settings.recipientFontFamily) ||
       !Number.isInteger(settings.recipientFontSizePt) ||
