@@ -325,3 +325,17 @@
     padding: 0.75rem;
   }
 }
+
+body:has(.document-library-dashboard) {
+  background: #0b101d;
+}
+.document-library-dashboard {
+  font-family: "IBM Plex Sans Arabic", "Cairo", "Noto Sans Arabic", sans-serif;
+}
+.document-library-dashboard .document-library-row details[open] > summary {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+}
+.document-library-dashboard details > summary::-webkit-details-marker {
+  display: none;
+}
