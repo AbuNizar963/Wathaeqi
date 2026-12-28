@@ -1985,7 +1985,8 @@ export default function DocumentStudioPage() {
                               ))}
                             </select>
                             <p className="text-xs text-muted-foreground">
-                              يطبق على هذه الوثيقة فقط، ولا يغيّر التباعد الافتراضي في إعدادات المنصة.
+                              يطبق على هذه الوثيقة فقط، ولا يغيّر التباعد الافتراضي
+                              في إعدادات المنصة.
                             </p>
                           </div>
                         ) : null}
