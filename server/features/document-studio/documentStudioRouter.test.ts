@@ -741,6 +741,7 @@ describe("document studio authorization and API", () => {
       documentFontFamily: "Cairo",
       documentFontSizePt: 72,
       documentFontWeight: 400,
+      documentLineSpacing: 2.5,
       documentFontColor: "#0f172a",
       recipientFontFamily: "Cairo",
       recipientFontSizePt: 64,
