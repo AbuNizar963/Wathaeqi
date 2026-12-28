@@ -27,6 +27,8 @@ const [
   appRoutes,
   settingsPage,
   documentStudio,
+  documentLibraryDashboard,
+  documentStudioDesktopStyles,
   documentLibraryPage,
   documentStudioPrintDialog,
   documentPrintSections,
@@ -53,6 +55,8 @@ const [
     "client/src/App.tsx",
     "client/src/features/platform-settings/PlatformDocumentSettingsPage.tsx",
     "client/src/features/document-studio/DocumentStudioPage.tsx",
+    "client/src/features/document-studio/DocumentStudioLibraryDashboard.tsx",
+    "client/src/features/document-studio/documentStudioDesktop.css",
     "client/src/features/document-library/DocumentLibraryPage.tsx",
     "client/src/features/document-studio/DocumentStudioPrintDialog.tsx",
     "client/src/features/document-studio/documentPrintSections.ts",
@@ -368,15 +372,23 @@ assert(
 );
 
 assert(
-  documentStudio.includes('aria-label="تصفية الوثائق حسب الحالة"') &&
+  documentLibraryDashboard.includes(
+    'aria-label="تصفية الوثائق حسب الحالة"'
+  ) &&
     [
-      '["all", "الكل"]',
-      '["draft", "مسودات"]',
-      '["issued", "صادرة"]',
-      '["archived", "مؤرشفة"]',
-    ].every(filter => documentStudio.includes(filter)) &&
-    documentStudio.includes("xl:grid-cols-[280px_minmax(0,1fr)]"),
-  "The document workspace must expose the four status filters and a balanced desktop list."
+      '{ id: "all", label: "الكل", Icon: FileText }',
+      '{ id: "draft", label: "مسودات", Icon: Pencil }',
+      '{ id: "issued", label: "صادرة", Icon: Send }',
+      '{ id: "archived", label: "مؤرشفة", Icon: Archive }',
+    ].every(filter => documentLibraryDashboard.includes(filter)) &&
+    documentStudio.includes("xl:grid-cols-[280px_minmax(0,1fr)]") &&
+    documentStudioDesktopStyles.includes(
+      ".document-studio-workspace-grid:has(> .document-library-dashboard)"
+    ) &&
+    documentStudioDesktopStyles.includes(
+      "grid-template-columns: minmax(0, 1fr)"
+    ),
+  "The document workspace must expose all four status filters and a full-width desktop library."
 );
 
 assert(
