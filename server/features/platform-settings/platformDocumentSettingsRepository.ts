@@ -283,9 +283,11 @@ function mapPlatformDocumentSettings(
       DEFAULT_PLATFORM_DOCUMENT_SETTINGS.documentFontWeight
     ),
     documentLineSpacing: DOCUMENT_LINE_SPACING_OPTIONS.includes(
-      Number(row.documentLineSpacing) as (typeof DOCUMENT_LINE_SPACING_OPTIONS)[number]
+      Number(row.documentLineSpacing) as
+        (typeof DOCUMENT_LINE_SPACING_OPTIONS)[number]
     )
-      ? (Number(row.documentLineSpacing) as PlatformDocumentSettings["documentLineSpacing"])
+      ? (Number(row.documentLineSpacing) as
+          PlatformDocumentSettings["documentLineSpacing"])
       : DEFAULT_PLATFORM_DOCUMENT_SETTINGS.documentLineSpacing,
     documentFontColor:
       typeof row.documentFontColor === "string" &&
