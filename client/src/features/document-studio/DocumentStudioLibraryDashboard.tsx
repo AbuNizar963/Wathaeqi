@@ -1,0 +1,293 @@
+import { useMemo, useState } from "react";
+import {
+  Archive,
+  ArrowUpDown,
+  FileImage,
+  FileText,
+  FileType2,
+  HardDrive,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Search,
+  Send,
+  SlidersHorizontal,
+  Upload,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import type { OfficialDocument } from "../../../../shared/documentStudio";
+
+type StatusFilter = "all" | "draft" | "issued" | "archived";
+type SortOrder = "updated-desc" | "updated-asc" | "title-asc";
+
+type Props = {
+  documents: OfficialDocument[];
+  search: string;
+  onSearchChange: (value: string) => void;
+  status: StatusFilter;
+  onStatusChange: (value: StatusFilter) => void;
+  isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
+  onCreate: () => void;
+  onUpload: () => void;
+  onOpenDocument: (document: OfficialDocument) => void;
+};
+
+const CATEGORIES: Record<string, string> = {
+  general: "عام",
+  administrative: "إداري",
+  personnel: "شؤون الموظفين",
+  correspondence: "مراسلات",
+};
+
+function formatBytes(bytes: number | null | undefined): string {
+  if (typeof bytes !== "number" || !Number.isFinite(bytes) || bytes <= 0) {
+    return "غير متاح";
+  }
+  const units = ["بايت", "كيلوبايت", "ميجابايت", "جيجابايت"];
+  const index = Math.min(3, Math.floor(Math.log(bytes) / Math.log(1024)));
+  const value = bytes / 1024 ** index;
+  return `${value.toLocaleString("ar", { maximumFractionDigits: value >= 10 ? 0 : 1 })} ${units[index]}`;
+}
+
+function formatDocumentDate(value: string): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "التاريخ غير متاح";
+  return new Intl.DateTimeFormat("ar", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+}
+
+function getFilePresentation(document: OfficialDocument) {
+  const fileName = document.file?.fileName ?? "";
+  const extension = fileName.split(".").pop()?.toLowerCase();
+  if (extension === "pdf" || document.file?.mimeType === "application/pdf") {
+    return { label: "PDF", Icon: FileType2, tone: "text-rose-300 bg-rose-400/10" };
+  }
+  if (extension === "docx" || extension === "doc") {
+    return { label: "DOCX", Icon: FileText, tone: "text-sky-300 bg-sky-400/10" };
+  }
+  if (document.file?.mimeType?.startsWith("image/")) {
+    return { label: "صورة", Icon: FileImage, tone: "text-violet-300 bg-violet-400/10" };
+  }
+  return { label: "عام", Icon: FileText, tone: "text-teal-200 bg-teal-400/10" };
+}
+
+function statusPresentation(status: OfficialDocument["status"]) {
+  if (status === "issued") {
+    return { label: "صادرة", dot: "bg-sky-400", text: "text-sky-200" };
+  }
+  if (status === "archived") {
+    return { label: "مؤرشفة", dot: "bg-slate-400", text: "text-slate-300" };
+  }
+  return { label: "مسودة", dot: "bg-emerald-400", text: "text-emerald-200" };
+}
+
+export default function DocumentStudioLibraryDashboard({
+  documents,
+  search,
+  onSearchChange,
+  status,
+  onStatusChange,
+  isLoading,
+  isError,
+  onRetry,
+  onCreate,
+  onUpload,
+  onOpenDocument,
+}: Props) {
+  const [sortOrder, setSortOrder] = useState<SortOrder>("updated-desc");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const sortedDocuments = useMemo(() => {
+    const copy = [...documents];
+    if (sortOrder === "title-asc") {
+      return copy.sort((a, b) => a.title.localeCompare(b.title, "ar"));
+    }
+    return copy.sort((a, b) => {
+      const left = Date.parse(a.updatedAt);
+      const right = Date.parse(b.updatedAt);
+      const delta = (Number.isFinite(left) ? left : 0) - (Number.isFinite(right) ? right : 0);
+      return sortOrder === "updated-asc" ? delta : -delta;
+    });
+  }, [documents, sortOrder]);
+
+  const counts = {
+    all: documents.length,
+    draft: documents.filter(item => item.status === "draft").length,
+    issued: documents.filter(item => item.status === "issued").length,
+    archived: documents.filter(item => item.status === "archived").length,
+  };
+  const totalBytes = documents.reduce((sum, item) => sum + (item.file?.sizeBytes ?? 0), 0);
+
+  const filters: { id: StatusFilter; label: string; Icon: typeof FileText }[] = [
+    { id: "all", label: "الكل", Icon: FileText },
+    { id: "draft", label: "مسودات", Icon: Pencil },
+    { id: "issued", label: "صادرة", Icon: Send },
+    { id: "archived", label: "مؤرشفة", Icon: Archive },
+  ];
+
+  return (
+    <section className="document-library-dashboard space-y-4" dir="rtl">
+      <Card className="document-library-hero relative isolate overflow-hidden rounded-[1.6rem] border border-white/[0.07] p-4 text-white shadow-xl sm:p-6">
+        <div aria-hidden="true" className="pointer-events-none absolute -left-12 -top-20 -z-10 size-56 rounded-full bg-teal-400/20 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 right-1/3 -z-10 size-56 rounded-full bg-sky-500/20 blur-3xl" />
+        <div className="relative flex flex-col gap-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold tracking-wide text-teal-200">سجل الوثائق · إدارة الملفات</p>
+              <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">الوثائق</h1>
+              <p className="mt-2 max-w-xl text-xs leading-6 text-slate-300 sm:text-sm">
+                جميع وثائقك وملفاتك في سجل واحد. أنشئ وثيقة جديدة أو أضف ملفاتك وواصل إدارتها بسهولة.
+              </p>
+            </div>
+            <span className="hidden size-12 shrink-0 items-center justify-center rounded-2xl border border-teal-300/20 bg-teal-300/10 text-teal-200 sm:flex">
+              <FileText className="size-6" aria-hidden="true" />
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Button type="button" onClick={onCreate} className="min-h-12 gap-2 rounded-xl bg-gradient-to-l from-[#0EA5E9] to-[#00D9B5] font-bold text-[#06212a] shadow-lg shadow-teal-500/15 hover:brightness-105">
+              <Plus className="size-4" /> إنشاء وثيقة
+            </Button>
+            <Button type="button" variant="outline" onClick={onUpload} className="min-h-12 gap-2 rounded-xl border-white/15 bg-white/[0.07] text-white hover:bg-white/[0.12]">
+              <Upload className="size-4" /> رفع وثيقة
+            </Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-3 text-[11px] text-slate-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-black/10 px-2.5 py-1.5">
+              <HardDrive className="size-3.5 text-teal-200" />
+              المساحة المستخدمة: {formatBytes(totalBytes)}
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-black/10 px-2.5 py-1.5">
+              <span className="size-1.5 rounded-full bg-emerald-400" />
+              تتحدث القائمة تلقائياً بعد الحفظ والرفع
+            </span>
+          </div>
+        </div>
+      </Card>
+
+      <div className="grid grid-cols-4 gap-2 sm:gap-3">
+        {filters.map(item => {
+          const active = status === item.id;
+          const Icon = item.Icon;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onStatusChange(item.id)}
+              className={`document-library-filter-tile flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border px-1.5 py-3 text-center transition-colors sm:py-4 ${active ? "is-active" : ""}`}
+            >
+              <Icon className="size-4 sm:size-5" aria-hidden="true" />
+              <span className="text-[10px] font-semibold sm:text-xs">{item.label}</span>
+              <span className="text-xs font-bold tabular-nums sm:text-sm">{counts[item.id].toLocaleString("ar")}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <Card className="document-library-tools rounded-2xl border p-3 sm:p-4">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h2 className="text-sm font-bold">سجل الوثائق</h2>
+          <Button type="button" size="sm" variant="ghost" className="h-8 gap-1.5 text-xs" onClick={() => setFiltersOpen(value => !value)} aria-expanded={filtersOpen}>
+            <SlidersHorizontal className="size-3.5" /> تصفية
+          </Button>
+        </div>
+        <div className="flex min-w-0 gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+            <Input value={search} onChange={event => onSearchChange(event.target.value)} placeholder="ابحث باسم الوثيقة أو الرقم أو التصنيف..." className="h-11 border-white/10 bg-white/[0.045] pr-9 text-xs text-white placeholder:text-slate-500 focus-visible:ring-teal-400/50" />
+          </div>
+          <Button type="button" variant="outline" className="h-11 shrink-0 gap-1.5 border-white/10 bg-white/[0.04] px-3 text-xs" onClick={() => setSortOrder(value => value === "updated-desc" ? "updated-asc" : value === "updated-asc" ? "title-asc" : "updated-desc")} aria-label="تغيير ترتيب الوثائق">
+            <ArrowUpDown className="size-4" />
+            <span className="hidden sm:inline">{sortOrder === "title-asc" ? "العنوان" : sortOrder === "updated-asc" ? "الأقدم" : "الأحدث"}</span>
+          </Button>
+        </div>
+        {filtersOpen ? (
+          <div className="mt-3 flex flex-wrap gap-2 border-t border-white/[0.08] pt-3">
+            {filters.map(item => (
+              <Button key={item.id} type="button" size="sm" variant={status === item.id ? "default" : "outline"} onClick={() => onStatusChange(item.id)} className="h-9 text-xs">
+                {item.label} · {counts[item.id].toLocaleString("ar")}
+              </Button>
+            ))}
+            <label className="flex items-center gap-2 text-xs text-slate-300">
+              ترتيب النتائج
+              <select value={sortOrder} onChange={event => setSortOrder(event.target.value as SortOrder)} className="h-9 rounded-lg border border-white/10 bg-slate-900 px-2 text-xs text-white">
+                <option value="updated-desc">الأحدث أولاً</option>
+                <option value="updated-asc">الأقدم أولاً</option>
+                <option value="title-asc">العنوان أبجدياً</option>
+              </select>
+            </label>
+          </div>
+        ) : null}
+      </Card>
+
+      <div className="flex items-center justify-between gap-2 px-1">
+        <h2 className="text-sm font-bold">قائمة الوثائق</h2>
+        <Badge variant="secondary" className="rounded-full bg-teal-400/10 text-teal-200">{sortedDocuments.length.toLocaleString("ar")}</Badge>
+      </div>
+
+      {isLoading ? (
+        <Card className="border-white/[0.07] bg-slate-900/60 py-12 text-center text-sm text-slate-400">جارٍ تحميل الوثائق...</Card>
+      ) : isError ? (
+        <Card className="border-white/[0.07] bg-slate-900/60 p-5 text-center">
+          <p className="text-sm font-semibold text-white">تعذر تحميل الوثائق</p>
+          <Button type="button" variant="outline" className="mt-3" onClick={onRetry}>إعادة المحاولة</Button>
+        </Card>
+      ) : sortedDocuments.length === 0 ? (
+        <Card className="border-white/[0.07] bg-slate-900/60 p-8 text-center text-sm text-slate-400">لا توجد وثائق مطابقة للبحث أو التصفية الحالية.</Card>
+      ) : (
+        <div className="space-y-2.5">
+          {sortedDocuments.map(document => {
+            const file = getFilePresentation(document);
+            const Icon = file.Icon;
+            const state = statusPresentation(document.status);
+            const pages = typeof document.file?.pageCount === "number" && document.file.pageCount > 0
+              ? `${document.file.pageCount.toLocaleString("ar")} صفحات`
+              : "عدد الصفحات غير متاح";
+            const size = formatBytes(document.file?.sizeBytes);
+            const serial = document.serialCode || "لم يصدر رقم مرجعي";
+            return (
+              <Card key={document.id} className="document-library-row rounded-2xl border p-3.5 sm:p-4">
+                <button type="button" onClick={() => onOpenDocument(document)} className="w-full min-w-0 text-right">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-white/[0.06] ${file.tone}`}>
+                      <Icon className="size-5" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-bold leading-6 text-slate-100">{document.title}</span>
+                      <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] leading-5 text-slate-400 sm:text-[11px]">
+                        <span>{CATEGORIES[document.category] ?? "عام"}</span><span>•</span>
+                        <span>{file.label}</span><span>•</span>
+                        <span>{pages}</span><span>•</span>
+                        <span>{size}</span><span>•</span>
+                        <b dir="ltr" className="font-medium tracking-wide">{serial}</b>
+                      </span>
+                    </span>
+                    <span className={`hidden shrink-0 rounded-lg px-2 py-1 text-[9px] font-bold sm:inline-flex ${file.tone}`}>{file.label}</span>
+                  </div>
+                  <span className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5">
+                    <time dateTime={document.updatedAt} className="min-w-0 text-[10px] text-slate-400 sm:text-[11px]">{formatDocumentDate(document.updatedAt)}</time>
+                    <span className="flex shrink-0 items-center gap-2">
+                      <span className={`inline-flex items-center gap-1.5 rounded-full bg-white/[0.045] px-2 py-1 text-[10px] ${state.text}`}>
+                        <span className={`size-1.5 rounded-full ${state.dot}`} />{state.label}
+                      </span>
+                      <span className="inline-flex size-7 items-center justify-center rounded-lg text-slate-400" aria-hidden="true"><MoreHorizontal className="size-4" /></span>
+                    </span>
+                  </span>
+                </button>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
