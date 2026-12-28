@@ -2786,6 +2786,16 @@ export default function DocumentStudioPage() {
                         type="button"
                         variant="outline"
                         className="min-h-12 gap-2"
+                        disabled={!selectedDocument}
+                        onClick={() => void shareSelectedDocument()}
+                      >
+                        <Share2 className="h-4 w-4" />
+                        مشاركة رابط
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="min-h-12 gap-2"
                         disabled={Boolean(selectedDocument.file && !importedFileUrlQuery.data?.url)}
                         onClick={() => {
                           if (selectedDocument.file) setImportPrintOpen(true);
