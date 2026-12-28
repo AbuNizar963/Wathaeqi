@@ -1081,7 +1081,7 @@
 
 .document-page-aware-input p {
   margin: 0;
-  line-height: 2;
+  line-height: inherit;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
