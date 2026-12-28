@@ -106,18 +106,43 @@ export default function DocumentStudioLibraryDashboard({
   const [sortOrder, setSortOrder] = useState<SortOrder>("updated-desc");
   const [filtersOpen, setFiltersOpen] = useState(false);
 
+  const filteredDocuments = useMemo(() => {
+    const normalizedSearch = search
+      .normalize("NFKC")
+      .toLocaleLowerCase()
+      .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, "")
+      .trim();
+    return documents.filter(document => {
+      if (status !== "all" && document.status !== status) return false;
+      if (!normalizedSearch) return true;
+      return [
+        document.title,
+        document.subject ?? "",
+        document.serialCode ?? "",
+        CATEGORIES[document.category] ?? document.category,
+      ]
+        .join(" ")
+        .normalize("NFKC")
+        .toLocaleLowerCase()
+        .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, "")
+        .includes(normalizedSearch);
+    });
+  }, [documents, search, status]);
+
   const sortedDocuments = useMemo(() => {
-    const copy = [...documents];
+    const copy = [...filteredDocuments];
     if (sortOrder === "title-asc") {
       return copy.sort((a, b) => a.title.localeCompare(b.title, "ar"));
     }
     return copy.sort((a, b) => {
       const left = Date.parse(a.updatedAt);
       const right = Date.parse(b.updatedAt);
-      const delta = (Number.isFinite(left) ? left : 0) - (Number.isFinite(right) ? right : 0);
+      const delta =
+        (Number.isFinite(left) ? left : 0) -
+        (Number.isFinite(right) ? right : 0);
       return sortOrder === "updated-asc" ? delta : -delta;
     });
-  }, [documents, sortOrder]);
+  }, [filteredDocuments, sortOrder]);
 
   const counts = {
     all: documents.length,
