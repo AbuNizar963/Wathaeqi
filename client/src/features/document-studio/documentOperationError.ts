@@ -1,6 +1,5 @@
 export function getDocumentOperationErrorNotice(error: unknown) {
-  const message =
-    error instanceof Error ? error.message : "تعذر إكمال العملية";
+  const message = error instanceof Error ? error.message : "تعذر إكمال العملية";
   const isConnectionFailure =
     error instanceof TypeError ||
     /fetch|network|load failed|timeout|timed out/i.test(message);
