@@ -1582,8 +1582,16 @@ export default function DocumentStudioPage() {
                       <span>عرض الوثيقة</span>
                     </div>
                     <div className="document-view-topbar-tools">
-                      <span aria-hidden="true" className="document-view-tool-dot" />
-                      <span aria-hidden="true" className="document-view-tool-dot" />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="document-view-fullscreen-button"
+                        onClick={() => setPreviewFullscreen(value => !value)}
+                      >
+                        <Eye className="size-4" aria-hidden="true" />
+                        {previewFullscreen ? "إنهاء التكبير" : "ملء الشاشة"}
+                      </Button>
                     </div>
                   </div>
                 ) : null}
@@ -2216,12 +2224,6 @@ export default function DocumentStudioPage() {
                         {selectedDocument.file.fileName} · الأصل محفوظ دون تغيير
                       </p>
                     </div>
-                    <div className="document-view-preview-tools document-studio-no-print">
-                      <Button type="button" size="sm" variant="outline" onClick={() => setPreviewFullscreen(value => !value)}>
-                        <Eye className="size-4" aria-hidden="true" />
-                        {previewFullscreen ? "إنهاء التكبير" : "ملء الشاشة"}
-                      </Button>
-                    </div>
                     {importedFileUrlQuery.isLoading ? (
                       <p className="py-8 text-center text-sm text-muted-foreground">
                         جارٍ تجهيز معاينة الملف...
@@ -2241,12 +2243,6 @@ export default function DocumentStudioPage() {
                   </section>
                 ) : (
                   <div className="document-view-preview-panel">
-                    <div className="document-view-preview-tools document-studio-no-print">
-                      <Button type="button" size="sm" variant="outline" onClick={() => setPreviewFullscreen(value => !value)}>
-                        <Eye className="size-4" aria-hidden="true" />
-                        {previewFullscreen ? "إنهاء التكبير" : "ملء الشاشة"}
-                      </Button>
-                    </div>
                     <ResponsiveA4Preview
                     pageRef={documentPageRef}
                     settings={documentRenderSettings}
