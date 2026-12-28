@@ -1956,7 +1956,10 @@ export default function DocumentStudioPage() {
                         </div>
                         {typographySection === "document" ? (
                           <div className="space-y-1 md:col-span-2">
-                            <label className="text-sm font-medium" htmlFor="document-line-spacing">
+                            <label
+                              className="text-sm font-medium"
+                              htmlFor="document-line-spacing"
+                            >
                               تباعد الأسطر لهذه الوثيقة
                             </label>
                             <select
