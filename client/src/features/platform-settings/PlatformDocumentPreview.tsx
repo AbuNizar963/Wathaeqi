@@ -173,6 +173,7 @@ export default function PlatformDocumentPreview({
                 fontFamily: settings.documentFontFamily,
                 fontSize: `${settings.documentFontSizePt}pt`,
                 fontWeight: settings.documentFontWeight,
+                lineHeight: settings.documentLineSpacing,
                 color: settings.documentFontColor,
               }}
             />
