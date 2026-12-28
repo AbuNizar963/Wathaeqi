@@ -133,7 +133,6 @@ function formatArabicDate(value: string): string {
   }).format(date);
 }
 
-
 function documentFileType(document: OfficialDocument): string {
   const extension = document.file?.fileName.split(".").pop()?.toUpperCase();
   if (extension && extension !== document.file?.fileName.toUpperCase()) {
@@ -1673,7 +1672,9 @@ export default function DocumentStudioPage() {
                         <div className="document-view-metadata" dir="rtl">
                           <span>
                             النوع:{" "}
-                            <b dir="ltr">{documentFileType(selectedDocument)}</b>
+                            <b dir="ltr">
+                              {documentFileType(selectedDocument)}
+                            </b>
                           </span>
                           <i aria-hidden="true">•</i>
                           <span>
@@ -2230,9 +2231,7 @@ export default function DocumentStudioPage() {
                 </div>
 
                 {selectedDocument?.file ? (
-                  <section
-                    className="document-studio-imported-preview document-view-preview-panel space-y-3 rounded-lg border p-3"
-                  >
+                  <section className="document-studio-imported-preview document-view-preview-panel space-y-3 rounded-lg border p-3">
                     <div>
                       <h3 className="font-semibold">الملف المستورد</h3>
                       <p className="mt-1 text-xs text-muted-foreground">
@@ -2262,120 +2261,120 @@ export default function DocumentStudioPage() {
                       pageRef={documentPageRef}
                       settings={documentRenderSettings}
                     >
-                    <DocumentWatermark
-                      logoUrl={logoUrl}
-                      watermarkText={documentWatermarkText}
-                      opacityPercent={
-                        platformDocumentSettings.data
-                          ?.watermarkOpacityPercent ?? 20
-                      }
-                      scalePercent={
-                        platformDocumentSettings.data?.watermarkScalePercent ??
-                        100
-                      }
-                      showMinistryText={
-                        platformDocumentSettings.data
-                          ?.showMinistryWatermarkText ?? true
-                      }
-                    />
-                    <DocumentLetterhead
-                      logoUrl={logoUrl}
-                      dividerColor={dividerColor}
-                      headerSettings={documentRenderSettings}
-                      serial={displayedDocumentNumber || undefined}
-                      date={formatDocumentDate(
-                        makeDocumentDate(documentDate),
-                        platformDocumentSettings.data?.documentDateFormat
-                      )}
-                    />
-                    <div className="pt-6">
-                      {documentRecipientLine ? (
-                        <p
-                          className="mb-4 text-center"
-                          style={recipientFontStyle}
-                        >
-                          {documentRecipientLine}
-                        </p>
-                      ) : null}
-                      {selectedTemplateId &&
-                      documentTemplateFields.length > 0 &&
-                      !previewMode ? (
-                        <div className="document-studio-no-print mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed p-3">
-                          <p className="text-xs text-muted-foreground">
-                            تُنشأ الوثيقة من قيم الحقول تلقائياً. تحرير النص
-                            يدوياً اختياري.
-                          </p>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              if (!manualTemplateEditing) {
-                                setDocumentContent(current =>
-                                  applyDocumentTemplateVariables(
-                                    applyFieldValues(
-                                      current,
-                                      documentFieldValues
-                                    ),
-                                    getDocumentSystemVariables()
-                                  )
-                                );
-                                setTemplateValuesApplied(true);
-                                setManualTemplateEditing(true);
-                              } else {
-                                setManualTemplateEditing(false);
-                              }
-                            }}
-                          >
-                            {manualTemplateEditing
-                              ? "إيقاف التحرير اليدوي"
-                              : "تحرير النص يدوياً (اختياري)"}
-                          </Button>
-                        </div>
-                      ) : null}
-                      <DocumentEditor
-                        content={documentPreviewContent}
-                        onChange={handleDocumentContentChange}
-                        editable={
-                          canEditDocument &&
-                          !previewMode &&
-                          (!selectedTemplateId || manualTemplateEditing)
+                      <DocumentWatermark
+                        logoUrl={logoUrl}
+                        watermarkText={documentWatermarkText}
+                        opacityPercent={
+                          platformDocumentSettings.data
+                            ?.watermarkOpacityPercent ?? 20
                         }
-                        containerClassName="rounded-none border-0 shadow-none"
-                        textStyle={documentFontStyle}
+                        scalePercent={
+                          platformDocumentSettings.data
+                            ?.watermarkScalePercent ?? 100
+                        }
+                        showMinistryText={
+                          platformDocumentSettings.data
+                            ?.showMinistryWatermarkText ?? true
+                        }
                       />
-                      <DocumentSignatureBlock
-                        organizationName={organizationName}
-                        unitName={settings?.unitName ?? ""}
-                        chiefRank={settings?.unitChiefRank ?? ""}
-                        chiefName={settings?.unitChiefName ?? ""}
-                        settings={documentRenderSettings}
+                      <DocumentLetterhead
+                        logoUrl={logoUrl}
+                        dividerColor={dividerColor}
+                        headerSettings={documentRenderSettings}
+                        serial={displayedDocumentNumber || undefined}
+                        date={formatDocumentDate(
+                          makeDocumentDate(documentDate),
+                          platformDocumentSettings.data?.documentDateFormat
+                        )}
                       />
-                    </div>
-                    <footer
-                      className="space-y-1 pb-8 pt-4 text-xs text-slate-500"
-                      data-document-print-section="footer"
-                      style={{
-                        fontFamily: documentRenderSettings.documentFontFamily,
-                        fontWeight: documentRenderSettings.documentFontWeight,
-                        color: documentRenderSettings.documentFontColor,
-                      }}
-                    >
-                      {platformDocumentSettings.data?.pageFooterRows?.map(
-                        (row, index) => (
-                          <div
-                            key={`custom-footer-${index}`}
-                            className="grid grid-cols-2 gap-4 font-semibold"
+                      <div className="pt-6">
+                        {documentRecipientLine ? (
+                          <p
+                            className="mb-4 text-center"
+                            style={recipientFontStyle}
                           >
-                            <span className="text-right">{row.right}</span>
-                            <span className="text-left" dir="ltr">
-                              {row.left}
-                            </span>
+                            {documentRecipientLine}
+                          </p>
+                        ) : null}
+                        {selectedTemplateId &&
+                        documentTemplateFields.length > 0 &&
+                        !previewMode ? (
+                          <div className="document-studio-no-print mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed p-3">
+                            <p className="text-xs text-muted-foreground">
+                              تُنشأ الوثيقة من قيم الحقول تلقائياً. تحرير النص
+                              يدوياً اختياري.
+                            </p>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                if (!manualTemplateEditing) {
+                                  setDocumentContent(current =>
+                                    applyDocumentTemplateVariables(
+                                      applyFieldValues(
+                                        current,
+                                        documentFieldValues
+                                      ),
+                                      getDocumentSystemVariables()
+                                    )
+                                  );
+                                  setTemplateValuesApplied(true);
+                                  setManualTemplateEditing(true);
+                                } else {
+                                  setManualTemplateEditing(false);
+                                }
+                              }}
+                            >
+                              {manualTemplateEditing
+                                ? "إيقاف التحرير اليدوي"
+                                : "تحرير النص يدوياً (اختياري)"}
+                            </Button>
                           </div>
-                        )
-                      )}
-                    </footer>
-                  </ResponsiveA4Preview>
+                        ) : null}
+                        <DocumentEditor
+                          content={documentPreviewContent}
+                          onChange={handleDocumentContentChange}
+                          editable={
+                            canEditDocument &&
+                            !previewMode &&
+                            (!selectedTemplateId || manualTemplateEditing)
+                          }
+                          containerClassName="rounded-none border-0 shadow-none"
+                          textStyle={documentFontStyle}
+                        />
+                        <DocumentSignatureBlock
+                          organizationName={organizationName}
+                          unitName={settings?.unitName ?? ""}
+                          chiefRank={settings?.unitChiefRank ?? ""}
+                          chiefName={settings?.unitChiefName ?? ""}
+                          settings={documentRenderSettings}
+                        />
+                      </div>
+                      <footer
+                        className="space-y-1 pb-8 pt-4 text-xs text-slate-500"
+                        data-document-print-section="footer"
+                        style={{
+                          fontFamily: documentRenderSettings.documentFontFamily,
+                          fontWeight: documentRenderSettings.documentFontWeight,
+                          color: documentRenderSettings.documentFontColor,
+                        }}
+                      >
+                        {platformDocumentSettings.data?.pageFooterRows?.map(
+                          (row, index) => (
+                            <div
+                              key={`custom-footer-${index}`}
+                              className="grid grid-cols-2 gap-4 font-semibold"
+                            >
+                              <span className="text-right">{row.right}</span>
+                              <span className="text-left" dir="ltr">
+                                {row.left}
+                              </span>
+                            </div>
+                          )
+                        )}
+                      </footer>
+                    </ResponsiveA4Preview>
                   </div>
                 )}
                 {previewMode && selectedDocument ? (
