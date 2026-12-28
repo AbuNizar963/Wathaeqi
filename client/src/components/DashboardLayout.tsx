@@ -895,7 +895,7 @@ function DashboardLayoutContent({
             <span>بحث</span>
           </button>
           <div className="mobile-bottom-nav-account flex min-h-14 items-center justify-center">
-            <HeaderActions showTheme={false} />
+            <HeaderActions showTheme={false} mobileBottomNav />
           </div>
         </nav>
       ) : null}
