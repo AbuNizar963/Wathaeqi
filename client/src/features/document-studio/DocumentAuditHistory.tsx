@@ -70,9 +70,6 @@ export default function DocumentAuditHistory({
                   : events.length}
             </Badge>
           </div>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            الحركات المسجلة لهذه الوثيقة فقط.
-          </p>
         </div>
         <Button
           type="button"
