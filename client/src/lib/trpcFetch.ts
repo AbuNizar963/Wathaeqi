@@ -15,8 +15,7 @@ export function isTransientApiError(error: unknown): boolean {
 
   const status = (data as { httpStatus?: unknown }).httpStatus;
   return (
-    typeof status === "number" &&
-    [408, 429, 502, 503, 504].includes(status)
+    typeof status === "number" && [408, 429, 502, 503, 504].includes(status)
   );
 }
 

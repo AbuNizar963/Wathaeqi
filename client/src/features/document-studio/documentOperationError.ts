@@ -3,14 +3,19 @@ export type DocumentOperationErrorNotice = {
   description?: string;
 };
 
-/** Produce a safe, actionable notice without implying a mutation was rolled back. */
+/**
+ * Produce a safe, actionable notice without implying a mutation was rolled back.
+ */
 export function getDocumentOperationErrorNotice(
   error: unknown
 ): DocumentOperationErrorNotice {
-  const message = error instanceof Error ? error.message : "تعذر إكمال العملية";
+  const message =
+    error instanceof Error ? error.message : "تعذر إكمال العملية";
   const isConnectionFailure =
     error instanceof TypeError ||
-    /failed to fetch|network|load failed|timed? out|fetch failed/i.test(message);
+    /failed to fetch|network|load failed|timed? out|fetch failed/i.test(
+      message
+    );
 
   if (isConnectionFailure) {
     return {
