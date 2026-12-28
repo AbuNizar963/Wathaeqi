@@ -41,7 +41,10 @@ import type {
   DocumentTemplateFieldType,
   OfficialDocument,
 } from "../../../../shared/documentStudio";
-import type { DocumentTypographySettings } from "@shared/features/platform-settings/platformDocumentSettings";
+import {
+  DOCUMENT_LINE_SPACING_OPTIONS,
+  type DocumentTypographySettings,
+} from "@shared/features/platform-settings/platformDocumentSettings";
 import { normalizePlatformDocumentSettings } from "../platform-settings/normalizePlatformDocumentSettings";
 import { signedFileQueryOptions } from "../document-library/signedFileQueryOptions";
 import DocumentOperationProgress from "../document-progress/DocumentOperationProgress";
