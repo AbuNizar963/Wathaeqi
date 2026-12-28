@@ -509,14 +509,12 @@ body:has(.document-library-dashboard) {
   background: transparent;
   box-shadow: none;
 }
-obsolete
-  preview-tools
-  containerobsolete
-  preview-tools
-  button.document-view-preview-panel
-  .document-paper-viewport,
+.document-view-preview-panel .document-paper-viewport,
 .document-view-preview-panel iframe,
-duplicate paper radius rule.document-view-page-count {
+.document-view-preview-panel .document-paper-viewport > * {
+  border-radius: 0 !important;
+}
+.document-view-page-count {
   align-self: center;
   width: fit-content;
   margin-top: 0.7rem;
