@@ -417,7 +417,11 @@ export default function DocumentStudioLibraryDashboard({
         </div>
       </Card>
 
-      <div className="grid grid-cols-4 gap-2 sm:gap-3">
+      <div
+        role="group"
+        aria-label="تصفية الوثائق حسب الحالة"
+        className="grid grid-cols-4 gap-2 sm:gap-3"
+      >
         {FILTERS.map(item => {
           const active = status === item.id;
           const Icon = item.Icon;
