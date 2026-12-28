@@ -417,8 +417,9 @@ body:has(.document-library-dashboard) {
   font-weight: 750;
   color: #f1f8fb;
 }
-.document-view-topbar-title svg,
-.document-view-preview-tools svg { color: #67e8d4; }
+.document-view-topbar-title svg {
+  color: #67e8d4;
+}
 .document-view-topbar-tools {
   display: flex;
   justify-self: end;
@@ -489,23 +490,9 @@ body:has(.document-library-dashboard) {
   background: transparent;
   box-shadow: none;
 }
-.document-view-preview-tools {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 0.65rem;
-}
-.document-view-preview-tools button {
-  min-height: 2.4rem;
-  border-color: rgba(148, 163, 184, 0.25);
-  background: rgba(148, 163, 184, 0.12);
-  color: #dbeafe;
-}
-.document-view-preview-panel .document-paper-viewport,
+obsolete preview-tools containerobsolete preview-tools button.document-view-preview-panel .document-paper-viewport,
 .document-view-preview-panel iframe,
-.document-view-preview-panel .document-paper-viewport > * {
-  border-radius: 0 !important;
-}
-.document-view-page-count {
+duplicate paper radius rule.document-view-page-count {
   align-self: center;
   width: fit-content;
   margin-top: 0.7rem;
