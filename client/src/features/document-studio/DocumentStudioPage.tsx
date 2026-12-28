@@ -1492,7 +1492,9 @@ export default function DocumentStudioPage() {
         <DocumentLibraryPage embedded />
       ) : (
         <>
-          {!selectedDocument && !previewMode && (activeTab === "documents" || activeTab === "archive") ? (
+          {!selectedDocument &&
+          !previewMode &&
+          (activeTab === "documents" || activeTab === "archive") ? (
             <nav
               aria-label="تصفية الوثائق حسب الحالة"
               className="document-studio-no-print document-status-tabs"
@@ -2020,7 +2022,7 @@ export default function DocumentStudioPage() {
                         </Button>
                       ) : null}
                       <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                         <h2 className="text-lg font-semibold">
                           {activeTab === "archive"
                             ? "معاينة الوثيقة المؤرشفة"
@@ -2064,10 +2066,10 @@ export default function DocumentStudioPage() {
                           </span>
                         ) : null}
                       </div>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        الحفظ يتم بزر «حفظ الوثيقة»؛ ويُخصص الرقم الرسمي عند
-                        إصدار الوثيقة.
-                      </p>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          الحفظ يتم بزر «حفظ الوثيقة»؛ ويُخصص الرقم الرسمي عند
+                          إصدار الوثيقة.
+                        </p>
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
