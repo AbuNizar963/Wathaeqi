@@ -1125,7 +1125,9 @@ export default function DocumentStudioPage() {
           </Button>
         </div>
       ) : null}
-      <div className={`document-page-header document-studio-header document-studio-no-print ${previewMode && selectedDocument ? "hidden" : ""}`}>
+      <div
+        className={`document-page-header document-studio-header document-studio-no-print ${previewMode && selectedDocument ? "hidden" : ""}`}
+      >
         <div className="document-studio-heading">
           <p className="document-section-label mb-1">وثائقي · إدارة الوثائق</p>
           <h1 className="text-2xl font-bold text-foreground">إدارة الوثائق</h1>
@@ -1488,7 +1490,7 @@ export default function DocumentStudioPage() {
         <DocumentLibraryPage embedded />
       ) : (
         <>
-          {activeTab === "documents" || activeTab === "archive" ? (
+          {!previewMode && (activeTab === "documents" || activeTab === "archive") ? (
             <nav
               aria-label="تصفية الوثائق حسب الحالة"
               className="document-studio-no-print document-status-tabs"
@@ -1993,17 +1995,6 @@ export default function DocumentStudioPage() {
                     previewMode ? "is-preview-mode" : ""
                   }`}
                 >
-                  {previewMode && selectedDocument ? null : previewMode && selectedDocument ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="document-studio-no-print h-11 md:hidden"
-                      onClick={() => setPreviewMode(false)}
-                    >
-                      <FolderOpen className="ml-2 h-4 w-4" />
-                      العودة إلى قائمة الوثائق
-                    </Button>
-                  ) : null}
                   <div className={`document-studio-editor-heading flex flex-wrap items-center justify-between gap-2 document-studio-no-print ${previewMode ? "hidden" : ""}`}>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
@@ -2797,9 +2788,17 @@ export default function DocumentStudioPage() {
                           type="button"
                           variant="secondary"
                           className="min-h-12 gap-2"
-                          disabled={issueDocumentMutation.isPending || isSavingDocument || hasUnsavedDocumentChanges}
+                          disabled={
+                            issueDocumentMutation.isPending ||
+                            isSavingDocument ||
+                            hasUnsavedDocumentChanges
+                          }
                           onClick={() => {
-                            if (window.confirm("سيتم تخصيص رقم صادر نهائي للوثيقة. هل تريد المتابعة؟")) {
+                            if (
+                              window.confirm(
+                                "سيتم تخصيص رقم صادر نهائي للوثيقة. هل تريد المتابعة؟"
+                              )
+                            ) {
                               issueDocumentMutation.mutate({
                                 id: selectedDocument.id,
                                 expectedUpdatedAt: selectedDocument.updatedAt,
@@ -2817,8 +2816,14 @@ export default function DocumentStudioPage() {
                           className="min-h-12 gap-2"
                           disabled={deleteDocumentMutation.isPending}
                           onClick={() => {
-                            if (window.confirm("حذف الوثيقة نهائيًا؟ ستُفقد التعديلات غير المحفوظة.")) {
-                              deleteDocumentMutation.mutate({ id: selectedDocument.id });
+                            if (
+                              window.confirm(
+                                "حذف الوثيقة نهائيًا؟ ستُفقد التعديلات غير المحفوظة."
+                              )
+                            ) {
+                              deleteDocumentMutation.mutate({
+                                id: selectedDocument.id,
+                              });
                             }
                           }}
                         >
