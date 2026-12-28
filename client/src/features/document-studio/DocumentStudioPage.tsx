@@ -1493,8 +1493,8 @@ export default function DocumentStudioPage() {
       ) : (
         <>
           {!selectedDocument &&
-          !previewMode &&
-          (activeTab === "documents" || activeTab === "archive") ? (
+            !previewMode &&
+            (activeTab === "documents" || activeTab === "archive") ? (
             <nav
               aria-label="تصفية الوثائق حسب الحالة"
               className="document-studio-no-print document-status-tabs"
@@ -2023,49 +2023,49 @@ export default function DocumentStudioPage() {
                       ) : null}
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-lg font-semibold">
-                          {activeTab === "archive"
-                            ? "معاينة الوثيقة المؤرشفة"
-                            : selectedDocument
-                              ? "تحرير الوثيقة"
-                              : "إعداد وثيقة جديدة"}
-                        </h2>
-                        {selectedDocument ? (
-                          <Badge
-                            variant="outline"
-                            className={
-                              selectedDocument.status === "issued"
-                                ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                          <h2 className="text-lg font-semibold">
+                            {activeTab === "archive"
+                              ? "معاينة الوثيقة المؤرشفة"
+                              : selectedDocument
+                                ? "تحرير الوثيقة"
+                                : "إعداد وثيقة جديدة"}
+                          </h2>
+                          {selectedDocument ? (
+                            <Badge
+                              variant="outline"
+                              className={
+                                selectedDocument.status === "issued"
+                                  ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                                  : selectedDocument.status === "archived"
+                                    ? "border-indigo-500/25 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300"
+                                    : "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                              }
+                            >
+                              {selectedDocument.status === "issued"
+                                ? "إصدار رسمي"
                                 : selectedDocument.status === "archived"
-                                  ? "border-indigo-500/25 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300"
-                                  : "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300"
-                            }
-                          >
-                            {selectedDocument.status === "issued"
-                              ? "إصدار رسمي"
-                              : selectedDocument.status === "archived"
-                                ? "مؤرشفة"
-                                : "مسودة محفوظة"}
-                          </Badge>
-                        ) : null}
-                        {selectedDocument ? (
-                          <span
-                            role="status"
-                            aria-live="polite"
-                            className={`text-xs ${
-                              hasUnsavedDocumentChanges
-                                ? "text-amber-700 dark:text-amber-300"
-                                : "text-muted-foreground"
-                            }`}
-                          >
-                            {isSavingDocument
-                              ? "جارٍ الحفظ..."
-                              : hasUnsavedDocumentChanges
-                                ? "تغييرات غير محفوظة"
-                                : "كل التغييرات محفوظة"}
-                          </span>
-                        ) : null}
-                      </div>
+                                  ? "مؤرشفة"
+                                  : "مسودة محفوظة"}
+                            </Badge>
+                          ) : null}
+                          {selectedDocument ? (
+                            <span
+                              role="status"
+                              aria-live="polite"
+                              className={`text-xs ${
+                                hasUnsavedDocumentChanges
+                                  ? "text-amber-700 dark:text-amber-300"
+                                  : "text-muted-foreground"
+                              }`}
+                            >
+                              {isSavingDocument
+                                ? "جارٍ الحفظ..."
+                                : hasUnsavedDocumentChanges
+                                  ? "تغييرات غير محفوظة"
+                                  : "كل التغييرات محفوظة"}
+                            </span>
+                          ) : null}
+                        </div>
                         <p className="mt-1 text-sm text-muted-foreground">
                           الحفظ يتم بزر «حفظ الوثيقة»؛ ويُخصص الرقم الرسمي عند
                           إصدار الوثيقة.
