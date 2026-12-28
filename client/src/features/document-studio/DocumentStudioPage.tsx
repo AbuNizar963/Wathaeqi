@@ -1571,7 +1571,7 @@ export default function DocumentStudioPage() {
                         );
                       }}
                     >
-                      رجوع <span aria-hidden="true">←</span>
+                      رجوع <span aria-hidden="true">→</span>
                     </Button>
                     <div className="document-view-topbar-title">
                       <FileText className="size-5" aria-hidden="true" />
