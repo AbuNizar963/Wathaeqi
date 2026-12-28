@@ -475,7 +475,9 @@ assert(
 assert(
   countOccurrences(documentLibraryPage, "setPrintOpen(true)") === 1 &&
     countOccurrences(documentLibraryPage, "deleteDocument.mutate") === 1 &&
-    documentStudio.includes("if (selectedDocument.file) setImportPrintOpen(true);") &&
+    documentStudio.includes(
+      "if (selectedDocument.file) setImportPrintOpen(true);"
+    ) &&
     documentLibraryPage.includes('title="حذف الوثيقة"') &&
     documentLibraryPage.includes('className="flex justify-end gap-2"') &&
     documentLibraryPage.includes('className="mt-4 grid grid-cols-2') &&
