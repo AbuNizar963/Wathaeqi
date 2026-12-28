@@ -4,7 +4,7 @@ export type DocumentOperationErrorNotice = {
 };
 
 export function getDocumentOperationErrorNotice(
-  error: unknown
+  error: unknown,
 ): DocumentOperationErrorNotice {
   const message =
     error instanceof Error ? error.message : "تعذر إكمال العملية";
