@@ -445,15 +445,30 @@ assert(
 
 assert(
   documentStudio.includes("<DocumentStudioLibraryDashboard") &&
+    documentStudio.includes(
+      ") : selectedDocument || isCreatingDocument ? null : ("
+    ) &&
+    documentStudio.includes('params.set("document", document.id)') &&
+    documentStudio.includes('params.set("edit", "1")') &&
+    documentStudio.includes("setImportPrintOpen(true)") &&
+    documentStudio.includes("setNativePrintOpen(true)") &&
     documentLibraryDashboard.includes('dir="rtl"') &&
+    documentLibraryDashboard.includes("function DocumentTypeSvg(") &&
+    documentLibraryDashboard.includes("<DocumentTypeSvg kind={file.kind}") &&
+    [
+      'word: { fill: "#2563EB"',
+      'pdf: { fill: "#DC2626"',
+      'spreadsheet: { fill: "#059669"',
+      'presentation: { fill: "#EA580C"',
+      'text: { fill: "#0D9488"',
+      'image: { fill: "#C026D3"',
+    ].every(kind => documentLibraryDashboard.includes(kind)) &&
     documentLibraryDashboard.includes("grid-cols-4") &&
     documentLibraryDashboard.includes("min-w-0") &&
     documentLibraryDashboard.includes("flex-wrap") &&
     documentStudioDesktopStyles.includes("@media (max-width: 380px)") &&
-    documentStudioDesktopStyles.includes("unicode-bidi: plaintext") &&
-    documentStudio.includes("setImportPrintOpen(true)") &&
-    documentStudio.includes("setNativePrintOpen(true)"),
-  "The mobile document library must retain RTL, compact filters, wrapping cards, and working print actions."
+    documentStudioDesktopStyles.includes("unicode-bidi: plaintext"),
+  "The document library must open a standalone document workspace and render distinct SVG file-type icons while retaining RTL and working print actions."
 );
 
 assert(
