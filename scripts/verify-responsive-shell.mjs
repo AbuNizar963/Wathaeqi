@@ -444,16 +444,16 @@ assert(
 );
 
 assert(
-  documentStudio.includes('aria-label="خطوات إعداد الوثيقة"') &&
-    documentStudio.includes(
-      'className="sticky top-[calc(52px+env(safe-area-inset-top))] z-30 grid grid-cols-3'
-    ) &&
-    documentStudio.includes("aria-selected={isDataTabActive}") &&
-    documentStudio.includes("aria-selected={isPreviewTabActive}") &&
-    documentStudio.includes("aria-selected={isPrintTabActive}") &&
+  documentStudio.includes("<DocumentStudioLibraryDashboard") &&
+    documentLibraryDashboard.includes('dir="rtl"') &&
+    documentLibraryDashboard.includes("grid-cols-4") &&
+    documentLibraryDashboard.includes("min-w-0") &&
+    documentLibraryDashboard.includes("flex-wrap") &&
+    documentStudioDesktopStyles.includes("@media (max-width: 380px)") &&
+    documentStudioDesktopStyles.includes("unicode-bidi: plaintext") &&
     documentStudio.includes("setImportPrintOpen(true)") &&
     documentStudio.includes("setNativePrintOpen(true)"),
-  "The mobile document workspace must expose data, A4 preview, and print tabs that open the correct print flow."
+  "The mobile document library must retain RTL, compact filters, wrapping cards, and working print actions."
 );
 
 assert(
