@@ -1,0 +1,47 @@
+name: Weekly Appwrite deployment cleanup
+
+on:
+  schedule:
+    - cron: "0 8 * * 1"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Preview cleanup without deleting deployments"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: appwrite-site-deployment-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Retain production and four backups
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+
+      - name: Verify cleanup policy tests
+        run: node --test scripts/cleanup-appwrite-site-deployments.test.mjs
+
+      - name: Run guarded Appwrite cleanup
+        env:
+          APPWRITE_API_KEY: ${{ secrets.APPWRITE_API_KEY }}
+          APPWRITE_ENDPOINT: https://fra.cloud.appwrite.io/v1
+          APPWRITE_PROJECT_ID: wathaeqi
+          APPWRITE_SITE_ID: 6afe175b001ec2bc89f0
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
+        run: node scripts/cleanup-appwrite-site-deployments.mjs
