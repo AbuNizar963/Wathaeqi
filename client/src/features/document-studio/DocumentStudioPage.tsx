@@ -1127,7 +1127,7 @@ export default function DocumentStudioPage() {
       ) : null}
       <div
         className={`document-page-header document-studio-header document-studio-no-print ${
-          previewMode && selectedDocument ? "hidden" : ""
+          selectedDocument ? "hidden" : ""
         }`}
       >
         <div className="document-studio-heading">
@@ -1428,7 +1428,7 @@ export default function DocumentStudioPage() {
         </div>
       </div>
 
-      {showMobileDocumentTabs && !(previewMode && selectedDocument) ? (
+      {showMobileDocumentTabs && !selectedDocument ? (
         <nav
           className="sticky top-[calc(52px+env(safe-area-inset-top))] z-30 grid grid-cols-3 gap-1 rounded-xl border bg-card p-1 shadow-sm md:hidden"
           role="tablist"
@@ -1492,7 +1492,7 @@ export default function DocumentStudioPage() {
         <DocumentLibraryPage embedded />
       ) : (
         <>
-          {!previewMode && (activeTab === "documents" || activeTab === "archive") ? (
+          {!selectedDocument && !previewMode && (activeTab === "documents" || activeTab === "archive") ? (
             <nav
               aria-label="تصفية الوثائق حسب الحالة"
               className="document-studio-no-print document-status-tabs"
@@ -1545,7 +1545,7 @@ export default function DocumentStudioPage() {
 
           <div
             className={`document-studio-workspace-grid grid grid-cols-1 gap-4 ${
-              previewMode || isNewDocumentWorkspace
+              selectedDocument || previewMode || isNewDocumentWorkspace
                 ? "xl:grid-cols-1"
                 : documentListCollapsed
                   ? "xl:grid-cols-[68px_minmax(0,1fr)]"
@@ -1555,7 +1555,7 @@ export default function DocumentStudioPage() {
             <aside
               data-collapsed={documentListCollapsed}
               className={`document-studio-document-list document-studio-no-print space-y-3 ${
-                previewMode || isNewDocumentWorkspace ? "hidden" : ""
+                selectedDocument || previewMode || isNewDocumentWorkspace ? "hidden" : ""
               }`}
             >
               <Card className="document-studio-list-search p-3">
@@ -2002,7 +2002,24 @@ export default function DocumentStudioPage() {
                       previewMode ? "hidden" : ""
                     }`}
                   >
-                    <div className="min-w-0">
+                    <div className="flex min-w-0 items-center gap-3">
+                      {selectedDocument ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="shrink-0"
+                          onClick={() => {
+                            setSelectedDocumentId(null);
+                            setPreviewMode(false);
+                            setLocation("/documents");
+                          }}
+                        >
+                          <FolderOpen className="ml-2 size-4" />
+                          قائمة الوثائق
+                        </Button>
+                      ) : null}
+                      <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h2 className="text-lg font-semibold">
                           {activeTab === "archive"
@@ -2051,6 +2068,7 @@ export default function DocumentStudioPage() {
                         الحفظ يتم بزر «حفظ الوثيقة»؛ ويُخصص الرقم الرسمي عند
                         إصدار الوثيقة.
                       </p>
+                      </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {selectedDocument?.status === "draft" &&
