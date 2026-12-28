@@ -389,13 +389,15 @@ assert(
   "The document workspace must expose all four status filters and a full-width desktop library."
 );
 
+const mobilePreviewActionsCss =
+  globalStyles.match(/\.document-preview-actions\s*\{([^}]*)\}/s)?.[1] ?? "";
+
 assert(
   documentStudio.includes('data-testid="document-preview-actions"') &&
     documentStudio.includes('aria-label="إجراءات الوثيقة"') &&
     globalStyles.includes("@media (max-width: 767px)") &&
-    globalStyles.includes(".document-preview-actions {") &&
-    globalStyles.includes("position: static;") &&
-    !globalStyles.includes("position: fixed;") &&
+    mobilePreviewActionsCss.includes("position: static;") &&
+    !mobilePreviewActionsCss.includes("position: fixed;") &&
     globalStyles.includes("padding-bottom: 1rem;"),
   "Mobile document preview actions must remain in normal page flow and never cover settings or content."
 );
