@@ -2366,6 +2366,11 @@ export default function DocumentStudioPage() {
                     </footer>
                   </ResponsiveA4Preview>
                 )}
+                {previewMode && selectedDocument ? (
+                  <div className="document-view-page-count document-studio-no-print" dir="rtl">
+                    صفحة <bdi dir="ltr">1</bdi> من <bdi dir="ltr">{selectedDocument.file?.pageCount && selectedDocument.file.pageCount > 0 ? selectedDocument.file.pageCount : "1"}</bdi>
+                  </div>
+                ) : null}
                 {selectedDocument && platformDocumentSettings.isError ? (
                   <Card
                     className="flex flex-col gap-3 border-destructive/30 bg-destructive/5 p-4 sm:flex-row sm:items-center sm:justify-between"
