@@ -316,7 +316,7 @@ assert(
 );
 
 assert(
-  ["إدارة الوثائق", "إدارة المستخدمين", "إعدادات الوثائق"].every(label =>
+  ["الوثائق", "إدارة المستخدمين", "إعدادات الوثائق"].every(label =>
     dashboardLayout.includes(`label: "${label}"`)
   ),
   "The sidebar must expose the unified document workspace and administrative navigation."
