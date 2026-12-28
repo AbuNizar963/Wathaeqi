@@ -1,6 +1,12 @@
 name: Weekly Appwrite deployment cleanup
 
 on:
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/appwrite-deployment-cleanup.yml"
+      - "scripts/cleanup-appwrite-site-deployments.mjs"
+      - "scripts/cleanup-appwrite-site-deployments.test.mjs"
   schedule:
     - cron: "0 8 * * 1"
   workflow_dispatch:
@@ -38,6 +44,7 @@ jobs:
         run: node --test scripts/cleanup-appwrite-site-deployments.test.mjs
 
       - name: Run guarded Appwrite cleanup
+        if: github.event_name != 'push'
         env:
           APPWRITE_API_KEY: ${{ secrets.APPWRITE_API_KEY }}
           APPWRITE_ENDPOINT: https://fra.cloud.appwrite.io/v1
