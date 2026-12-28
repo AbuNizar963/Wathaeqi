@@ -154,10 +154,7 @@ const documentTypographySchema = z
       "Traditional Arabic",
       "Times New Roman",
     ]),
-    documentFontSizePt: z
-      .number()
-      .min(9)
-      .max(MAX_DOCUMENT_FONT_SIZE_PT),
+    documentFontSizePt: z.number().min(9).max(MAX_DOCUMENT_FONT_SIZE_PT),
     documentFontWeight: z.union([
       z.literal(400),
       z.literal(500),
@@ -176,10 +173,7 @@ const documentTypographySchema = z
       "Traditional Arabic",
       "Times New Roman",
     ]),
-    recipientFontSizePt: z
-      .number()
-      .min(9)
-      .max(MAX_RECIPIENT_FONT_SIZE_PT),
+    recipientFontSizePt: z.number().min(9).max(MAX_RECIPIENT_FONT_SIZE_PT),
     recipientFontWeight: z.number().int().min(400).max(800),
     recipientFontColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
     signatureFontFamily: z.enum([
@@ -192,10 +186,7 @@ const documentTypographySchema = z
       "Traditional Arabic",
       "Times New Roman",
     ]),
-    signatureFontSizePt: z
-      .number()
-      .min(9)
-      .max(MAX_SIGNATURE_FONT_SIZE_PT),
+    signatureFontSizePt: z.number().min(9).max(MAX_SIGNATURE_FONT_SIZE_PT),
     signatureFontWeight: z.number().int().min(400).max(800),
     signatureFontColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
     headerFontFamily: z.enum([
@@ -208,10 +199,7 @@ const documentTypographySchema = z
       "Traditional Arabic",
       "Times New Roman",
     ]),
-    headerFontSizePt: z
-      .number()
-      .min(8)
-      .max(MAX_HEADER_FONT_SIZE_PT),
+    headerFontSizePt: z.number().min(8).max(MAX_HEADER_FONT_SIZE_PT),
     headerFontWeight: z.number().int().min(400).max(800),
     headerFontColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
   })
