@@ -9,12 +9,7 @@ import {
 
 describe("unified document workspace routes", () => {
   it("keeps exactly one ordered set of workspace sections", () => {
-    expect(workspaceTabs).toEqual([
-      "documents",
-      "templates",
-      "archive",
-      "files",
-    ]);
+    expect(workspaceTabs).toEqual(["documents", "templates", "archive"]);
   });
   it("preserves legacy document IDs and one-shot creation commands", () => {
     expect(legacyWorkspaceTarget("?document=doc-123")).toBe(
@@ -30,7 +25,7 @@ describe("unified document workspace routes", () => {
   });
   it("opens each section from a deep link and defaults safely", () => {
     expect(workspaceTabFromSearch("?tab=templates")).toBe("templates");
-    expect(workspaceTabFromSearch("?tab=files")).toBe("files");
+    expect(workspaceTabFromSearch("?tab=files")).toBe("documents");
     expect(workspaceTabFromSearch("?tab=archive")).toBe("archive");
     expect(workspaceTabFromSearch("?tab=unknown")).toBe("documents");
   });

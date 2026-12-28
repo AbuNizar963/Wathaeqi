@@ -3,16 +3,12 @@ import {
   CalendarDays,
   Download,
   Eye,
-  EyeOff,
   FilePlus2,
   FileText,
   FileUp,
   PenLine,
   FolderOpen,
   LayoutTemplate,
-  MoreHorizontal,
-  PanelRightClose,
-  PanelRightOpen,
   Printer,
   Save,
   Search,
@@ -26,23 +22,6 @@ import "./documentStudioDesktop.css";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-} from "@/components/ui/drawer";
 import {
   Dialog,
   DialogContent,
@@ -92,7 +71,6 @@ import {
 } from "./documentFormState";
 import { applyDocumentTemplateVariables } from "../../../../shared/documentTemplateVariables";
 import ResponsiveA4Preview from "./ResponsiveA4Preview";
-import WorkspaceWelcome from "./WorkspaceWelcome";
 import { workspaceTabFromSearch, type WorkspaceTab } from "./workspaceRoutes";
 import {
   documentFileUrl,
@@ -104,9 +82,6 @@ import {
 const FilePreview = lazy(() => import("../document-library/FilePreview"));
 const PrintDialog = lazy(() => import("../document-library/PrintDialog"));
 const UploadDialog = lazy(() => import("../document-library/UploadDialog"));
-const DocumentLibraryPage = lazy(
-  () => import("../document-library/DocumentLibraryPage")
-);
 const DocumentStudioPrintDialog = lazy(
   () => import("./DocumentStudioPrintDialog")
 );
@@ -200,7 +175,6 @@ export default function DocumentStudioPage() {
   const [documentStatusFilter, setDocumentStatusFilter] = useState<
     "all" | "draft" | "issued" | "archived"
   >("all");
-  const [documentListCollapsed, setDocumentListCollapsed] = useState(false);
 
   const selectWorkspaceTab = (tab: StudioTab) => {
     setActiveTab(tab);
@@ -436,9 +410,7 @@ export default function DocumentStudioPage() {
 
   const visibleDocuments = useMemo(() => {
     const source = userDocuments.filter(
-      item =>
-        !item.file &&
-        (documentStatusFilter === "all" || item.status === documentStatusFilter)
+      item => documentStatusFilter === "all" || item.status === documentStatusFilter
     );
     const normalizedSearch = search.trim().toLocaleLowerCase();
     if (!normalizedSearch) return source;
@@ -1064,9 +1036,10 @@ export default function DocumentStudioPage() {
   const isPreviewTabActive =
     previewMode && !nativePrintOpen && !importPrintOpen;
   const isPrintTabActive = nativePrintOpen || importPrintOpen;
-  const showMobileDocumentTabs =
+  const showMobileDocumentTabs = Boolean(
     (activeTab === "documents" || activeTab === "archive") &&
-    (selectedDocument || isCreatingDocument);
+      (selectedDocument || isCreatingDocument)
+  );
   const typographySectionConfig = {
     document: {
       label: "نص الوثيقة",
@@ -1130,304 +1103,39 @@ export default function DocumentStudioPage() {
         }`}
       >
         <div className="document-studio-heading">
-          <p className="document-section-label mb-1">وثائقي · إدارة الوثائق</p>
-          <h1 className="text-2xl font-bold text-foreground">إدارة الوثائق</h1>
+          <p className="document-section-label mb-1">وثائقي · سجل الوثائق</p>
+          <h1 className="text-2xl font-bold text-foreground">الوثائق</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            أنشئ، نظّم، واطبع. وثائقك وقوالبك وملفاتك في مكان واحد.
+            جميع وثائقك وملفاتك في سجل واحد. اختر وثيقة لعرض بياناتها وإجراءاتها.
           </p>
         </div>
         <div className="document-studio-controls">
-          <div
-            className="document-studio-tabs"
-            aria-label="مساحات الوثائق"
-            role="tablist"
-          >
-            <Button
-              size="sm"
-              variant={activeTab === "documents" ? "default" : "outline"}
-              onClick={() => selectWorkspaceTab("documents")}
-              aria-pressed={activeTab === "documents"}
-              role="tab"
-              aria-selected={activeTab === "documents"}
-            >
-              <FileText className="ml-2 h-4 w-4" />
-              الوثائق
-            </Button>
-            <Button
-              variant={activeTab === "archive" ? "default" : "outline"}
-              onClick={() => selectWorkspaceTab("archive")}
-              aria-pressed={activeTab === "archive"}
-              role="tab"
-              aria-selected={activeTab === "archive"}
-            >
-              <Archive className="ml-2 h-4 w-4" />
-              الأرشيف
-            </Button>
-            <Button
-              variant={activeTab === "templates" ? "default" : "outline"}
-              onClick={() => selectWorkspaceTab("templates")}
-              aria-pressed={activeTab === "templates"}
-              role="tab"
-              aria-selected={activeTab === "templates"}
-            >
-              <LayoutTemplate className="ml-2 h-4 w-4" />
-              القوالب
-            </Button>
-            <Button
-              variant={activeTab === "files" ? "default" : "outline"}
-              onClick={() => selectWorkspaceTab("files")}
-              aria-pressed={activeTab === "files"}
-              role="tab"
-              aria-selected={activeTab === "files"}
-            >
-              <FolderOpen className="ml-2 h-4 w-4" />
-              الملفات المرفقة
-            </Button>
-          </div>
           <div className="document-studio-actions">
-            {activeTab !== "files" ? (
-              <>
-                <Button
-                  className="hidden md:inline-flex"
-                  size="sm"
-                  variant={previewMode ? "secondary" : "outline"}
-                  onClick={() => setPreviewMode(current => !current)}
-                >
-                  {previewMode ? (
-                    <EyeOff className="ml-2 h-4 w-4" />
-                  ) : (
-                    <Eye className="ml-2 h-4 w-4" />
-                  )}
-                  {previewMode ? "العودة للتحرير" : "معاينة الوثيقة"}
-                </Button>
-                {activeTab === "documents" || activeTab === "archive" ? (
-                  <>
-                    {!previewMode ? (
-                      <div className="document-studio-secondary-actions">
-                        <Button
-                          className="hidden md:inline-flex"
-                          size="sm"
-                          variant="outline"
-                          disabled={Boolean(
-                            selectedDocument?.file &&
-                            !importedFileUrlQuery.data?.url
-                          )}
-                          onClick={() => {
-                            if (selectedDocument?.file)
-                              setImportPrintOpen(true);
-                            else setNativePrintOpen(true);
-                          }}
-                        >
-                          <Printer className="ml-2 h-4 w-4" />
-                          طباعة / PDF
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={
-                            !selectedDocument ||
-                            Boolean(
-                              selectedDocument.file &&
-                              !importedFileUrlQuery.data?.url
-                            )
-                          }
-                          onClick={downloadSelectedDocument}
-                        >
-                          <Download className="ml-2 h-4 w-4" />
-                          تنزيل
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={!selectedDocument}
-                          onClick={() => void shareSelectedDocument()}
-                        >
-                          <Share2 className="ml-2 h-4 w-4" />
-                          مشاركة رابط
-                        </Button>
-                      </div>
-                    ) : null}
-                    {!previewMode ? (
-                      isMobile ? (
-                        <Drawer>
-                          <DrawerTrigger asChild>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="document-studio-more-actions md:hidden"
-                              aria-label="إجراءات الوثيقة الإضافية"
-                            >
-                              <MoreHorizontal className="size-4" />
-                              <span>المزيد</span>
-                            </Button>
-                          </DrawerTrigger>
-                          <DrawerContent
-                            dir="rtl"
-                            data-testid="document-studio-actions-sheet"
-                            className="mx-auto w-full max-w-lg rounded-t-2xl border-x border-border/80 bg-background px-2"
-                          >
-                            <DrawerHeader>
-                              <div className="space-y-1">
-                                <DrawerTitle>إجراءات الوثيقة</DrawerTitle>
-                                <DrawerDescription>
-                                  اختر الإجراء المطلوب للوثيقة الحالية.
-                                </DrawerDescription>
-                              </div>
-                            </DrawerHeader>
-                            <div className="space-y-1 px-2 pb-4">
-                              <DrawerClose asChild>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  className="h-12 w-full justify-between rounded-xl px-3"
-                                  disabled={Boolean(
-                                    selectedDocument?.file &&
-                                    !importedFileUrlQuery.data?.url
-                                  )}
-                                  onClick={() => {
-                                    if (selectedDocument?.file)
-                                      setImportPrintOpen(true);
-                                    else setNativePrintOpen(true);
-                                  }}
-                                >
-                                  <span>طباعة / PDF</span>
-                                  <Printer
-                                    className="size-4 shrink-0"
-                                    aria-hidden="true"
-                                  />
-                                </Button>
-                              </DrawerClose>
-                              <DrawerClose asChild>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  className="h-12 w-full justify-between rounded-xl px-3"
-                                  disabled={
-                                    !selectedDocument ||
-                                    Boolean(
-                                      selectedDocument.file &&
-                                      !importedFileUrlQuery.data?.url
-                                    )
-                                  }
-                                  onClick={() =>
-                                    void downloadSelectedDocument()
-                                  }
-                                >
-                                  <span>تنزيل الملف</span>
-                                  <Download
-                                    className="size-4 shrink-0"
-                                    aria-hidden="true"
-                                  />
-                                </Button>
-                              </DrawerClose>
-                              <DrawerClose asChild>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  className="h-12 w-full justify-between rounded-xl px-3"
-                                  disabled={!selectedDocument}
-                                  onClick={() => void shareSelectedDocument()}
-                                >
-                                  <span>مشاركة الرابط</span>
-                                  <Share2
-                                    className="size-4 shrink-0"
-                                    aria-hidden="true"
-                                  />
-                                </Button>
-                              </DrawerClose>
-                            </div>
-                          </DrawerContent>
-                        </Drawer>
-                      ) : (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="document-studio-more-actions md:hidden"
-                              aria-label="إجراءات الوثيقة الإضافية"
-                            >
-                              <MoreHorizontal className="size-4" />
-                              <span>المزيد</span>
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="start">
-                            <DropdownMenuLabel>
-                              إجراءات الوثيقة
-                            </DropdownMenuLabel>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              disabled={Boolean(
-                                selectedDocument?.file &&
-                                !importedFileUrlQuery.data?.url
-                              )}
-                              onSelect={() => {
-                                if (selectedDocument?.file)
-                                  setImportPrintOpen(true);
-                                else setNativePrintOpen(true);
-                              }}
-                            >
-                              <Printer className="size-4" />
-                              طباعة / PDF
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              disabled={
-                                !selectedDocument ||
-                                Boolean(
-                                  selectedDocument.file &&
-                                  !importedFileUrlQuery.data?.url
-                                )
-                              }
-                              onSelect={() => void downloadSelectedDocument()}
-                            >
-                              <Download className="size-4" />
-                              تنزيل الملف
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              disabled={!selectedDocument}
-                              onSelect={() => void shareSelectedDocument()}
-                            >
-                              <Share2 className="size-4" />
-                              مشاركة الرابط
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      )
-                    ) : null}
-                    {isNewDocumentWorkspace ? (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setIsCreatingDocument(false)}
-                      >
-                        <FolderOpen className="ml-2 h-4 w-4" />
-                        العودة إلى الوثائق
-                      </Button>
-                    ) : (
-                      <Button
-                        size="sm"
-                        className="hidden md:inline-flex"
-                        onClick={() => setCreationDialogOpen(true)}
-                        aria-haspopup="dialog"
-                        aria-expanded={creationDialogOpen}
-                      >
-                        <FilePlus2 className="ml-2 h-4 w-4" />+ كتاب رسمي جديد
-                      </Button>
-                    )}
-                  </>
-                ) : (
-                  <Button size="sm" onClick={startNewTemplate}>
-                    <FilePlus2 className="ml-2 h-4 w-4" />
-                    نموذج جديد
-                  </Button>
-                )}
-              </>
-            ) : null}
+            {activeTab === "templates" ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => selectWorkspaceTab("documents")}
+              >
+                <FolderOpen className="ml-2 h-4 w-4" />
+                العودة إلى الوثائق
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                onClick={() => setCreationDialogOpen(true)}
+                aria-haspopup="dialog"
+                aria-expanded={creationDialogOpen}
+              >
+                <FilePlus2 className="ml-2 h-4 w-4" />
+                إنشاء وثيقة
+              </Button>
+            )}
           </div>
         </div>
       </div>
 
-      {showMobileDocumentTabs && !selectedDocument ? (
+      {showMobileDocumentTabs ? (
         <nav
           className="sticky top-[calc(52px+env(safe-area-inset-top))] z-30 grid grid-cols-3 gap-1 rounded-xl border bg-card p-1 shadow-sm md:hidden"
           role="tablist"
@@ -1487,10 +1195,7 @@ export default function DocumentStudioPage() {
         </nav>
       ) : null}
 
-      {activeTab === "files" ? (
-        <DocumentLibraryPage embedded />
-      ) : (
-        <>
+      <>
           {!selectedDocument &&
             !previewMode &&
             (activeTab === "documents" || activeTab === "archive") ? (
@@ -1508,8 +1213,7 @@ export default function DocumentStudioPage() {
                 ).map(([status, label]) => {
                   const count = userDocuments.filter(
                     document =>
-                      !document.file &&
-                      (status === "all" || document.status === status)
+                      status === "all" || document.status === status
                   ).length;
                   const active = documentStatusFilter === status;
                   return (
@@ -1548,13 +1252,12 @@ export default function DocumentStudioPage() {
             className={`document-studio-workspace-grid grid grid-cols-1 gap-4 ${
               selectedDocument || previewMode || isNewDocumentWorkspace
                 ? "xl:grid-cols-1"
-                : documentListCollapsed
-                  ? "xl:grid-cols-[68px_minmax(0,1fr)]"
-                  : "xl:grid-cols-[280px_minmax(0,1fr)]"
+                : activeTab === "templates"
+                  ? "xl:grid-cols-[280px_minmax(0,1fr)]"
+                  : "xl:grid-cols-1"
             }`}
           >
             <aside
-              data-collapsed={documentListCollapsed}
               className={`document-studio-document-list document-studio-no-print space-y-3 ${
                 selectedDocument || previewMode || isNewDocumentWorkspace ? "hidden" : ""
               }`}
@@ -1562,27 +1265,8 @@ export default function DocumentStudioPage() {
               <Card className="document-studio-list-search p-3">
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <span className="document-studio-search-heading">
-                    قائمة الوثائق
+                    سجل الوثائق
                   </span>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    className="document-studio-list-collapse size-8 shrink-0 rounded-lg"
-                    aria-label={
-                      documentListCollapsed
-                        ? "توسيع قائمة الوثائق"
-                        : "طي قائمة الوثائق"
-                    }
-                    aria-expanded={!documentListCollapsed}
-                    onClick={() => setDocumentListCollapsed(value => !value)}
-                  >
-                    {documentListCollapsed ? (
-                      <PanelRightOpen className="size-4" aria-hidden="true" />
-                    ) : (
-                      <PanelRightClose className="size-4" aria-hidden="true" />
-                    )}
-                  </Button>
                 </div>
                 <div className="document-studio-search-field relative">
                   <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -1679,11 +1363,12 @@ export default function DocumentStudioPage() {
                           }}
                           className={`w-full rounded-lg border p-3 text-right transition-colors ${selectedDocumentId === document.id ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}
                         >
-                          <span className="block truncate font-medium">
-                            {document.title}
+                          <span className="flex min-w-0 items-center gap-2">
+                            <FileText className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                            <span className="truncate font-medium">{document.title}</span>
                           </span>
                           <span className="mt-1 block truncate text-xs text-muted-foreground">
-                            {document.subject || document.category}
+                            {document.subject || document.file?.fileName || document.category}
                           </span>
                           <span className="mt-2 flex items-center justify-between gap-2">
                             <Badge variant="outline">
@@ -1701,7 +1386,13 @@ export default function DocumentStudioPage() {
               )}
             </aside>
 
-            <main className="document-studio-editor-main min-w-0 space-y-3">
+            <main
+              className={`document-studio-editor-main min-w-0 space-y-3 ${
+                !selectedDocument && !isCreatingDocument && activeTab !== "templates"
+                  ? "hidden"
+                  : ""
+              }`}
+            >
               {activeTab === "templates" ? (
                 <Card className="space-y-4 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 document-studio-no-print">
@@ -2883,25 +2574,25 @@ export default function DocumentStudioPage() {
                   ) : null}
                 </Card>
               ) : (
-                <WorkspaceWelcome
-                  documents={
-                    userDocuments.filter(item => item.status !== "archived")
-                      .length
-                  }
-                  templates={templates.filter(item => item.isActive).length}
-                  archived={
-                    userDocuments.filter(item => item.status === "archived")
-                      .length
-                  }
-                  onCreate={() => setCreationDialogOpen(true)}
-                  onTemplates={() => selectWorkspaceTab("templates")}
-                  onFiles={() => selectWorkspaceTab("files")}
-                />
+                <Card className="flex min-h-64 flex-col items-center justify-center gap-3 p-8 text-center">
+                  <span className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                    <FileText className="size-7" aria-hidden="true" />
+                  </span>
+                  <h2 className="text-lg font-semibold">سجل الوثائق الموحد</h2>
+                  <p className="max-w-md text-sm leading-6 text-muted-foreground">
+                    اختر أي وثيقة أو ملف من القائمة لعرض تفاصيله وإجراءاته هنا، أو أنشئ وثيقة جديدة من الزر أعلى الصفحة.
+                  </p>
+                  {userDocuments.length === 0 ? (
+                    <Button onClick={() => setCreationDialogOpen(true)}>
+                      <FilePlus2 className="ml-2 size-4" />
+                      إنشاء الوثيقة الأولى
+                    </Button>
+                  ) : null}
+                </Card>
               )}
             </main>
           </div>
-        </>
-      )}
+      </>
 
       <DocumentStudioPrintDialog
         open={nativePrintOpen}

@@ -90,9 +90,7 @@ function Router() {
         </Route>
         <Route path="/studio" component={LegacyWorkspaceRoute} />
         <Route path="/dashboard">
-          <DashboardPage>
-            <WorkspacePage section="dashboard" />
-          </DashboardPage>
+          <Redirect to="/documents" replace />
         </Route>
         <Route path="/contacts">
           <DashboardPage>
