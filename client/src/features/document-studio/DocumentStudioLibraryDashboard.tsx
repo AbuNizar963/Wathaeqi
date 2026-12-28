@@ -328,9 +328,7 @@ export default function DocumentStudioLibraryDashboard({
         CATEGORIES[document.category] ?? document.category,
       ];
 
-      return searchable.some(value =>
-        normalizeSearch(value).includes(needle)
-      );
+      return searchable.some(value => normalizeSearch(value).includes(needle));
     });
   }, [documents, search, status]);
 
