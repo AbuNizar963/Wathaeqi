@@ -162,6 +162,16 @@ const documentTypographySchema = z
       z.literal(700),
       z.literal(800),
     ]),
+    documentLineSpacing: z
+      .union([
+        z.literal(1),
+        z.literal(1.15),
+        z.literal(1.5),
+        z.literal(2),
+        z.literal(2.5),
+        z.literal(3),
+      ])
+      .optional(),
     documentFontColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
     recipientFontFamily: z.enum([
       "Amiri",
