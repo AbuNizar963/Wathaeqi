@@ -102,7 +102,7 @@ function formatDocumentDate(value: string): string {
 function getFilePresentation(document: OfficialDocument) {
   const fileName = document.file?.fileName ?? "";
   const extension = fileName.includes(".")
-    ? fileName.split(".").pop()?.trim().toLowerCase() ?? ""
+    ? (fileName.split(".").pop()?.trim().toLowerCase() ?? "")
     : "";
   const mimeType = document.file?.mimeType?.trim().toLowerCase() ?? "";
 
@@ -183,17 +183,9 @@ function getFilePresentation(document: OfficialDocument) {
   }
 
   if (
-    [
-      "html",
-      "htm",
-      "xml",
-      "json",
-      "js",
-      "ts",
-      "tsx",
-      "css",
-      "py",
-    ].includes(extension) ||
+    ["html", "htm", "xml", "json", "js", "ts", "tsx", "css", "py"].includes(
+      extension
+    ) ||
     mimeType.includes("json") ||
     mimeType.includes("javascript") ||
     mimeType.includes("xml")
@@ -364,9 +356,7 @@ export default function DocumentStudioLibraryDashboard({
 
   return (
     <section className="document-library-dashboard space-y-4" dir="rtl">
-      <Card
-        className="document-library-hero relative isolate overflow-hidden rounded-[1.6rem] border border-white/[0.07] p-4 text-white shadow-xl sm:p-6"
-      >
+      <Card className="document-library-hero relative isolate overflow-hidden rounded-[1.6rem] border border-white/[0.07] p-4 text-white shadow-xl sm:p-6">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -left-12 -top-20 -z-10 size-56 rounded-full bg-teal-400/20 blur-3xl"
@@ -378,26 +368,18 @@ export default function DocumentStudioLibraryDashboard({
         <div className="relative flex flex-col gap-4">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p
-                className="text-[11px] font-semibold tracking-wide text-teal-200"
-              >
+              <p className="text-[11px] font-semibold tracking-wide text-teal-200">
                 سجل الوثائق · إدارة الملفات
               </p>
-              <h1
-                className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl"
-              >
+              <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
                 الوثائق
               </h1>
-              <p
-                className="mt-2 max-w-xl text-xs leading-6 text-slate-300 sm:text-sm"
-              >
+              <p className="mt-2 max-w-xl text-xs leading-6 text-slate-300 sm:text-sm">
                 جميع وثائقك وملفاتك في سجل واحد. أنشئ وثيقة جديدة أو أضف ملفاتك
                 وواصل إدارتها بسهولة.
               </p>
             </div>
-            <span
-              className="hidden size-12 shrink-0 items-center justify-center rounded-2xl border border-teal-300/20 bg-teal-300/10 text-teal-200 sm:flex"
-            >
+            <span className="hidden size-12 shrink-0 items-center justify-center rounded-2xl border border-teal-300/20 bg-teal-300/10 text-teal-200 sm:flex">
               <FileText className="size-6" aria-hidden="true" />
             </span>
           </div>
@@ -422,18 +404,12 @@ export default function DocumentStudioLibraryDashboard({
             </Button>
           </div>
 
-          <div
-            className="flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-3 text-[11px] text-slate-300"
-          >
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-black/10 px-2.5 py-1.5"
-            >
+          <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-3 text-[11px] text-slate-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-black/10 px-2.5 py-1.5">
               <HardDrive className="size-3.5 text-teal-200" />
               المساحة المستخدمة: {formatBytes(totalBytes)}
             </span>
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-black/10 px-2.5 py-1.5"
-            >
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-black/10 px-2.5 py-1.5">
               <span className="size-1.5 rounded-full bg-emerald-400" />
               تتحدث القائمة تلقائياً بعد الحفظ والرفع
             </span>
@@ -522,9 +498,7 @@ export default function DocumentStudioLibraryDashboard({
         </div>
 
         {filtersOpen ? (
-          <div
-            className="mt-3 flex flex-wrap gap-2 border-t border-white/[0.08] pt-3"
-          >
+          <div className="mt-3 flex flex-wrap gap-2 border-t border-white/[0.08] pt-3">
             {FILTERS.map(item => (
               <Button
                 key={item.id}
@@ -541,7 +515,9 @@ export default function DocumentStudioLibraryDashboard({
               ترتيب النتائج
               <select
                 value={sortOrder}
-                onChange={event => setSortOrder(event.target.value as SortOrder)}
+                onChange={event =>
+                  setSortOrder(event.target.value as SortOrder)
+                }
                 className="h-9 rounded-lg border border-white/10 bg-slate-900 px-2 text-xs text-white"
               >
                 <option value="updated-desc">الأحدث أولاً</option>
@@ -561,16 +537,12 @@ export default function DocumentStudioLibraryDashboard({
       </div>
 
       {isLoading ? (
-        <Card
-          className="border-white/[0.07] bg-slate-900/60 py-12 text-center text-sm text-slate-400"
-        >
+        <Card className="border-white/[0.07] bg-slate-900/60 py-12 text-center text-sm text-slate-400">
           جارٍ تحميل الوثائق...
         </Card>
       ) : isError ? (
         <Card className="border-white/[0.07] bg-slate-900/60 p-5 text-center">
-          <p className="text-sm font-semibold text-white">
-            تعذر تحميل الوثائق
-          </p>
+          <p className="text-sm font-semibold text-white">تعذر تحميل الوثائق</p>
           <Button
             type="button"
             variant="outline"
@@ -581,9 +553,7 @@ export default function DocumentStudioLibraryDashboard({
           </Button>
         </Card>
       ) : sortedDocuments.length === 0 ? (
-        <Card
-          className="border-white/[0.07] bg-slate-900/60 p-8 text-center text-sm text-slate-400"
-        >
+        <Card className="border-white/[0.07] bg-slate-900/60 p-8 text-center text-sm text-slate-400">
           لا توجد وثائق مطابقة للبحث أو التصفية الحالية.
         </Card>
       ) : (
@@ -634,17 +604,11 @@ export default function DocumentStudioLibraryDashboard({
                         </span>
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span
-                          className="block truncate text-sm font-bold leading-6 text-slate-100"
-                        >
+                        <span className="block truncate text-sm font-bold leading-6 text-slate-100">
                           {document.title}
                         </span>
-                        <span
-                          className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] leading-5 text-slate-400 sm:text-[11px]"
-                        >
-                          <span>
-                            {CATEGORIES[document.category] ?? "عام"}
-                          </span>
+                        <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] leading-5 text-slate-400 sm:text-[11px]">
+                          <span>{CATEGORIES[document.category] ?? "عام"}</span>
                           <span>•</span>
                           <span>{file.label}</span>
                           <span>•</span>
@@ -652,10 +616,7 @@ export default function DocumentStudioLibraryDashboard({
                           <span>•</span>
                           <span>{size}</span>
                           <span>•</span>
-                          <b
-                            dir="ltr"
-                            className="font-medium tracking-wide"
-                          >
+                          <b dir="ltr" className="font-medium tracking-wide">
                             {serial}
                           </b>
                         </span>
@@ -674,9 +635,7 @@ export default function DocumentStudioLibraryDashboard({
                     >
                       <MoreHorizontal className="size-4" />
                     </summary>
-                    <div
-                      className="absolute left-0 top-9 z-20 min-w-36 rounded-xl border border-white/10 bg-slate-900 p-1.5 shadow-xl"
-                    >
+                    <div className="absolute left-0 top-9 z-20 min-w-36 rounded-xl border border-white/10 bg-slate-900 p-1.5 shadow-xl">
                       <button
                         type="button"
                         onClick={() => onOpenDocument(document)}
@@ -695,9 +654,7 @@ export default function DocumentStudioLibraryDashboard({
                   </details>
                 </div>
 
-                <div
-                  className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5"
-                >
+                <div className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5">
                   <time
                     dateTime={document.updatedAt}
                     className="min-w-0 text-[10px] text-slate-400 sm:text-[11px]"
