@@ -115,7 +115,10 @@ function DocumentTypeSvg({
   kind: DocumentFileVisualKind;
   format: string;
 }) {
-  const palette: Record<DocumentFileVisualKind, { fill: string; stroke: string; mark: string }> = {
+  const palette: Record<
+    DocumentFileVisualKind,
+    { fill: string; stroke: string; mark: string }
+  > = {
     word: { fill: "#2563EB", stroke: "#60A5FA", mark: "W" },
     pdf: { fill: "#DC2626", stroke: "#F87171", mark: "PDF" },
     spreadsheet: { fill: "#059669", stroke: "#34D399", mark: "X" },
@@ -154,17 +157,35 @@ function DocumentTypeSvg({
         strokeLinejoin="round"
       />
       {kind === "spreadsheet" ? (
-        <g transform="translate(12 21)" fill="none" stroke={colors.stroke} strokeWidth="1.5">
+        <g
+          transform="translate(12 21)"
+          fill="none"
+          stroke={colors.stroke}
+          strokeWidth="1.5"
+        >
           <rect width="24" height="17" rx="2" />
           <path d="M8 0v17M16 0v17M0 8.5h24" />
         </g>
       ) : kind === "presentation" ? (
-        <g transform="translate(12 21)" fill="none" stroke={colors.stroke} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <g
+          transform="translate(12 21)"
+          fill="none"
+          stroke={colors.stroke}
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="M2 17V3h22v14M13 17v6M7 23h12" />
           <path d="m6 13 5-5 4 3 5-6" />
         </g>
       ) : kind === "image" ? (
-        <g transform="translate(12 22)" fill="none" stroke={colors.stroke} strokeWidth="1.8" strokeLinejoin="round">
+        <g
+          transform="translate(12 22)"
+          fill="none"
+          stroke={colors.stroke}
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        >
           <rect width="24" height="17" rx="2" />
           <circle cx="17" cy="5" r="2" />
           <path d="m2 15 7-7 5 5 3-3 5 5" />
@@ -176,7 +197,13 @@ function DocumentTypeSvg({
       ) : kind === "video" ? (
         <path d="m19 21 13 8-13 8V21Z" fill={colors.stroke} />
       ) : kind === "archive" ? (
-        <g transform="translate(13 23)" fill="none" stroke={colors.stroke} strokeWidth="1.8" strokeLinejoin="round">
+        <g
+          transform="translate(13 23)"
+          fill="none"
+          stroke={colors.stroke}
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        >
           <path d="M1 4h22v16H1zM-1 1h26v4H-1zM9 10h6" />
         </g>
       ) : (
@@ -185,7 +212,13 @@ function DocumentTypeSvg({
           y="34"
           textAnchor="middle"
           fill={colors.stroke}
-          fontSize={kind === "code" ? "10" : kind === "pdf" || kind === "text" ? "9" : "17"}
+          fontSize={
+            kind === "code"
+              ? "10"
+              : kind === "pdf" || kind === "text"
+                ? "9"
+                : "17"
+          }
           fontWeight="800"
           fontFamily="Arial, sans-serif"
         >
@@ -703,7 +736,10 @@ export default function DocumentStudioLibraryDashboard({
                         title={file.label}
                         aria-label={file.label}
                       >
-                        <DocumentTypeSvg kind={file.kind} format={file.format} />
+                        <DocumentTypeSvg
+                          kind={file.kind}
+                          format={file.format}
+                        />
                         <span
                           dir="ltr"
                           className="absolute -bottom-1 -left-1 max-w-10 truncate rounded-md border border-slate-950/70 bg-slate-950 px-1 py-0.5 text-[7px] font-extrabold leading-none tracking-wide text-white shadow"
