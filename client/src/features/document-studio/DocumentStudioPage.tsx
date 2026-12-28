@@ -48,6 +48,7 @@ import DocumentOperationProgress from "../document-progress/DocumentOperationPro
 import { useDocumentProgress } from "../document-progress/useDocumentProgress";
 import { getDocumentOperationErrorNotice } from "./documentOperationError";
 import DocumentAuditHistory from "./DocumentAuditHistory";
+import DocumentStudioLibraryDashboard from "./DocumentStudioLibraryDashboard";
 import DocumentEditor from "./DocumentEditor";
 import { pointsToCssMillimeters } from "./documentTypography";
 import DocumentLetterhead from "./DocumentLetterhead";
@@ -1092,95 +1093,25 @@ export default function DocumentStudioPage() {
           </Button>
         </div>
       ) : null}
-      <div
-        className={`document-page-header document-studio-header document-studio-no-print ${
-          selectedDocument ? "hidden" : ""
-        }`}
-      >
-        <div className="document-studio-heading">
-          <p className="document-section-label mb-1">وثائقي · سجل الوثائق</p>
-          <h1 className="text-2xl font-bold text-foreground">الوثائق</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            جميع وثائقك وملفاتك في سجل واحد. اختر وثيقة لعرض بياناتها
-            وإجراءاتها.
-          </p>
-        </div>
-        <div className="document-studio-controls">
-          <div className="document-studio-actions">
-            {activeTab === "templates" ? (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => selectWorkspaceTab("documents")}
-              >
-                <FolderOpen className="ml-2 h-4 w-4" />
-                العودة إلى الوثائق
-              </Button>
-            ) : (
-              <Button
-                size="sm"
-                onClick={() => setCreationDialogOpen(true)}
-                aria-haspopup="dialog"
-                aria-expanded={creationDialogOpen}
-              >
-                <FilePlus2 className="ml-2 h-4 w-4" />
-                إنشاء وثيقة
-              </Button>
-            )}
+      {activeTab === "templates" && !selectedDocument ? (
+        <div className="document-page-header document-studio-header document-studio-no-print">
+          <div className="document-studio-heading">
+            <p className="document-section-label mb-1">وثائقي · مكتبة النماذج</p>
+            <h1 className="text-2xl font-bold text-foreground">النماذج</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              إدارة النماذج الرسمية وحقولها دون التأثير في سجل الوثائق.
+            </p>
+          </div>
+          <div className="document-studio-controls">
+            <Button size="sm" variant="outline" onClick={() => selectWorkspaceTab("documents")}>
+              <FolderOpen className="ml-2 h-4 w-4" />
+              العودة إلى الوثائق
+            </Button>
           </div>
         </div>
-      </div>
+      ) : null}
 
       <>
-        {!selectedDocument &&
-        !previewMode &&
-        (activeTab === "documents" || activeTab === "archive") ? (
-          <nav
-            aria-label="تصفية الوثائق حسب الحالة"
-            className="document-studio-no-print document-status-tabs"
-          >
-            {(
-              [
-                ["all", "الكل"],
-                ["draft", "مسودات"],
-                ["issued", "صادرة"],
-                ["archived", "مؤرشفة"],
-              ] as const
-            ).map(([status, label]) => {
-              const count = userDocuments.filter(
-                document => status === "all" || document.status === status
-              ).length;
-              const active = documentStatusFilter === status;
-              return (
-                <Button
-                  key={status}
-                  type="button"
-                  size="sm"
-                  variant={active ? "default" : "outline"}
-                  aria-pressed={active}
-                  onClick={() => {
-                    setDocumentStatusFilter(status);
-                    setActiveTab(
-                      status === "archived" ? "archive" : "documents"
-                    );
-                    const params = new URLSearchParams(window.location.search);
-                    params.delete("tab");
-                    if (status === "all") params.delete("status");
-                    else params.set("status", status);
-                    const query = params.toString();
-                    setLocation(query ? `/documents?${query}` : "/documents");
-                  }}
-                >
-                  {label}
-                  <span className="mr-2 rounded-full bg-background/15 px-1.5 text-[11px] tabular-nums">
-                    {count}
-                  </span>
-                </Button>
-              );
-            })}
-          </nav>
-        ) : null}
-
         <div
           className={`document-studio-workspace-grid grid grid-cols-1 gap-4 ${
             selectedDocument || previewMode || isNewDocumentWorkspace
@@ -1190,9 +1121,10 @@ export default function DocumentStudioPage() {
                 : "xl:grid-cols-1"
           }`}
         >
+          {activeTab === "templates" ? (
           <aside
             className={`document-studio-document-list document-studio-no-print space-y-3 ${
-              selectedDocument || previewMode || isNewDocumentWorkspace
+              activeTab !== "templates" || selectedDocument || previewMode || isNewDocumentWorkspace
                 ? "hidden"
                 : ""
             }`}
@@ -1325,6 +1257,34 @@ export default function DocumentStudioPage() {
               </Card>
             )}
           </aside>
+          ) : (
+            <DocumentStudioLibraryDashboard
+              documents={visibleDocuments}
+              search={search}
+              onSearchChange={setSearch}
+              status={documentStatusFilter}
+              onStatusChange={status => {
+                setDocumentStatusFilter(status);
+                setActiveTab(status === "archived" ? "archive" : "documents");
+                const params = new URLSearchParams(window.location.search);
+                params.delete("tab");
+                if (status === "all") params.delete("status");
+                else params.set("status", status);
+                const query = params.toString();
+                setLocation(query ? `/documents?${query}` : "/documents");
+              }}
+              isLoading={documentsQuery.isLoading}
+              isError={documentsQuery.isError}
+              onRetry={() => void documentsQuery.refetch()}
+              onCreate={() => setCreationDialogOpen(true)}
+              onUpload={() => setImportDialogOpen(true)}
+              onOpenDocument={document => {
+                setIsCreatingDocument(false);
+                setSelectedDocumentId(document.id);
+                setPreviewMode(true);
+              }}
+            />
+          )}
 
           <main
             className={`document-studio-editor-main min-w-0 space-y-3 ${
