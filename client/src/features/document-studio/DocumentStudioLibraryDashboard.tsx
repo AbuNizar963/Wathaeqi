@@ -114,7 +114,12 @@ function getFilePresentation(document: OfficialDocument) {
   ) => ({ label, format, Icon, tone });
 
   if (extension === "pdf" || mimeType === "application/pdf") {
-    return presentation("ملف PDF", "PDF", FileType2, "text-rose-300 bg-rose-400/10 ring-rose-300/15");
+    return presentation(
+      "ملف PDF",
+      "PDF",
+      FileType2,
+      "text-rose-300 bg-rose-400/10 ring-rose-300/15"
+    );
   }
 
   if (
@@ -127,7 +132,11 @@ function getFilePresentation(document: OfficialDocument) {
   ) {
     const format = extension ? extension.toUpperCase() : "DOCX";
     return presentation(
-      extension === "odt" ? "مستند OpenDocument" : extension === "rtf" ? "مستند نص منسق" : "ملف Word",
+      extension === "odt"
+        ? "مستند OpenDocument"
+        : extension === "rtf"
+          ? "مستند نص منسق"
+          : "ملف Word",
       format,
       FileText,
       "text-sky-300 bg-sky-400/10 ring-sky-300/15"
@@ -140,14 +149,24 @@ function getFilePresentation(document: OfficialDocument) {
     mimeType === "text/csv" ||
     mimeType === "text/tab-separated-values"
   ) {
-    return presentation("جدول بيانات", extension ? extension.toUpperCase() : "XLSX", FileSpreadsheet, "text-emerald-300 bg-emerald-400/10 ring-emerald-300/15");
+    return presentation(
+      "جدول بيانات",
+      extension ? extension.toUpperCase() : "XLSX",
+      FileSpreadsheet,
+      "text-emerald-300 bg-emerald-400/10 ring-emerald-300/15"
+    );
   }
 
   if (
     ["ppt", "pptx", "odp", "pps", "ppsx"].includes(extension) ||
     mimeType.includes("presentation")
   ) {
-    return presentation("عرض تقديمي", extension ? extension.toUpperCase() : "PPTX", Presentation, "text-orange-300 bg-orange-400/10 ring-orange-300/15");
+    return presentation(
+      "عرض تقديمي",
+      extension ? extension.toUpperCase() : "PPTX",
+      Presentation,
+      "text-orange-300 bg-orange-400/10 ring-orange-300/15"
+    );
   }
 
   if (
@@ -155,16 +174,36 @@ function getFilePresentation(document: OfficialDocument) {
     mimeType === "text/plain" ||
     mimeType === "text/markdown"
   ) {
-    return presentation("مستند نصي", extension ? extension.toUpperCase() : "TXT", FileText, "text-teal-200 bg-teal-400/10 ring-teal-300/15");
+    return presentation(
+      "مستند نصي",
+      extension ? extension.toUpperCase() : "TXT",
+      FileText,
+      "text-teal-200 bg-teal-400/10 ring-teal-300/15"
+    );
   }
 
   if (
-    ["html", "htm", "xml", "json", "js", "ts", "tsx", "css", "py"].includes(extension) ||
+    [
+      "html",
+      "htm",
+      "xml",
+      "json",
+      "js",
+      "ts",
+      "tsx",
+      "css",
+      "py",
+    ].includes(extension) ||
     mimeType.includes("json") ||
     mimeType.includes("javascript") ||
     mimeType.includes("xml")
   ) {
-    return presentation("ملف برمجي", extension ? extension.toUpperCase() : "CODE", FileCode2, "text-violet-300 bg-violet-400/10 ring-violet-300/15");
+    return presentation(
+      "ملف برمجي",
+      extension ? extension.toUpperCase() : "CODE",
+      FileCode2,
+      "text-violet-300 bg-violet-400/10 ring-violet-300/15"
+    );
   }
 
   if (
@@ -173,35 +212,65 @@ function getFilePresentation(document: OfficialDocument) {
     mimeType.includes("compressed") ||
     mimeType.includes("x-7z")
   ) {
-    return presentation("ملف مضغوط", extension ? extension.toUpperCase() : "ZIP", FileArchive, "text-amber-300 bg-amber-400/10 ring-amber-300/15");
+    return presentation(
+      "ملف مضغوط",
+      extension ? extension.toUpperCase() : "ZIP",
+      FileArchive,
+      "text-amber-300 bg-amber-400/10 ring-amber-300/15"
+    );
   }
 
   if (
     mimeType.startsWith("image/") ||
     ["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"].includes(extension)
   ) {
-    return presentation("ملف صورة", extension ? extension.toUpperCase() : "صورة", FileImage, "text-fuchsia-300 bg-fuchsia-400/10 ring-fuchsia-300/15");
+    return presentation(
+      "ملف صورة",
+      extension ? extension.toUpperCase() : "صورة",
+      FileImage,
+      "text-fuchsia-300 bg-fuchsia-400/10 ring-fuchsia-300/15"
+    );
   }
 
   if (
     mimeType.startsWith("audio/") ||
     ["mp3", "wav", "ogg", "m4a", "aac"].includes(extension)
   ) {
-    return presentation("ملف صوتي", extension ? extension.toUpperCase() : "AUDIO", FileAudio, "text-pink-300 bg-pink-400/10 ring-pink-300/15");
+    return presentation(
+      "ملف صوتي",
+      extension ? extension.toUpperCase() : "AUDIO",
+      FileAudio,
+      "text-pink-300 bg-pink-400/10 ring-pink-300/15"
+    );
   }
 
   if (
     mimeType.startsWith("video/") ||
     ["mp4", "mov", "avi", "mkv", "webm"].includes(extension)
   ) {
-    return presentation("ملف فيديو", extension ? extension.toUpperCase() : "VIDEO", FileVideo, "text-indigo-300 bg-indigo-400/10 ring-indigo-300/15");
+    return presentation(
+      "ملف فيديو",
+      extension ? extension.toUpperCase() : "VIDEO",
+      FileVideo,
+      "text-indigo-300 bg-indigo-400/10 ring-indigo-300/15"
+    );
   }
 
   if (!document.file) {
-    return presentation("مستند نصي", "نصي", FileText, "text-teal-200 bg-teal-400/10 ring-teal-300/15");
+    return presentation(
+      "مستند نصي",
+      "نصي",
+      FileText,
+      "text-teal-200 bg-teal-400/10 ring-teal-300/15"
+    );
   }
 
-  return presentation("ملف", extension ? extension.slice(0, 6).toUpperCase() : "FILE", File, "text-slate-300 bg-slate-400/10 ring-slate-300/15");
+  return presentation(
+    "ملف",
+    extension ? extension.slice(0, 6).toUpperCase() : "FILE",
+    File,
+    "text-slate-300 bg-slate-400/10 ring-slate-300/15"
+  );
 }
 
 function statusPresentation(status: OfficialDocument["status"]) {
@@ -534,7 +603,11 @@ export default function DocumentStudioLibraryDashboard({
                         title={file.label}
                         aria-label={file.label}
                       >
-                        <Icon className="size-6" strokeWidth={1.8} aria-hidden="true" />
+                        <Icon
+                          className="size-6"
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                        />
                         <span
                           dir="ltr"
                           className="absolute -bottom-1 -left-1 max-w-10 truncate rounded-md border border-slate-950/70 bg-slate-950 px-1 py-0.5 text-[7px] font-extrabold leading-none tracking-wide text-white shadow"
