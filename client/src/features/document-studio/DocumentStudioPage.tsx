@@ -1211,6 +1211,11 @@ export default function DocumentStudioPage() {
                 setSelectedDocumentId(document.id);
                 setPreviewMode(true);
               }}
+              onEditDocument={document => {
+                setIsCreatingDocument(false);
+                setSelectedDocumentId(document.id);
+                setPreviewMode(false);
+              }}
             />
           )}
 
