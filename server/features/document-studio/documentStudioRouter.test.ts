@@ -769,6 +769,12 @@ describe("document studio authorization and API", () => {
         documentTypography: { ...documentTypography, documentFontSizePt: 73 },
       })
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(
+      caller.createDocument({
+        ...documentInput,
+        documentTypography: { ...documentTypography, documentLineSpacing: 1.25 },
+      })
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     expect(mocks.createOfficialDocument).toHaveBeenCalledOnce();
   });
 
