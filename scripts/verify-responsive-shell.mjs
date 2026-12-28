@@ -192,8 +192,12 @@ assert(
 // prettier-ignore
 assert(
   dashboardLayout.includes("<HeaderActions showTheme showMenu={false} />") &&
-    dashboardLayout.includes('<HeaderActions showTheme={false} />') &&
+    dashboardLayout.includes(
+      '<HeaderActions showTheme={false} mobileBottomNav />'
+    ) &&
     dashboardLayout.includes("mobile-bottom-nav-account") &&
+    headerActions.includes("mobileBottomNav?: boolean") &&
+    headerActions.includes("mobileBottomNav ? <span>المزيد</span> : null") &&
     dashboardLayout.includes("grid grid-cols-5") &&
     dashboardLayout.includes('aria-label="فتح البحث السريع"') &&
     dashboardLayout.includes('aria-label="فتح القائمة الجانبية الكاملة"') &&
