@@ -596,3 +596,79 @@ body:has(.document-library-dashboard) {
     font-size: 0.72rem;
   }
 }
+
+/* Final polish for the standalone RTL document viewer. */
+.document-view-topbar {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.document-view-heading-preview {
+  gap: 0.35rem;
+}
+
+.document-view-metadata {
+  row-gap: 0.2rem;
+  column-gap: 0.55rem;
+}
+
+.document-view-metadata bdi,
+.document-view-metadata b[dir="ltr"] {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+.document-view-page-count {
+  margin-top: 0.7rem;
+  z-index: auto;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.2);
+}
+
+.document-view-actions .document-view-issue-action {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  min-height: 3rem;
+  box-shadow: 0 8px 22px rgba(0, 217, 181, 0.16);
+}
+
+.document-view-actions .document-view-delete-action {
+  border-color: rgba(251, 113, 133, 0.58);
+  background: linear-gradient(135deg, rgba(190, 55, 79, 0.32), rgba(127, 29, 48, 0.28));
+  color: #ffe1e7;
+}
+
+.document-view-glass-card.is-preview-mode {
+  gap: 0.85rem;
+}
+
+.document-view-preview-panel .document-paper-viewport {
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+
+.document-view-preview-panel .document-paper-viewport > .document-a4-page {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+@media (max-width: 420px) {
+  .document-view-topbar {
+    gap: 0.35rem;
+  }
+
+  .document-view-topbar-title {
+    gap: 0.3rem;
+    font-size: 0.84rem;
+  }
+
+  .document-view-page-count {
+    margin-top: 0.55rem;
+    padding: 0.45rem 0.8rem;
+  }
+
+  .document-view-actions .document-view-issue-action {
+    min-height: 2.85rem;
+  }
+}
