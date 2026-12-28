@@ -1952,7 +1952,7 @@ export default function DocumentStudioPage() {
                       }
                       opacityPercent={
                         platformDocumentSettings.data
-                          ?.watermarkOpacityPercent ?? 12
+                          ?.watermarkOpacityPercent ?? 20
                       }
                       scalePercent={
                         platformDocumentSettings.data?.watermarkScalePercent ??
@@ -2653,7 +2653,7 @@ export default function DocumentStudioPage() {
                         watermarkText={documentWatermarkText}
                         opacityPercent={
                           platformDocumentSettings.data
-                            ?.watermarkOpacityPercent ?? 12
+                            ?.watermarkOpacityPercent ?? 20
                         }
                         scalePercent={
                           platformDocumentSettings.data
