@@ -434,7 +434,11 @@ export default function DocumentStudioLibraryDashboard({
                 ? `${pageCount.toLocaleString("ar")} صفحات`
                 : "عدد الصفحات غير متاح";
             const size = formatBytes(document.file?.sizeBytes);
-            const serial = document.serialCode || "لم يصدر رقم مرجعي";
+            const serial = document.serialCode
+              ? document.serialCode.startsWith("#")
+                ? document.serialCode
+                : `#${document.serialCode}`
+              : "لم يصدر رقم مرجعي";
 
             return (
               <Card
