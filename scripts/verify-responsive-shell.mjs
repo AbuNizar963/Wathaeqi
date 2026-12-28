@@ -216,7 +216,12 @@ assert(
       'paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))"'
     ) &&
     dashboardLayout.includes("mobile-bottom-nav-account") &&
-    dashboardLayout.includes('<HeaderActions showTheme={false} />') &&
+    dashboardLayout.includes(
+      '<HeaderActions showTheme={false} mobileBottomNav />'
+    ) &&
+    dashboardLayout.includes("إنشاء جديد") &&
+    dashboardLayout.includes("جهات الاتصال") &&
+    dashboardLayout.includes("<span>بحث</span>") &&
     dashboardLayout.includes(
       'height: "calc(52px + env(safe-area-inset-top))"'
     ) &&
