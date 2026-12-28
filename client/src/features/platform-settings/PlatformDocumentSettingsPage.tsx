@@ -21,6 +21,7 @@ import PlatformDocumentPreview from "./PlatformDocumentPreview";
 import DocumentFramePicker from "./DocumentFramePicker";
 import {
   DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+  DOCUMENT_LINE_SPACING_OPTIONS,
   DOCUMENT_DATE_FORMATS,
   DOCUMENT_DATE_FORMAT_LABELS,
   HEX_COLOR_PATTERN,
@@ -760,6 +761,29 @@ export default function PlatformDocumentSettingsPage() {
                       }
                       className="w-full accent-primary"
                     />
+                  </label>
+                  <label className="block space-y-1 text-sm">
+                    <span>تباعد الأسطر</span>
+                    <select
+                      value={values.documentLineSpacing}
+                      onChange={event =>
+                        updateValue(
+                          "documentLineSpacing",
+                          Number(event.target.value) as SettingsForm["documentLineSpacing"]
+                        )
+                      }
+                      className="w-full rounded-lg border bg-background px-3 py-2"
+                    >
+                      {DOCUMENT_LINE_SPACING_OPTIONS.map(spacing => (
+                        <option key={spacing} value={spacing}>
+                          {spacing === 1 ? "مفرد (1.0)" :
+                            spacing === 1.15 ? "افتراضي (1.15)" :
+                              spacing === 1.5 ? "1.5 سطر" :
+                                spacing === 2 ? "مزدوج (2.0)" :
+                                  String(spacing) + " سطر"}
+                        </option>
+                      ))}
+                    </select>
                   </label>
                   <label className="block space-y-1 text-sm">
                     <span>سماكة الخط</span>
