@@ -1181,7 +1181,7 @@ export default function DocumentStudioPage() {
             </aside>
           ) : (
             <DocumentStudioLibraryDashboard
-              documents={visibleDocuments}
+              documents={userDocuments}
               search={search}
               onSearchChange={setSearch}
               status={documentStatusFilter}
