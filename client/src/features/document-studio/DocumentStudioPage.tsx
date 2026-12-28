@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   Archive,
   CalendarDays,
   Download,
@@ -10,6 +11,7 @@ import {
   FolderOpen,
   LayoutTemplate,
   Printer,
+  RefreshCw,
   Save,
   Search,
   Share2,
@@ -45,7 +47,7 @@ import { signedFileQueryOptions } from "../document-library/signedFileQueryOptio
 import DocumentOperationProgress from "../document-progress/DocumentOperationProgress";
 import { useDocumentProgress } from "../document-progress/useDocumentProgress";
 import { getDocumentOperationErrorNotice } from "./documentOperationError";
-import { useIsMobile } from "@/hooks/useMobile";
+import DocumentAuditHistory from "./DocumentAuditHistory";
 import DocumentEditor from "./DocumentEditor";
 import { pointsToCssMillimeters } from "./documentTypography";
 import DocumentLetterhead from "./DocumentLetterhead";
@@ -157,7 +159,6 @@ function newTemplateField(index: number): DocumentTemplateField {
 export default function DocumentStudioPage() {
   const routeSearch = useSearch();
   const [, setLocation] = useLocation();
-  const isMobile = useIsMobile();
   const downloadOperation = useDocumentProgress();
   const [activeTab, setActiveTab] = useState<StudioTab>(() =>
     workspaceTabFromSearch(window.location.search)
@@ -1034,14 +1035,6 @@ export default function DocumentStudioPage() {
     fontWeight: effectiveTypography.recipientFontWeight,
     color: effectiveTypography.recipientFontColor,
   };
-  const isDataTabActive = !previewMode && !nativePrintOpen && !importPrintOpen;
-  const isPreviewTabActive =
-    previewMode && !nativePrintOpen && !importPrintOpen;
-  const isPrintTabActive = nativePrintOpen || importPrintOpen;
-  const showMobileDocumentTabs = Boolean(
-    (activeTab === "documents" || activeTab === "archive") &&
-    (selectedDocument || isCreatingDocument)
-  );
   const typographySectionConfig = {
     document: {
       label: "نص الوثيقة",
@@ -1137,66 +1130,6 @@ export default function DocumentStudioPage() {
           </div>
         </div>
       </div>
-
-      {showMobileDocumentTabs ? (
-        <nav
-          className="sticky top-[calc(52px+env(safe-area-inset-top))] z-30 grid grid-cols-3 gap-1 rounded-xl border bg-card p-1 shadow-sm md:hidden"
-          role="tablist"
-          aria-label="خطوات إعداد الوثيقة"
-        >
-          <Button
-            type="button"
-            size="sm"
-            className="h-10 gap-1 px-2 text-xs"
-            variant={isDataTabActive ? "default" : "ghost"}
-            role="tab"
-            aria-selected={isDataTabActive}
-            onClick={() => {
-              setPreviewMode(false);
-              setNativePrintOpen(false);
-              setImportPrintOpen(false);
-            }}
-          >
-            <FileText className="size-4" />
-            البيانات
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            className="h-10 gap-1 px-2 text-xs"
-            variant={isPreviewTabActive ? "default" : "ghost"}
-            role="tab"
-            aria-selected={isPreviewTabActive}
-            onClick={() => {
-              setPreviewMode(true);
-              setNativePrintOpen(false);
-              setImportPrintOpen(false);
-            }}
-          >
-            <Eye className="size-4" />
-            المعاينة
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            className="h-10 gap-1 px-2 text-xs"
-            variant={isPrintTabActive ? "default" : "ghost"}
-            role="tab"
-            aria-selected={isPrintTabActive}
-            disabled={Boolean(
-              selectedDocument?.file && !importedFileUrlQuery.data?.url
-            )}
-            onClick={() => {
-              setPreviewMode(true);
-              if (selectedDocument?.file) setImportPrintOpen(true);
-              else setNativePrintOpen(true);
-            }}
-          >
-            <Printer className="size-4" />
-            الطباعة
-          </Button>
-        </nav>
-      ) : null}
 
       <>
         {!selectedDocument &&
@@ -1358,12 +1291,8 @@ export default function DocumentStudioPage() {
                         onClick={() => {
                           setIsCreatingDocument(false);
                           setSelectedDocumentId(document.id);
-                          // Selecting a document is the primary edit action. The
-                          // explicit preview button remains available for read-only
-                          // viewing and shared links still open in preview mode.
-                          setPreviewMode(
-                            window.matchMedia("(max-width: 767px)").matches
-                          );
+                          // Open the comprehensive detail view first on all screens.
+                          setPreviewMode(true);
                         }}
                         className={`w-full rounded-lg border p-3 text-right transition-colors ${selectedDocumentId === document.id ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}
                       >
@@ -1699,11 +1628,7 @@ export default function DocumentStudioPage() {
                   previewMode ? "is-preview-mode" : ""
                 }`}
               >
-                <div
-                  className={`document-studio-editor-heading flex flex-wrap items-center justify-between gap-2 document-studio-no-print ${
-                    previewMode ? "hidden" : ""
-                  }`}
-                >
+                <div className="document-studio-editor-heading flex flex-wrap items-center justify-between gap-2 document-studio-no-print">
                   <div className="flex min-w-0 items-center gap-3">
                     {selectedDocument ? (
                       <Button
@@ -1714,7 +1639,11 @@ export default function DocumentStudioPage() {
                         onClick={() => {
                           setSelectedDocumentId(null);
                           setPreviewMode(false);
-                          setLocation("/documents");
+                          setLocation(
+                            activeTab === "archive"
+                              ? "/documents?tab=archive"
+                              : "/documents"
+                          );
                         }}
                       >
                         <FolderOpen className="ml-2 size-4" />
@@ -1723,12 +1652,11 @@ export default function DocumentStudioPage() {
                     ) : null}
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-lg font-semibold">
-                          {activeTab === "archive"
-                            ? "معاينة الوثيقة المؤرشفة"
-                            : selectedDocument
-                              ? "تحرير الوثيقة"
-                              : "إعداد وثيقة جديدة"}
+                        <h2 className="max-w-full truncate text-lg font-semibold">
+                          {selectedDocument?.title ||
+                            (activeTab === "archive"
+                              ? "معاينة الوثيقة المؤرشفة"
+                              : "إعداد وثيقة جديدة")}
                         </h2>
                         {selectedDocument ? (
                           <Badge
@@ -1767,12 +1695,25 @@ export default function DocumentStudioPage() {
                         ) : null}
                       </div>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        الحفظ يتم بزر «حفظ الوثيقة»؛ ويُخصص الرقم الرسمي عند
-                        إصدار الوثيقة.
+                        {selectedDocument
+                          ? `الرقم الرسمي: ${selectedDocument.serialCode || "غير صادر"} · آخر تحديث: ${formatArabicDate(selectedDocument.updatedAt)}`
+                          : "الحفظ يتم بزر «حفظ الوثيقة»؛ ويُخصص الرقم الرسمي عند إصدار الوثيقة."}
                       </p>
                     </div>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div
+                    className={`flex flex-wrap gap-2 ${previewMode ? "hidden" : ""}`}
+                  >
+                    {selectedDocument ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setPreviewMode(true)}
+                      >
+                        <Eye className="ml-2 h-4 w-4" />
+                        معاينة الوثيقة
+                      </Button>
+                    ) : null}
                     {selectedDocument?.status === "draft" &&
                     activeTab === "documents" &&
                     canIssueDocuments ? (
@@ -1855,39 +1796,6 @@ export default function DocumentStudioPage() {
                     </Button>
                   </div>
                 </div>
-
-                {selectedDocument && !previewMode ? (
-                  <div className="document-studio-version-history document-studio-no-print">
-                    <DocumentVersionHistory
-                      versions={documentVersionsQuery.data ?? []}
-                      expanded={versionHistoryExpanded}
-                      onExpandedChange={setVersionHistoryExpanded}
-                      isLoading={documentVersionsQuery.isLoading}
-                      errorMessage={
-                        documentVersionsQuery.isError
-                          ? documentVersionsQuery.error.message
-                          : undefined
-                      }
-                      canRestore={selectedDocument.status === "draft"}
-                      hasUnsavedChanges={hasUnsavedDocumentChanges}
-                      isRestoring={restoreDocumentVersionMutation.isPending}
-                      onRestore={version => {
-                        if (
-                          !window.confirm(
-                            `استعادة النسخة ${version}؟ سيُحفظ المحتوى الحالي كنسخة قبل الاستعادة.`
-                          )
-                        ) {
-                          return;
-                        }
-                        restoreDocumentVersionMutation.mutate({
-                          id: selectedDocument.id,
-                          version,
-                          expectedUpdatedAt: selectedDocument.updatedAt,
-                        });
-                      }}
-                    />
-                  </div>
-                ) : null}
 
                 <div
                   className={`document-studio-editor-fields document-studio-no-print ${
@@ -2471,9 +2379,77 @@ export default function DocumentStudioPage() {
                     </footer>
                   </ResponsiveA4Preview>
                 )}
+                {selectedDocument && platformDocumentSettings.isError ? (
+                  <Card
+                    className="flex flex-col gap-3 border-destructive/30 bg-destructive/5 p-4 sm:flex-row sm:items-center sm:justify-between"
+                    role="alert"
+                    data-testid="document-settings-error"
+                  >
+                    <div className="flex items-start gap-3">
+                      <AlertTriangle
+                        className="mt-0.5 size-5 shrink-0 text-destructive"
+                        aria-hidden="true"
+                      />
+                      <div>
+                        <h3 className="font-semibold">
+                          تعذر تحميل إعدادات وثائق النظام
+                        </h3>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          أعد المحاولة قبل الطباعة أو التصدير.
+                        </p>
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-11 shrink-0 gap-2"
+                      onClick={() => void platformDocumentSettings.refetch()}
+                      disabled={platformDocumentSettings.isFetching}
+                    >
+                      <RefreshCw
+                        className={`size-4 ${platformDocumentSettings.isFetching ? "animate-spin" : ""}`}
+                        aria-hidden="true"
+                      />
+                      إعادة المحاولة
+                    </Button>
+                  </Card>
+                ) : null}
+                {selectedDocument ? (
+                  <div className="document-studio-no-print space-y-3">
+                    <DocumentVersionHistory
+                      versions={documentVersionsQuery.data ?? []}
+                      expanded={versionHistoryExpanded}
+                      onExpandedChange={setVersionHistoryExpanded}
+                      isLoading={documentVersionsQuery.isLoading}
+                      errorMessage={
+                        documentVersionsQuery.isError
+                          ? documentVersionsQuery.error.message
+                          : undefined
+                      }
+                      canRestore={selectedDocument.status === "draft"}
+                      hasUnsavedChanges={hasUnsavedDocumentChanges}
+                      isRestoring={restoreDocumentVersionMutation.isPending}
+                      onRestore={version => {
+                        if (
+                          !window.confirm(
+                            `استعادة النسخة ${version}؟ سيُحفظ المحتوى الحالي كنسخة قبل الاستعادة.`
+                          )
+                        ) {
+                          return;
+                        }
+                        restoreDocumentVersionMutation.mutate({
+                          id: selectedDocument.id,
+                          version,
+                          expectedUpdatedAt: selectedDocument.updatedAt,
+                        });
+                      }}
+                    />
+                    <DocumentAuditHistory documentId={selectedDocument.id} />
+                  </div>
+                ) : null}
                 {previewMode && selectedDocument ? (
                   <div
-                    className="document-preview-actions document-studio-no-print mt-4 grid grid-cols-2 gap-2 border-t pt-4 sm:grid-cols-3 lg:grid-cols-5"
+                    className="document-preview-actions document-studio-no-print mt-4 grid grid-cols-2 gap-2 border-t pt-4 sm:grid-cols-3"
                     aria-label="إجراءات الوثيقة"
                     data-testid="document-preview-actions"
                   >
@@ -2503,6 +2479,15 @@ export default function DocumentStudioPage() {
                       type="button"
                       variant="outline"
                       className="min-h-12 gap-2"
+                      onClick={() => setPreviewMode(false)}
+                    >
+                      <PenLine className="h-4 w-4" />
+                      {canEditDocument ? "تحرير الوثيقة" : "عرض البيانات"}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-12 gap-2"
                       disabled={Boolean(
                         selectedDocument.file && !importedFileUrlQuery.data?.url
                       )}
@@ -2514,6 +2499,28 @@ export default function DocumentStudioPage() {
                       <Printer className="h-4 w-4" />
                       طباعة
                     </Button>
+                    {selectedDocument.status === "issued" &&
+                    activeTab === "documents" ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="min-h-12 gap-2"
+                        disabled={archiveDocumentMutation.isPending}
+                        onClick={() => {
+                          if (
+                            window.confirm("هل تريد نقل الوثيقة إلى الأرشيف؟")
+                          ) {
+                            archiveDocumentMutation.mutate({
+                              id: selectedDocument.id,
+                              expectedUpdatedAt: selectedDocument.updatedAt,
+                            });
+                          }
+                        }}
+                      >
+                        <Archive className="h-4 w-4" />
+                        أرشفة الوثيقة
+                      </Button>
+                    ) : null}
                     {selectedDocument.status === "draft" &&
                     canIssueDocuments ? (
                       <Button
@@ -2563,15 +2570,6 @@ export default function DocumentStudioPage() {
                         حذف الوثيقة
                       </Button>
                     ) : null}
-                    <Button
-                      type="button"
-                      className="min-h-12 gap-2"
-                      disabled={isSavingDocument || !canEditDocument}
-                      onClick={saveDocument}
-                    >
-                      <Save className="h-4 w-4" />
-                      حفظ الوثيقة
-                    </Button>
                   </div>
                 ) : null}
               </Card>

@@ -840,7 +840,7 @@ function DashboardLayoutContent({
         <nav
           aria-label="التنقل الرئيسي"
           dir="rtl"
-          className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border/80 bg-card/95 px-2 pt-2 shadow-[0_-8px_28px_rgba(2,8,23,0.10)] backdrop-blur-xl md:hidden"
+          className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border/80 bg-card/95 px-2 pt-2 shadow-[0_-8px_28px_rgba(2,8,23,0.10)] backdrop-blur-xl md:hidden"
           style={{
             paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))",
           }}
@@ -859,6 +859,21 @@ function DashboardLayoutContent({
           >
             <FileText className="h-5 w-5" />
             <span>الوثائق</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigateTo("/contacts")}
+            aria-current={
+              isRouteActive(location, "/contacts") ? "page" : undefined
+            }
+            className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold transition-colors ${
+              isRouteActive(location, "/contacts")
+                ? "text-primary"
+                : "text-muted-foreground hover:bg-muted/70"
+            }`}
+          >
+            <Contact className="h-5 w-5" />
+            <span>جهات الاتصال</span>
           </button>
           <button
             type="button"
