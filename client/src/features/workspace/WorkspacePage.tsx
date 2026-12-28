@@ -495,7 +495,7 @@ export default function WorkspacePage({
                 {(documentsQuery.data ?? []).slice(0, 8).map(item => {
                   const documentId = encodeURIComponent(item.id);
                   const documentUrl = `/documents?document=${documentId}`;
-                  const printUrl = `${documentUrl}&print=1`;
+                  const editUrl = `${documentUrl}&edit=1`;
                   const documentDate = item.documentDate || item.updatedAt;
 
                   return (
@@ -504,7 +504,7 @@ export default function WorkspacePage({
                       document={item}
                       dateLabel={formatDashboardDate(documentDate)}
                       onOpen={() => setLocation(documentUrl)}
-                      onPrint={() => setLocation(printUrl)}
+                      onEdit={() => setLocation(editUrl)}
                     />
                   );
                 })}
