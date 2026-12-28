@@ -1125,7 +1125,7 @@ export default function DocumentStudioPage() {
           </Button>
         </div>
       ) : null}
-      <div className="document-page-header document-studio-header document-studio-no-print">
+      <div className={`document-page-header document-studio-header document-studio-no-print ${previewMode && selectedDocument ? "hidden" : ""}`}>
         <div className="document-studio-heading">
           <p className="document-section-label mb-1">وثائقي · إدارة الوثائق</p>
           <h1 className="text-2xl font-bold text-foreground">إدارة الوثائق</h1>
@@ -1424,7 +1424,7 @@ export default function DocumentStudioPage() {
         </div>
       </div>
 
-      {showMobileDocumentTabs ? (
+      {showMobileDocumentTabs && !(previewMode && selectedDocument) ? (
         <nav
           className="sticky top-[calc(52px+env(safe-area-inset-top))] z-30 grid grid-cols-3 gap-1 rounded-xl border bg-card p-1 shadow-sm md:hidden"
           role="tablist"
@@ -1993,7 +1993,7 @@ export default function DocumentStudioPage() {
                     previewMode ? "is-preview-mode" : ""
                   }`}
                 >
-                  {previewMode && selectedDocument ? (
+                  {previewMode && selectedDocument ? null : previewMode && selectedDocument ? (
                     <Button
                       type="button"
                       variant="ghost"
@@ -2004,7 +2004,7 @@ export default function DocumentStudioPage() {
                       العودة إلى قائمة الوثائق
                     </Button>
                   ) : null}
-                  <div className="document-studio-editor-heading flex flex-wrap items-center justify-between gap-2 document-studio-no-print">
+                  <div className={`document-studio-editor-heading flex flex-wrap items-center justify-between gap-2 document-studio-no-print ${previewMode ? "hidden" : ""}`}>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h2 className="text-lg font-semibold">
@@ -2135,7 +2135,7 @@ export default function DocumentStudioPage() {
                     </div>
                   </div>
 
-                  {selectedDocument ? (
+                  {selectedDocument && !previewMode ? (
                     <div className="document-studio-version-history document-studio-no-print">
                       <DocumentVersionHistory
                         versions={documentVersionsQuery.data ?? []}
@@ -2764,51 +2764,76 @@ export default function DocumentStudioPage() {
                     </ResponsiveA4Preview>
                   )}
                   {previewMode && selectedDocument ? (
-                    <div className="document-preview-actions document-studio-no-print mt-4 grid grid-cols-3 gap-2 border-t pt-4">
+                    <div
+                      className="document-preview-actions document-studio-no-print mt-4 grid grid-cols-2 gap-2 border-t pt-4 sm:grid-cols-3 lg:grid-cols-5"
+                      aria-label="إجراءات الوثيقة"
+                      data-testid="document-preview-actions"
+                    >
                       <Button
                         type="button"
                         variant="outline"
-                        className="h-16 flex-col gap-1"
-                        disabled={!selectedDocument}
-                        onClick={() => void downloadSelectedDocument()}
+                        className="min-h-12 gap-2"
+                        disabled={!selectedDocument || Boolean(selectedDocument.file && !importedFileUrlQuery.data?.url)}
+                        onClick={downloadSelectedDocument}
                       >
-                        <Download className="h-5 w-5" />
-                        <span className="text-xs">تنزيل</span>
+                        <Download className="h-4 w-4" />
+                        تنزيل
                       </Button>
                       <Button
                         type="button"
                         variant="outline"
-                        className="h-16 flex-col gap-1"
-                        disabled={!selectedDocument}
-                        onClick={() => void shareSelectedDocument()}
-                      >
-                        <Share2 className="h-5 w-5" />
-                        <span className="text-xs">مشاركة رابط</span>
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="h-16 flex-col gap-1"
-                        disabled={Boolean(
-                          selectedDocument.file &&
-                          !importedFileUrlQuery.data?.url
-                        )}
+                        className="min-h-12 gap-2"
+                        disabled={Boolean(selectedDocument.file && !importedFileUrlQuery.data?.url)}
                         onClick={() => {
                           if (selectedDocument.file) setImportPrintOpen(true);
                           else setNativePrintOpen(true);
                         }}
                       >
-                        <Printer className="h-5 w-5" />
-                        <span className="text-xs">طباعة</span>
+                        <Printer className="h-4 w-4" />
+                        طباعة
                       </Button>
+                      {selectedDocument.status === "draft" && canIssueDocuments ? (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          className="min-h-12 gap-2"
+                          disabled={issueDocumentMutation.isPending || isSavingDocument || hasUnsavedDocumentChanges}
+                          onClick={() => {
+                            if (window.confirm("سيتم تخصيص رقم صادر نهائي للوثيقة. هل تريد المتابعة؟")) {
+                              issueDocumentMutation.mutate({
+                                id: selectedDocument.id,
+                                expectedUpdatedAt: selectedDocument.updatedAt,
+                              });
+                            }
+                          }}
+                        >
+                          إصدار الوثيقة
+                        </Button>
+                      ) : null}
+                      {selectedDocument.status === "draft" ? (
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          className="min-h-12 gap-2"
+                          disabled={deleteDocumentMutation.isPending}
+                          onClick={() => {
+                            if (window.confirm("حذف الوثيقة نهائيًا؟ ستُفقد التعديلات غير المحفوظة.")) {
+                              deleteDocumentMutation.mutate({ id: selectedDocument.id });
+                            }
+                          }}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                          حذف الوثيقة
+                        </Button>
+                      ) : null}
                       <Button
                         type="button"
-                        variant="outline"
-                        className="h-16 flex-col gap-1"
-                        onClick={() => setPreviewMode(false)}
+                        className="min-h-12 gap-2"
+                        disabled={isSavingDocument || !canEditDocument}
+                        onClick={saveDocument}
                       >
-                        <PenLine className="h-5 w-5" />
-                        <span className="text-xs">تعديل الوثيقة</span>
+                        <Save className="h-4 w-4" />
+                        حفظ الوثيقة
                       </Button>
                     </div>
                   ) : null}
