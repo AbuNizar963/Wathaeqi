@@ -763,7 +763,7 @@ export default function PlatformDocumentSettingsPage() {
                     />
                   </label>
                   <label className="block space-y-1 text-sm">
-                    <span>تباعد الأسطر</span>
+                    <span>تباعد الأسطر الافتراضي للوثائق</span>
                     <select
                       value={values.documentLineSpacing}
                       disabled={saveMutation.isPending}
@@ -791,6 +791,9 @@ export default function PlatformDocumentSettingsPage() {
                         </option>
                       ))}
                     </select>
+                    <p className="text-xs text-muted-foreground">
+                      يُستخدم هذا التباعد تلقائياً للوثائق الجديدة، ويمكن تخصيص تباعد مختلف لكل وثيقة من إعدادات تنسيقها.
+                    </p>
                   </label>
                   <label className="block space-y-1 text-sm">
                     <span>سماكة الخط</span>
