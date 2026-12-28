@@ -162,6 +162,7 @@ export default function DocumentStudioPrintHarness() {
               textStyle={{
                 fontFamily: "Cairo, sans-serif",
                 fontSize: pointsToCssMillimeters(12),
+                lineHeight: 2,
                 color: "#0f172a",
               }}
             />
