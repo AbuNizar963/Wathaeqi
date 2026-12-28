@@ -260,14 +260,17 @@ function autoResizeTextarea(textarea: HTMLTextAreaElement | null) {
   };
 }
 
-function previewParagraphs(content: EditorContentValue): ReactNode {
+function previewParagraphs(
+  content: EditorContentValue,
+  defaultLineHeight: number
+): ReactNode {
   if (content.type !== "doc" || !Array.isArray(content.content)) return null;
   return content.content.map((rawNode, index) => {
     const node = rawNode as Record<string, unknown>;
     const attrs = (node.attrs ?? {}) as Record<string, unknown>;
     const isHeading = attrs.blockType === "heading";
     const align = String(attrs.textAlign ?? (isHeading ? "right" : "justify"));
-    const lineHeight = String(attrs.lineHeight ?? "normal");
+    const lineHeight = String(attrs.lineHeight ?? "");
     return (
       <div
         key={index}
@@ -279,7 +282,11 @@ function previewParagraphs(content: EditorContentValue): ReactNode {
         style={{
           textAlign: align as "right" | "center" | "left" | "justify",
           lineHeight:
-            lineHeight === "loose" ? 2.25 : lineHeight === "relaxed" ? 2 : 2,
+            lineHeight === "loose"
+              ? 2.25
+              : lineHeight === "relaxed"
+                ? 2
+                : defaultLineHeight,
         }}
       >
         {isHeading ? (
@@ -362,7 +369,14 @@ export default function DocumentEditor({
           className="document-editor-copy p-0 text-right text-[16px] leading-[2]"
           style={textStyle}
         >
-          {content.type === "doc" ? previewParagraphs(content) : text}
+          {content.type === "doc"
+            ? previewParagraphs(
+                content,
+                typeof textStyle?.lineHeight === "number"
+                  ? textStyle.lineHeight
+                  : Number(textStyle?.lineHeight) || 1.15
+              )
+            : text}
         </div>
       )}
     </div>
