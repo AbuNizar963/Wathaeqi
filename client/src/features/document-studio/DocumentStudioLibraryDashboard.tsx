@@ -2,9 +2,16 @@ import { useMemo, useState } from "react";
 import {
   Archive,
   ArrowUpDown,
+  File,
+  FileArchive,
+  FileAudio,
+  FileCode2,
   FileImage,
+  FileSpreadsheet,
   FileText,
   FileType2,
+  FileVideo,
+  Presentation,
   HardDrive,
   MoreHorizontal,
   Pencil,
@@ -94,37 +101,107 @@ function formatDocumentDate(value: string): string {
 
 function getFilePresentation(document: OfficialDocument) {
   const fileName = document.file?.fileName ?? "";
-  const extension = fileName.split(".").pop()?.toLowerCase();
+  const extension = fileName.includes(".")
+    ? fileName.split(".").pop()?.trim().toLowerCase() ?? ""
+    : "";
+  const mimeType = document.file?.mimeType?.trim().toLowerCase() ?? "";
 
-  if (extension === "pdf" || document.file?.mimeType === "application/pdf") {
-    return {
-      label: "PDF",
-      Icon: FileType2,
-      tone: "text-rose-300 bg-rose-400/10",
-    };
+  const presentation = (
+    label: string,
+    format: string,
+    Icon: typeof FileText,
+    tone: string
+  ) => ({ label, format, Icon, tone });
+
+  if (extension === "pdf" || mimeType === "application/pdf") {
+    return presentation("ملف PDF", "PDF", FileType2, "text-rose-300 bg-rose-400/10 ring-rose-300/15");
   }
 
-  if (extension === "docx" || extension === "doc") {
-    return {
-      label: "DOCX",
-      Icon: FileText,
-      tone: "text-sky-300 bg-sky-400/10",
-    };
+  if (
+    ["doc", "docx", "dot", "dotx", "odt", "rtf"].includes(extension) ||
+    mimeType.includes("wordprocessingml") ||
+    mimeType === "application/msword" ||
+    mimeType === "application/rtf" ||
+    mimeType === "text/rtf" ||
+    mimeType === "application/vnd.oasis.opendocument.text"
+  ) {
+    const format = extension ? extension.toUpperCase() : "DOCX";
+    return presentation(
+      extension === "odt" ? "مستند OpenDocument" : extension === "rtf" ? "مستند نص منسق" : "ملف Word",
+      format,
+      FileText,
+      "text-sky-300 bg-sky-400/10 ring-sky-300/15"
+    );
   }
 
-  if (document.file?.mimeType?.startsWith("image/")) {
-    return {
-      label: "صورة",
-      Icon: FileImage,
-      tone: "text-violet-300 bg-violet-400/10",
-    };
+  if (
+    ["xls", "xlsx", "xlsm", "ods", "csv", "tsv"].includes(extension) ||
+    mimeType.includes("spreadsheet") ||
+    mimeType === "text/csv" ||
+    mimeType === "text/tab-separated-values"
+  ) {
+    return presentation("جدول بيانات", extension ? extension.toUpperCase() : "XLSX", FileSpreadsheet, "text-emerald-300 bg-emerald-400/10 ring-emerald-300/15");
   }
 
-  return {
-    label: "عام",
-    Icon: FileText,
-    tone: "text-teal-200 bg-teal-400/10",
-  };
+  if (
+    ["ppt", "pptx", "odp", "pps", "ppsx"].includes(extension) ||
+    mimeType.includes("presentation")
+  ) {
+    return presentation("عرض تقديمي", extension ? extension.toUpperCase() : "PPTX", Presentation, "text-orange-300 bg-orange-400/10 ring-orange-300/15");
+  }
+
+  if (
+    ["txt", "md", "log"].includes(extension) ||
+    mimeType === "text/plain" ||
+    mimeType === "text/markdown"
+  ) {
+    return presentation("مستند نصي", extension ? extension.toUpperCase() : "TXT", FileText, "text-teal-200 bg-teal-400/10 ring-teal-300/15");
+  }
+
+  if (
+    ["html", "htm", "xml", "json", "js", "ts", "tsx", "css", "py"].includes(extension) ||
+    mimeType.includes("json") ||
+    mimeType.includes("javascript") ||
+    mimeType.includes("xml")
+  ) {
+    return presentation("ملف برمجي", extension ? extension.toUpperCase() : "CODE", FileCode2, "text-violet-300 bg-violet-400/10 ring-violet-300/15");
+  }
+
+  if (
+    ["zip", "rar", "7z", "tar", "gz"].includes(extension) ||
+    mimeType.includes("zip") ||
+    mimeType.includes("compressed") ||
+    mimeType.includes("x-7z")
+  ) {
+    return presentation("ملف مضغوط", extension ? extension.toUpperCase() : "ZIP", FileArchive, "text-amber-300 bg-amber-400/10 ring-amber-300/15");
+  }
+
+  if (
+    mimeType.startsWith("image/") ||
+    ["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"].includes(extension)
+  ) {
+    return presentation("ملف صورة", extension ? extension.toUpperCase() : "صورة", FileImage, "text-fuchsia-300 bg-fuchsia-400/10 ring-fuchsia-300/15");
+  }
+
+  if (
+    mimeType.startsWith("audio/") ||
+    ["mp3", "wav", "ogg", "m4a", "aac"].includes(extension)
+  ) {
+    return presentation("ملف صوتي", extension ? extension.toUpperCase() : "AUDIO", FileAudio, "text-pink-300 bg-pink-400/10 ring-pink-300/15");
+  }
+
+  if (
+    mimeType.startsWith("video/") ||
+    ["mp4", "mov", "avi", "mkv", "webm"].includes(extension)
+  ) {
+    return presentation("ملف فيديو", extension ? extension.toUpperCase() : "VIDEO", FileVideo, "text-indigo-300 bg-indigo-400/10 ring-indigo-300/15");
+  }
+
+  if (!document.file) {
+    return presentation("مستند نصي", "نصي", FileText, "text-teal-200 bg-teal-400/10 ring-teal-300/15");
+  }
+
+  return presentation("ملف", extension ? extension.slice(0, 6).toUpperCase() : "FILE", File, "text-slate-300 bg-slate-400/10 ring-slate-300/15");
 }
 
 function statusPresentation(status: OfficialDocument["status"]) {
@@ -453,9 +530,17 @@ export default function DocumentStudioLibraryDashboard({
                   >
                     <span className="flex min-w-0 items-start gap-3">
                       <span
-                        className={`flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-white/[0.06] ${file.tone}`}
+                        className={`relative flex size-12 shrink-0 items-center justify-center rounded-xl ring-1 ${file.tone}`}
+                        title={file.label}
+                        aria-label={file.label}
                       >
-                        <Icon className="size-5" aria-hidden="true" />
+                        <Icon className="size-6" strokeWidth={1.8} aria-hidden="true" />
+                        <span
+                          dir="ltr"
+                          className="absolute -bottom-1 -left-1 max-w-10 truncate rounded-md border border-slate-950/70 bg-slate-950 px-1 py-0.5 text-[7px] font-extrabold leading-none tracking-wide text-white shadow"
+                        >
+                          {file.format}
+                        </span>
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-bold leading-6 text-slate-100">
