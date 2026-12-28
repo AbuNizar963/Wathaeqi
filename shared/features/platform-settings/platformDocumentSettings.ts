@@ -33,6 +33,9 @@ export const DOCUMENT_FONT_WEIGHTS = [400, 500, 600, 700, 800] as const;
 
 export type DocumentFontWeight = (typeof DOCUMENT_FONT_WEIGHTS)[number];
 
+export const DOCUMENT_LINE_SPACING_OPTIONS = [1, 1.15, 1.5, 2, 2.5, 3] as const;
+export type DocumentLineSpacing = (typeof DOCUMENT_LINE_SPACING_OPTIONS)[number];
+
 export type DocumentTypographySettings = {
   documentFontFamily: DocumentFontFamily;
   documentFontSizePt: number;
@@ -119,6 +122,7 @@ export const DEFAULT_PLATFORM_DOCUMENT_SETTINGS = {
   documentFontFamily: "Cairo" as const,
   documentFontSizePt: 12,
   documentFontWeight: 400 as const,
+  documentLineSpacing: 1.15 as const,
   documentFontColor: "#0f172a",
   recipientFontFamily: "Cairo" as const,
   recipientFontSizePt: 12,
@@ -170,6 +174,7 @@ export type PlatformDocumentSettings = {
   documentFontFamily: DocumentFontFamily;
   documentFontSizePt: number;
   documentFontWeight: DocumentFontWeight;
+  documentLineSpacing: DocumentLineSpacing;
   documentFontColor: string;
   recipientFontFamily: DocumentFontFamily;
   recipientFontSizePt: number;
