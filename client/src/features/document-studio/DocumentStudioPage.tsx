@@ -133,7 +133,14 @@ function formatArabicDate(value: string): string {
   }).format(date);
 }
 
-function documentFileType(document: OfficialDocument): string {
+type DocumentFileMetadata = Pick<
+  NonNullable<OfficialDocument["file"]>,
+  "fileName" | "mimeType"
+>;
+
+function documentFileType(document: {
+  file: DocumentFileMetadata | null;
+}): string {
   const extension = document.file?.fileName.split(".").pop()?.toUpperCase();
   if (extension && extension !== document.file?.fileName.toUpperCase()) {
     return extension;
