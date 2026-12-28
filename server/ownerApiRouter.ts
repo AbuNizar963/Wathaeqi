@@ -358,16 +358,16 @@ const ownerPlatformDocumentSettingsRouter = router({
           .min(MIN_DOCUMENT_FONT_SIZE_PT)
           .max(MAX_DOCUMENT_FONT_SIZE_PT)
           .default(12),
-        documentLineSpacing: z.union(
-          DOCUMENT_LINE_SPACING_OPTIONS.map(value => z.literal(value)) as [
-            z.ZodLiteral<1>,
-            z.ZodLiteral<1.15>,
-            z.ZodLiteral<1.5>,
-            z.ZodLiteral<2>,
-            z.ZodLiteral<2.5>,
-            z.ZodLiteral<3>,
-          ]
-        ).default(1.15),
+        documentLineSpacing: z
+          .union([
+            z.literal(1),
+            z.literal(1.15),
+            z.literal(1.5),
+            z.literal(2),
+            z.literal(2.5),
+            z.literal(3),
+          ])
+          .default(1.15),
         documentFontWeight: z
           .union([
             z.literal(400),
