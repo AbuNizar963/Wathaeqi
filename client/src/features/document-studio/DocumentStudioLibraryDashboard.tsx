@@ -541,9 +541,7 @@ export default function DocumentStudioLibraryDashboard({
               ترتيب النتائج
               <select
                 value={sortOrder}
-                onChange={event =>
-                  setSortOrder(event.target.value as SortOrder)
-                }
+                onChange={event => setSortOrder(event.target.value as SortOrder)}
                 className="h-9 rounded-lg border border-white/10 bg-slate-900 px-2 text-xs text-white"
               >
                 <option value="updated-desc">الأحدث أولاً</option>
