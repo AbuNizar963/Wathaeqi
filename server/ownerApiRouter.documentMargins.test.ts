@@ -25,6 +25,21 @@ describe("platform document margin API validation", () => {
     });
   });
 
+  it("accepts Word-like line spacing values and rejects unsupported values", () => {
+    const parsed = inputSchema.parse({
+      ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+      documentLineSpacing: 1.5,
+    });
+    expect(parsed.documentLineSpacing).toBe(1.5);
+
+    expect(() =>
+      inputSchema.parse({
+        ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+        documentLineSpacing: 1.3,
+      })
+    ).toThrow();
+  });
+
   it("continues to reject margins outside the configured range", () => {
     expect(() =>
       inputSchema.parse({
