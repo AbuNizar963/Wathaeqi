@@ -47,9 +47,11 @@ import { useIsMobile } from "@/hooks/useMobile";
 export default function HeaderActions({
   showTheme = true,
   showMenu = true,
+  mobileBottomNav = false,
 }: {
   showTheme?: boolean;
   showMenu?: boolean;
+  mobileBottomNav?: boolean;
 }) {
   const { preference, setThemePreference } = useTheme();
   const { user, logout } = useAuth();
@@ -84,7 +86,11 @@ export default function HeaderActions({
   return (
     <div
       dir="rtl"
-      className="flex items-center gap-2"
+      className={
+        mobileBottomNav
+          ? "flex min-h-14 flex-col items-center justify-center gap-1"
+          : "flex items-center gap-2"
+      }
       aria-label="إجراءات الصفحة"
     >
       {showTheme ? (
@@ -218,9 +224,17 @@ export default function HeaderActions({
                 aria-label="الحساب والمساعدة"
                 title="الحساب والمساعدة"
                 data-testid="header-account-help-trigger"
-                className="h-10 w-10 rounded-xl border-border/70 bg-background/95 shadow-sm backdrop-blur transition-colors hover:bg-accent"
+                className={
+                  mobileBottomNav
+                    ? "flex h-auto min-h-0 flex-col items-center justify-center gap-1 rounded-xl border-0 bg-transparent p-0 text-[10px] font-semibold text-muted-foreground shadow-none hover:bg-muted/70 hover:text-foreground"
+                    : "h-10 w-10 rounded-xl border-border/70 bg-background/95 shadow-sm backdrop-blur transition-colors hover:bg-accent"
+                }
               >
-                <Menu className="h-5 w-5" />
+                <Menu
+                  className={mobileBottomNav ? "h-5 w-5" : "h-5 w-5"}
+                  aria-hidden="true"
+                />
+                {mobileBottomNav ? <span>المزيد</span> : null}
               </Button>
             </DrawerTrigger>
             <DrawerContent
