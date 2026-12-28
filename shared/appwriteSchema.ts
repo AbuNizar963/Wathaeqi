@@ -699,7 +699,7 @@ export const appwriteSchema: SchemaTable[] = [
         required: false,
         min: 0,
         max: 60,
-        default: 12,
+        default: 20,
       },
       {
         key: "watermarkScalePercent",
