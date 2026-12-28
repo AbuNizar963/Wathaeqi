@@ -288,7 +288,7 @@ describe("Appwrite operational schema", () => {
           type: "integer",
           min: 0,
           max: 60,
-          default: 12,
+          default: 20,
         }),
         expect.objectContaining({
           key: "headerDividerStyle",
