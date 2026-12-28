@@ -97,7 +97,10 @@ describe("platform document settings nullable Appwrite columns", () => {
 
   it.each([
     ["pageMarginTopMm", DEFAULT_PLATFORM_DOCUMENT_SETTINGS.pageMarginTopMm],
-    ["documentLineSpacing", DEFAULT_PLATFORM_DOCUMENT_SETTINGS.documentLineSpacing],
+    [
+      "documentLineSpacing",
+      DEFAULT_PLATFORM_DOCUMENT_SETTINGS.documentLineSpacing,
+    ],
     [
       "watermarkScalePercent",
       DEFAULT_PLATFORM_DOCUMENT_SETTINGS.watermarkScalePercent,
