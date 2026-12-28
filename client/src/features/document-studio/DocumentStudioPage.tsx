@@ -134,16 +134,6 @@ function formatArabicDate(value: string): string {
 }
 
 
-function formatDocumentFileSize(sizeBytes: number | undefined): string {
-  if (!Number.isFinite(sizeBytes) || !sizeBytes || sizeBytes < 1) {
-    return "غير متاح";
-  }
-  if (sizeBytes < 1024 * 1024) {
-    return `${new Intl.NumberFormat("ar", { maximumFractionDigits: 1 }).format(sizeBytes / 1024)} كيلوبايت`;
-  }
-  return `${new Intl.NumberFormat("ar", { maximumFractionDigits: 1 }).format(sizeBytes / (1024 * 1024))} ميجابايت`;
-}
-
 function documentFileType(document: OfficialDocument): string {
   const extension = document.file?.fileName.split(".").pop()?.toUpperCase();
   if (extension && extension !== document.file?.fileName.toUpperCase()) {
@@ -1670,15 +1660,22 @@ export default function DocumentStudioPage() {
                       ) : null}
                       {previewMode && selectedDocument ? (
                         <div className="document-view-metadata" dir="rtl">
-                          <span>النوع: <b dir="ltr">{documentFileType(selectedDocument)}</b></span>
-                          <i>•</i>
-                          <span>الصفحات: <b dir="ltr">{selectedDocument.file?.pageCount && selectedDocument.file.pageCount > 0 ? selectedDocument.file.pageCount : "غير متاح"}</b></span>
-                          <i>•</i>
-                          <span>الحجم: <b>{formatDocumentFileSize(selectedDocument.file?.sizeBytes)}</b></span>
-                          <i>•</i>
-                          <span>المعرّف: <b dir="ltr">{selectedDocument.serialCode || `DOC-${selectedDocument.id.slice(0, 8).toUpperCase()}`}</b></span>
-                          <i>•</i>
-                          <span>آخر تحديث: <b>{formatDocumentMetadataDate(selectedDocument.updatedAt)}</b></span>
+                          <span>
+                            النوع: <b dir="ltr">{documentFileType(selectedDocument)}</b>
+                          </span>
+                          <i aria-hidden="true">•</i>
+                          <span>
+                            المعرّف:{" "}
+                            <bdi dir="ltr">
+                              {selectedDocument.serialCode ||
+                                `DOC-${selectedDocument.id.slice(0, 8).toUpperCase()}`}
+                            </bdi>
+                          </span>
+                          <i aria-hidden="true">•</i>
+                          <span>
+                            آخر تحديث:{" "}
+                            <b>{formatDocumentMetadataDate(selectedDocument.updatedAt)}</b>
+                          </span>
                         </div>
                       ) : null}
                     </div>
