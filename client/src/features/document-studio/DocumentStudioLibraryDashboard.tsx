@@ -3,15 +3,7 @@ import {
   Archive,
   ArrowUpDown,
   File,
-  FileArchive,
-  FileAudio,
-  FileCode2,
-  FileImage,
-  FileSpreadsheet,
   FileText,
-  FileType2,
-  FileVideo,
-  Presentation,
   HardDrive,
   MoreHorizontal,
   Pencil,
@@ -103,6 +95,120 @@ function formatDocumentDate(value: string): string {
   }).format(date);
 }
 
+type DocumentFileVisualKind =
+  | "word"
+  | "pdf"
+  | "spreadsheet"
+  | "presentation"
+  | "text"
+  | "code"
+  | "archive"
+  | "image"
+  | "audio"
+  | "video"
+  | "generic";
+
+function DocumentTypeSvg({
+  kind,
+  format,
+}: {
+  kind: DocumentFileVisualKind;
+  format: string;
+}) {
+  const palette: Record<DocumentFileVisualKind, { fill: string; stroke: string; mark: string }> = {
+    word: { fill: "#2563EB", stroke: "#60A5FA", mark: "W" },
+    pdf: { fill: "#DC2626", stroke: "#F87171", mark: "PDF" },
+    spreadsheet: { fill: "#059669", stroke: "#34D399", mark: "X" },
+    presentation: { fill: "#EA580C", stroke: "#FB923C", mark: "P" },
+    text: { fill: "#0D9488", stroke: "#5EEAD4", mark: "TXT" },
+    code: { fill: "#7C3AED", stroke: "#A78BFA", mark: "</>" },
+    archive: { fill: "#D97706", stroke: "#FBBF24", mark: "ZIP" },
+    image: { fill: "#C026D3", stroke: "#E879F9", mark: "IMG" },
+    audio: { fill: "#DB2777", stroke: "#F9A8D4", mark: "♫" },
+    video: { fill: "#4F46E5", stroke: "#A5B4FC", mark: "▶" },
+    generic: { fill: "#64748B", stroke: "#CBD5E1", mark: "FILE" },
+  };
+  const colors = palette[kind];
+
+  return (
+    <svg
+      viewBox="0 0 48 56"
+      className="size-8 drop-shadow-sm"
+      role="img"
+      aria-label={`أيقونة ملف ${format}`}
+      focusable="false"
+    >
+      <path
+        d="M9 2.75h19l11 11V49a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V6.75a4 4 0 0 1 4-4Z"
+        fill={colors.fill}
+        fillOpacity=".16"
+        stroke={colors.stroke}
+        strokeWidth="1.5"
+      />
+      <path
+        d="M28 3v8a3 3 0 0 0 3 3h8"
+        fill={colors.fill}
+        fillOpacity=".28"
+        stroke={colors.stroke}
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      {kind === "spreadsheet" ? (
+        <g transform="translate(12 21)" fill="none" stroke={colors.stroke} strokeWidth="1.5">
+          <rect width="24" height="17" rx="2" />
+          <path d="M8 0v17M16 0v17M0 8.5h24" />
+        </g>
+      ) : kind === "presentation" ? (
+        <g transform="translate(12 21)" fill="none" stroke={colors.stroke} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M2 17V3h22v14M13 17v6M7 23h12" />
+          <path d="m6 13 5-5 4 3 5-6" />
+        </g>
+      ) : kind === "image" ? (
+        <g transform="translate(12 22)" fill="none" stroke={colors.stroke} strokeWidth="1.8" strokeLinejoin="round">
+          <rect width="24" height="17" rx="2" />
+          <circle cx="17" cy="5" r="2" />
+          <path d="m2 15 7-7 5 5 3-3 5 5" />
+        </g>
+      ) : kind === "audio" ? (
+        <g stroke={colors.stroke} strokeWidth="2" strokeLinecap="round">
+          <path d="M14 28v-4m5 9V19m5 18V15m5 22V20m5 8v-4" />
+        </g>
+      ) : kind === "video" ? (
+        <path d="m19 21 13 8-13 8V21Z" fill={colors.stroke} />
+      ) : kind === "archive" ? (
+        <g transform="translate(13 23)" fill="none" stroke={colors.stroke} strokeWidth="1.8" strokeLinejoin="round">
+          <path d="M1 4h22v16H1zM-1 1h26v4H-1zM9 10h6" />
+        </g>
+      ) : (
+        <text
+          x="24"
+          y="34"
+          textAnchor="middle"
+          fill={colors.stroke}
+          fontSize={kind === "code" ? "10" : kind === "pdf" || kind === "text" ? "9" : "17"}
+          fontWeight="800"
+          fontFamily="Arial, sans-serif"
+        >
+          {colors.mark}
+        </text>
+      )}
+      <rect x="7" y="43" width="34" height="10" rx="3" fill={colors.fill} />
+      <text
+        x="24"
+        y="50.2"
+        textAnchor="middle"
+        fill="#FFFFFF"
+        fontSize="6.5"
+        fontWeight="800"
+        fontFamily="Arial, sans-serif"
+        letterSpacing=".2"
+      >
+        {format.slice(0, 7).toUpperCase()}
+      </text>
+    </svg>
+  );
+}
+
 function getFilePresentation(document: DocumentLibraryItem) {
   const fileName = document.file?.fileName ?? "";
   const extension = fileName.includes(".")
@@ -113,15 +219,15 @@ function getFilePresentation(document: DocumentLibraryItem) {
   const presentation = (
     label: string,
     format: string,
-    Icon: typeof FileText,
+    kind: DocumentFileVisualKind,
     tone: string
-  ) => ({ label, format, Icon, tone });
+  ) => ({ label, format, kind, tone });
 
   if (extension === "pdf" || mimeType === "application/pdf") {
     return presentation(
       "ملف PDF",
       "PDF",
-      FileType2,
+      "pdf",
       "text-rose-300 bg-rose-400/10 ring-rose-300/15"
     );
   }
@@ -142,7 +248,7 @@ function getFilePresentation(document: DocumentLibraryItem) {
           ? "مستند نص منسق"
           : "ملف Word",
       format,
-      FileText,
+      "word",
       "text-sky-300 bg-sky-400/10 ring-sky-300/15"
     );
   }
@@ -156,7 +262,7 @@ function getFilePresentation(document: DocumentLibraryItem) {
     return presentation(
       "جدول بيانات",
       extension ? extension.toUpperCase() : "XLSX",
-      FileSpreadsheet,
+      "spreadsheet",
       "text-emerald-300 bg-emerald-400/10 ring-emerald-300/15"
     );
   }
@@ -168,7 +274,7 @@ function getFilePresentation(document: DocumentLibraryItem) {
     return presentation(
       "عرض تقديمي",
       extension ? extension.toUpperCase() : "PPTX",
-      Presentation,
+      "presentation",
       "text-orange-300 bg-orange-400/10 ring-orange-300/15"
     );
   }
@@ -181,7 +287,7 @@ function getFilePresentation(document: DocumentLibraryItem) {
     return presentation(
       "مستند نصي",
       extension ? extension.toUpperCase() : "TXT",
-      FileText,
+      "text",
       "text-teal-200 bg-teal-400/10 ring-teal-300/15"
     );
   }
@@ -197,7 +303,7 @@ function getFilePresentation(document: DocumentLibraryItem) {
     return presentation(
       "ملف برمجي",
       extension ? extension.toUpperCase() : "CODE",
-      FileCode2,
+      "code",
       "text-violet-300 bg-violet-400/10 ring-violet-300/15"
     );
   }
@@ -211,7 +317,7 @@ function getFilePresentation(document: DocumentLibraryItem) {
     return presentation(
       "ملف مضغوط",
       extension ? extension.toUpperCase() : "ZIP",
-      FileArchive,
+      "archive",
       "text-amber-300 bg-amber-400/10 ring-amber-300/15"
     );
   }
@@ -223,7 +329,7 @@ function getFilePresentation(document: DocumentLibraryItem) {
     return presentation(
       "ملف صورة",
       extension ? extension.toUpperCase() : "صورة",
-      FileImage,
+      "image",
       "text-fuchsia-300 bg-fuchsia-400/10 ring-fuchsia-300/15"
     );
   }
@@ -235,7 +341,7 @@ function getFilePresentation(document: DocumentLibraryItem) {
     return presentation(
       "ملف صوتي",
       extension ? extension.toUpperCase() : "AUDIO",
-      FileAudio,
+      "audio",
       "text-pink-300 bg-pink-400/10 ring-pink-300/15"
     );
   }
@@ -247,7 +353,7 @@ function getFilePresentation(document: DocumentLibraryItem) {
     return presentation(
       "ملف فيديو",
       extension ? extension.toUpperCase() : "VIDEO",
-      FileVideo,
+      "video",
       "text-indigo-300 bg-indigo-400/10 ring-indigo-300/15"
     );
   }
@@ -256,7 +362,7 @@ function getFilePresentation(document: DocumentLibraryItem) {
     return presentation(
       "مستند نصي",
       "نصي",
-      FileText,
+      "text",
       "text-teal-200 bg-teal-400/10 ring-teal-300/15"
     );
   }
@@ -264,11 +370,10 @@ function getFilePresentation(document: DocumentLibraryItem) {
   return presentation(
     "ملف",
     extension ? extension.slice(0, 6).toUpperCase() : "FILE",
-    File,
+    "generic",
     "text-slate-300 bg-slate-400/10 ring-slate-300/15"
   );
 }
-
 function statusPresentation(status: OfficialDocument["status"]) {
   if (status === "issued") {
     return {
@@ -568,7 +673,6 @@ export default function DocumentStudioLibraryDashboard({
         <div className="space-y-2.5">
           {sortedDocuments.map(document => {
             const file = getFilePresentation(document);
-            const Icon = file.Icon;
             const state = statusPresentation(document.status);
             const pageCount = document.file?.pageCount;
             const pages =
@@ -599,11 +703,7 @@ export default function DocumentStudioLibraryDashboard({
                         title={file.label}
                         aria-label={file.label}
                       >
-                        <Icon
-                          className="size-6"
-                          strokeWidth={1.8}
-                          aria-hidden="true"
-                        />
+                        <DocumentTypeSvg kind={file.kind} format={file.format} />
                         <span
                           dir="ltr"
                           className="absolute -bottom-1 -left-1 max-w-10 truncate rounded-md border border-slate-950/70 bg-slate-950 px-1 py-0.5 text-[7px] font-extrabold leading-none tracking-wide text-white shadow"
