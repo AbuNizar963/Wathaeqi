@@ -49,6 +49,7 @@ export default function DocumentLetterhead({
     fontFamily: settings.headerFontFamily,
     fontSize: `${settings.headerFontSizePt}pt`,
     fontWeight: settings.headerFontWeight,
+    lineHeight: settings.documentLineSpacing,
     color: settings.headerFontColor,
   };
 
