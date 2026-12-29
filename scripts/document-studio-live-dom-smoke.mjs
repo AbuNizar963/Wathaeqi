@@ -225,11 +225,16 @@ try {
           signatureLine,
         ].map(element => {
           const style = getComputedStyle(element);
-          return [
-            Number.parseFloat(style.marginTop),
-            Number.parseFloat(style.marginBottom),
-          ];
+          return {
+            tagName: element.tagName.toLowerCase(),
+            fontSize: Number.parseFloat(style.fontSize),
+            marginTop: Number.parseFloat(style.marginTop),
+            marginBottom: Number.parseFloat(style.marginBottom),
+          };
         }),
+        recipientFontSize: Number.parseFloat(
+          getComputedStyle(recipient).fontSize
+        ),
         metadataRecipientGap: gap(metadata, recipient),
         recipientBodyGap: gap(recipient, firstParagraph),
         headerHeight: header.offsetHeight,
@@ -244,16 +249,25 @@ try {
       `Every section must use spacing ${spacing}: ${JSON.stringify(measured)}`
     );
     assert.ok(
-      measured.margins.flat().every(value => Math.abs(value) < 0.01),
-      `No double leading at spacing ${spacing}.`
+      measured.margins.every(margin => {
+        const expectedMarginBottom =
+          margin.tagName === "p" ? (spacing - 1) * margin.fontSize : 0;
+        return (
+          Math.abs(margin.marginTop) < 0.01 &&
+          Math.abs(margin.marginBottom - expectedMarginBottom) < 0.2
+        );
+      }),
+      `Paragraph gaps must match spacing ${spacing} without duplicate leading: ${JSON.stringify(measured.margins)}`
     );
     assert.ok(
       Math.abs(measured.metadataRecipientGap) < 1,
       `Metadata/recipient boundary must not add fixed spacing: ${JSON.stringify(measured)}`
     );
     assert.ok(
-      Math.abs(measured.recipientBodyGap) < 1,
-      `Recipient/body boundary must not add leading twice: ${JSON.stringify(measured)}`
+      Math.abs(
+        measured.recipientBodyGap - (spacing - 1) * measured.recipientFontSize
+      ) < 0.35,
+      `Recipient/body boundary must match the selected paragraph gap without extra leading: ${JSON.stringify(measured)}`
     );
     if (spacingMeasurements.length) {
       assert.equal(
