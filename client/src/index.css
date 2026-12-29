@@ -1110,9 +1110,7 @@
   text-align: justify;
 }
 
-.document-page-aware-input p[data-line-height="loose"] {
-  line-height: 2.25;
-}
+/* Document-wide line spacing is inherited from the active document settings. */
 
 .document-page-aware-input p[data-block-type="heading"] {
   font-weight: 700;
