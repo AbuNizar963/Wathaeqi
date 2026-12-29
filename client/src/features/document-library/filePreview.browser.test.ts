@@ -190,8 +190,7 @@ describe.skipIf(
                 credentials: init?.credentials,
               });
               if (method === "PUT") {
-                const savedBytes =
-                  init?.body instanceof Uint8Array ? init.body : null;
+                const savedBytes = init?.body instanceof Uint8Array ? init.body : null;
                 testWindow.saveFetchCalls.push({
                   url: target,
                   method,
