@@ -10,7 +10,6 @@ import DocumentWatermark from "@/features/document-studio/DocumentWatermark";
 import ResponsiveA4Preview from "@/features/document-studio/ResponsiveA4Preview";
 import { formatDocumentDate } from "@/features/document-studio/formatDocumentDate";
 import { getDocumentRecipientLine } from "@/features/document-studio/documentRecipient";
-import { recipientBodySpacingCss } from "@/features/document-studio/documentTypography";
 
 type PreviewSettings = Omit<PlatformDocumentSettings, "updatedAt">;
 
@@ -162,7 +161,6 @@ export default function PlatformDocumentPreview({
                 lineHeight: settings.documentLineSpacing,
                 color: settings.recipientFontColor,
                 margin: 0,
-                marginBottom: recipientBodySpacingCss(settings.documentLineSpacing),
               }}
             >
               {previewRecipientLine}
