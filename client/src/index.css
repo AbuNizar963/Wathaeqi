@@ -1074,14 +1074,19 @@
   outline: none;
   font-size: inherit !important;
   text-align: right;
-  line-height: inherit;
+  /* The editor root must inherit the active document spacing, not a utility
+   * class or browser default that can override the page-level setting. */
+  line-height: inherit !important;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
+.document-page-aware-input > p,
 .document-page-aware-input p {
   margin: 0;
-  line-height: inherit;
+  /* Apply the selected spacing to every actual ProseMirror paragraph.
+   * This also covers paragraphs created after the setting changes. */
+  line-height: inherit !important;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
