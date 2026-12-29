@@ -103,7 +103,9 @@ export default function DocumentLetterhead({
           <div
             className="document-letterhead__cell document-letterhead__side document-letterhead__side--right"
             data-testid={
-              headerRows.length ? "document-custom-header-rows-right" : undefined
+              headerRows.length
+                ? "document-custom-header-rows-right"
+                : undefined
             }
             dir="rtl"
             style={headerTextStyle}
