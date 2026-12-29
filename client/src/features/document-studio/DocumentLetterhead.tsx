@@ -188,12 +188,20 @@ export default function DocumentLetterhead({
           style={metadataTextStyle}
         >
           {showSerial ? (
-            <p className="whitespace-pre" data-testid="document-serial">
+            <p
+              className="whitespace-pre"
+              data-testid="document-serial"
+              style={{ lineHeight: settings.documentLineSpacing, margin: 0 }}
+            >
               <strong>الرقم:</strong> {displayedSerial}
             </p>
           ) : null}
           {showDate ? (
-            <p className="whitespace-nowrap" data-testid="document-date">
+            <p
+              className="whitespace-nowrap"
+              data-testid="document-date"
+              style={{ lineHeight: settings.documentLineSpacing, margin: 0 }}
+            >
               <strong>التاريخ:</strong> {visibleDate}
             </p>
           ) : null}
