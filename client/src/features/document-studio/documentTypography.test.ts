@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DOCUMENT_LINE_SPACING_OPTIONS } from "@shared/features/platform-settings/platformDocumentSettings";
 import {
   documentLineBoxStyle,
+  documentParagraphStyle,
   pointsToCssMillimeters,
 } from "./documentTypography";
 
@@ -13,7 +14,7 @@ describe("document typography physical sizing", () => {
   });
 
   it.each(DOCUMENT_LINE_SPACING_OPTIONS)(
-    "lets successive and multiline blocks own their leading at spacing %s",
+    "applies spacing %s within lines and between semantic paragraphs",
     spacing => {
       expect(documentLineBoxStyle(spacing)).toEqual({
         lineHeight: spacing,
@@ -21,11 +22,10 @@ describe("document typography physical sizing", () => {
         whiteSpace: "pre-wrap",
         overflowWrap: "anywhere",
       });
-      // Adjacent line boxes already include their leading. A block boundary
-      // must not add it again; intentional blank paragraphs are separate boxes.
-      expect(documentLineBoxStyle(spacing)).not.toHaveProperty(
-        "marginBlockEnd"
-      );
+      expect(documentParagraphStyle(spacing)).toMatchObject({
+        ...documentLineBoxStyle(spacing),
+        marginBlockEnd: `${Number((spacing - 1).toFixed(4))}em`,
+      });
     }
   );
 

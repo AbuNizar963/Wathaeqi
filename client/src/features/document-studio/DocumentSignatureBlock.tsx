@@ -1,6 +1,9 @@
 import type { PlatformDocumentSettings } from "@shared/features/platform-settings/platformDocumentSettings";
 import { normalizePlatformDocumentSettings } from "../platform-settings/normalizePlatformDocumentSettings";
-import { documentLineBoxStyle } from "./documentTypography";
+import {
+  documentLineBoxStyle,
+  documentParagraphStyle,
+} from "./documentTypography";
 
 export type DocumentSignatureBlockProps = {
   organizationName: string;
@@ -70,7 +73,7 @@ export default function DocumentSignatureBlock({
         <p
           key={index}
           className="whitespace-pre-wrap"
-          style={documentLineBoxStyle(normalizedSettings.documentLineSpacing)}
+          style={documentParagraphStyle(normalizedSettings.documentLineSpacing)}
         >
           {line}
         </p>

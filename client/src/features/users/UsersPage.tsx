@@ -553,133 +553,278 @@ export default function UsersPage() {
                   : "لا توجد حسابات مطابقة لبحثك."}
               </p>
             ) : (
-              <div className="overflow-x-auto rounded-xl border">
-                <table className="w-full min-w-[1080px] text-sm">
-                  <thead className="bg-muted/60 text-right">
-                    <tr>
-                      <th className="p-3">الاسم</th>
-                      <th className="p-3">اسم المستخدم</th>
-                      <th className="p-3">البريد</th>
-                      <th className="p-3">الجهة</th>
-                      <th className="p-3">الدور</th>
-                      <th className="p-3">الرتبة</th>
-                      <th className="p-3">الرقم العسكري</th>
-                      <th className="p-3">الحالة</th>
-                      <th className="p-3">آخر دخول</th>
-                      <th className="min-w-32 p-3">الإجراءات</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredUsers.map(user => (
-                      <tr key={user.id} className="border-t">
-                        <td className="p-3">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-medium">
-                              {user.name ?? "بدون اسم"}
-                            </span>
-                            {user.isPlatformOwner ? (
-                              <Badge variant="outline">مالك المنصة</Badge>
-                            ) : null}
-                            {user.mustChangePassword ? (
-                              <Badge variant="secondary">
-                                تغيير كلمة المرور
-                              </Badge>
-                            ) : null}
-                          </div>
+              <>
+                <div
+                  className="space-y-3 lg:hidden"
+                  data-testid="users-mobile-list"
+                >
+                  {filteredUsers.map(user => (
+                    <article
+                      key={user.id}
+                      className="min-w-0 space-y-3 rounded-xl border bg-card p-3"
+                    >
+                      <div className="flex min-w-0 items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="break-words text-sm font-semibold">
+                            {user.name ?? "بدون اسم"}
+                          </h3>
+                          <p
+                            className="mt-1 break-all text-xs text-muted-foreground"
+                            dir="ltr"
+                          >
+                            {user.username ?? "—"}
+                          </p>
                           {user.unit ? (
-                            <p className="mt-1 text-xs text-muted-foreground">
+                            <p className="mt-1 break-words text-xs text-muted-foreground">
                               {user.unit}
                             </p>
                           ) : null}
-                        </td>
-                        <td className="p-3" dir="ltr">
-                          {user.username ?? "—"}
-                        </td>
-                        <td className="p-3" dir="ltr">
-                          {user.email ?? "—"}
-                        </td>
-                        <td className="p-3">
-                          {user.organizationName ??
-                            organizationNames.get(user.organizationId) ??
-                            "—"}
-                        </td>
-                        <td className="p-3">
-                          <div className="space-y-1">
-                            <Badge
-                              variant={
-                                user.role === "admin" ? "default" : "secondary"
-                              }
-                            >
-                              {ACCOUNT_ROLE_LABELS[user.role]}
-                            </Badge>
-                            <p className="text-xs text-muted-foreground">
-                              {membershipRoleLabel(user.membershipRole)}
-                            </p>
-                          </div>
-                        </td>
-                        <td className="p-3">{user.rank ?? "—"}</td>
-                        <td className="p-3 font-mono text-xs" dir="ltr">
-                          {user.badgeNumber ?? "—"}
-                        </td>
-                        <td className="p-3">
-                          <Badge
-                            variant={user.isActive ? "default" : "secondary"}
+                          {user.isPlatformOwner || user.mustChangePassword ? (
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                              {user.isPlatformOwner ? (
+                                <Badge variant="outline">مالك المنصة</Badge>
+                              ) : null}
+                              {user.mustChangePassword ? (
+                                <Badge variant="secondary">
+                                  تغيير كلمة المرور
+                                </Badge>
+                              ) : null}
+                            </div>
+                          ) : null}
+                        </div>
+                        <Badge
+                          variant={user.isActive ? "default" : "secondary"}
+                          className="shrink-0"
+                        >
+                          {user.isActive ? "نشط" : "موقوف"}
+                        </Badge>
+                      </div>
+
+                      <dl className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-2 border-t pt-3 text-xs">
+                        <div className="min-w-0">
+                          <dt className="text-muted-foreground">الجهة</dt>
+                          <dd className="mt-0.5 break-words font-medium">
+                            {user.organizationName ??
+                              organizationNames.get(user.organizationId) ??
+                              "—"}
+                          </dd>
+                        </div>
+                        <div className="min-w-0">
+                          <dt className="text-muted-foreground">الدور</dt>
+                          <dd className="mt-0.5 break-words font-medium">
+                            {ACCOUNT_ROLE_LABELS[user.role]} ·{" "}
+                            {membershipRoleLabel(user.membershipRole)}
+                          </dd>
+                        </div>
+                        <div className="min-w-0">
+                          <dt className="text-muted-foreground">
+                            الرتبة / الرقم
+                          </dt>
+                          <dd className="mt-0.5 break-words font-medium">
+                            {user.rank ?? "—"} · {user.badgeNumber ?? "—"}
+                          </dd>
+                        </div>
+                        <div className="min-w-0">
+                          <dt className="text-muted-foreground">آخر دخول</dt>
+                          <dd className="mt-0.5 font-medium">
+                            {formatDateTime(user.lastSignedIn)}
+                          </dd>
+                        </div>
+                        <div className="col-span-2 min-w-0">
+                          <dt className="text-muted-foreground">
+                            البريد الإلكتروني
+                          </dt>
+                          <dd
+                            className="mt-0.5 break-all font-medium"
+                            dir="ltr"
                           >
-                            {user.isActive ? "نشط" : "موقوف"}
-                          </Badge>
-                        </td>
-                        <td className="p-3 text-xs text-muted-foreground">
-                          {formatDateTime(user.lastSignedIn)}
-                        </td>
-                        <td className="min-w-32 p-3">
-                          <div className="flex flex-nowrap items-center gap-1">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              title="تعديل"
-                              aria-label={`تعديل ${user.name ?? "المستخدم"}`}
-                              disabled={mutationPending}
-                              onClick={() => openEditDialog(user)}
-                            >
-                              <Pencil className="h-4 w-4" aria-hidden="true" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              title={user.isActive ? "تعطيل" : "تفعيل"}
-                              aria-label={
-                                user.isActive
-                                  ? `تعطيل ${user.name ?? "المستخدم"}`
-                                  : `تفعيل ${user.name ?? "المستخدم"}`
-                              }
-                              disabled={mutationPending || user.isPlatformOwner}
-                              onClick={() =>
-                                setUserActive.mutate({
-                                  id: user.id,
-                                  isActive: !user.isActive,
-                                })
-                              }
-                            >
-                              <Power className="h-4 w-4" aria-hidden="true" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="text-destructive"
-                              title="حذف"
-                              aria-label={`حذف ${user.name ?? "المستخدم"}`}
-                              disabled={mutationPending || user.isPlatformOwner}
-                              onClick={() => setDeleteTarget(user)}
-                            >
-                              <Trash2 className="h-4 w-4" aria-hidden="true" />
-                            </Button>
-                          </div>
-                        </td>
+                            {user.email ?? "—"}
+                          </dd>
+                        </div>
+                      </dl>
+
+                      <div className="flex flex-wrap gap-2 border-t pt-3">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="min-h-10 flex-1 gap-1.5"
+                          disabled={mutationPending}
+                          onClick={() => openEditDialog(user)}
+                        >
+                          <Pencil className="size-4" aria-hidden="true" />
+                          تعديل
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="min-h-10 flex-1 gap-1.5"
+                          disabled={mutationPending || user.isPlatformOwner}
+                          onClick={() =>
+                            setUserActive.mutate({
+                              id: user.id,
+                              isActive: !user.isActive,
+                            })
+                          }
+                          aria-label={`${user.isActive ? "تعطيل" : "تفعيل"} ${user.name ?? "المستخدم"}`}
+                        >
+                          <Power className="size-4" aria-hidden="true" />
+                          {user.isActive ? "تعطيل" : "تفعيل"}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="min-h-10 flex-1 gap-1.5 text-destructive hover:text-destructive"
+                          disabled={mutationPending || user.isPlatformOwner}
+                          onClick={() => setDeleteTarget(user)}
+                          aria-label={`حذف ${user.name ?? "المستخدم"}`}
+                        >
+                          <Trash2 className="size-4" aria-hidden="true" />
+                          حذف
+                        </Button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+                <div className="hidden overflow-x-auto rounded-xl border lg:block">
+                  <table className="w-full min-w-[1080px] text-sm">
+                    <thead className="bg-muted/60 text-right">
+                      <tr>
+                        <th className="p-3">الاسم</th>
+                        <th className="p-3">اسم المستخدم</th>
+                        <th className="p-3">البريد</th>
+                        <th className="p-3">الجهة</th>
+                        <th className="p-3">الدور</th>
+                        <th className="p-3">الرتبة</th>
+                        <th className="p-3">الرقم العسكري</th>
+                        <th className="p-3">الحالة</th>
+                        <th className="p-3">آخر دخول</th>
+                        <th className="min-w-32 p-3">الإجراءات</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {filteredUsers.map(user => (
+                        <tr key={user.id} className="border-t">
+                          <td className="p-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-medium">
+                                {user.name ?? "بدون اسم"}
+                              </span>
+                              {user.isPlatformOwner ? (
+                                <Badge variant="outline">مالك المنصة</Badge>
+                              ) : null}
+                              {user.mustChangePassword ? (
+                                <Badge variant="secondary">
+                                  تغيير كلمة المرور
+                                </Badge>
+                              ) : null}
+                            </div>
+                            {user.unit ? (
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                {user.unit}
+                              </p>
+                            ) : null}
+                          </td>
+                          <td className="p-3" dir="ltr">
+                            {user.username ?? "—"}
+                          </td>
+                          <td className="p-3" dir="ltr">
+                            {user.email ?? "—"}
+                          </td>
+                          <td className="p-3">
+                            {user.organizationName ??
+                              organizationNames.get(user.organizationId) ??
+                              "—"}
+                          </td>
+                          <td className="p-3">
+                            <div className="space-y-1">
+                              <Badge
+                                variant={
+                                  user.role === "admin"
+                                    ? "default"
+                                    : "secondary"
+                                }
+                              >
+                                {ACCOUNT_ROLE_LABELS[user.role]}
+                              </Badge>
+                              <p className="text-xs text-muted-foreground">
+                                {membershipRoleLabel(user.membershipRole)}
+                              </p>
+                            </div>
+                          </td>
+                          <td className="p-3">{user.rank ?? "—"}</td>
+                          <td className="p-3 font-mono text-xs" dir="ltr">
+                            {user.badgeNumber ?? "—"}
+                          </td>
+                          <td className="p-3">
+                            <Badge
+                              variant={user.isActive ? "default" : "secondary"}
+                            >
+                              {user.isActive ? "نشط" : "موقوف"}
+                            </Badge>
+                          </td>
+                          <td className="p-3 text-xs text-muted-foreground">
+                            {formatDateTime(user.lastSignedIn)}
+                          </td>
+                          <td className="min-w-32 p-3">
+                            <div className="flex flex-nowrap items-center gap-1">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                title="تعديل"
+                                aria-label={`تعديل ${user.name ?? "المستخدم"}`}
+                                disabled={mutationPending}
+                                onClick={() => openEditDialog(user)}
+                              >
+                                <Pencil
+                                  className="h-4 w-4"
+                                  aria-hidden="true"
+                                />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                title={user.isActive ? "تعطيل" : "تفعيل"}
+                                aria-label={
+                                  user.isActive
+                                    ? `تعطيل ${user.name ?? "المستخدم"}`
+                                    : `تفعيل ${user.name ?? "المستخدم"}`
+                                }
+                                disabled={
+                                  mutationPending || user.isPlatformOwner
+                                }
+                                onClick={() =>
+                                  setUserActive.mutate({
+                                    id: user.id,
+                                    isActive: !user.isActive,
+                                  })
+                                }
+                              >
+                                <Power className="h-4 w-4" aria-hidden="true" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="text-destructive"
+                                title="حذف"
+                                aria-label={`حذف ${user.name ?? "المستخدم"}`}
+                                disabled={
+                                  mutationPending || user.isPlatformOwner
+                                }
+                                onClick={() => setDeleteTarget(user)}
+                              >
+                                <Trash2
+                                  className="h-4 w-4"
+                                  aria-hidden="true"
+                                />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
 
             <p className="text-xs text-muted-foreground">

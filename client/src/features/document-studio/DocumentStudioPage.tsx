@@ -64,6 +64,7 @@ import DocumentEditor from "./DocumentEditor";
 import DocumentColorControl from "./DocumentColorControl";
 import {
   documentLineBoxStyle,
+  documentParagraphStyle,
   pointsToCssMillimeters,
 } from "./documentTypography";
 import DocumentLetterhead from "./DocumentLetterhead";
@@ -2571,7 +2572,7 @@ export default function DocumentStudioPage() {
                             data-testid="document-recipient-line"
                             style={{
                               ...recipientFontStyle,
-                              ...documentLineBoxStyle(
+                              ...documentParagraphStyle(
                                 documentRenderSettings.documentLineSpacing
                               ),
                             }}

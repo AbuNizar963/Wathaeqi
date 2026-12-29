@@ -246,15 +246,24 @@ try {
     );
     const paragraph = node.querySelector(".document-editor-input p");
     const scale = node.getBoundingClientRect().width / node.offsetWidth;
+    const lineSpacing = Number(
+      node
+        .querySelector('[data-testid="document-body-flow"]')
+        .getAttribute("data-document-line-spacing")
+    );
+    const recipientFontSize = Number.parseFloat(
+      getComputedStyle(recipient).fontSize
+    );
     return (
       (paragraph.getBoundingClientRect().top -
         recipient.getBoundingClientRect().bottom) /
-      scale
+        scale -
+      (lineSpacing - 1) * recipientFontSize
     );
   });
   assert.ok(
     Math.abs(recipientGap) < 1,
-    "The actual editor must not add a hidden toolbar gap before the body."
+    `The recipient/body gap must match the selected paragraph spacing without an extra toolbar gap (difference: ${recipientGap.toFixed(2)} CSS px).`
   );
   assert.equal(
     await page

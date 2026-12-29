@@ -3,7 +3,9 @@ import { Placeholder } from "@tiptap/extension-placeholder";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import { useEffect, useRef } from "react";
+import { DEFAULT_PLATFORM_DOCUMENT_SETTINGS } from "@shared/features/platform-settings/platformDocumentSettings";
 import { DocumentPagePagination } from "./documentEditorPagination";
+import { documentLineBoxStyle } from "./documentTypography";
 import {
   editablePlainText,
   updatePlainTextDocument,
@@ -99,6 +101,14 @@ export default function PaginatedPlainTextEditor({
 }: PaginatedPlainTextEditorProps) {
   const contentRef = useRef(content);
   const onChangeRef = useRef(onChange);
+  const lineSpacing =
+    Number(textStyle?.lineHeight) ||
+    DEFAULT_PLATFORM_DOCUMENT_SETTINGS.documentLineSpacing;
+  const editorStyle = {
+    ...textStyle,
+    ...documentLineBoxStyle(lineSpacing),
+    "--document-paragraph-gap": `${Number((lineSpacing - 1).toFixed(4))}em`,
+  } as React.CSSProperties;
   contentRef.current = content;
   onChangeRef.current = onChange;
 
@@ -176,7 +186,7 @@ export default function PaginatedPlainTextEditor({
       <EditorContent
         editor={editor}
         className="document-page-aware-surface"
-        style={textStyle}
+        style={editorStyle}
       />
     </div>
   );

@@ -18,11 +18,10 @@ function validateLineSpacing(lineSpacing: number): void {
 }
 
 /**
- * One document rhythm: each line owns its complete, unitless line-height;
- * successive metadata, recipient, body and signature blocks add no margins.
- * A deliberate empty paragraph contributes one full line box instead. Do not
- * add (spacing - 1)em at block boundaries: the adjacent line boxes already
- * include that leading. Wrapping and explicit newlines use the same rhythm.
+ * One document rhythm: each line owns its unitless line-height, and the same
+ * setting also controls the visible gap between separate semantic paragraphs.
+ * A deliberate empty paragraph still contributes one complete line box.
+ * Wrapping and explicit newlines use the same rhythm.
  * This intentionally does not apply to the letterhead above the divider.
  */
 export function documentLineBoxStyle(lineSpacing: number) {
@@ -32,5 +31,14 @@ export function documentLineBoxStyle(lineSpacing: number) {
     margin: 0,
     whiteSpace: "pre-wrap" as const,
     overflowWrap: "anywhere" as const,
+  };
+}
+
+/** Apply the selected rhythm between separate semantic paragraphs. */
+export function documentParagraphStyle(lineSpacing: number) {
+  validateLineSpacing(lineSpacing);
+  return {
+    ...documentLineBoxStyle(lineSpacing),
+    marginBlockEnd: `${Number((lineSpacing - 1).toFixed(4))}em`,
   };
 }
