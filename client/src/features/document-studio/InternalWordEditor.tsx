@@ -71,9 +71,11 @@ const InternalWordEditor = forwardRef<
       toolbar: true,
       ribbon: ribbonForWidth(),
       drafts: false,
-      // Keep the embedded editor independent of a font CDN. Wathaeqi can
-      // provide its own approved font files later through this same boundary.
-      fonts: { base: false, omf: false },
+      // Keep the editor's metric-compatible fallback fonts enabled. Disabling
+      // both font sources makes missing Word fonts fall back to arbitrary
+      // system fonts, changing line widths, wrapping and page composition.
+      // Fonts are requested only when the opened document needs a stand-in;
+      // fonts embedded in the DOCX continue to take precedence.
       onChange: () => {
         changeGenerationRef.current += 1;
         callbacksRef.current.onChange?.();
