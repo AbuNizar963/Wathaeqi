@@ -2339,11 +2339,15 @@ export default function DocumentStudioPage() {
                           platformDocumentSettings.data?.documentDateFormat
                         )}
                       />
-                      <div className="pt-6">
+                      <div
+                        style={{
+                          paddingTop: `${Math.max(0, documentRenderSettings.documentLineSpacing - 1)}em`,
+                        }}
+                      >
                         {documentRecipientLine ? (
                           <p
-                            className="mb-4 text-center"
-                            style={recipientFontStyle}
+                            className="text-center"
+                            style={{ ...recipientFontStyle, margin: 0 }}
                           >
                             {documentRecipientLine}
                           </p>
