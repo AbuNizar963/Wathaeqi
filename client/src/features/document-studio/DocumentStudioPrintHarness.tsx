@@ -64,6 +64,7 @@ export default function DocumentStudioPrintHarness() {
     frameStyle: "box" as const,
     frameColor: "#334155",
     frameWidthPt: 1,
+    documentLineSpacing: 2,
   };
 
   const printVectorDocument = async (
@@ -154,18 +155,38 @@ export default function DocumentStudioPrintHarness() {
             date="29/11/2026"
           />
           <div className="pt-6">
-            <DocumentEditor
-              content={content}
-              onChange={setContent}
-              editable
-              containerClassName="rounded-none border-0 shadow-none"
-              textStyle={{
-                fontFamily: "Cairo, sans-serif",
-                fontSize: pointsToCssMillimeters(12),
-                lineHeight: 2,
-                color: "#0f172a",
-              }}
-            />
+            <div
+              data-testid="document-body-flow"
+              data-document-line-spacing={settings.documentLineSpacing}
+              style={{ lineHeight: settings.documentLineSpacing }}
+            >
+              <p
+                data-testid="document-recipient-line"
+                style={{
+                  fontFamily: settings.recipientFontFamily,
+                  fontSize: pointsToCssMillimeters(settings.recipientFontSizePt),
+                  fontWeight: settings.recipientFontWeight,
+                  lineHeight: settings.documentLineSpacing,
+                  color: settings.recipientFontColor,
+                  margin: 0,
+                  textAlign: "center",
+                }}
+              >
+                إلى الجهة المستلمة / التوجيه
+              </p>
+              <DocumentEditor
+                content={content}
+                onChange={setContent}
+                editable
+                containerClassName="rounded-none border-0 shadow-none"
+                textStyle={{
+                  fontFamily: "Cairo, sans-serif",
+                  fontSize: pointsToCssMillimeters(12),
+                  lineHeight: settings.documentLineSpacing,
+                  color: "#0f172a",
+                }}
+              />
+            </div>
             <DocumentSignatureBlock
               organizationName="الجهة الرسمية"
               unitName="إدارة الاختبارات الوثائقية"
