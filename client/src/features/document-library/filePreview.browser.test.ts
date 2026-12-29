@@ -190,7 +190,8 @@ describe.skipIf(
                 credentials: init?.credentials,
               });
               if (method === "PUT") {
-                const savedBytes = init?.body instanceof Uint8Array ? init.body : null;
+                const savedBytes =
+                  init?.body instanceof Uint8Array ? init.body : null;
                 testWindow.saveFetchCalls.push({
                   url: target,
                   method,
@@ -594,12 +595,8 @@ describe.skipIf(
         expect(savedDocument).toContain("First page");
         expect(savedDocument).toContain("Second page");
         expect(savedDocument).toContain("Third page");
-        expect(savedHeaderFirst).toContain(
-          "WordPictureWatermarkFixtureFirst"
-        );
-        expect(savedHeaderEven).toContain(
-          "WordPictureWatermarkFixtureEven"
-        );
+        expect(savedHeaderFirst).toContain("WordPictureWatermarkFixtureFirst");
+        expect(savedHeaderEven).toContain("WordPictureWatermarkFixtureEven");
         expect(savedHeaderDefault).toContain(
           "WordPictureWatermarkFixtureDefault"
         );
