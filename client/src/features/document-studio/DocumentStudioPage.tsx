@@ -2345,7 +2345,8 @@ export default function DocumentStudioPage() {
                           documentRenderSettings.documentLineSpacing
                         }
                         style={{
-                          lineHeight: documentRenderSettings.documentLineSpacing,
+                          lineHeight:
+                            documentRenderSettings.documentLineSpacing,
                         }}
                       >
                         {documentRecipientLine ? (
