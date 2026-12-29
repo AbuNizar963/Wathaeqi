@@ -73,7 +73,11 @@ export default function DocumentLetterhead({
           borderBottom:
             settings.headerDividerStyle === "tricolor-stars"
               ? "none"
-              : `${settings.headerDividerWidthPt}pt ${settings.headerDividerStyle === "double" ? "double" : settings.headerDividerStyle} ${dividerColor}`,
+              : `${settings.headerDividerWidthPt}pt ${
+                  settings.headerDividerStyle === "double"
+                    ? "double"
+                    : settings.headerDividerStyle
+                } ${dividerColor}`,
           paddingTop: `${settings.headerTopPaddingMm}mm`,
           paddingInline: `${settings.headerHorizontalPaddingMm}mm`,
           paddingBottom: `${settings.headerBottomPaddingMm}mm`,
@@ -84,7 +88,9 @@ export default function DocumentLetterhead({
           className="document-letterhead__row"
           data-testid="document-letterhead-row"
           style={{
-            gridTemplateColumns: `minmax(0, 1fr) ${showLogo ? `${logoSize}px` : "0px"} minmax(0, 1fr)`,
+            gridTemplateColumns: `minmax(0, 1fr) ${
+              showLogo ? `${logoSize}px` : "0px"
+            } minmax(0, 1fr)`,
             minHeight: showLogo ? logoSize : 0,
           }}
         >
