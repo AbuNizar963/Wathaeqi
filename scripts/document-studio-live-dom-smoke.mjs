@@ -203,7 +203,9 @@ try {
       recipientBodyGap: Number.parseFloat(
         getComputedStyle(recipient).marginBlockEnd
       ),
-      recipientFontSize: Number.parseFloat(getComputedStyle(recipient).fontSize),
+      recipientFontSize: Number.parseFloat(
+        getComputedStyle(recipient).fontSize
+      ),
       editorParagraph: px(editorParagraph),
       header: px(header),
       headerInlineLineHeight: header.style.lineHeight,
