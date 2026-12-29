@@ -6,7 +6,6 @@ import {
   type MountOptions,
 } from "@wathaeqi/open-docx-editor";
 import { localizeWordEditorUi } from "./localizeWordEditorUi";
-import "@wathaeqi/open-docx-editor/fonts.css";
 
 type InternalWordEditorProps = {
   src?: DocxSource | null;
@@ -72,11 +71,11 @@ const InternalWordEditor = forwardRef<
       toolbar: true,
       ribbon: ribbonForWidth(),
       drafts: false,
-      // Load metric-compatible stand-ins from the local package stylesheet.
-      // Keep runtime font loading self-hosted so document preview does not
-      // depend on a third-party CDN or network. Embedded and installed fonts
-      // take precedence; Arabic glyphs use the device's Arabic font fallback.
-      fonts: { base: false, omf: false },
+      // Keep the editor's metric-compatible fallback fonts enabled. Disabling
+      // both font sources makes missing Word fonts fall back to arbitrary
+      // system fonts, changing line widths, wrapping and page composition.
+      // Fonts are requested only when the opened document needs a stand-in;
+      // fonts embedded in the DOCX continue to take precedence.
       onChange: () => {
         changeGenerationRef.current += 1;
         callbacksRef.current.onChange?.();
