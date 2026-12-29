@@ -158,13 +158,17 @@ export default function DocumentStudioPrintHarness() {
             <div
               data-testid="document-body-flow"
               data-document-line-spacing={settings.documentLineSpacing}
-              style={{ lineHeight: settings.documentLineSpacing }}
+              style={{
+                lineHeight: settings.documentLineSpacing,
+              }}
             >
               <p
                 data-testid="document-recipient-line"
                 style={{
                   fontFamily: settings.recipientFontFamily,
-                  fontSize: pointsToCssMillimeters(settings.recipientFontSizePt),
+                  fontSize: pointsToCssMillimeters(
+                    settings.recipientFontSizePt
+                  ),
                   fontWeight: settings.recipientFontWeight,
                   lineHeight: settings.documentLineSpacing,
                   color: settings.recipientFontColor,
