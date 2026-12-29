@@ -595,9 +595,15 @@ describe.skipIf(
         expect(savedDocument).toContain("First page");
         expect(savedDocument).toContain("Second page");
         expect(savedDocument).toContain("Third page");
-        expect(savedHeaderFirst).toContain("WordPictureWatermarkFixtureFirst");
-        expect(savedHeaderEven).toContain("WordPictureWatermarkFixtureEven");
-        expect(savedHeaderDefault).toContain("WordPictureWatermarkFixtureDefault");
+        expect(savedHeaderFirst).toContain(
+          "WordPictureWatermarkFixtureFirst"
+        );
+        expect(savedHeaderEven).toContain(
+          "WordPictureWatermarkFixtureEven"
+        );
+        expect(savedHeaderDefault).toContain(
+          "WordPictureWatermarkFixtureDefault"
+        );
         expect(savedHeaderFirst).toContain("rId1");
         expect(savedHeaderEven).toContain("rId1");
         expect(savedHeaderDefault).toContain("rId1");
