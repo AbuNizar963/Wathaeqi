@@ -53,7 +53,10 @@ import { getDocumentOperationErrorNotice } from "./documentOperationError";
 import DocumentAuditHistory from "./DocumentAuditHistory";
 import DocumentStudioLibraryDashboard from "./DocumentStudioLibraryDashboard";
 import DocumentEditor from "./DocumentEditor";
-import { pointsToCssMillimeters } from "./documentTypography";
+import {
+  pointsToCssMillimeters,
+  recipientBodySpacingCss,
+} from "./documentTypography";
 import DocumentLetterhead from "./DocumentLetterhead";
 import DocumentSignatureBlock from "./DocumentSignatureBlock";
 import DocumentWatermark from "./DocumentWatermark";
@@ -2347,7 +2350,14 @@ export default function DocumentStudioPage() {
                         {documentRecipientLine ? (
                           <p
                             className="text-center"
-                            style={{ ...recipientFontStyle, margin: 0 }}
+                            data-testid="document-recipient-line"
+                            style={{
+                              ...recipientFontStyle,
+                              margin: 0,
+                              marginBottom: recipientBodySpacingCss(
+                                documentRenderSettings.documentLineSpacing
+                              ),
+                            }}
                           >
                             {documentRecipientLine}
                           </p>
