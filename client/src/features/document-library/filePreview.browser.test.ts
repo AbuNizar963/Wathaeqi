@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import sparticuzChromium from "@sparticuz/chromium";
 import { build } from "esbuild";
-import { zipSync } from "fflate";
+import { unzipSync, zipSync } from "fflate";
 import { chromium } from "playwright-core";
 import { describe, expect, it } from "vitest";
 
@@ -23,6 +23,7 @@ type PreviewTestWindow = Window & {
   previewFetchCalls: PreviewFetchCall[];
   editorCanvasMounts: number;
   saveFetchCalls: Array<{ url: string; method: string; bodyLength: number }>;
+  savedDocxBytes?: number[];
 };
 
 function makeDocx(): Buffer {
@@ -189,12 +190,16 @@ describe.skipIf(
                 credentials: init?.credentials,
               });
               if (method === "PUT") {
+                const savedBytes =
+                  init?.body instanceof Uint8Array ? init.body : null;
                 testWindow.saveFetchCalls.push({
                   url: target,
                   method,
-                  bodyLength:
-                    init?.body instanceof Uint8Array ? init.body.byteLength : 0,
+                  bodyLength: savedBytes?.byteLength ?? 0,
                 });
+                if (savedBytes) {
+                  testWindow.savedDocxBytes = Array.from(savedBytes);
+                }
                 return new Response(null, { status: 200 });
               }
               return nativeFetch(input, init);
@@ -565,6 +570,43 @@ describe.skipIf(
           bodyLength: expect.any(Number),
         });
         expect(saveCalls[0]?.bodyLength).toBeGreaterThan(0);
+
+        const savedBytes = await page.evaluate(
+          () => (window as PreviewTestWindow).savedDocxBytes ?? []
+        );
+        expect(savedBytes.length).toBe(saveCalls[0]?.bodyLength);
+        const savedPackage = unzipSync(Buffer.from(savedBytes));
+        const savedHeaderFirst = Buffer.from(
+          savedPackage["word/header1.xml"] ?? []
+        ).toString("utf8");
+        const savedHeaderEven = Buffer.from(
+          savedPackage["word/header2.xml"] ?? []
+        ).toString("utf8");
+        const savedHeaderDefault = Buffer.from(
+          savedPackage["word/header3.xml"] ?? []
+        ).toString("utf8");
+        const savedSettings = Buffer.from(
+          savedPackage["word/settings.xml"] ?? []
+        ).toString("utf8");
+        const savedDocument = Buffer.from(
+          savedPackage["word/document.xml"] ?? []
+        ).toString("utf8");
+
+        expect(savedDocument).toContain("First page");
+        expect(savedDocument).toContain("Second page");
+        expect(savedDocument).toContain("Third page");
+        expect(savedHeaderFirst).toContain("WordPictureWatermarkFixtureFirst");
+        expect(savedHeaderEven).toContain("WordPictureWatermarkFixtureEven");
+        expect(savedHeaderDefault).toContain("WordPictureWatermarkFixtureDefault");
+        expect(savedHeaderFirst).toContain("rId1");
+        expect(savedHeaderEven).toContain("rId1");
+        expect(savedHeaderDefault).toContain("rId1");
+        expect(savedSettings).toContain("evenAndOddHeaders");
+        expect(savedPackage["word/media/watermark.png"]).toBeDefined();
+        expect(savedPackage["word/_rels/header1.xml.rels"]).toBeDefined();
+        expect(savedPackage["word/_rels/header2.xml.rels"]).toBeDefined();
+        expect(savedPackage["word/_rels/header3.xml.rels"]).toBeDefined();
+
         await page
           .locator('[role="status"]')
           .filter({
