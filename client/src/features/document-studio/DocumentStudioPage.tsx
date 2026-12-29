@@ -2341,7 +2341,9 @@ export default function DocumentStudioPage() {
                       />
                       <div
                         data-testid="document-body-flow"
-                        data-document-line-spacing={documentRenderSettings.documentLineSpacing}
+                        data-document-line-spacing={
+                          documentRenderSettings.documentLineSpacing
+                        }
                       >
                         {documentRecipientLine ? (
                           <p
