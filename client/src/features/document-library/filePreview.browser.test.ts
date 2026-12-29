@@ -204,7 +204,7 @@ describe.skipIf(
         await page.waitForFunction(() =>
           document
             .querySelector(".odx-content")
-            ?.textContent?.includes("Second page")
+            ?.textContent?.includes("Third page")
         );
         await page.waitForTimeout(150);
         expect(
