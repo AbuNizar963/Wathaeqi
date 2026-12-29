@@ -165,20 +165,35 @@ try {
 
   const lineSpacingState = await page.evaluate(() => {
     const page = document.querySelector(".document-a4-preview-page");
-    const header = page?.querySelector('[data-document-print-section="header"]');
-    const metadata = page?.querySelector('[data-testid="document-letterhead-metadata"]');
+    const header = page?.querySelector(
+      '[data-document-print-section="header"]'
+    );
+    const metadata = page?.querySelector(
+      '[data-testid="document-letterhead-metadata"]'
+    );
     const serial = page?.querySelector('[data-testid="document-serial"]');
     const date = page?.querySelector('[data-testid="document-date"]');
     const body = page?.querySelector('[data-testid="document-body-flow"]');
-    const recipient = page?.querySelector('[data-testid="document-recipient-line"]');
+    const recipient = page?.querySelector(
+      '[data-testid="document-recipient-line"]'
+    );
     const editorParagraph = page?.querySelector(".document-editor-input p");
-    if (!(header instanceof HTMLElement) || !(metadata instanceof HTMLElement) ||
-        !(serial instanceof HTMLElement) || !(date instanceof HTMLElement) ||
-        !(body instanceof HTMLElement) || !(recipient instanceof HTMLElement) ||
-        !(editorParagraph instanceof HTMLElement)) {
+
+    if (
+      !(header instanceof HTMLElement) ||
+      !(metadata instanceof HTMLElement) ||
+      !(serial instanceof HTMLElement) ||
+      !(date instanceof HTMLElement) ||
+      !(body instanceof HTMLElement) ||
+      !(recipient instanceof HTMLElement) ||
+      !(editorParagraph instanceof HTMLElement)
+    ) {
       throw new Error("The line-spacing acceptance fixture is incomplete.");
     }
-    const px = element => Number.parseFloat(getComputedStyle(element).lineHeight);
+
+    const px = element =>
+      Number.parseFloat(getComputedStyle(element).lineHeight);
+
     return {
       configured: Number(body.dataset.documentLineSpacing),
       metadata: px(metadata),
@@ -190,20 +205,33 @@ try {
       headerInlineLineHeight: header.style.lineHeight,
     };
   });
-  const expectedLineHeight = 2 * 12 * 96 / 25.4;
-  for (const section of ["metadata", "serial", "date", "recipient", "editorParagraph"]) {
+
+  // 12pt is 16 CSS pixels; a 2.0 line-height therefore resolves to 32px.
+  const expectedLineHeight = 2 * 12 * (96 / 72);
+
+  for (const section of [
+    "metadata",
+    "serial",
+    "date",
+    "recipient",
+    "editorParagraph",
+  ]) {
     assert.ok(
       Math.abs(lineSpacingState[section] - expectedLineHeight) < 1,
       `The 2.0 line-spacing setting was not applied to ${section}: ${JSON.stringify(lineSpacingState)}`
     );
   }
+
   assert.equal(lineSpacingState.configured, 2);
   assert.notEqual(
     lineSpacingState.headerInlineLineHeight,
     "2",
     "The repeating page header must remain independent from document line spacing."
   );
-  console.log("Document line-spacing DOM acceptance passed:", JSON.stringify(lineSpacingState));
+  console.log(
+    "Document line-spacing DOM acceptance passed:",
+    JSON.stringify(lineSpacingState)
+  );
 
   const sourceBefore = await page.evaluate(() => {
     const source = document.querySelector(".document-a4-preview-page");
