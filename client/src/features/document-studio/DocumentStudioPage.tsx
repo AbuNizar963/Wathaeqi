@@ -53,10 +53,7 @@ import { getDocumentOperationErrorNotice } from "./documentOperationError";
 import DocumentAuditHistory from "./DocumentAuditHistory";
 import DocumentStudioLibraryDashboard from "./DocumentStudioLibraryDashboard";
 import DocumentEditor from "./DocumentEditor";
-import {
-  pointsToCssMillimeters,
-  recipientBodySpacingCss,
-} from "./documentTypography";
+import { pointsToCssMillimeters } from "./documentTypography";
 import DocumentLetterhead from "./DocumentLetterhead";
 import DocumentSignatureBlock from "./DocumentSignatureBlock";
 import DocumentWatermark from "./DocumentWatermark";
@@ -2343,9 +2340,8 @@ export default function DocumentStudioPage() {
                         )}
                       />
                       <div
-                        style={{
-                          paddingTop: `${Math.max(0, documentRenderSettings.documentLineSpacing - 1)}em`,
-                        }}
+                        data-testid="document-body-flow"
+                        data-document-line-spacing={documentRenderSettings.documentLineSpacing}
                       >
                         {documentRecipientLine ? (
                           <p
@@ -2354,9 +2350,6 @@ export default function DocumentStudioPage() {
                             style={{
                               ...recipientFontStyle,
                               margin: 0,
-                              marginBottom: recipientBodySpacingCss(
-                                documentRenderSettings.documentLineSpacing
-                              ),
                             }}
                           >
                             {documentRecipientLine}
