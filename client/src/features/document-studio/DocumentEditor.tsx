@@ -1,14 +1,10 @@
-import type { CSSProperties, ReactNode } from "react";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  editablePlainText,
-  updatePlainTextDocument,
-} from "./documentEditorContent";
+import { createElement, type CSSProperties, type ReactNode } from "react";
+import { DEFAULT_PLATFORM_DOCUMENT_SETTINGS } from "@shared/features/platform-settings/platformDocumentSettings";
+import { editablePlainText } from "./documentEditorContent";
+import { documentLineBoxStyle } from "./documentTypography";
 import PaginatedPlainTextEditor from "./PaginatedPlainTextEditor";
 
 type EditorContentValue = Record<string, unknown>;
-const EDITOR_TEXTAREA_CLASS_NAME =
-  "min-h-[570px] resize-none overflow-hidden rounded-none border-0 bg-transparent p-0 text-right text-[16px] leading-[2] shadow-none focus-visible:ring-0";
 
 type DocumentEditorProps = {
   content: EditorContentValue;
@@ -30,8 +26,8 @@ function collectText(value: unknown): string {
     // Server rendering has no DOM parser; retain the value as plain React text.
     if (typeof DOMParser === "undefined") return node.html;
 
-    // Parse in an inert document and extract text nodes only.
-    // DOMParser decodes entities once without inserting HTML into the live DOM.
+    // Parse in an inert document and extract text nodes only. Never insert
+    // stored HTML into the live DOM, including in the print clone.
     const parsed = new DOMParser().parseFromString(node.html, "text/html");
     const blockTags = new Set([
       "ADDRESS",
@@ -56,25 +52,20 @@ function collectText(value: unknown): string {
       "UL",
     ]);
     const extractText = (current: Node): string => {
-      if (current.nodeType === Node.TEXT_NODE) {
-        return current.nodeValue ?? "";
-      }
+      if (current.nodeType === Node.TEXT_NODE) return current.nodeValue ?? "";
       if (current.nodeType !== Node.ELEMENT_NODE) return "";
-
       const element = current as Element;
-      if (element.tagName === "SCRIPT" || element.tagName === "STYLE") {
+      if (element.tagName === "SCRIPT" || element.tagName === "STYLE")
         return "";
-      }
       if (element.tagName === "BR") return "\n";
-
       const text = Array.from(element.childNodes, extractText).join("");
       return blockTags.has(element.tagName) ? text + "\n" : text;
     };
-
     return extractText(parsed.body)
       .replace(/\n{3,}/g, "\n\n")
       .trim();
   }
+  if (node.type === "hardBreak") return "\n";
   if (node.type === "text" && typeof node.text === "string") return node.text;
   const children = Array.isArray(node.content) ? node.content : [];
   return children
@@ -93,204 +84,214 @@ function collectText(value: unknown): string {
     .replace(/\n+$/g, "");
 }
 
-function paragraphText(node: Record<string, unknown>): string {
-  return collectText(node).replace(/\n+$/g, "");
+function isRecord(value: unknown): value is EditorContentValue {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
+const INLINE_MARK_TAGS = {
+  bold: "strong",
+  italic: "em",
+  underline: "u",
+  strike: "s",
+  code: "code",
+  subscript: "sub",
+  superscript: "sup",
+} as const;
+
+/**
+ * This renderer accepts only formatting it actually reproduces. Unknown nodes,
+ * attributes, links and media still take the safe text-only path and cannot be
+ * exported as a supposedly faithful vector PDF. Stored JSON is never rewritten.
+ */
 function supportsFaithfulPrintPreview(content: EditorContentValue): boolean {
-  if (content.type === "legacy-text") {
-    return editablePlainText(content) !== null;
-  }
-  if (content.type !== "doc" || !Array.isArray(content.content)) return false;
-
-  return content.content.every(rawNode => {
-    if (!rawNode || typeof rawNode !== "object") return false;
-    const node = rawNode as Record<string, unknown>;
-    if (node.type !== "paragraph" && node.type !== "heading") return false;
-
-    // The preview currently renders only these paragraph attributes. Treat
-    // unknown attributes as unsupported instead of silently dropping styling.
+  const hasOnlyKeys = (node: EditorContentValue, keys: string[]) =>
+    Object.keys(node).every(key => keys.includes(key));
+  const validInline = (raw: unknown): boolean => {
+    if (!isRecord(raw)) return false;
+    if (raw.type === "hardBreak") return hasOnlyKeys(raw, ["type"]);
     if (
-      node.attrs !== undefined &&
-      (node.attrs === null ||
-        typeof node.attrs !== "object" ||
-        Array.isArray(node.attrs))
-    ) {
+      raw.type !== "text" ||
+      typeof raw.text !== "string" ||
+      !hasOnlyKeys(raw, ["type", "text", "marks"])
+    )
       return false;
-    }
-    const attrs = (node.attrs ?? {}) as Record<string, unknown>;
-    if (
-      Object.keys(attrs).some(
-        key => !["blockType", "textAlign", "lineHeight"].includes(key)
-      ) ||
-      (attrs.blockType !== undefined &&
-        attrs.blockType !== "paragraph" &&
-        attrs.blockType !== "heading") ||
-      (attrs.textAlign !== undefined &&
+    return (
+      raw.marks === undefined ||
+      (Array.isArray(raw.marks) &&
+        raw.marks.every(
+          mark =>
+            isRecord(mark) &&
+            typeof mark.type === "string" &&
+            Object.hasOwn(INLINE_MARK_TAGS, mark.type) &&
+            hasOnlyKeys(mark, ["type"])
+        ))
+    );
+  };
+  const validBlock = (raw: unknown): boolean => {
+    if (!isRecord(raw) || !hasOnlyKeys(raw, ["type", "attrs", "content"]))
+      return false;
+    if (raw.content !== undefined && !Array.isArray(raw.content)) return false;
+    if (raw.attrs !== undefined && !isRecord(raw.attrs)) return false;
+    const children = (raw.content ?? []) as unknown[];
+    const attrs = (raw.attrs ?? {}) as EditorContentValue;
+    if (raw.type === "paragraph" || raw.type === "heading") {
+      if (
+        !hasOnlyKeys(attrs, [
+          "blockType",
+          "textAlign",
+          "lineHeight",
+          ...(raw.type === "heading" ? ["level"] : []),
+        ])
+      )
+        return false;
+      if (
+        attrs.blockType !== undefined &&
+        !["paragraph", "heading"].includes(String(attrs.blockType))
+      )
+        return false;
+      if (
+        attrs.textAlign !== undefined &&
         !["right", "center", "left", "justify"].includes(
           String(attrs.textAlign)
-        )) ||
-      (attrs.lineHeight !== undefined &&
-        !["normal", "relaxed", "loose"].includes(String(attrs.lineHeight)))
-    ) {
-      return false;
+        )
+      )
+        return false;
+      // Retain legacy paragraph settings in storage; the selected document-wide
+      // line-height now governs every rendered paragraph, including headings.
+      if (
+        attrs.lineHeight !== undefined &&
+        !["normal", "relaxed", "loose"].includes(String(attrs.lineHeight))
+      )
+        return false;
+      if (
+        attrs.level !== undefined &&
+        (!Number.isInteger(attrs.level) ||
+          Number(attrs.level) < 1 ||
+          Number(attrs.level) > 6)
+      )
+        return false;
+      return children.every(validInline);
     }
-
-    if (node.content === undefined) return true;
-    if (!Array.isArray(node.content)) return false;
-
-    return node.content.every(child => {
-      if (!child || typeof child !== "object") return false;
-      const textNode = child as Record<string, unknown>;
-      // Inline marks (bold, italic, links, etc.) are not represented by the
-      // current plain-text preview, so they must use the existing safe path.
+    if (raw.type === "bulletList" || raw.type === "orderedList") {
+      if (!hasOnlyKeys(attrs, raw.type === "orderedList" ? ["start"] : []))
+        return false;
+      if (
+        attrs.start !== undefined &&
+        (!Number.isSafeInteger(attrs.start) || Number(attrs.start) < 1)
+      )
+        return false;
       return (
-        textNode.type === "text" &&
-        typeof textNode.text === "string" &&
-        (textNode.marks === undefined ||
-          (Array.isArray(textNode.marks) && textNode.marks.length === 0)) &&
-        textNode.attrs === undefined
+        children.length > 0 &&
+        children.every(
+          child =>
+            isRecord(child) && child.type === "listItem" && validBlock(child)
+        )
       );
-    });
-  });
-}
-
-function resizeTextareaToContent(textarea: HTMLTextAreaElement | null) {
-  if (!textarea) return;
-  textarea.style.height = "auto";
-  const minHeight = Number.parseFloat(
-    window.getComputedStyle(textarea).minHeight
-  );
-  textarea.style.height = `${Math.max(
-    textarea.scrollHeight,
-    Number.isFinite(minHeight) ? minHeight : 0
-  )}px`;
-  textarea.style.overflowY = "hidden";
-}
-
-function autoResizeTextarea(textarea: HTMLTextAreaElement | null) {
-  if (!textarea) return;
-
-  const resizeToContent = () => resizeTextareaToContent(textarea);
-  const getLayoutStyle = () => {
-    const style = window.getComputedStyle(textarea);
-    return [
-      style.fontFamily,
-      style.fontSize,
-      style.fontWeight,
-      style.lineHeight,
-      style.paddingBlock,
-    ].join("|");
-  };
-
-  resizeToContent();
-  textarea.addEventListener("input", resizeToContent);
-  let previousWidth = textarea.clientWidth;
-  const resizeObserver =
-    typeof ResizeObserver === "undefined"
-      ? null
-      : new ResizeObserver(() => {
-          const width = textarea.clientWidth;
-          if (width === previousWidth) return;
-          previousWidth = width;
-          resizeToContent();
-        });
-  resizeObserver?.observe(textarea.parentElement ?? textarea);
-
-  let previousLayoutStyle = getLayoutStyle();
-  const styleObserver =
-    typeof MutationObserver === "undefined"
-      ? null
-      : new MutationObserver(() => {
-          const layoutStyle = getLayoutStyle();
-          if (layoutStyle === previousLayoutStyle) return;
-          previousLayoutStyle = layoutStyle;
-          resizeToContent();
-        });
-  styleObserver?.observe(textarea, {
-    attributes: true,
-    attributeFilter: ["style"],
-  });
-
-  const contentMirror = textarea.parentElement?.querySelector(
-    ".document-editor-print-copy"
-  );
-  const contentObserver =
-    typeof MutationObserver === "undefined"
-      ? null
-      : new MutationObserver(resizeToContent);
-  if (contentMirror) {
-    contentObserver?.observe(contentMirror, {
-      childList: true,
-      characterData: true,
-      subtree: true,
-    });
-  }
-
-  const fonts = typeof document === "undefined" ? undefined : document.fonts;
-  let active = true;
-  let fontResizeFrame: number | null = null;
-  const resizeAfterFontChange = () => {
-    if (!active) return;
-    if (typeof window.requestAnimationFrame === "function") {
-      if (fontResizeFrame !== null) {
-        window.cancelAnimationFrame(fontResizeFrame);
-      }
-      fontResizeFrame = window.requestAnimationFrame(() => {
-        fontResizeFrame = null;
-        if (active) resizeToContent();
-      });
-    } else {
-      resizeToContent();
     }
-  };
-  fonts?.addEventListener("loadingdone", resizeAfterFontChange);
-  if (fonts) void fonts.ready.then(resizeAfterFontChange);
-
-  return () => {
-    active = false;
-    fonts?.removeEventListener("loadingdone", resizeAfterFontChange);
-    if (fontResizeFrame !== null) {
-      window.cancelAnimationFrame(fontResizeFrame);
+    if (raw.type === "listItem" || raw.type === "blockquote") {
+      return (
+        hasOnlyKeys(attrs, []) &&
+        children.length > 0 &&
+        children.every(
+          child =>
+            isRecord(child) &&
+            [
+              "paragraph",
+              "heading",
+              "bulletList",
+              "orderedList",
+              "blockquote",
+            ].includes(String(child.type)) &&
+            validBlock(child)
+        )
+      );
     }
-    textarea.removeEventListener("input", resizeToContent);
-    resizeObserver?.disconnect();
-    styleObserver?.disconnect();
-    contentObserver?.disconnect();
+    return false;
   };
+  return (
+    content.type === "doc" &&
+    hasOnlyKeys(content, ["type", "content"]) &&
+    Array.isArray(content.content) &&
+    content.content.every(
+      node => isRecord(node) && node.type !== "listItem" && validBlock(node)
+    )
+  );
 }
 
-function previewParagraphs(
+function previewBlocks(
   content: EditorContentValue,
-  defaultLineHeight: number
+  lineSpacing: number
 ): ReactNode {
-  if (content.type !== "doc" || !Array.isArray(content.content)) return null;
-  return content.content.map((rawNode, index) => {
-    const node = rawNode as Record<string, unknown>;
-    const attrs = (node.attrs ?? {}) as Record<string, unknown>;
-    const isHeading = attrs.blockType === "heading";
-    const align = String(attrs.textAlign ?? (isHeading ? "right" : "justify"));
-    return (
-      <div
-        key={index}
-        className={
-          isHeading
+  const lineStyle = documentLineBoxStyle(lineSpacing);
+  const renderInline = (raw: unknown, index: number): ReactNode => {
+    const node = raw as EditorContentValue;
+    if (node.type === "hardBreak") return <br key={index} />;
+    let result: ReactNode = String(node.text ?? "");
+    for (const rawMark of (node.marks ?? []) as EditorContentValue[]) {
+      const tag =
+        INLINE_MARK_TAGS[rawMark.type as keyof typeof INLINE_MARK_TAGS];
+      result = createElement(tag, null, result);
+    }
+    return <span key={index}>{result}</span>;
+  };
+  const renderBlock = (raw: unknown, index: number): ReactNode => {
+    const node = raw as EditorContentValue;
+    const attrs = (node.attrs ?? {}) as EditorContentValue;
+    const children = (node.content ?? []) as unknown[];
+    if (node.type === "paragraph" || node.type === "heading") {
+      const isHeading =
+        node.type === "heading" || attrs.blockType === "heading";
+      const tag = node.type === "heading" ? `h${attrs.level ?? 2}` : "p";
+      return createElement(
+        tag,
+        {
+          key: index,
+          className: isHeading
             ? "document-paragraph document-paragraph-heading"
-            : "document-paragraph"
-        }
-        style={{
-          textAlign: align as "right" | "center" | "left" | "justify",
-          lineHeight: defaultLineHeight,
-        }}
-      >
-        {isHeading ? (
-          <strong>{paragraphText(node) || "\u00a0"}</strong>
-        ) : (
-          paragraphText(node) || "\u00a0"
-        )}
-      </div>
+            : "document-paragraph",
+          style: {
+            ...lineStyle,
+            textAlign: attrs.textAlign ?? (isHeading ? "right" : "justify"),
+            ...(isHeading ? { fontWeight: 700, fontSize: "1.18em" } : {}),
+          },
+        },
+        children.length ? children.map(renderInline) : "\u00a0"
+      );
+    }
+    if (node.type === "bulletList" || node.type === "orderedList") {
+      return createElement(
+        node.type === "bulletList" ? "ul" : "ol",
+        {
+          key: index,
+          ...(node.type === "orderedList" ? { start: attrs.start ?? 1 } : {}),
+          style: {
+            ...lineStyle,
+            paddingBlock: 0,
+            paddingInlineStart: "1.5em",
+            listStyleType: node.type === "bulletList" ? "disc" : "decimal",
+          },
+        },
+        children.map(renderBlock)
+      );
+    }
+    return createElement(
+      node.type === "listItem" ? "li" : "blockquote",
+      {
+        key: index,
+        style: {
+          ...lineStyle,
+          ...(node.type === "blockquote"
+            ? {
+                paddingInlineStart: "1em",
+                borderInlineStart: "2px solid currentColor",
+              }
+            : {}),
+        },
+      },
+      children.map(renderBlock)
     );
-  });
+  };
+  return (content.content as unknown[]).map(renderBlock);
 }
 
 export default function DocumentEditor({
@@ -302,9 +303,8 @@ export default function DocumentEditor({
   textStyle,
 }: DocumentEditorProps) {
   const plainText = editablePlainText(content);
-  const canEditText = editable && plainText !== null;
-  const text = plainText ?? collectText(content);
-
+  // The same live ProseMirror DOM is cloned for print. Do not alter the stored
+  // paragraph attributes when applying document-wide typography.
   if (plainText !== null) {
     return (
       <PaginatedPlainTextEditor
@@ -319,61 +319,45 @@ export default function DocumentEditor({
     );
   }
 
+  const faithful = supportsFaithfulPrintPreview(content);
+  const lineSpacing =
+    Number(textStyle?.lineHeight) ||
+    DEFAULT_PLATFORM_DOCUMENT_SETTINGS.documentLineSpacing;
+  const previewStyle = {
+    ...textStyle,
+    ...documentLineBoxStyle(lineSpacing),
+    minHeight: 0,
+  };
   return (
     <div
       className={`document-plain-editor rounded-xl border border-slate-200 bg-transparent ${containerClassName}`}
       data-document-editor-print-fidelity={
-        supportsFaithfulPrintPreview(content) ? "structured-text" : "text-only"
+        faithful ? "structured-text" : "text-only"
       }
       dir="rtl"
-      style={textStyle}
+      style={previewStyle}
     >
-      {editable && !canEditText ? (
+      {editable ? (
         <p
           role="status"
-          className="document-editor-warning mb-3 text-sm text-amber-800"
+          className={
+            faithful
+              ? "document-editor-warning sr-only"
+              : "document-editor-warning mb-3 text-sm text-amber-800"
+          }
         >
-          هذا المحتوى يتضمن تنسيقاً أو بيانات لا يدعم تحريرها المحرر النصي.
-          تُعرض معاينة نصية فقط، ويبقى المحتوى الأصلي دون تحويله.
+          {faithful
+            ? "هذا المحتوى منسق ويُعرض دون تعديل. يبقى المحتوى الأصلي محفوظاً بتنسيقه."
+            : "هذا المحتوى يتضمن تنسيقاً أو بيانات لا يدعم تحريرها المحرر النصي. تُعرض معاينة نصية فقط، ويبقى المحتوى الأصلي دون تحويله."}
         </p>
       ) : null}
-      {canEditText ? (
-        <Textarea
-          ref={autoResizeTextarea}
-          value={text}
-          onChange={event =>
-            onChange(updatePlainTextDocument(content, event.target.value))
-          }
-          placeholder={placeholder}
-          aria-label="نص الوثيقة"
-          className={`document-editor-input ${EDITOR_TEXTAREA_CLASS_NAME}`}
-          style={textStyle}
-        />
-      ) : null}
-      {canEditText ? (
-        <div
-          tabIndex={-1}
-          aria-hidden="true"
-          className="document-editor-copy document-editor-print-copy p-0 text-right text-[16px] leading-[2]"
-          style={textStyle}
-        >
-          {text}
-        </div>
-      ) : (
-        <div
-          className="document-editor-copy p-0 text-right text-[16px] leading-[2]"
-          style={textStyle}
-        >
-          {content.type === "doc"
-            ? previewParagraphs(
-                content,
-                typeof textStyle?.lineHeight === "number"
-                  ? textStyle.lineHeight
-                  : Number(textStyle?.lineHeight) || 1.15
-              )
-            : text}
-        </div>
-      )}
+      <div
+        className="document-editor-copy p-0 text-right text-[16px]"
+        data-document-structured-content={faithful ? "true" : undefined}
+        style={previewStyle}
+      >
+        {faithful ? previewBlocks(content, lineSpacing) : collectText(content)}
+      </div>
     </div>
   );
 }

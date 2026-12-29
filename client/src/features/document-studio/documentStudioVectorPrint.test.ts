@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DOCUMENT_LINE_SPACING_OPTIONS } from "@shared/features/platform-settings/platformDocumentSettings";
 import DocumentEditor from "./DocumentEditor";
 import DocumentFrameDecoration from "./DocumentFrameDecoration";
 import DocumentLetterhead from "./DocumentLetterhead";
@@ -16,6 +17,17 @@ import {
 } from "./documentStudioVectorPrint";
 
 describe("Document Studio vector print CSS", () => {
+  it.each(DOCUMENT_LINE_SPACING_OPTIONS)(
+    "leaves selected line spacing %s on the cloned live document instead of imposing print leading",
+    spacing => {
+      const css = buildDocumentStudioVectorPrintCss({
+        documentSettings: { documentLineSpacing: spacing },
+      });
+      expect(css).not.toMatch(/line-height\s*:/);
+      expect(css).not.toContain("margin-block");
+    }
+  );
+
   it("uses existing preview padding without extra margins", () => {
     const css = buildDocumentStudioVectorPrintCss();
 
@@ -646,7 +658,13 @@ describe("Document Studio vector print against live component markup", () => {
       })
     );
     expect(markedTextMarkup).toContain(
-      'data-document-editor-print-fidelity="text-only"'
+      'data-document-editor-print-fidelity="structured-text"'
+    );
+    expect(markedTextMarkup).toContain(
+      "<strong>BOLD_TEXT_MUST_NOT_BE_SILENTLY_FLATTENED</strong>"
+    );
+    expect(markedTextMarkup).toContain(
+      'data-document-structured-content="true"'
     );
 
     const attributedMarkup = renderToStaticMarkup(

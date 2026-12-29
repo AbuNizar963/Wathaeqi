@@ -10,7 +10,7 @@ import DocumentWatermark from "@/features/document-studio/DocumentWatermark";
 import ResponsiveA4Preview from "@/features/document-studio/ResponsiveA4Preview";
 import { formatDocumentDate } from "@/features/document-studio/formatDocumentDate";
 import { getDocumentRecipientLine } from "@/features/document-studio/documentRecipient";
-import { recipientBodySpacingCss } from "@/features/document-studio/documentTypography";
+import { documentLineBoxStyle } from "@/features/document-studio/documentTypography";
 
 type PreviewSettings = Omit<PlatformDocumentSettings, "updatedAt">;
 
@@ -145,9 +145,22 @@ export default function PlatformDocumentPreview({
           }
           date={previewDate}
         />
-        <div className="pt-6">
+        <div
+          data-testid="document-body-flow"
+          data-document-line-spacing={settings.documentLineSpacing}
+          style={{
+            fontFamily: settings.documentFontFamily,
+            fontSize: `${settings.documentFontSizePt}pt`,
+            fontWeight: settings.documentFontWeight,
+            color: settings.documentFontColor,
+            ...documentLineBoxStyle(settings.documentLineSpacing),
+          }}
+        >
           {previewDocument?.subject ? (
-            <p className="mb-4 text-right font-semibold">
+            <p
+              className="text-right font-semibold"
+              style={documentLineBoxStyle(settings.documentLineSpacing)}
+            >
               الموضوع: {previewDocument.subject}
             </p>
           ) : null}
@@ -159,12 +172,8 @@ export default function PlatformDocumentPreview({
                 fontFamily: settings.recipientFontFamily,
                 fontSize: `${settings.recipientFontSizePt}pt`,
                 fontWeight: settings.recipientFontWeight,
-                lineHeight: settings.documentLineSpacing,
                 color: settings.recipientFontColor,
-                margin: 0,
-                marginBlockEnd: recipientBodySpacingCss(
-                  settings.documentLineSpacing
-                ),
+                ...documentLineBoxStyle(settings.documentLineSpacing),
               }}
             >
               {previewRecipientLine}

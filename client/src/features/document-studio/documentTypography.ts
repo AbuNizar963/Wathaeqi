@@ -11,14 +11,26 @@ export function pointsToCssMillimeters(points: number): string {
   return `${((points * 25.4) / 72).toFixed(4)}mm`;
 }
 
-/**
- * Adds the extra leading between the recipient line and the document body.
- * The browser already accounts for the recipient line's own line box; this
- * value supplies only the additional leading implied by the selected spacing.
- */
-export function recipientBodySpacingCss(lineSpacing: number): string {
+function validateLineSpacing(lineSpacing: number): void {
   if (!Number.isFinite(lineSpacing) || lineSpacing < 1) {
     throw new RangeError("يجب أن يكون تباعد الأسطر رقماً لا يقل عن 1.");
   }
-  return `${(lineSpacing - 1).toFixed(4)}em`;
+}
+
+/**
+ * One document rhythm: each line owns its complete, unitless line-height;
+ * successive metadata, recipient, body and signature blocks add no margins.
+ * A deliberate empty paragraph contributes one full line box instead. Do not
+ * add (spacing - 1)em at block boundaries: the adjacent line boxes already
+ * include that leading. Wrapping and explicit newlines use the same rhythm.
+ * This intentionally does not apply to the letterhead above the divider.
+ */
+export function documentLineBoxStyle(lineSpacing: number) {
+  validateLineSpacing(lineSpacing);
+  return {
+    lineHeight: lineSpacing,
+    margin: 0,
+    whiteSpace: "pre-wrap" as const,
+    overflowWrap: "anywhere" as const,
+  };
 }

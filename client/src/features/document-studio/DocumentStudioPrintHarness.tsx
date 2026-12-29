@@ -1,6 +1,10 @@
 import { useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { DEFAULT_PLATFORM_DOCUMENT_SETTINGS } from "@shared/features/platform-settings/platformDocumentSettings";
+import {
+  DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+  DOCUMENT_LINE_SPACING_OPTIONS,
+  type DocumentLineSpacing,
+} from "@shared/features/platform-settings/platformDocumentSettings";
 import DocumentEditor from "./DocumentEditor";
 import DocumentLetterhead from "./DocumentLetterhead";
 import DocumentSignatureBlock from "./DocumentSignatureBlock";
@@ -8,8 +12,8 @@ import DocumentWatermark from "./DocumentWatermark";
 import ResponsiveA4Preview from "./ResponsiveA4Preview";
 import { printDocumentStudioVectorDocument } from "./documentStudioVectorPrint";
 import {
+  documentLineBoxStyle,
   pointsToCssMillimeters,
-  recipientBodySpacingCss,
 } from "./documentTypography";
 
 const ACCEPTANCE_CONTENT: Record<string, unknown> = {
@@ -33,12 +37,26 @@ export default function DocumentStudioPrintHarness() {
   const pageRef = useRef<HTMLDivElement>(null);
   const [content, setContent] = useState(ACCEPTANCE_CONTENT);
   const [result, setResult] = useState("ready");
+  const [lineSpacing, setLineSpacing] = useState<DocumentLineSpacing>(2);
   if (typeof window !== "undefined") {
     const harnessWindow = window as Window & {
       __wathaeqiDocumentStudioHarnessContent?: Record<string, unknown>;
       __wathaeqiDocumentStudioHarnessSetText?: (text: string) => void;
+      __wathaeqiDocumentStudioHarnessSetContent?: (
+        content: Record<string, unknown>
+      ) => void;
+      __wathaeqiDocumentStudioHarnessSetLineSpacing?: (spacing: number) => void;
     };
     harnessWindow.__wathaeqiDocumentStudioHarnessContent = content;
+    harnessWindow.__wathaeqiDocumentStudioHarnessSetContent = setContent;
+    harnessWindow.__wathaeqiDocumentStudioHarnessSetLineSpacing = spacing => {
+      if (
+        !DOCUMENT_LINE_SPACING_OPTIONS.includes(spacing as DocumentLineSpacing)
+      ) {
+        throw new RangeError("Unsupported document line spacing");
+      }
+      setLineSpacing(spacing as DocumentLineSpacing);
+    };
     harnessWindow.__wathaeqiDocumentStudioHarnessSetText = text => {
       setContent({
         type: "doc",
@@ -67,7 +85,7 @@ export default function DocumentStudioPrintHarness() {
     frameStyle: "box" as const,
     frameColor: "#334155",
     frameWidthPt: 1,
-    documentLineSpacing: 2 as const,
+    documentLineSpacing: lineSpacing,
   };
 
   const printVectorDocument = async (
@@ -110,6 +128,22 @@ export default function DocumentStudioPrintHarness() {
         <span data-testid="vector-print-result" role="status">
           {result}
         </span>
+        <label>
+          تباعد الأسطر
+          <select
+            data-testid="document-line-spacing-control"
+            value={lineSpacing}
+            onChange={event =>
+              setLineSpacing(Number(event.target.value) as DocumentLineSpacing)
+            }
+          >
+            {DOCUMENT_LINE_SPACING_OPTIONS.map(spacing => (
+              <option key={spacing} value={spacing}>
+                {spacing}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -157,13 +191,11 @@ export default function DocumentStudioPrintHarness() {
             serial="TEST-2026-001"
             date="29/11/2026"
           />
-          <div className="pt-6">
+          <div>
             <div
               data-testid="document-body-flow"
               data-document-line-spacing={settings.documentLineSpacing}
-              style={{
-                lineHeight: settings.documentLineSpacing,
-              }}
+              style={documentLineBoxStyle(settings.documentLineSpacing)}
             >
               <p
                 data-testid="document-recipient-line"
@@ -173,12 +205,8 @@ export default function DocumentStudioPrintHarness() {
                     settings.recipientFontSizePt
                   ),
                   fontWeight: settings.recipientFontWeight,
-                  lineHeight: settings.documentLineSpacing,
                   color: settings.recipientFontColor,
-                  margin: 0,
-                  marginBlockEnd: recipientBodySpacingCss(
-                    settings.documentLineSpacing
-                  ),
+                  ...documentLineBoxStyle(settings.documentLineSpacing),
                   textAlign: "center",
                 }}
               >

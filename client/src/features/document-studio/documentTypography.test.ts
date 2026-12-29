@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { DOCUMENT_LINE_SPACING_OPTIONS } from "@shared/features/platform-settings/platformDocumentSettings";
 import {
+  documentLineBoxStyle,
   pointsToCssMillimeters,
-  recipientBodySpacingCss,
 } from "./documentTypography";
 
 describe("document typography physical sizing", () => {
@@ -11,19 +12,32 @@ describe("document typography physical sizing", () => {
     expect(pointsToCssMillimeters(11.5)).toBe("4.0569mm");
   });
 
-  it("converts document line spacing to the recipient-to-body paragraph gap", () => {
-    expect(recipientBodySpacingCss(1)).toBe("0.0000em");
-    expect(recipientBodySpacingCss(1.15)).toBe("0.1500em");
-    expect(recipientBodySpacingCss(2)).toBe("1.0000em");
-  });
+  it.each(DOCUMENT_LINE_SPACING_OPTIONS)(
+    "lets successive and multiline blocks own their leading at spacing %s",
+    spacing => {
+      expect(documentLineBoxStyle(spacing)).toEqual({
+        lineHeight: spacing,
+        margin: 0,
+        whiteSpace: "pre-wrap",
+        overflowWrap: "anywhere",
+      });
+      // Adjacent line boxes already include their leading. A block boundary
+      // must not add it again; intentional blank paragraphs are separate boxes.
+      expect(documentLineBoxStyle(spacing)).not.toHaveProperty(
+        "marginBlockEnd"
+      );
+    }
+  );
 
-  it("rejects invalid line spacing", () => {
-    expect(() => recipientBodySpacingCss(0)).toThrow(RangeError);
-    expect(() => recipientBodySpacingCss(Number.NaN)).toThrow(RangeError);
-  });
+  it.each([0, -1, 0.99, Number.NaN, Number.POSITIVE_INFINITY])(
+    "rejects invalid line spacing %s",
+    value => {
+      expect(() => documentLineBoxStyle(value)).toThrow(RangeError);
+    }
+  );
 
-  it("rejects invalid font sizes", () => {
-    expect(() => pointsToCssMillimeters(0)).toThrow(RangeError);
-    expect(() => pointsToCssMillimeters(Number.NaN)).toThrow(RangeError);
-  });
+  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])(
+    "rejects invalid font size %s",
+    value => expect(() => pointsToCssMillimeters(value)).toThrow(RangeError)
+  );
 });

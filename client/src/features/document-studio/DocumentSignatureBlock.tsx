@@ -1,5 +1,6 @@
 import type { PlatformDocumentSettings } from "@shared/features/platform-settings/platformDocumentSettings";
 import { normalizePlatformDocumentSettings } from "../platform-settings/normalizePlatformDocumentSettings";
+import { documentLineBoxStyle } from "./documentTypography";
 
 export type DocumentSignatureBlockProps = {
   organizationName: string;
@@ -50,8 +51,9 @@ export default function DocumentSignatureBlock({
 
   return (
     <footer
-      className="document-signature-block mt-8 space-y-1 text-center leading-[1.7]"
+      className="document-signature-block text-center"
       style={{
+        ...documentLineBoxStyle(normalizedSettings.documentLineSpacing),
         width: "min(48%, 320px)",
         marginRight: "auto",
         marginLeft: 0,
@@ -65,7 +67,11 @@ export default function DocumentSignatureBlock({
       data-document-print-section="signature"
     >
       {visibleLines.map((line, index) => (
-        <p key={index} className="whitespace-pre-wrap">
+        <p
+          key={index}
+          className="whitespace-pre-wrap"
+          style={documentLineBoxStyle(normalizedSettings.documentLineSpacing)}
+        >
           {line}
         </p>
       ))}

@@ -547,6 +547,22 @@ function createDocumentStudioPaginationTable(
   const splitPrintContent = (node: Node): Node[] => {
     if (
       node instanceof HTMLElement &&
+      node.getAttribute("data-document-structured-content") === "true"
+    ) {
+      // Keep semantic blocks and inline marks rather than flattening rich text
+      // through textContent. Zero block margins make the cloned ancestor shells
+      // rhythm-neutral, so preview and repeated-header PDF line boxes agree.
+      return Array.from(node.children).map(block => {
+        const copy = node.cloneNode(false) as HTMLElement;
+        copy.style.height = "auto";
+        copy.style.minHeight = "0";
+        copy.style.maxHeight = "none";
+        copy.append(block.cloneNode(true));
+        return copy;
+      });
+    }
+    if (
+      node instanceof HTMLElement &&
       node.classList.contains("document-editor-print-copy")
     ) {
       if (node.classList.contains("document-page-aware-input")) {
@@ -579,7 +595,9 @@ function createDocumentStudioPaginationTable(
 
     if (
       !(node instanceof HTMLElement) ||
-      !node.querySelector(".document-editor-print-copy")
+      !node.querySelector(
+        '.document-editor-print-copy, [data-document-structured-content="true"]'
+      )
     ) {
       return [node];
     }

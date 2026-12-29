@@ -106,6 +106,21 @@ jobs:
         env:
           DOCUMENT_STUDIO_TEST_URL: http://127.0.0.1:4174
 
+      - name: Verify dark RTL editor, phone layout and save/reopen
+        run: node scripts/document-studio-editor.browser.test.mjs
+        env:
+          DOCUMENT_STUDIO_TEST_URL: http://127.0.0.1:4174
+
+      - name: Verify responsive A4 zoom, fullscreen and print geometry
+        run: node scripts/responsive-a4-preview.browser.test.mjs
+        env:
+          DOCUMENT_STUDIO_TEST_URL: http://127.0.0.1:4174
+
+      - name: Verify multiline and rich typography across all PDF spacing options
+        run: node scripts/document-studio-typography.browser.test.mjs
+        env:
+          DOCUMENT_STUDIO_TEST_URL: http://127.0.0.1:4174
+
       - name: Verify raster print capture contains rendered page pixels
         run: node scripts/document-studio-raster-print-smoke.mjs
         env:

@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+  DOCUMENT_LINE_SPACING_OPTIONS,
   type PlatformDocumentSettings,
 } from "@shared/features/platform-settings/platformDocumentSettings";
 import DocumentLetterhead from "./DocumentLetterhead";
@@ -100,7 +101,7 @@ describe("DocumentLetterhead", () => {
     expect(markup.match(new RegExp(headerStyle, "g"))).toHaveLength(2);
     expect(markup).toContain('data-testid="document-letterhead-metadata"');
     expect(markup).toContain(
-      'style="font-family:Cairo;font-size:12pt;font-weight:400;line-height:1.15;color:#0f172a"'
+      'style="font-family:Cairo;font-size:12pt;font-weight:400;line-height:1.15;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#0f172a"'
     );
   });
 
@@ -114,12 +115,13 @@ describe("DocumentLetterhead", () => {
     expect(dividerIndex).toBeGreaterThan(-1);
     expect(metadataIndex).toBeGreaterThan(dividerIndex);
     expect(dateIndex).toBeGreaterThan(metadataIndex);
-    expect(markup).toContain('class="mt-2 text-right"');
+    expect(markup).toContain('class="document-letterhead-metadata text-right"');
+    expect(markup).not.toContain("mt-2");
     expect(markup).toContain(
       'data-testid="document-letterhead-metadata" aria-label="بيانات الوثيقة"'
     );
     expect(markup).toContain(
-      'style="font-family:Cairo;font-size:12pt;font-weight:400;line-height:1.15;color:#0f172a"'
+      'style="font-family:Cairo;font-size:12pt;font-weight:400;line-height:1.15;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#0f172a"'
     );
     expect(markup).toContain('data-testid="document-serial"');
     expect(markup).toContain('data-testid="document-date"');
@@ -130,18 +132,40 @@ describe("DocumentLetterhead", () => {
     expect(markup).toContain("24 نوفمبر 2026");
   });
 
-  it("applies the selected line spacing directly to both metadata rows", () => {
-    const markup = render({
-      ...tricolorSettings,
-      documentLineSpacing: 2.5,
-    });
-    expect(markup).toContain(
-      'data-testid="document-serial" style="line-height:2.5;margin:0"'
-    );
-    expect(markup).toContain(
-      'data-testid="document-date" style="line-height:2.5;margin:0"'
-    );
-  });
+  it.each(DOCUMENT_LINE_SPACING_OPTIONS)(
+    "applies spacing %s to wrapping and explicit multiline metadata without changing the header",
+    spacing => {
+      const markup = render(
+        {
+          ...tricolorSettings,
+          documentLineSpacing: spacing,
+          pageHeaderRows: [{ right: "الترويسة\nالسطر الثاني", left: "Header" }],
+        },
+        {
+          serial: `SERIAL-${"LONG".repeat(50)}\nالسطر الثاني`,
+          date: "24 نوفمبر 2026\nالسطر الثاني للتاريخ",
+        }
+      );
+      expect(markup).toContain(
+        `data-testid="document-serial" style="line-height:${spacing};margin:0;white-space:pre-wrap;overflow-wrap:anywhere"`
+      );
+      expect(markup).toContain(
+        `data-testid="document-date" style="line-height:${spacing};margin:0;white-space:pre-wrap;overflow-wrap:anywhere"`
+      );
+      expect(markup).toContain("\nالسطر الثاني");
+      expect(markup).toContain("\nالسطر الثاني للتاريخ");
+      expect(markup).not.toContain("whitespace-nowrap");
+      const reference = render({
+        ...tricolorSettings,
+        documentLineSpacing: 1,
+        pageHeaderRows: [{ right: "الترويسة\nالسطر الثاني", left: "Header" }],
+      });
+      expect(markup.split("</header>")[0]).toBe(
+        reference.split("</header>")[0]
+      );
+      expect(markup.split("</header>")[0]).toContain("line-height:1.4");
+    }
+  );
 
   it("omits metadata entirely when serial and date are empty", () => {
     const markup = render(tricolorSettings, { serial: "", date: "" });
@@ -160,7 +184,7 @@ describe("DocumentLetterhead", () => {
 
   it("keeps a handwriting-width gap between slash-separated number parts", () => {
     const markup = render(tricolorSettings, { serial: "/ /" });
-    expect(markup).toContain('class="whitespace-pre"');
+    expect(markup).toContain('class="whitespace-pre-wrap"');
     expect(markup).toContain(`/${"\u00a0".repeat(8)}/`);
   });
 

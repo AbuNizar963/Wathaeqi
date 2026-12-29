@@ -2,9 +2,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import ResponsiveA4Preview, {
   DocumentPageBreakMarkers,
+  getResponsiveA4PreviewLayout,
 } from "./ResponsiveA4Preview";
 import DocumentFrameDecoration from "./DocumentFrameDecoration";
 import { DEFAULT_PLATFORM_DOCUMENT_SETTINGS } from "@shared/features/platform-settings/platformDocumentSettings";
+import { A4_PREVIEW_PAGE_HEIGHT, A4_PREVIEW_WIDTH } from "./documentPageLayout";
 
 describe("ResponsiveA4Preview", () => {
   it.each([
@@ -87,9 +89,83 @@ describe("ResponsiveA4Preview", () => {
     expect(markup).not.toContain("data-document-frame=");
     expect(markup).toContain("محتوى الوثيقة");
     expect(markup).not.toContain("document-a4-page-break-marker");
-    expect(markup).not.toContain("تكبير معاينة الورقة");
+    expect(markup).not.toContain("تكبير المعاينة");
     expect(markup).not.toContain("تصغير المعاينة");
     expect(markup).not.toContain("إعادة ضبط التكبير");
+  });
+
+  it("opts into accessible controls outside the physical page and export clone", () => {
+    const markup = renderToStaticMarkup(
+      <ResponsiveA4Preview showControls>
+        <p>محتوى الوثيقة</p>
+      </ResponsiveA4Preview>
+    );
+    const pageStart = markup.indexOf(
+      'class="document-a4-page document-a4-preview-page"'
+    );
+
+    expect(markup).toContain('aria-label="تصغير المعاينة"');
+    expect(markup).toContain('aria-label="تكبير المعاينة"');
+    expect(markup).toContain('aria-label="ملاءمة المعاينة لعرض الشاشة"');
+    expect(markup).toContain('aria-label="ملء الشاشة"');
+    expect(markup).toContain('aria-label="نسبة تكبير المعاينة"');
+    expect(markup).toContain('aria-pressed="false"');
+    expect(markup).toContain('class="document-a4-preview-scrollport"');
+    expect(markup).toContain('class="document-a4-preview-canvas"');
+    expect(markup.indexOf("document-a4-preview-toolbar")).toBeLessThan(
+      pageStart
+    );
+    expect(markup.slice(pageStart)).not.toContain("<button");
+    expect(markup.slice(pageStart)).toContain(`width:${A4_PREVIEW_WIDTH}px`);
+    expect(markup.slice(pageStart)).toContain("محتوى الوثيقة");
+    expect(markup).not.toContain('role="dialog"');
+  });
+
+  it.each([280, 288, 320, 390, 768, 1440])(
+    "fits the preview in a %ipx container without changing A4 dimensions",
+    availableWidth => {
+      const layout = getResponsiveA4PreviewLayout(availableWidth, 100);
+
+      expect(layout.width).toBeLessThanOrEqual(availableWidth);
+      expect(A4_PREVIEW_WIDTH * layout.scale).toBeLessThanOrEqual(
+        availableWidth
+      );
+      expect(layout.scale).toBeLessThanOrEqual(1);
+      expect(layout.pageHeight).toBe(A4_PREVIEW_PAGE_HEIGHT);
+      expect(layout.height).toBe(
+        Math.ceil(A4_PREVIEW_PAGE_HEIGHT * layout.scale)
+      );
+    }
+  );
+
+  it("retains the entire scaled height and scrollable width of a zoomed multi-page document", () => {
+    const fit = getResponsiveA4PreviewLayout(288, A4_PREVIEW_PAGE_HEIGHT * 3);
+    const zoomed = getResponsiveA4PreviewLayout(
+      288,
+      A4_PREVIEW_PAGE_HEIGHT * 3,
+      2
+    );
+
+    expect(zoomed.pageHeight).toBe(A4_PREVIEW_PAGE_HEIGHT * 3);
+    expect(zoomed.scale).toBe(fit.scale * 2);
+    expect(zoomed.width).toBe(576);
+    expect(zoomed.height).toBe(Math.ceil(zoomed.pageHeight * zoomed.scale));
+    expect(getResponsiveA4PreviewLayout(288, 100).pageHeight).toBe(
+      A4_PREVIEW_PAGE_HEIGHT
+    );
+  });
+
+  it("bounds zoom and rejects invalid screen geometry without corrupting A4 size", () => {
+    expect(getResponsiveA4PreviewLayout(320, 100, 0).scale).toBeCloseTo(
+      320 / A4_PREVIEW_WIDTH
+    );
+    expect(getResponsiveA4PreviewLayout(320, 100, 99).scale).toBeCloseTo(
+      (320 / A4_PREVIEW_WIDTH) * 3
+    );
+    expect(getResponsiveA4PreviewLayout(NaN, NaN, NaN)).toMatchObject({
+      scale: 1,
+      pageHeight: A4_PREVIEW_PAGE_HEIGHT,
+    });
   });
 
   it("renders a visible marker at the start of the second page", () => {

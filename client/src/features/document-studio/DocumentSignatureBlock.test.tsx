@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+  DOCUMENT_LINE_SPACING_OPTIONS,
   type PlatformDocumentSettings,
 } from "@shared/features/platform-settings/platformDocumentSettings";
 import DocumentSignatureBlock from "./DocumentSignatureBlock";
@@ -78,4 +79,37 @@ describe("DocumentSignatureBlock", () => {
     expect(markup.match(/<p /g)).toHaveLength(2);
     expect(markup).toContain("text-center");
   });
+
+  it.each(DOCUMENT_LINE_SPACING_OPTIONS)(
+    "uses selected spacing %s for every signature line without adding block gaps",
+    spacing => {
+      const markup = render({
+        ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+        documentLineSpacing: spacing,
+        headerTitle: "اسم المسؤول\nسطر ثانٍ طويل يلتف ضمن مساحة التوقيع",
+        headerSubtitle: "",
+        signatureFontFamily: "Aref Ruqaa",
+        signatureFontSizePt: 18,
+        signatureFontWeight: 700,
+        signatureFontColor: "#234567",
+      });
+      expect(markup).toContain(
+        "اسم المسؤول\nسطر ثانٍ طويل يلتف ضمن مساحة التوقيع"
+      );
+      expect(
+        markup.match(
+          new RegExp(
+            `line-height:${spacing};margin:0;white-space:pre-wrap;overflow-wrap:anywhere`,
+            "g"
+          )
+        )
+      ).toHaveLength(3);
+      expect(markup).toContain(
+        "font-family:Aref Ruqaa;font-size:18pt;font-weight:700;color:#234567"
+      );
+      expect(markup).not.toContain("mt-8");
+      expect(markup).not.toContain("space-y-");
+      expect(markup).not.toContain("leading-[1.7]");
+    }
+  );
 });

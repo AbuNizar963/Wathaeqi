@@ -1,0 +1,323 @@
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { chromium } from "playwright-core";
+import superjson from "superjson";
+
+const baseUrl = process.env.DOCUMENT_STUDIO_TEST_URL ?? "http://127.0.0.1:4174";
+const origin = new URL(baseUrl).origin;
+const browser = await chromium.launch({ headless: true });
+const context = await browser.newContext({
+  serviceWorkers: "block",
+  viewport: { width: 390, height: 844 },
+});
+const contentLines = [
+  "أمر مهمة",
+  "الجهة: إدارة الدوريات",
+  "تفاصيل الدورية: جولة تفقدية ضمن القطاع المحدد",
+  ...Array.from(
+    { length: 6 },
+    (_, index) => `الشرطي ${index + 1}: اسم تجريبي ${index + 1}`
+  ),
+  "الآلية: سيارة الدورية رقم 123",
+  "ساعة البداية: 08:00",
+  "ساعة النهاية: 16:00",
+];
+let storedDocument = {
+  id: "mission-order-test",
+  ownerId: "local-test-owner",
+  organizationId: "local-test-organization",
+  templateId: "mission-template",
+  templateRevision: 1,
+  templateFieldsSnapshot: contentLines.slice(2).map((label, index) => ({
+    key: `mission_${index}`,
+    label: label.split(":")[0],
+    type: "text",
+    required: false,
+  })),
+  documentTypography: null,
+  title: "أمر مهمة",
+  category: "administrative",
+  subject: "123/2026",
+  content: {
+    type: "doc",
+    content: contentLines.map(text => ({
+      type: "paragraph",
+      content: [{ type: "text", text }],
+    })),
+  },
+  fieldValues: { document_recipient_line: "إلى إدارة الدوريات" },
+  serialNumber: 0,
+  serialCode: "",
+  documentDate: "2026-12-29",
+  status: "draft",
+  file: null,
+  createdAt: "2026-12-29T10:00:00.000Z",
+  updatedAt: "2026-12-29T10:00:00.000Z",
+  issuedAt: null,
+  archivedAt: null,
+};
+let saveCount = 0;
+const unexpectedCalls = new Set();
+const pageErrors = [];
+
+function rpcResult(name, input) {
+  switch (name) {
+    case "auth.me":
+      return {
+        id: "local-test-owner",
+        name: "مستخدم الاختبار",
+        role: "admin",
+        isActive: true,
+      };
+    case "organizations.context":
+      return {
+        organizationId: "local-test-organization",
+        organizationName: "إدارة الاختبارات",
+        isOwner: true,
+        role: "admin",
+      };
+    case "platformDocumentSettings.get":
+      return {
+        documentLineSpacing: 1.15,
+        pageHeaderRows: [],
+        pageFooterRows: [],
+        documentFontColor: "#2B2B2B",
+        watermarkText: "اختبار محلي",
+      };
+    case "documentStudio.getLetterheadSettings":
+      return {
+        departmentName: "إدارة الاختبارات",
+        unitName: "قسم الدوريات",
+        unitChiefRank: "المدير",
+        unitChiefName: "اسم تجريبي",
+        logoUrl: null,
+      };
+    case "documentStudio.listDocuments":
+      return [storedDocument];
+    case "documentStudio.listTemplates":
+    case "documentStudio.listDocumentVersions":
+      return [];
+    case "workspace.contacts.list":
+      return [
+        {
+          id: "contact-test",
+          name: "الدوريات",
+          organization: "إدارة الدوريات",
+        },
+      ];
+    case "workspace.audit.list":
+      return { events: [], total: 0 };
+    case "documentStudio.updateDocument":
+      saveCount += 1;
+      storedDocument = {
+        ...storedDocument,
+        ...input,
+        updatedAt: new Date(
+          Date.parse(storedDocument.updatedAt) + 1000
+        ).toISOString(),
+      };
+      return storedDocument;
+    default:
+      unexpectedCalls.add(name);
+      return null;
+  }
+}
+
+try {
+  await context.addInitScript(() => localStorage.setItem("theme", "dark"));
+  const page = await context.newPage();
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.route("**/*", async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname.startsWith("/api/trpc/")) {
+      assert.equal(url.origin, origin, "Test RPC must stay local.");
+      const names = decodeURIComponent(
+        url.pathname.split("/api/trpc/")[1]
+      ).split(",");
+      const raw =
+        route.request().method() === "GET"
+          ? JSON.parse(url.searchParams.get("input") ?? "{}")
+          : route.request().postDataJSON();
+      const batched = url.searchParams.get("batch") === "1";
+      const results = names.map((name, index) => {
+        const serialized = batched ? raw?.[index] : raw;
+        const input = serialized
+          ? superjson.deserialize(serialized)
+          : undefined;
+        return {
+          result: { data: superjson.serialize(rpcResult(name, input)) },
+        };
+      });
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(batched ? results : results[0]),
+      });
+      return;
+    }
+    if (url.origin === origin) await route.continue();
+    else await route.abort();
+  });
+
+  const editUrl = `${baseUrl}/documents?document=mission-order-test&edit=1`;
+  await page.goto(editUrl, { waitUntil: "networkidle" });
+  await page
+    .getByRole("button", { name: "حفظ الوثيقة", exact: true })
+    .waitFor();
+  await page.locator(".document-editor-input").waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  assert.equal(
+    await page
+      .locator("html")
+      .evaluate(node => node.classList.contains("dark")),
+    true
+  );
+  assert.equal(
+    await page
+      .getByRole("button", { name: "حذف الوثيقة", exact: true })
+      .isVisible(),
+    false
+  );
+
+  const customization = page.getByRole("switch", {
+    name: "تخصيص التنسيق",
+  });
+  await customization.waitFor();
+  assert.equal(await page.locator("#document-line-spacing").count(), 0);
+  await customization.click();
+  await page.locator("#document-line-spacing").selectOption("2");
+  await page
+    .getByRole("button", { name: "رمادي داكن #2B2B2B", exact: true })
+    .click();
+  assert.ok(
+    (await page.locator("output").allTextContents()).includes("#2B2B2B")
+  );
+  await page.getByRole("button", { name: "حفظ الوثيقة", exact: true }).click();
+  await page.waitForFunction(() =>
+    document.body.innerText.includes("كل التغييرات محفوظة")
+  );
+  assert.equal(saveCount, 1);
+  assert.equal(storedDocument.documentTypography.documentLineSpacing, 2);
+  assert.equal(
+    storedDocument.documentTypography.documentFontColor.toUpperCase(),
+    "#2B2B2B"
+  );
+  assert.ok(JSON.stringify(storedDocument.content).includes("الشرطي 6"));
+  await page.reload({ waitUntil: "networkidle" });
+  assert.equal(await page.locator("#document-line-spacing").inputValue(), "2");
+
+  for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(150);
+    const layout = await page.evaluate(() => ({
+      width: window.innerWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+      bodyWidth: document.body.scrollWidth,
+      fields: Array.from(
+        document.querySelectorAll(
+          ".document-edit-section input:not([type=date]), .document-edit-section select"
+        )
+      ).map(node => ({
+        left: node.getBoundingClientRect().left,
+        right: node.getBoundingClientRect().right,
+      })),
+    }));
+    assert.ok(
+      layout.scrollWidth <= width + 1 && layout.bodyWidth <= width + 1,
+      `Horizontal overflow at ${width}px: ${JSON.stringify(layout)}`
+    );
+    assert.ok(
+      layout.fields.every(
+        field => field.left >= -1 && field.right <= width + 1
+      ),
+      `A form field extends outside ${width}px.`
+    );
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  const paper = page.locator(".document-a4-preview-page");
+  assert.equal(
+    await paper.locator("button, [role=switch]").count(),
+    0,
+    "Editor controls must stay outside the printable A4 content."
+  );
+  const recipientGap = await paper.evaluate(node => {
+    const recipient = node.querySelector(
+      '[data-testid="document-recipient-line"]'
+    );
+    const paragraph = node.querySelector(".document-editor-input p");
+    const scale = node.getBoundingClientRect().width / node.offsetWidth;
+    return (
+      (paragraph.getBoundingClientRect().top -
+        recipient.getBoundingClientRect().bottom) /
+      scale
+    );
+  });
+  assert.ok(
+    Math.abs(recipientGap) < 1,
+    "The actual editor must not add a hidden toolbar gap before the body."
+  );
+  assert.equal(
+    await page
+      .locator(".document-edit-color-value output")
+      .evaluate(node => getComputedStyle(node).whiteSpace),
+    "nowrap"
+  );
+  for (const line of contentLines)
+    assert.ok(
+      (await paper.innerText()).includes(line),
+      `Missing mission content: ${line}`
+    );
+  await page
+    .getByRole("button", { name: "تكبير المعاينة", exact: true })
+    .click();
+  const zoomedWidth = await page.evaluate(
+    () => document.documentElement.scrollWidth
+  );
+  assert.ok(
+    zoomedWidth <= 391,
+    "Zoom must scroll inside the preview, not widen the document."
+  );
+  await page
+    .getByRole("button", { name: "تصغير المعاينة", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "ملء الشاشة", exact: true })
+    .last()
+    .click();
+  await page.keyboard.press("Escape");
+  assert.equal(
+    await page
+      .getByRole("button", { name: "إنهاء ملء الشاشة", exact: true })
+      .count(),
+    0
+  );
+  assert.equal(
+    pageErrors.length,
+    0,
+    `Browser errors: ${pageErrors.join("; ")}`
+  );
+  assert.deepEqual(
+    [...unexpectedCalls],
+    [],
+    "Every RPC used by the screen must have an explicit local fixture."
+  );
+  const artifactDirectory = process.env.DOCUMENT_STUDIO_ARTIFACT_DIR;
+  if (artifactDirectory) {
+    await mkdir(artifactDirectory, { recursive: true });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.locator(".document-edit-actions").scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: `${artifactDirectory}/mission-order-mobile-dark.png`,
+      fullPage: true,
+    });
+    await page.screenshot({
+      path: `${artifactDirectory}/mission-order-mobile-screen.png`,
+    });
+  }
+  console.log(
+    "Document editor browser acceptance passed: dark RTL, seven viewport widths, customization, live color, save/reopen, complete mission content, zoom and fullscreen."
+  );
+} finally {
+  await context.close();
+  await browser.close();
+}

@@ -163,86 +163,114 @@ try {
   await page.locator(".document-a4-preview-page").waitFor();
   await page.evaluate(() => document.fonts.ready);
 
-  const lineSpacingState = await page.evaluate(() => {
-    const page = document.querySelector(".document-a4-preview-page");
-    const header = page?.querySelector(
-      '[data-document-print-section="header"]'
+  const spacingMeasurements = [];
+  for (const spacing of [1, 1.15, 1.5, 2, 2.5, 3, 1, 2]) {
+    await page.evaluate(value => {
+      window.__wathaeqiDocumentStudioHarnessSetLineSpacing(value);
+    }, spacing);
+    await page.waitForFunction(value => {
+      const body = document.querySelector('[data-testid="document-body-flow"]');
+      return Number(body?.getAttribute("data-document-line-spacing")) === value;
+    }, spacing);
+    await page.evaluate(
+      () =>
+        new Promise(resolve =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve))
+        )
     );
-    const metadata = page?.querySelector(
-      '[data-testid="document-letterhead-metadata"]'
-    );
-    const serial = page?.querySelector('[data-testid="document-serial"]');
-    const date = page?.querySelector('[data-testid="document-date"]');
-    const body = page?.querySelector('[data-testid="document-body-flow"]');
-    const recipient = page?.querySelector(
-      '[data-testid="document-recipient-line"]'
-    );
-    const editorParagraph = page?.querySelector(".document-editor-input p");
-
-    if (
-      !(header instanceof HTMLElement) ||
-      !(metadata instanceof HTMLElement) ||
-      !(serial instanceof HTMLElement) ||
-      !(date instanceof HTMLElement) ||
-      !(body instanceof HTMLElement) ||
-      !(recipient instanceof HTMLElement) ||
-      !(editorParagraph instanceof HTMLElement)
-    ) {
-      throw new Error("The line-spacing acceptance fixture is incomplete.");
-    }
-
-    const px = element =>
-      Number.parseFloat(getComputedStyle(element).lineHeight);
-
-    return {
-      configured: Number(body.dataset.documentLineSpacing),
-      metadata: px(metadata),
-      serial: px(serial),
-      date: px(date),
-      recipient: px(recipient),
-      recipientBodyGap: Number.parseFloat(
-        getComputedStyle(recipient).marginBlockEnd
-      ),
-      recipientFontSize: Number.parseFloat(
-        getComputedStyle(recipient).fontSize
-      ),
-      editorParagraph: px(editorParagraph),
-      header: px(header),
-      headerInlineLineHeight: header.style.lineHeight,
-    };
-  });
-
-  // 12pt is 16 CSS pixels; a 2.0 line-height therefore resolves to 32px.
-  const expectedLineHeight = 2 * 12 * (96 / 72);
-
-  for (const section of [
-    "metadata",
-    "serial",
-    "date",
-    "recipient",
-    "editorParagraph",
-  ]) {
+    const measured = await page.evaluate(() => {
+      const paper = document.querySelector(".document-a4-preview-page");
+      const get = selector => {
+        const element = paper?.querySelector(selector);
+        if (!(element instanceof HTMLElement))
+          throw new Error(`Missing spacing fixture: ${selector}`);
+        return element;
+      };
+      const header = get('[data-document-print-section="header"]');
+      const metadata = get('[data-testid="document-letterhead-metadata"]');
+      const serial = get('[data-testid="document-serial"]');
+      const date = get('[data-testid="document-date"]');
+      const recipient = get('[data-testid="document-recipient-line"]');
+      const firstParagraph = get(".document-editor-input p");
+      const signature = get('[data-testid="document-signature-block"]');
+      const signatureLine = get('[data-testid="document-signature-block"] p');
+      const ratio = element => {
+        const style = getComputedStyle(element);
+        return (
+          Number.parseFloat(style.lineHeight) /
+          Number.parseFloat(style.fontSize)
+        );
+      };
+      const scale = paper.getBoundingClientRect().width / paper.offsetWidth;
+      const gap = (first, second) =>
+        (second.getBoundingClientRect().top -
+          first.getBoundingClientRect().bottom) /
+        scale;
+      return {
+        ratios: [
+          metadata,
+          serial,
+          date,
+          recipient,
+          firstParagraph,
+          signature,
+          signatureLine,
+        ].map(ratio),
+        margins: [
+          serial,
+          date,
+          recipient,
+          firstParagraph,
+          signature,
+          signatureLine,
+        ].map(element => {
+          const style = getComputedStyle(element);
+          return [
+            Number.parseFloat(style.marginTop),
+            Number.parseFloat(style.marginBottom),
+          ];
+        }),
+        metadataRecipientGap: gap(metadata, recipient),
+        recipientBodyGap: gap(recipient, firstParagraph),
+        headerHeight: header.offsetHeight,
+        headerLineHeight: getComputedStyle(header).lineHeight,
+        wrappedBodyHeight:
+          firstParagraph.nextElementSibling?.getBoundingClientRect().height /
+          scale,
+      };
+    });
     assert.ok(
-      Math.abs(lineSpacingState[section] - expectedLineHeight) < 1,
-      `The 2.0 line-spacing setting was not applied to ${section}: ${JSON.stringify(lineSpacingState)}`
+      measured.ratios.every(ratio => Math.abs(ratio - spacing) < 0.01),
+      `Every section must use spacing ${spacing}: ${JSON.stringify(measured)}`
     );
+    assert.ok(
+      measured.margins.flat().every(value => Math.abs(value) < 0.01),
+      `No double leading at spacing ${spacing}.`
+    );
+    assert.ok(
+      Math.abs(measured.metadataRecipientGap) < 1,
+      `Metadata/recipient boundary must not add fixed spacing: ${JSON.stringify(measured)}`
+    );
+    assert.ok(
+      Math.abs(measured.recipientBodyGap) < 1,
+      `Recipient/body boundary must not add leading twice: ${JSON.stringify(measured)}`
+    );
+    if (spacingMeasurements.length) {
+      assert.equal(
+        measured.headerHeight,
+        spacingMeasurements[0].headerHeight,
+        "Document spacing must never resize the letterhead above the divider."
+      );
+      assert.equal(
+        measured.headerLineHeight,
+        spacingMeasurements[0].headerLineHeight
+      );
+    }
+    spacingMeasurements.push({ spacing, ...measured });
   }
-
-  const expectedRecipientBodyGap =
-    lineSpacingState.recipientFontSize * (lineSpacingState.configured - 1);
-  assert.ok(
-    Math.abs(lineSpacingState.recipientBodyGap - expectedRecipientBodyGap) < 1,
-    `The recipient-to-body gap must follow the selected line spacing: ${JSON.stringify(lineSpacingState)}`
-  );
-  assert.equal(lineSpacingState.configured, 2);
-  assert.notEqual(
-    lineSpacingState.headerInlineLineHeight,
-    "2",
-    "The repeating page header must remain independent from document line spacing."
-  );
   console.log(
     "Document line-spacing DOM acceptance passed:",
-    JSON.stringify(lineSpacingState)
+    JSON.stringify(spacingMeasurements)
   );
 
   const sourceBefore = await page.evaluate(() => {

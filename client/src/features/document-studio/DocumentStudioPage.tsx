@@ -10,6 +10,7 @@ import {
   PenLine,
   FolderOpen,
   LayoutTemplate,
+  MoreHorizontal,
   Printer,
   RefreshCw,
   Save,
@@ -31,7 +32,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ownerTrpc as trpc } from "@/lib/ownerTrpc";
 import { isLegacyStarterDraft } from "../../../../shared/documentStudio";
@@ -53,9 +61,10 @@ import { getDocumentOperationErrorNotice } from "./documentOperationError";
 import DocumentAuditHistory from "./DocumentAuditHistory";
 import DocumentStudioLibraryDashboard from "./DocumentStudioLibraryDashboard";
 import DocumentEditor from "./DocumentEditor";
+import DocumentColorControl from "./DocumentColorControl";
 import {
+  documentLineBoxStyle,
   pointsToCssMillimeters,
-  recipientBodySpacingCss,
 } from "./documentTypography";
 import DocumentLetterhead from "./DocumentLetterhead";
 import DocumentSignatureBlock from "./DocumentSignatureBlock";
@@ -1592,144 +1601,150 @@ export default function DocumentStudioPage() {
                       <FileText className="size-5" aria-hidden="true" />
                       <span>عرض الوثيقة</span>
                     </div>
-                    <div className="document-view-topbar-tools">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="document-view-fullscreen-button"
-                        onClick={() => setPreviewFullscreen(value => !value)}
-                      >
-                        <Eye className="size-4" aria-hidden="true" />
-                        {previewFullscreen ? "إنهاء التكبير" : "ملء الشاشة"}
-                      </Button>
-                    </div>
+                    {selectedDocument.file ? (
+                      <div className="document-view-topbar-tools">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="document-view-fullscreen-button"
+                          onClick={() => setPreviewFullscreen(value => !value)}
+                        >
+                          <Eye className="size-4" aria-hidden="true" />
+                          {previewFullscreen ? "إنهاء التكبير" : "ملء الشاشة"}
+                        </Button>
+                      </div>
+                    ) : null}
                   </div>
                 ) : null}
                 <div
-                  className={`document-studio-editor-heading document-view-heading flex flex-wrap items-center justify-between gap-2 document-studio-no-print ${
+                  className={`document-edit-toolbar document-studio-editor-heading document-view-heading flex flex-col gap-4 document-studio-no-print ${
                     previewMode ? "document-view-heading-preview" : ""
                   }`}
                 >
-                  <div className="flex min-w-0 items-center gap-3">
-                    {selectedDocument && !previewMode ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="shrink-0"
-                        onClick={() => {
-                          setSelectedDocumentId(null);
-                          setPreviewMode(false);
-                          setLocation(
-                            activeTab === "archive"
-                              ? "/documents?tab=archive"
-                              : "/documents"
-                          );
-                        }}
-                      >
-                        <FolderOpen className="ml-2 size-4" />
-                        قائمة الوثائق
-                      </Button>
-                    ) : null}
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="max-w-full truncate text-lg font-semibold">
-                          {selectedDocument?.title ||
-                            (activeTab === "archive"
-                              ? "معاينة الوثيقة المؤرشفة"
-                              : "إعداد وثيقة جديدة")}
-                        </h2>
-                        {selectedDocument ? (
-                          <Badge
-                            variant="outline"
-                            className={
-                              selectedDocument.status === "issued"
-                                ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                                : selectedDocument.status === "archived"
-                                  ? "border-indigo-500/25 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300"
-                                  : "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300"
-                            }
-                          >
-                            {selectedDocument.status === "issued"
-                              ? "إصدار رسمي"
-                              : selectedDocument.status === "archived"
-                                ? "مؤرشفة"
-                                : "مسودة محفوظة"}
-                          </Badge>
-                        ) : null}
-                        {selectedDocument ? (
+                  <div className="document-edit-heading min-w-0 w-full">
+                    <div className="document-edit-title-row flex flex-wrap items-center gap-2">
+                      <h2 className="document-edit-title max-w-full break-words text-lg font-semibold">
+                        {(!previewMode
+                          ? documentTitle.trim()
+                          : selectedDocument?.title) ||
+                          (activeTab === "archive"
+                            ? "معاينة الوثيقة المؤرشفة"
+                            : "إعداد وثيقة جديدة")}
+                      </h2>
+                      <div className="document-edit-status flex flex-wrap items-center gap-2">
+                        <Badge
+                          variant="outline"
+                          className={
+                            selectedDocument?.status === "issued"
+                              ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                              : selectedDocument?.status === "archived"
+                                ? "border-indigo-500/25 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300"
+                                : "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                          }
+                        >
+                          {selectedDocument?.status === "issued"
+                            ? "إصدار رسمي"
+                            : selectedDocument?.status === "archived"
+                              ? "مؤرشفة"
+                              : selectedDocument
+                                ? "مسودة محفوظة"
+                                : "مسودة جديدة"}
+                        </Badge>
+                        {!previewMode ? (
                           <span
                             role="status"
                             aria-live="polite"
-                            className={`text-xs ${
-                              hasUnsavedDocumentChanges
+                            className={`document-edit-save-status text-xs ${
+                              hasUnsavedDocumentChanges || !selectedDocument
                                 ? "text-amber-700 dark:text-amber-300"
                                 : "text-muted-foreground"
                             }`}
                           >
                             {isSavingDocument
                               ? "جارٍ الحفظ..."
-                              : hasUnsavedDocumentChanges
-                                ? "تغييرات غير محفوظة"
-                                : "كل التغييرات محفوظة"}
+                              : !selectedDocument
+                                ? "لم تُحفظ بعد"
+                                : hasUnsavedDocumentChanges
+                                  ? "تغييرات غير محفوظة"
+                                  : "كل التغييرات محفوظة"}
                           </span>
                         ) : null}
                       </div>
-                      {!previewMode ? (
-                        <p className="mt-1 text-sm text-muted-foreground">
-                          {selectedDocument
-                            ? `الرقم الرسمي: ${selectedDocument.serialCode || "غير صادر"} · آخر تحديث: ${formatArabicDate(selectedDocument.updatedAt)}`
-                            : "الحفظ يتم بزر «حفظ الوثيقة»؛ ويُخصص الرقم الرسمي عند إصدار الوثيقة."}
-                        </p>
-                      ) : null}
-                      {previewMode && selectedDocument ? (
-                        <div className="document-view-metadata" dir="rtl">
-                          <span>
-                            النوع:{" "}
-                            <b dir="ltr">
-                              {documentFileType(selectedDocument)}
-                            </b>
-                          </span>
-                          <i aria-hidden="true">•</i>
-                          <span>
-                            المعرّف:{" "}
-                            <bdi dir="ltr">
-                              {selectedDocument.serialCode ||
-                                `DOC-${selectedDocument.id.slice(0, 8).toUpperCase()}`}
-                            </bdi>
-                          </span>
-                          <i aria-hidden="true">•</i>
-                          <span>
-                            آخر تحديث:{" "}
-                            <b>
-                              {formatDocumentMetadataDate(
-                                selectedDocument.updatedAt
-                              )}
-                            </b>
-                          </span>
-                        </div>
-                      ) : null}
                     </div>
+                    {!previewMode ? (
+                      <div className="document-edit-metadata mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                        {selectedDocument ? (
+                          <>
+                            <span>
+                              الرقم الرسمي:{" "}
+                              <bdi>
+                                {selectedDocument.serialCode || "غير صادر"}
+                              </bdi>
+                            </span>
+                            <span>
+                              آخر تحديث:{" "}
+                              {formatArabicDate(selectedDocument.updatedAt)}
+                            </span>
+                          </>
+                        ) : (
+                          <span>
+                            احفظ المسودة أولاً؛ يُخصص الرقم الرسمي عند الإصدار.
+                          </span>
+                        )}
+                      </div>
+                    ) : null}
+                    {previewMode && selectedDocument ? (
+                      <div
+                        className="document-edit-metadata document-view-metadata"
+                        dir="rtl"
+                      >
+                        <span>
+                          النوع:{" "}
+                          <b dir="ltr">{documentFileType(selectedDocument)}</b>
+                        </span>
+                        <i aria-hidden="true">•</i>
+                        <span>
+                          المعرّف:{" "}
+                          <bdi dir="ltr">
+                            {selectedDocument.serialCode ||
+                              `DOC-${selectedDocument.id.slice(0, 8).toUpperCase()}`}
+                          </bdi>
+                        </span>
+                        <i aria-hidden="true">•</i>
+                        <span>
+                          آخر تحديث:{" "}
+                          <b>
+                            {formatDocumentMetadataDate(
+                              selectedDocument.updatedAt
+                            )}
+                          </b>
+                        </span>
+                      </div>
+                    ) : null}
                   </div>
                   <div
-                    className={`flex flex-wrap gap-2 ${previewMode ? "hidden" : ""}`}
+                    className={`document-edit-actions flex w-full flex-wrap items-center gap-2 ${previewMode ? "hidden" : ""}`}
+                    role="group"
+                    aria-label="إجراءات تحرير الوثيقة"
                   >
-                    {selectedDocument ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => setPreviewMode(true)}
-                      >
-                        <Eye className="ml-2 h-4 w-4" />
-                        معاينة الوثيقة
-                      </Button>
-                    ) : null}
+                    <Button
+                      type="button"
+                      variant="default"
+                      className="document-edit-save min-h-11 grow sm:grow-0"
+                      onClick={saveDocument}
+                      disabled={isSavingDocument || !canEditDocument}
+                    >
+                      <Save className="size-4" aria-hidden="true" />
+                      {isSavingDocument ? "جارٍ الحفظ…" : "حفظ الوثيقة"}
+                    </Button>
                     {selectedDocument?.status === "draft" &&
                     activeTab === "documents" &&
                     canIssueDocuments ? (
                       <Button
+                        type="button"
                         variant="secondary"
+                        className="document-edit-issue min-h-11"
                         disabled={
                           issueDocumentMutation.isPending || isSavingDocument
                         }
@@ -1755,10 +1770,41 @@ export default function DocumentStudioPage() {
                         إصدار الوثيقة
                       </Button>
                     ) : null}
+                    {selectedDocument ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="document-edit-preview min-h-11"
+                        onClick={() => setPreviewMode(true)}
+                      >
+                        <Eye className="size-4" aria-hidden="true" />
+                        معاينة الوثيقة
+                      </Button>
+                    ) : null}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="document-edit-back min-h-11"
+                      onClick={() => {
+                        setSelectedDocumentId(null);
+                        setIsCreatingDocument(false);
+                        setPreviewMode(false);
+                        setLocation(
+                          activeTab === "archive"
+                            ? "/documents?tab=archive"
+                            : "/documents"
+                        );
+                      }}
+                    >
+                      <FolderOpen className="size-4" aria-hidden="true" />
+                      قائمة الوثائق
+                    </Button>
                     {selectedDocument?.status === "issued" &&
                     activeTab === "documents" ? (
                       <Button
+                        type="button"
                         variant="outline"
+                        className="min-h-11"
                         disabled={archiveDocumentMutation.isPending}
                         onClick={() => {
                           if (
@@ -1776,173 +1822,249 @@ export default function DocumentStudioPage() {
                       </Button>
                     ) : null}
                     {selectedDocument?.status === "draft" ? (
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        disabled={deleteDocumentMutation.isPending}
-                        onClick={() => {
-                          if (
-                            window.confirm(
-                              "حذف الوثيقة نهائيًا؟ ستُفقد التعديلات غير المحفوظة."
-                            )
-                          ) {
-                            deleteDocumentMutation.mutate({
-                              id: selectedDocument.id,
-                            });
-                          }
-                        }}
-                      >
-                        <Trash2 className="ml-2 h-4 w-4" />
-                        {deleteDocumentMutation.isPending
-                          ? "جارٍ الحذف…"
-                          : "حذف الوثيقة"}
-                      </Button>
+                      <DropdownMenu dir="rtl">
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="document-edit-more size-11"
+                            aria-label="المزيد من إجراءات الوثيقة"
+                            disabled={deleteDocumentMutation.isPending}
+                          >
+                            <MoreHorizontal
+                              className="size-5"
+                              aria-hidden="true"
+                            />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem
+                            variant="destructive"
+                            disabled={deleteDocumentMutation.isPending}
+                            onSelect={() => {
+                              if (
+                                window.confirm(
+                                  "حذف الوثيقة نهائيًا؟ ستُفقد التعديلات غير المحفوظة."
+                                )
+                              ) {
+                                deleteDocumentMutation.mutate({
+                                  id: selectedDocument.id,
+                                });
+                              }
+                            }}
+                          >
+                            <Trash2 className="size-4" aria-hidden="true" />
+                            {deleteDocumentMutation.isPending
+                              ? "جارٍ الحذف…"
+                              : "حذف الوثيقة"}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     ) : null}
-                    <Button
-                      onClick={saveDocument}
-                      disabled={isSavingDocument || !canEditDocument}
-                    >
-                      <Save className="ml-2 h-4 w-4" />
-                      حفظ الوثيقة
-                    </Button>
                   </div>
                 </div>
 
                 <div
-                  className={`document-studio-editor-fields document-studio-no-print ${
+                  className={`document-edit-sections document-studio-editor-fields space-y-4 document-studio-no-print ${
                     previewMode ? "hidden" : ""
                   }`}
                 >
-                  <div
-                    className={`grid grid-cols-1 gap-3 md:grid-cols-2 document-studio-no-print ${previewMode ? "hidden" : ""}`}
+                  <section
+                    className="document-edit-section document-edit-basic space-y-3 rounded-lg border bg-muted/20 p-3"
+                    aria-labelledby="document-basic-heading"
                   >
-                    <div className="space-y-1">
-                      <label className="text-sm font-medium">اسم الوثيقة</label>
-                      <Input
-                        value={documentTitle}
-                        onChange={event => setDocumentTitle(event.target.value)}
-                        placeholder="أدخل اسم الوثيقة"
-                        disabled={!canEditDocument}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-sm font-medium">التصنيف</label>
-                      <select
-                        value={documentCategory}
-                        onChange={event =>
-                          setDocumentCategory(event.target.value)
-                        }
-                        disabled={!canEditDocument}
-                        className="h-10 w-full rounded-md border bg-background px-3 text-sm disabled:opacity-60"
-                      >
-                        {CATEGORIES.map(category => (
-                          <option key={category.value} value={category.value}>
-                            {category.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="space-y-1">
-                      <label
-                        htmlFor="document-number"
-                        className="text-sm font-medium"
-                      >
-                        الرقم
-                      </label>
-                      <Input
-                        id="document-number"
-                        value={documentSubject}
-                        onChange={event =>
-                          setDocumentSubject(event.target.value)
-                        }
-                        placeholder="أدخل الرقم"
-                        disabled={!canEditDocument}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-sm font-medium">التاريخ</label>
-                      <div className="relative">
-                        <Input
-                          type="text"
-                          inputMode="text"
-                          value={documentDate}
-                          onChange={event =>
-                            setDocumentDate(event.target.value)
-                          }
-                          placeholder="مثال: 2026/11/24 (اختياري)"
-                          disabled={!canEditDocument}
-                          className="pe-12"
-                          aria-label="التاريخ الاختياري"
-                        />
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          aria-label="اختيار التاريخ من التقويم"
-                          disabled={!canEditDocument}
-                          className="absolute end-1 top-1/2 size-8 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                          onClick={() => {
-                            const picker = datePickerRef.current;
-                            if (!picker) return;
-                            if (typeof picker.showPicker === "function")
-                              picker.showPicker();
-                            else picker.click();
-                          }}
-                        >
-                          <CalendarDays className="size-4" />
-                        </Button>
-                        <input
-                          ref={datePickerRef}
-                          type="date"
-                          tabIndex={-1}
-                          aria-hidden="true"
-                          value={
-                            parseDocumentDate(documentDate)?.slice(0, 10) ?? ""
-                          }
-                          onChange={event =>
-                            setDocumentDate(event.target.value)
-                          }
-                          className="pointer-events-none absolute size-px opacity-0"
-                        />
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        اختياري؛ اتركه فارغًا لإخفاء التاريخ.
+                    <div className="document-edit-section-heading space-y-1">
+                      <h3 id="document-basic-heading" className="font-semibold">
+                        البيانات الأساسية
+                      </h3>
+                      <p className="document-edit-helper text-xs text-muted-foreground">
+                        عنوان واضح وتصنيف مناسب لتسهيل العثور على الوثيقة.
                       </p>
                     </div>
-                  </div>
+                    <div className="document-edit-field-grid grid grid-cols-1 gap-3 md:grid-cols-2">
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="document-title"
+                          className="text-sm font-medium"
+                        >
+                          اسم الوثيقة
+                        </label>
+                        <Input
+                          id="document-title"
+                          required
+                          value={documentTitle}
+                          onChange={event =>
+                            setDocumentTitle(event.target.value)
+                          }
+                          placeholder="أدخل اسم الوثيقة"
+                          disabled={!canEditDocument}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="document-category"
+                          className="text-sm font-medium"
+                        >
+                          التصنيف
+                        </label>
+                        <select
+                          id="document-category"
+                          value={documentCategory}
+                          onChange={event =>
+                            setDocumentCategory(event.target.value)
+                          }
+                          disabled={!canEditDocument}
+                          className="h-10 w-full rounded-md border bg-background px-3 text-sm disabled:opacity-60"
+                        >
+                          {CATEGORIES.map(category => (
+                            <option key={category.value} value={category.value}>
+                              {category.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="document-number"
+                          className="text-sm font-medium"
+                        >
+                          الرقم
+                        </label>
+                        <Input
+                          id="document-number"
+                          value={documentSubject}
+                          onChange={event =>
+                            setDocumentSubject(event.target.value)
+                          }
+                          placeholder="أدخل الرقم"
+                          disabled={!canEditDocument}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="document-date"
+                          className="text-sm font-medium"
+                        >
+                          التاريخ{" "}
+                          <span className="text-xs text-muted-foreground">
+                            (اختياري)
+                          </span>
+                        </label>
+                        <div className="relative">
+                          <Input
+                            id="document-date"
+                            type="text"
+                            inputMode="text"
+                            value={documentDate}
+                            onChange={event =>
+                              setDocumentDate(event.target.value)
+                            }
+                            placeholder="مثال: 2026/11/24 (اختياري)"
+                            disabled={!canEditDocument}
+                            className="pe-12"
+                            aria-label="التاريخ الاختياري"
+                            aria-describedby="document-date-hint"
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label="اختيار التاريخ من التقويم"
+                            disabled={!canEditDocument}
+                            className="absolute end-1 top-1/2 size-8 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                            onClick={() => {
+                              const picker = datePickerRef.current;
+                              if (!picker) return;
+                              if (typeof picker.showPicker === "function")
+                                picker.showPicker();
+                              else picker.click();
+                            }}
+                          >
+                            <CalendarDays className="size-4" />
+                          </Button>
+                          <input
+                            ref={datePickerRef}
+                            type="date"
+                            tabIndex={-1}
+                            disabled={!canEditDocument}
+                            aria-hidden="true"
+                            value={
+                              parseDocumentDate(documentDate)?.slice(0, 10) ??
+                              ""
+                            }
+                            onChange={event =>
+                              setDocumentDate(event.target.value)
+                            }
+                            className="pointer-events-none absolute size-px opacity-0"
+                          />
+                        </div>
+                        <p
+                          id="document-date-hint"
+                          className="document-edit-helper text-xs text-muted-foreground"
+                        >
+                          اتركه فارغًا لإخفاء التاريخ.
+                        </p>
+                      </div>
+                    </div>
+                  </section>
 
                   <section
-                    className={`rounded-lg border bg-muted/20 p-3 document-studio-no-print ${previewMode ? "hidden" : ""}`}
-                    aria-label="إعدادات تنسيق الوثيقة"
+                    className="document-edit-section document-edit-formatting rounded-lg border bg-muted/20 p-3"
+                    aria-labelledby="document-formatting-heading"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="document-edit-section-heading flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <h3 className="text-sm font-semibold">
+                        <h3
+                          id="document-formatting-heading"
+                          className="font-semibold"
+                        >
                           تنسيق هذه الوثيقة
                         </h3>
-                        <p className="text-xs text-muted-foreground">
+                        <p
+                          id="document-typography-hint"
+                          className="document-edit-helper text-xs text-muted-foreground"
+                        >
                           عند الإيقاف تستخدم الوثيقة إعدادات المنصة العامة.
                         </p>
                       </div>
-                      <label className="flex items-center gap-2 text-sm">
-                        <input
-                          type="checkbox"
+                      <div className="document-edit-formatting-toggle flex min-h-11 items-center gap-3">
+                        <label
+                          htmlFor="document-typography-enabled"
+                          className="text-sm font-medium"
+                        >
+                          تخصيص التنسيق
+                        </label>
+                        <Switch
+                          id="document-typography-enabled"
+                          dir="ltr"
+                          className="min-h-0 shrink-0"
+                          aria-describedby="document-typography-hint"
+                          aria-controls="document-typography-fields"
                           checked={documentTypography !== null}
                           disabled={!canEditDocument}
-                          onChange={event =>
+                          onCheckedChange={checked =>
                             setDocumentTypography(
-                              event.target.checked ? effectiveTypography : null
+                              checked ? effectiveTypography : null
                             )
                           }
-                        />{" "}
-                        تخصيص إعدادات الوثيقة
-                      </label>
+                        />
+                      </div>
                     </div>
                     {documentTypography ? (
-                      <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+                      <div
+                        id="document-typography-fields"
+                        className="document-edit-field-grid mt-3 grid grid-cols-1 gap-3 md:grid-cols-2"
+                      >
                         <div className="space-y-1 md:col-span-2">
-                          <label className="text-sm font-medium">القسم</label>
+                          <label
+                            htmlFor="document-typography-section"
+                            className="text-sm font-medium"
+                          >
+                            القسم
+                          </label>
                           <select
+                            id="document-typography-section"
                             value={typographySection}
                             onChange={event =>
                               setTypographySection(
@@ -1999,10 +2121,14 @@ export default function DocumentStudioPage() {
                           </div>
                         ) : null}
                         <div className="space-y-1">
-                          <label className="text-sm font-medium">
+                          <label
+                            htmlFor="document-typography-family"
+                            className="text-sm font-medium"
+                          >
                             نوع الخط — {typographySectionConfig.label}
                           </label>
                           <select
+                            id="document-typography-family"
                             value={
                               documentTypography[
                                 typographySectionConfig.family as keyof DocumentTypographySettings
@@ -2037,16 +2163,18 @@ export default function DocumentStudioPage() {
                             ))}
                           </select>
                           <p className="text-xs text-muted-foreground">
-                            Cairo وAmiri وAref Ruqaa وIBM Plex Sans Arabic خطوط
-                            مضمّنة في النظام؛ أما Arial وTahoma والخطوط
-                            التقليدية فتتأثر بما هو مثبت على الجهاز.
+                            الخطوط العربية مضمّنة؛ الخطوط الأخرى حسب جهازك.
                           </p>
                         </div>
                         <div className="space-y-1">
-                          <label className="text-sm font-medium">
+                          <label
+                            htmlFor="document-typography-size"
+                            className="text-sm font-medium"
+                          >
                             حجم الخط (نقطة)
                           </label>
                           <Input
+                            id="document-typography-size"
                             type="number"
                             min={8}
                             max={36}
@@ -2065,10 +2193,14 @@ export default function DocumentStudioPage() {
                           />
                         </div>
                         <div className="space-y-1">
-                          <label className="text-sm font-medium">
+                          <label
+                            htmlFor="document-typography-weight"
+                            className="text-sm font-medium"
+                          >
                             سماكة الخط
                           </label>
                           <select
+                            id="document-typography-weight"
                             value={
                               documentTypography[
                                 typographySectionConfig.weight as keyof DocumentTypographySettings
@@ -2091,43 +2223,55 @@ export default function DocumentStudioPage() {
                           </select>
                         </div>
                         <div className="space-y-1">
-                          <label className="text-sm font-medium">
-                            لون الخط
-                          </label>
-                          <Input
-                            type="color"
+                          <DocumentColorControl
+                            id="document-typography-color"
                             value={
                               documentTypography[
                                 typographySectionConfig.color as keyof DocumentTypographySettings
                               ] as string
                             }
-                            onChange={event =>
+                            onChange={value =>
                               updateTypography(
                                 typographySectionConfig.color as keyof DocumentTypographySettings,
-                                event.target.value
+                                value
                               )
                             }
                             disabled={!canEditDocument}
-                            className="h-10 p-1"
                           />
                         </div>
                       </div>
                     ) : null}
                   </section>
 
-                  <div
-                    className={`grid grid-cols-1 gap-3 md:grid-cols-2 document-studio-no-print ${previewMode ? "hidden" : ""}`}
+                  <section
+                    className="document-edit-section document-edit-recipient space-y-3 rounded-lg border bg-muted/20 p-3"
+                    aria-labelledby="document-recipient-heading"
                   >
-                    <div className="space-y-1 md:col-span-2">
-                      <label
-                        htmlFor="document-recipient-line"
-                        className="text-sm font-medium"
+                    <div className="document-edit-section-heading space-y-1">
+                      <h3
+                        id="document-recipient-heading"
+                        className="font-semibold"
                       >
-                        الجهة المستلمة / التوجيه
-                      </label>
-                      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(220px,0.65fr)]">
+                        الجهة المستلمة
+                      </h3>
+                      <p
+                        id="document-recipient-hint"
+                        className="document-edit-helper text-xs text-muted-foreground"
+                      >
+                        اكتب الجهة أو اختر جهة اتصال محفوظة.
+                      </p>
+                    </div>
+                    <div className="document-edit-recipient-fields grid grid-cols-1 gap-3">
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="document-recipient-line"
+                          className="text-sm font-medium"
+                        >
+                          الجهة المستلمة / التوجيه
+                        </label>
                         <Input
                           id="document-recipient-line"
+                          aria-describedby="document-recipient-hint"
                           value={documentRecipientLine}
                           onChange={event =>
                             setDocumentFieldValues(current => ({
@@ -2138,9 +2282,19 @@ export default function DocumentStudioPage() {
                           placeholder={DEFAULT_DOCUMENT_RECIPIENT_PLACEHOLDER}
                           disabled={!canEditDocument}
                         />
+                      </div>
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="document-recipient-contact"
+                          className="text-sm font-medium"
+                        >
+                          اختيار من جهات الاتصال
+                        </label>
                         <select
+                          id="document-recipient-contact"
                           aria-label="اختيار جهة مستلمة من جهات الاتصال"
-                          className="h-11 min-w-0 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                          aria-describedby="document-recipient-contact-hint"
+                          className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm text-foreground disabled:opacity-60"
                           value=""
                           disabled={
                             !canEditDocument ||
@@ -2168,9 +2322,11 @@ export default function DocumentStudioPage() {
                           <option value="">
                             {contactsQuery.isLoading
                               ? "جارٍ تحميل جهات الاتصال..."
-                              : contactsQuery.data?.length
-                                ? "اختر جهة من جهات الاتصال"
-                                : "أضف جهات اتصال لاختيارها هنا"}
+                              : contactsQuery.isError
+                                ? "تعذر تحميل جهات الاتصال"
+                                : contactsQuery.data?.length
+                                  ? "اختر جهة من جهات الاتصال"
+                                  : "لا توجد جهات اتصال محفوظة"}
                           </option>
                           {(contactsQuery.data ?? []).map(contact => (
                             <option key={contact.id} value={contact.id}>
@@ -2181,18 +2337,32 @@ export default function DocumentStudioPage() {
                             </option>
                           ))}
                         </select>
+                        <p
+                          id="document-recipient-contact-hint"
+                          className="document-edit-helper text-xs text-muted-foreground"
+                        >
+                          {contactsQuery.isError
+                            ? "يمكنك كتابة الجهة يدوياً الآن."
+                            : "اختيار جهة يملأ حقل التوجيه؛ ويمكنك تعديله."}
+                        </p>
                       </div>
-                      <p className="text-xs text-muted-foreground">
-                        اختر جهة محفوظة أو اكتب توجيهاً مخصصاً؛ «إلى» اختيارية.
-                      </p>
                     </div>
-                  </div>
+                  </section>
 
                   {documentTemplateFields.length > 0 && !previewMode ? (
-                    <section className="space-y-3 rounded-lg border bg-muted/20 p-3 document-studio-no-print">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="font-semibold">بيانات النموذج</h3>
+                    <section
+                      className="document-edit-section document-edit-template-fields space-y-3 rounded-lg border bg-muted/20 p-3 document-studio-no-print"
+                      aria-labelledby="document-template-fields-heading"
+                    >
+                      <div className="document-edit-section-heading flex flex-wrap items-center justify-between gap-2">
+                        <h3
+                          id="document-template-fields-heading"
+                          className="font-semibold"
+                        >
+                          بيانات النموذج
+                        </h3>
                         <Button
+                          type="button"
                           size="sm"
                           variant="outline"
                           disabled={!canEditDocument}
@@ -2209,21 +2379,24 @@ export default function DocumentStudioPage() {
                           تطبيق البيانات في النص
                         </Button>
                       </div>
-                      <p className="text-xs text-muted-foreground">
-                        تُستبدل المفاتيح الموجودة في عقد النص المدعومة فقط.
-                        لتغيير قيمة بعد استبدالها، أعد إدراج مفتاحها في النص ثم
-                        اضغط تطبيق البيانات؛ لا يعاد تطبيقها تلقائياً على وثيقة
-                        محفوظة.
+                      <p className="document-edit-helper text-xs text-muted-foreground">
+                        التطبيق يستبدل المفاتيح الموجودة فقط؛ لتغيير قيمة
+                        مستبدلة، أعد إدراج مفتاحها ثم طبّق البيانات.
                       </p>
-                      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                      <div className="document-edit-field-grid grid grid-cols-1 gap-3 md:grid-cols-2">
                         {documentTemplateFields.map(field => (
                           <div key={field.key} className="space-y-1">
-                            <label className="text-[13px] font-extrabold">
+                            <label
+                              htmlFor={`document-template-field-${field.key}`}
+                              className="text-sm font-medium"
+                            >
                               {field.label}
                               {field.required ? " *" : ""}
                             </label>
                             {field.type === "multiline" ? (
                               <Textarea
+                                id={`document-template-field-${field.key}`}
+                                required={field.required}
                                 rows={3}
                                 value={documentFieldValues[field.key] ?? ""}
                                 onChange={event => {
@@ -2237,6 +2410,8 @@ export default function DocumentStudioPage() {
                               />
                             ) : field.type === "select" ? (
                               <select
+                                id={`document-template-field-${field.key}`}
+                                required={field.required}
                                 value={
                                   normalizeTemplateFieldValues(
                                     [field],
@@ -2265,6 +2440,8 @@ export default function DocumentStudioPage() {
                               </select>
                             ) : (
                               <Input
+                                id={`document-template-field-${field.key}`}
+                                required={field.required}
                                 type="text"
                                 inputMode="text"
                                 value={documentFieldValues[field.key] ?? ""}
@@ -2312,9 +2489,46 @@ export default function DocumentStudioPage() {
                   </section>
                 ) : (
                   <div className="document-view-preview-panel">
+                    {selectedTemplateId &&
+                    documentTemplateFields.length > 0 &&
+                    !previewMode ? (
+                      <div className="document-studio-no-print mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed p-3">
+                        <p className="text-xs text-muted-foreground">
+                          تُنشأ الوثيقة من بيانات النموذج. التحرير اليدوي
+                          اختياري.
+                        </p>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            if (!manualTemplateEditing) {
+                              setDocumentContent(current =>
+                                applyDocumentTemplateVariables(
+                                  applyFieldValues(
+                                    current,
+                                    documentFieldValues
+                                  ),
+                                  getDocumentSystemVariables()
+                                )
+                              );
+                              setTemplateValuesApplied(true);
+                              setManualTemplateEditing(true);
+                            } else {
+                              setManualTemplateEditing(false);
+                            }
+                          }}
+                        >
+                          {manualTemplateEditing
+                            ? "إيقاف التحرير اليدوي"
+                            : "تحرير النص يدوياً (اختياري)"}
+                        </Button>
+                      </div>
+                    ) : null}
                     <ResponsiveA4Preview
                       pageRef={documentPageRef}
                       settings={documentRenderSettings}
+                      showControls
                     >
                       <DocumentWatermark
                         logoUrl={logoUrl}
@@ -2347,10 +2561,9 @@ export default function DocumentStudioPage() {
                         data-document-line-spacing={
                           documentRenderSettings.documentLineSpacing
                         }
-                        style={{
-                          lineHeight:
-                            documentRenderSettings.documentLineSpacing,
-                        }}
+                        style={documentLineBoxStyle(
+                          documentRenderSettings.documentLineSpacing
+                        )}
                       >
                         {documentRecipientLine ? (
                           <p
@@ -2358,50 +2571,13 @@ export default function DocumentStudioPage() {
                             data-testid="document-recipient-line"
                             style={{
                               ...recipientFontStyle,
-                              margin: 0,
-                              marginBlockEnd: recipientBodySpacingCss(
+                              ...documentLineBoxStyle(
                                 documentRenderSettings.documentLineSpacing
                               ),
                             }}
                           >
                             {documentRecipientLine}
                           </p>
-                        ) : null}
-                        {selectedTemplateId &&
-                        documentTemplateFields.length > 0 &&
-                        !previewMode ? (
-                          <div className="document-studio-no-print mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed p-3">
-                            <p className="text-xs text-muted-foreground">
-                              تُنشأ الوثيقة من قيم الحقول تلقائياً. تحرير النص
-                              يدوياً اختياري.
-                            </p>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              onClick={() => {
-                                if (!manualTemplateEditing) {
-                                  setDocumentContent(current =>
-                                    applyDocumentTemplateVariables(
-                                      applyFieldValues(
-                                        current,
-                                        documentFieldValues
-                                      ),
-                                      getDocumentSystemVariables()
-                                    )
-                                  );
-                                  setTemplateValuesApplied(true);
-                                  setManualTemplateEditing(true);
-                                } else {
-                                  setManualTemplateEditing(false);
-                                }
-                              }}
-                            >
-                              {manualTemplateEditing
-                                ? "إيقاف التحرير اليدوي"
-                                : "تحرير النص يدوياً (اختياري)"}
-                            </Button>
-                          </div>
                         ) : null}
                         <DocumentEditor
                           content={documentPreviewContent}

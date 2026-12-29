@@ -1,5 +1,6 @@
 import type { PlatformDocumentSettings } from "@shared/features/platform-settings/platformDocumentSettings";
 import { normalizePlatformDocumentSettings } from "../platform-settings/normalizePlatformDocumentSettings";
+import { documentLineBoxStyle } from "./documentTypography";
 
 export type DocumentLetterheadProps = {
   logoUrl: string | null;
@@ -70,7 +71,7 @@ export default function DocumentLetterhead({
     fontFamily: settings.documentFontFamily,
     fontSize: `${settings.documentFontSizePt}pt`,
     fontWeight: settings.documentFontWeight,
-    lineHeight: settings.documentLineSpacing,
+    ...documentLineBoxStyle(settings.documentLineSpacing),
     color: settings.documentFontColor,
   };
 
@@ -84,6 +85,7 @@ export default function DocumentLetterhead({
           fontSize: `${settings.headerFontSizePt}pt`,
           fontWeight: settings.headerFontWeight,
           color: settings.headerFontColor,
+          lineHeight: 1.4,
           borderBottom: headerDividerBorder,
           paddingTop: `${settings.headerTopPaddingMm}mm`,
           paddingInline: `${settings.headerHorizontalPaddingMm}mm`,
@@ -180,7 +182,7 @@ export default function DocumentLetterhead({
       </header>
       {showSerial || showDate ? (
         <section
-          className="mt-2 text-right"
+          className="document-letterhead-metadata text-right"
           dir="rtl"
           data-testid="document-letterhead-metadata"
           aria-label="بيانات الوثيقة"
@@ -188,18 +190,18 @@ export default function DocumentLetterhead({
         >
           {showSerial ? (
             <p
-              className="whitespace-pre"
+              className="whitespace-pre-wrap"
               data-testid="document-serial"
-              style={{ lineHeight: settings.documentLineSpacing, margin: 0 }}
+              style={documentLineBoxStyle(settings.documentLineSpacing)}
             >
               <strong>الرقم:</strong> {displayedSerial}
             </p>
           ) : null}
           {showDate ? (
             <p
-              className="whitespace-nowrap"
+              className="whitespace-pre-wrap"
               data-testid="document-date"
-              style={{ lineHeight: settings.documentLineSpacing, margin: 0 }}
+              style={documentLineBoxStyle(settings.documentLineSpacing)}
             >
               <strong>التاريخ:</strong> {visibleDate}
             </p>
