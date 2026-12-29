@@ -7,7 +7,10 @@ import DocumentSignatureBlock from "./DocumentSignatureBlock";
 import DocumentWatermark from "./DocumentWatermark";
 import ResponsiveA4Preview from "./ResponsiveA4Preview";
 import { printDocumentStudioVectorDocument } from "./documentStudioVectorPrint";
-import { pointsToCssMillimeters } from "./documentTypography";
+import {
+  pointsToCssMillimeters,
+  recipientBodySpacingCss,
+} from "./documentTypography";
 
 const ACCEPTANCE_CONTENT: Record<string, unknown> = {
   type: "doc",
@@ -173,6 +176,9 @@ export default function DocumentStudioPrintHarness() {
                   lineHeight: settings.documentLineSpacing,
                   color: settings.recipientFontColor,
                   margin: 0,
+                  marginBlockEnd: recipientBodySpacingCss(
+                    settings.documentLineSpacing
+                  ),
                   textAlign: "center",
                 }}
               >
