@@ -52,10 +52,18 @@ export default function DocumentLetterhead({
     lineHeight: settings.documentLineSpacing,
     color: settings.headerFontColor,
   };
+  const metadataTextStyle = {
+    fontFamily: settings.documentFontFamily,
+    fontSize: `${settings.documentFontSizePt}pt`,
+    fontWeight: settings.documentFontWeight,
+    lineHeight: settings.documentLineSpacing,
+    color: settings.documentFontColor,
+  };
 
   return (
-    <header
-      className="document-letterhead"
+    <>
+      <header
+        className="document-letterhead"
       data-document-print-section="header"
       style={{
         fontFamily: settings.headerFontFamily,
@@ -156,25 +164,27 @@ export default function DocumentLetterhead({
           <span className="document-tricolor-stars-divider__line document-tricolor-stars-divider__line--green" />
         </div>
       ) : null}
-      {showSerial || showDate ? (
-        <div
-          className="mt-1 text-right leading-[1.6]"
-          dir="rtl"
-          data-testid="document-letterhead-metadata"
-          style={headerTextStyle}
-        >
-          {showSerial ? (
-            <p className="whitespace-pre">
-              <strong>الرقم:</strong> {displayedSerial}
-            </p>
-          ) : null}
-          {showDate ? (
-            <p className="whitespace-nowrap">
-              <strong>التاريخ:</strong> {visibleDate}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
     </header>
+    {showSerial || showDate ? (
+      <section
+        className="mt-2 text-right"
+        dir="rtl"
+        data-testid="document-letterhead-metadata"
+        aria-label="بيانات الوثيقة"
+        style={metadataTextStyle}
+      >
+        {showSerial ? (
+          <p className="whitespace-pre" data-testid="document-serial">
+            <strong>الرقم:</strong> {displayedSerial}
+          </p>
+        ) : null}
+        {showDate ? (
+          <p className="whitespace-nowrap" data-testid="document-date">
+            <strong>التاريخ:</strong> {visibleDate}
+          </p>
+        ) : null}
+      </section>
+    ) : null}
+    </>
   );
 }
