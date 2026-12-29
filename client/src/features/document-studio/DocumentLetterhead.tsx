@@ -63,7 +63,7 @@ export default function DocumentLetterhead({
   return (
     <>
       <header
-          className="document-letterhead"
+        className="document-letterhead"
         data-document-print-section="header"
         style={{
           fontFamily: settings.headerFontFamily,
@@ -185,6 +185,6 @@ export default function DocumentLetterhead({
           ) : null}
         </section>
       ) : null}
-      </>
+    </>
   );
 }
