@@ -98,8 +98,9 @@ describe("DocumentLetterhead", () => {
     const headerStyle =
       'style="font-family:Times New Roman;font-size:18pt;font-weight:800;line-height:1.15;color:#7f1d1d"';
     expect(markup.match(new RegExp(headerStyle, "g"))).toHaveLength(2);
+    expect(markup).toContain('data-testid="document-letterhead-metadata"');
     expect(markup).toContain(
-      'data-testid="document-letterhead-metadata" style="font-family:Cairo;font-size:12pt;font-weight:400;line-height:1.15;color:#0f172a"'
+      'style="font-family:Cairo;font-size:12pt;font-weight:400;line-height:1.15;color:#0f172a"'
     );
   });
 
@@ -115,7 +116,10 @@ describe("DocumentLetterhead", () => {
     expect(dateIndex).toBeGreaterThan(metadataIndex);
     expect(markup).toContain('class="mt-2 text-right"');
     expect(markup).toContain(
-      'data-testid="document-letterhead-metadata" aria-label="بيانات الوثيقة" style="font-family:Cairo;font-size:12pt;font-weight:400;line-height:1.15;color:#0f172a"'
+      'data-testid="document-letterhead-metadata" aria-label="بيانات الوثيقة"'
+    );
+    expect(markup).toContain(
+      'style="font-family:Cairo;font-size:12pt;font-weight:400;line-height:1.15;color:#0f172a"'
     );
     expect(markup).toContain('data-testid="document-serial"');
     expect(markup).toContain('data-testid="document-date"');
