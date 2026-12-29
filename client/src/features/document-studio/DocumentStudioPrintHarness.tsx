@@ -13,6 +13,7 @@ import ResponsiveA4Preview from "./ResponsiveA4Preview";
 import { printDocumentStudioVectorDocument } from "./documentStudioVectorPrint";
 import {
   documentLineBoxStyle,
+  documentParagraphStyle,
   pointsToCssMillimeters,
 } from "./documentTypography";
 
@@ -206,7 +207,7 @@ export default function DocumentStudioPrintHarness() {
                   ),
                   fontWeight: settings.recipientFontWeight,
                   color: settings.recipientFontColor,
-                  ...documentLineBoxStyle(settings.documentLineSpacing),
+                  ...documentParagraphStyle(settings.documentLineSpacing),
                   textAlign: "center",
                 }}
               >

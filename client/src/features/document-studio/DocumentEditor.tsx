@@ -1,7 +1,10 @@
 import { createElement, type CSSProperties, type ReactNode } from "react";
 import { DEFAULT_PLATFORM_DOCUMENT_SETTINGS } from "@shared/features/platform-settings/platformDocumentSettings";
 import { editablePlainText } from "./documentEditorContent";
-import { documentLineBoxStyle } from "./documentTypography";
+import {
+  documentLineBoxStyle,
+  documentParagraphStyle,
+} from "./documentTypography";
 import PaginatedPlainTextEditor from "./PaginatedPlainTextEditor";
 
 type EditorContentValue = Record<string, unknown>;
@@ -250,7 +253,7 @@ function previewBlocks(
             ? "document-paragraph document-paragraph-heading"
             : "document-paragraph",
           style: {
-            ...lineStyle,
+            ...documentParagraphStyle(lineSpacing),
             textAlign: attrs.textAlign ?? (isHeading ? "right" : "justify"),
             ...(isHeading ? { fontWeight: 700, fontSize: "1.18em" } : {}),
           },

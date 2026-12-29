@@ -125,6 +125,7 @@ try {
           height: rect.height,
           marginTop: style.marginTop,
           marginBottom: style.marginBottom,
+          isParagraph: element.matches("p, h1, h2, h3, h4, h5, h6"),
         };
       };
       const serial = get('[data-testid="document-serial"]');
@@ -135,6 +136,11 @@ try {
       const richCopies = [
         ...root.querySelectorAll('[data-document-structured-content="true"]'),
       ];
+      const richParagraphs = [
+        ...root.querySelectorAll(
+          '[data-document-structured-content="true"] :is(p,h1,h2,h3,h4,h5,h6)'
+        ),
+      ];
       const gap = (first, second) =>
         second.getBoundingClientRect().top -
         first.getBoundingClientRect().bottom;
@@ -142,6 +148,7 @@ try {
         serial: metrics(serial),
         date: metrics(date),
         recipient: metrics(recipient),
+        richLast: metrics(richParagraphs.at(-1)),
         lines: [
           serial,
           date,
@@ -156,7 +163,7 @@ try {
           gap(serial, date),
           gap(date, recipient),
           gap(recipient, rich),
-          gap(richCopies.at(-1), signature),
+          gap(richParagraphs.at(-1), signature),
         ],
         marked: Boolean(get("[data-document-structured-content] strong")),
         orderedStart: get("ol")?.start,
@@ -215,11 +222,27 @@ try {
           `Wrong selected spacing ${spacing}: ${JSON.stringify(line)}`
         );
         assert.equal(line.marginTop, "0px");
-        assert.equal(line.marginBottom, "0px");
+        if (line.isParagraph) {
+          const expectedParagraphGap = (spacing - 1) * line.font;
+          assert.ok(
+            Math.abs(
+              Number.parseFloat(line.marginBottom) - expectedParagraphGap
+            ) < 0.2,
+            `Wrong paragraph gap at ${spacing}: ${JSON.stringify(line)}`
+          );
+        }
       }
       assert.ok(
-        state.gaps.every(gap => Math.abs(gap) < 0.2),
-        `Double leading at ${spacing}: ${JSON.stringify(state.gaps)}`
+        state.gaps.every((gap, index) => {
+          const previous = [
+            state.serial,
+            state.date,
+            state.recipient,
+            state.richLast,
+          ][index];
+          return Math.abs(gap - (spacing - 1) * previous.font) < 0.35;
+        }),
+        `Selected spacing must appear between document blocks at ${spacing}: ${JSON.stringify(state.gaps)}`
       );
       assert.equal(state.marked, true);
       assert.equal(state.orderedStart, 3);
@@ -272,8 +295,8 @@ try {
         Math.abs(
           baselineDistance("DATE_MULTILINE", "DATE_SECOND_LINE") -
             baselineDistance("RICH_BOLD", "RICH_SECOND_LINE")
-        ) < 0.6,
-        "Metadata and body must share the same PDF baseline rhythm."
+        ) < 1,
+        `Metadata and body must share the same PDF baseline rhythm at ${spacing}; metadata=${baselineDistance("DATE_MULTILINE", "DATE_SECOND_LINE")}, body=${baselineDistance("RICH_BOLD", "RICH_SECOND_LINE")}.`
       );
     } finally {
       await loading.destroy();

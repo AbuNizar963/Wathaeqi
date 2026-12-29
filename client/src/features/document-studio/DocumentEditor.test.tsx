@@ -163,8 +163,8 @@ describe("DocumentEditor", () => {
       );
       expect(markup).toContain('<ol start="3"');
       expect(markup).toContain("list-style-type:disc");
-      // Every block, including each list item and the blank paragraph, is
-      // rhythm-neutral between line boxes. Headings retain their chosen size.
+      // Paragraphs and headings own the selected block gap. Lists retain the
+      // selected line-height without adding a second list-level gap.
       const blockTags =
         markup.match(/<(?:p|h2|ul|ol|li|blockquote)\b[^>]*>/g) ?? [];
       expect(blockTags.length).toBe(11);
@@ -172,6 +172,11 @@ describe("DocumentEditor", () => {
         expect(tag).toContain(
           `line-height:${spacing};margin:0;white-space:pre-wrap;overflow-wrap:anywhere`
         );
+        if (/^<(?:p|h2)\b/.test(tag)) {
+          expect(tag).toContain(
+            `margin-block-end:${Number((spacing - 1).toFixed(4))}em`
+          );
+        }
       }
       expect(markup).toMatch(/<p\b[^>]*>\u00a0<\/p>/);
       expect(markup).not.toContain("min-height:570");

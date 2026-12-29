@@ -81,7 +81,7 @@ describe("DocumentSignatureBlock", () => {
   });
 
   it.each(DOCUMENT_LINE_SPACING_OPTIONS)(
-    "uses selected spacing %s for every signature line without adding block gaps",
+    "uses selected spacing %s within and between signature paragraphs",
     spacing => {
       const markup = render({
         ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
@@ -106,6 +106,9 @@ describe("DocumentSignatureBlock", () => {
       ).toHaveLength(3);
       expect(markup).toContain(
         "font-family:Aref Ruqaa;font-size:18pt;font-weight:700;color:#234567"
+      );
+      expect(markup).toContain(
+        `margin-block-end:${Number((spacing - 1).toFixed(4))}em`
       );
       expect(markup).not.toContain("mt-8");
       expect(markup).not.toContain("space-y-");

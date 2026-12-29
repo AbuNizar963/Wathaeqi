@@ -1,6 +1,9 @@
 import type { PlatformDocumentSettings } from "@shared/features/platform-settings/platformDocumentSettings";
 import { normalizePlatformDocumentSettings } from "../platform-settings/normalizePlatformDocumentSettings";
-import { documentLineBoxStyle } from "./documentTypography";
+import {
+  documentLineBoxStyle,
+  documentParagraphStyle,
+} from "./documentTypography";
 
 export type DocumentLetterheadProps = {
   logoUrl: string | null;
@@ -192,7 +195,7 @@ export default function DocumentLetterhead({
             <p
               className="whitespace-pre-wrap"
               data-testid="document-serial"
-              style={documentLineBoxStyle(settings.documentLineSpacing)}
+              style={documentParagraphStyle(settings.documentLineSpacing)}
             >
               <strong>الرقم:</strong> {displayedSerial}
             </p>
@@ -201,7 +204,7 @@ export default function DocumentLetterhead({
             <p
               className="whitespace-pre-wrap"
               data-testid="document-date"
-              style={documentLineBoxStyle(settings.documentLineSpacing)}
+              style={documentParagraphStyle(settings.documentLineSpacing)}
             >
               <strong>التاريخ:</strong> {visibleDate}
             </p>

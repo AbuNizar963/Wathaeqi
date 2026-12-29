@@ -6,6 +6,7 @@ import {
   type PlatformDocumentSettings,
 } from "@shared/features/platform-settings/platformDocumentSettings";
 import DocumentLetterhead from "./DocumentLetterhead";
+import { documentParagraphStyle } from "./documentTypography";
 
 const tricolorSettings: PlatformDocumentSettings = {
   ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
@@ -147,10 +148,13 @@ describe("DocumentLetterhead", () => {
         }
       );
       expect(markup).toContain(
-        `data-testid="document-serial" style="line-height:${spacing};margin:0;white-space:pre-wrap;overflow-wrap:anywhere"`
+        `data-testid="document-serial" style="line-height:${spacing};margin:0;white-space:pre-wrap;overflow-wrap:anywhere;margin-block-end:${Number((spacing - 1).toFixed(4))}em"`
       );
       expect(markup).toContain(
-        `data-testid="document-date" style="line-height:${spacing};margin:0;white-space:pre-wrap;overflow-wrap:anywhere"`
+        `data-testid="document-date" style="line-height:${spacing};margin:0;white-space:pre-wrap;overflow-wrap:anywhere;margin-block-end:${Number((spacing - 1).toFixed(4))}em"`
+      );
+      expect(documentParagraphStyle(spacing).marginBlockEnd).toBe(
+        `${Number((spacing - 1).toFixed(4))}em`
       );
       expect(markup).toContain("\nالسطر الثاني");
       expect(markup).toContain("\nالسطر الثاني للتاريخ");
