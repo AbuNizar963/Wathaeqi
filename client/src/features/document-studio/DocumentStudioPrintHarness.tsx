@@ -64,7 +64,7 @@ export default function DocumentStudioPrintHarness() {
     frameStyle: "box" as const,
     frameColor: "#334155",
     frameWidthPt: 1,
-    documentLineSpacing: 2,
+    documentLineSpacing: 2 as const,
   };
 
   const printVectorDocument = async (
