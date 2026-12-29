@@ -2344,6 +2344,9 @@ export default function DocumentStudioPage() {
                         data-document-line-spacing={
                           documentRenderSettings.documentLineSpacing
                         }
+                        style={{
+                          lineHeight: documentRenderSettings.documentLineSpacing,
+                        }}
                       >
                         {documentRecipientLine ? (
                           <p
