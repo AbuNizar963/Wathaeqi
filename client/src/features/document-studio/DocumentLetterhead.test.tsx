@@ -86,7 +86,7 @@ describe("DocumentLetterhead", () => {
     expect(markup).not.toContain("document-custom-header-rows-left");
   });
 
-  it("applies header typography to side rows and metadata", () => {
+  it("keeps metadata typography independent from header typography", () => {
     const markup = render({
       ...tricolorSettings,
       headerFontFamily: "Times New Roman",
@@ -97,7 +97,8 @@ describe("DocumentLetterhead", () => {
     });
     const headerStyle =
       'style="font-family:Times New Roman;font-size:18pt;font-weight:800;color:#7f1d1d"';
-    expect(markup.match(new RegExp(headerStyle, "g"))).toHaveLength(3);
+    expect(markup.match(new RegExp(headerStyle, "g"))).toHaveLength(2);
+    expect(markup).toContain('data-testid="document-letterhead-metadata" style="font-family:Cairo;font-size:12pt;font-weight:400;line-height:1.15;color:#0f172a"');
   });
 
   it("places serial and date metadata below the tricolor divider", () => {
@@ -110,10 +111,13 @@ describe("DocumentLetterhead", () => {
     expect(dividerIndex).toBeGreaterThan(-1);
     expect(metadataIndex).toBeGreaterThan(dividerIndex);
     expect(dateIndex).toBeGreaterThan(metadataIndex);
-    expect(markup).toContain('class="mt-1 text-right leading-[1.6]"');
+    expect(markup).toContain('class="mt-2 text-right"');
     expect(markup).toContain(
-      'data-testid="document-letterhead-metadata" style="font-family:Cairo;font-size:12pt;font-weight:600;color:#0f172a"'
+      'data-testid="document-letterhead-metadata" aria-label="بيانات الوثيقة" style="font-family:Cairo;font-size:12pt;font-weight:400;line-height:1.15;color:#0f172a"'
     );
+    expect(markup).toContain('data-testid="document-serial"');
+    expect(markup).toContain('data-testid="document-date"');
+    expect(markup).toContain("</header><section");
     expect(markup).toContain("الرقم:");
     expect(markup.indexOf("الرقم:")).toBeLessThan(dateIndex);
     expect(markup).toContain("يخصص عند الإصدار");
