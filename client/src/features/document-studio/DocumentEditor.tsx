@@ -270,7 +270,6 @@ function previewParagraphs(
     const attrs = (node.attrs ?? {}) as Record<string, unknown>;
     const isHeading = attrs.blockType === "heading";
     const align = String(attrs.textAlign ?? (isHeading ? "right" : "justify"));
-    const lineHeight = String(attrs.lineHeight ?? "");
     return (
       <div
         key={index}
@@ -281,12 +280,7 @@ function previewParagraphs(
         }
         style={{
           textAlign: align as "right" | "center" | "left" | "justify",
-          lineHeight:
-            lineHeight === "loose"
-              ? 2.25
-              : lineHeight === "relaxed"
-                ? 2
-                : defaultLineHeight,
+          lineHeight: defaultLineHeight,
         }}
       >
         {isHeading ? (
