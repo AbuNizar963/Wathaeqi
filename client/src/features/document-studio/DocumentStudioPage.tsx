@@ -1067,6 +1067,7 @@ export default function DocumentStudioPage() {
       effectiveTypography.recipientFontSizePt
     ),
     fontWeight: effectiveTypography.recipientFontWeight,
+    lineHeight: documentRenderSettings.documentLineSpacing,
     color: effectiveTypography.recipientFontColor,
   };
   const typographySectionConfig = {
