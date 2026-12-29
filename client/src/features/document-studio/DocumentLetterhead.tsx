@@ -45,6 +45,21 @@ export default function DocumentLetterhead({
   );
   const showLogo = settings.headerShowLogo !== false;
   const logoSize = settings.headerLogoSize;
+  const headerDividerBorder =
+    settings.headerDividerStyle === "tricolor-stars"
+      ? "none"
+      : [
+          `${settings.headerDividerWidthPt}pt`,
+          settings.headerDividerStyle === "double"
+            ? "double"
+            : settings.headerDividerStyle,
+          dividerColor,
+        ].join(" ");
+  const letterheadGridColumns = [
+    "minmax(0, 1fr)",
+    showLogo ? `${logoSize}px` : "0px",
+    "minmax(0, 1fr)",
+  ].join(" ");
   const headerTextStyle = {
     fontFamily: settings.headerFontFamily,
     fontSize: `${settings.headerFontSizePt}pt`,
@@ -70,14 +85,7 @@ export default function DocumentLetterhead({
           fontSize: `${settings.headerFontSizePt}pt`,
           fontWeight: settings.headerFontWeight,
           color: settings.headerFontColor,
-          borderBottom:
-            settings.headerDividerStyle === "tricolor-stars"
-              ? "none"
-              : `${settings.headerDividerWidthPt}pt ${
-                  settings.headerDividerStyle === "double"
-                    ? "double"
-                    : settings.headerDividerStyle
-                } ${dividerColor}`,
+          borderBottom: headerDividerBorder,
           paddingTop: `${settings.headerTopPaddingMm}mm`,
           paddingInline: `${settings.headerHorizontalPaddingMm}mm`,
           paddingBottom: `${settings.headerBottomPaddingMm}mm`,
@@ -88,9 +96,7 @@ export default function DocumentLetterhead({
           className="document-letterhead__row"
           data-testid="document-letterhead-row"
           style={{
-            gridTemplateColumns: `minmax(0, 1fr) ${
-              showLogo ? `${logoSize}px` : "0px"
-            } minmax(0, 1fr)`,
+            gridTemplateColumns: letterheadGridColumns,
             minHeight: showLogo ? logoSize : 0,
           }}
         >
