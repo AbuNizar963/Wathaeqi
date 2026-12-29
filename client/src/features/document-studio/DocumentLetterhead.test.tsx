@@ -130,6 +130,19 @@ describe("DocumentLetterhead", () => {
     expect(markup).toContain("24 نوفمبر 2026");
   });
 
+  it("applies the selected line spacing directly to both metadata rows", () => {
+    const markup = render({
+      ...tricolorSettings,
+      documentLineSpacing: 2.5,
+    });
+    expect(markup).toContain(
+      'data-testid="document-serial" style="line-height:2.5;margin:0"'
+    );
+    expect(markup).toContain(
+      'data-testid="document-date" style="line-height:2.5;margin:0"'
+    );
+  });
+
   it("omits metadata entirely when serial and date are empty", () => {
     const markup = render(tricolorSettings, { serial: "", date: "" });
     expect(markup).not.toContain('data-testid="document-letterhead-metadata"');
