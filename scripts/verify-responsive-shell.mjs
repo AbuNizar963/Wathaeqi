@@ -100,17 +100,18 @@ assert(
     brandMark.includes('alt="رمز وثائقي"') &&
     manifest.includes('"src": "./assets/icons/icon-192x192.png"') &&
     manifest.includes('"src": "./assets/icons/icon-512x512.png"') &&
-    manifest.includes('"purpose": "any maskable"') &&
+    manifest.includes('"purpose": "any"') &&
+    manifest.includes('"purpose": "maskable"') &&
     manifest.includes('"start_url": "./"') &&
     manifest.includes('"scope": "./"') &&
-    manifest.includes('"theme_color": "#0F2A6B"') &&
-    manifest.includes('"background_color": "#0F2A6B"') &&
+    manifest.includes('"theme_color": "#0B1428"') &&
+    manifest.includes('"background_color": "#0B1428"') &&
     indexHtml.includes('href="./favicon.ico"') &&
     indexHtml.includes('href="./assets/icons/favicon-32x32.png"') &&
     indexHtml.includes('href="./assets/icons/icon-192x192.png"') &&
     indexHtml.includes('href="./assets/icons/apple-touch-icon.png"') &&
     indexHtml.includes('href="./manifest.json"') &&
-    indexHtml.includes('content="#0F2A6B"') &&
+    indexHtml.includes('content="#0B1428"') &&
     serviceWorker.includes("assets/icons/icon-192x192.png"),
   "The official Wathaeqi icon, browser links, PWA manifest, service-worker shell, and browser chrome must share the new identity."
 );
