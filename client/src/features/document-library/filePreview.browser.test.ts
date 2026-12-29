@@ -29,13 +29,26 @@ function makeDocx(): Buffer {
   return Buffer.from(
     zipSync({
       "[Content_Types].xml": Buffer.from(
-        '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'
+        '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'
       ),
       "_rels/.rels": Buffer.from(
         '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'
       ),
       "word/document.xml": Buffer.from(
-        '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>First page</w:t></w:r></w:p><w:p><w:r><w:br w:type="page"/></w:r></w:p><w:p><w:r><w:t>Second page</w:t></w:r></w:p><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr></w:body></w:document>'
+        '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body><w:p><w:r><w:t>First page</w:t></w:r></w:p><w:p><w:r><w:br w:type="page"/></w:r></w:p><w:p><w:r><w:t>Second page</w:t></w:r></w:p><w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr></w:body></w:document>'
+      ),
+      "word/_rels/document.xml.rels": Buffer.from(
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/></Relationships>'
+      ),
+      "word/header1.xml": Buffer.from(
+        '<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w10="urn:schemas-microsoft-com:office:word"><w:p><w:r><w:pict><v:shapetype id="_x0000_t75" coordsize="21600,21600" o:spt="75"/><v:shape id="WordPictureWatermarkFixture" style="position:absolute;left:0;margin-left:0;margin-top:0;width:523.1pt;height:393.35pt;z-index:-251658240;mso-position-horizontal:center;mso-position-horizontal-relative:margin;mso-position-vertical:center;mso-position-vertical-relative:margin"><v:imagedata r:id="rId1" gain="19661f"/><w10:wrap anchorx="margin" anchory="margin"/></v:shape></w:pict></w:r></w:p></w:hdr>'
+      ),
+      "word/_rels/header1.xml.rels": Buffer.from(
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/watermark.png"/></Relationships>'
+      ),
+      "word/media/watermark.png": Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZ1sAAAAASUVORK5CYII=",
+        "base64"
       ),
     })
   );
@@ -190,6 +203,33 @@ describe.skipIf(
             () => (window as PreviewTestWindow).editorCanvasMounts
           )
         ).toBe(1);
+
+        const watermarkLayout = await page.evaluate(() => {
+          const watermark = document.querySelector<HTMLImageElement>(
+            '.odx-sheet img[style*="--odx-wm"]'
+          );
+          const sheet = watermark?.closest<HTMLElement>(".odx-sheet");
+          if (!watermark || !sheet) return null;
+          return {
+            left: parseFloat(watermark.style.left),
+            top: parseFloat(watermark.style.top),
+            width: parseFloat(watermark.style.width),
+            height: parseFloat(watermark.style.height),
+            opacity: parseFloat(watermark.style.opacity),
+            pageWidth: 793.73,
+            pageHeight: 1122.53,
+          };
+        });
+        expect(watermarkLayout).not.toBeNull();
+        expect(watermarkLayout!.left).toBeCloseTo(
+          (watermarkLayout!.pageWidth - watermarkLayout!.width) / 2,
+          0
+        );
+        expect(watermarkLayout!.top).toBeCloseTo(
+          (watermarkLayout!.pageHeight - watermarkLayout!.height) / 2,
+          0
+        );
+        expect(watermarkLayout!.opacity).toBeCloseTo(0.3, 2);
 
         expect(
           await page.locator('[aria-label="معاينة ملف Word"]').count()
