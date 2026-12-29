@@ -200,6 +200,10 @@ try {
       serial: px(serial),
       date: px(date),
       recipient: px(recipient),
+      recipientBodyGap: Number.parseFloat(
+        getComputedStyle(recipient).marginBlockEnd
+      ),
+      recipientFontSize: Number.parseFloat(getComputedStyle(recipient).fontSize),
       editorParagraph: px(editorParagraph),
       header: px(header),
       headerInlineLineHeight: header.style.lineHeight,
@@ -222,6 +226,12 @@ try {
     );
   }
 
+  const expectedRecipientBodyGap =
+    lineSpacingState.recipientFontSize * (lineSpacingState.configured - 1);
+  assert.ok(
+    Math.abs(lineSpacingState.recipientBodyGap - expectedRecipientBodyGap) < 1,
+    `The recipient-to-body gap must follow the selected line spacing: ${JSON.stringify(lineSpacingState)}`
+  );
   assert.equal(lineSpacingState.configured, 2);
   assert.notEqual(
     lineSpacingState.headerInlineLineHeight,
