@@ -887,6 +887,21 @@ export const appwriteSchema: SchemaTable[] = [
         default: "none",
       },
       {
+        key: "framePosition",
+        type: "varchar",
+        size: 8,
+        required: false,
+        default: "text",
+      },
+      {
+        key: "frameOffsetMm",
+        type: "double",
+        required: false,
+        min: 0,
+        max: 35,
+        default: 2,
+      },
+      {
         key: "frameColor",
         type: "varchar",
         size: 7,
