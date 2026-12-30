@@ -60,7 +60,12 @@ export async function loadDocumentSettingsForExport(
         settings.frameOffsetRightMm,
         settings.frameOffsetBottomMm,
         settings.frameOffsetLeftMm,
-      ].every(value => Number.isFinite(value) && value >= 0 && value <= MAX_PAGE_MARGIN_MM) ||
+      ].every(
+        value =>
+          Number.isFinite(value) &&
+          value >= 0 &&
+          value <= MAX_PAGE_MARGIN_MM
+      ) ||
       settings.frameWidthPt < MIN_FRAME_WIDTH_PT ||
       settings.frameWidthPt > MAX_FRAME_WIDTH_PT ||
       !DOCUMENT_FONT_FAMILIES.includes(settings.documentFontFamily) ||
