@@ -92,6 +92,11 @@ try {
     "justify",
     "Unformatted Arabic body paragraphs must use justified alignment."
   );
+  // Reproduce the reported constant RTL horizontal offset: a paragraph
+  // indent must apply only to its first visual line after print-line freezing.
+  await editor.locator("p").nth(1).evaluate(element => {
+    element.style.textIndent = "7.01px";
+  });
   await page.evaluate(async () => {
     const source = document.querySelector(".document-a4-preview-page");
     if (!source) throw new Error("The A4 page is missing.");
