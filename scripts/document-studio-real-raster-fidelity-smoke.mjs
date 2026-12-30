@@ -334,10 +334,8 @@ try {
           // Match the exact line-safe source-page boundaries used by the
           // renderer.
           const pageIndex = sourcePageBounds.findIndex(
-            (bounds, index) =>
-              top >= bounds.top - 0.5 &&
-              (top < bounds.bottom - 0.5 ||
-                index === sourcePageBounds.length - 1)
+            bounds =>
+              top >= bounds.top - 0.5 && top < bounds.bottom - 0.5
           );
           if (pageIndex < 0) {
             throw new Error(
@@ -478,10 +476,10 @@ try {
         linePixelChecks: checks,
       };
     } finally {
-      restorePrintCopies();
       hiddenNodes.forEach((node, index) => {
         node.style.display = previousDisplays[index] ?? "";
       });
+      restorePrintCopies();
       pages.forEach(page => URL.revokeObjectURL(page.src));
     }
   });
@@ -503,7 +501,11 @@ try {
   );
   assert.ok(
     rasterMetrics.linePixelChecks.every(check => check.hasInk),
-    `Sampled editor lines must appear on their corresponding raster pages: ${JSON.stringify(rasterMetrics.linePixelChecks)}`
+    `Sampled editor lines must appear on their corresponding raster pages: ${JSON.stringify({
+      sourcePageBounds: rasterMetrics.sourcePageBounds,
+      pageSizes: rasterMetrics.pageSizes,
+      linePixelChecks: rasterMetrics.linePixelChecks,
+    })}`
   );
   await page.setViewportSize({ width: 1440, height: 1200 });
   await page.evaluate(
