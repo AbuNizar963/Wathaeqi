@@ -7,6 +7,7 @@ import {
   contentForSave,
   formatPlainTextParagraph,
   updatePlainTextDocument,
+  withoutLeadingEmptyParagraphs,
 } from "./documentEditorContent";
 
 type ElementProps = {
@@ -34,6 +35,59 @@ function paginatedEditor(children: unknown[]) {
     child => isValidElement(child) && child.type === PaginatedPlainTextEditor
   ) as ReactElement<ElementProps> | undefined;
 }
+
+describe("Document Studio initial body spacing", () => {
+  it("removes leading empty paragraphs while preserving internal and trailing blank lines", () => {
+    const content = {
+      type: "doc",
+      content: [
+        { type: "paragraph" },
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "   " }],
+        },
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "أول سطر" }],
+        },
+        { type: "paragraph" },
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "السطر التالي" }],
+        },
+        { type: "paragraph" },
+      ],
+    };
+
+    expect(withoutLeadingEmptyParagraphs(content)).toEqual({
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "أول سطر" }],
+        },
+        { type: "paragraph" },
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "السطر التالي" }],
+        },
+        { type: "paragraph" },
+      ],
+    });
+    expect(content.content).toHaveLength(6);
+  });
+
+  it("does not remove non-paragraph content or paragraphs containing non-text nodes", () => {
+    const content = {
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "hardBreak" }] },
+        { type: "image", attrs: { src: "image.png" } },
+      ],
+    };
+    expect(withoutLeadingEmptyParagraphs(content)).toBe(content);
+  });
+});
 
 describe("Document Studio safe content editing", () => {
   it("passes legacy plain text to the paginated editor and preserves blank and trailing lines when serialized", () => {
