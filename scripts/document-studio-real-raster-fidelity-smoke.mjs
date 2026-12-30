@@ -454,6 +454,11 @@ try {
       }
       return {
         pageCount: pages.length,
+        sourcePageBounds: sourcePageBounds.map(({ top, bottom, height }) => ({
+          top,
+          bottom,
+          height,
+        })),
         gapCount: document.querySelectorAll(".document-page-break-gap").length,
         pageSizes: pages.map(page => [page.width, page.height]),
         linePixelChecks: checks,
