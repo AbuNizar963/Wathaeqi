@@ -236,6 +236,11 @@ export function normalizePlatformDocumentSettings(
     frameStyle: isDocumentFrameStyle(source.frameStyle)
       ? source.frameStyle
       : defaults.frameStyle,
+    framePosition: source.framePosition === "edge" ? "edge" : "text",
+    frameOffsetMm: Math.min(
+      35,
+      Math.max(0, safeNumber(source.frameOffsetMm, defaults.frameOffsetMm))
+    ),
     frameColor: safeHexColor(source.frameColor, defaults.frameColor),
     frameWidthPt: safeNumber(source.frameWidthPt, defaults.frameWidthPt),
     documentFontFamily: safeFontFamily(
