@@ -41,7 +41,8 @@ export default function DocumentLetterhead({
 }: DocumentLetterheadProps) {
   const settings = normalizePlatformDocumentSettings(headerSettings);
   const displayedSerial = formatSerialForDisplay(serial);
-  const visibleDate = date?.trim() ?? "";
+  // Keep leading spaces: they are intentional handwriting space in partial dates.
+  const visibleDate = date ?? "";
   const showSerial = serial !== undefined && serial !== "";
   const showDate = date !== undefined && date !== "";
   const headerRows = settings.pageHeaderRows.filter(

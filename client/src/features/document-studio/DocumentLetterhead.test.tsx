@@ -177,6 +177,12 @@ describe("DocumentLetterhead", () => {
     expect(markup).not.toContain("التاريخ:");
   });
 
+  it("preserves leading handwriting spaces in a partial date", () => {
+    const partialDate = `${" ".repeat(11)}/${" ".repeat(9)}/2026`;
+    const markup = render(tricolorSettings, { serial: "", date: partialDate });
+    expect(markup).toContain(`التاريخ:</strong> ${partialDate}</p>`);
+  });
+
   it("keeps blank labels when a space is entered for handwriting", () => {
     const markup = render(tricolorSettings, { serial: " ", date: " " });
     expect(markup).toContain('data-testid="document-letterhead-metadata"');
