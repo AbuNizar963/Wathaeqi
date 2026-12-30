@@ -257,15 +257,10 @@ function preserveEditorPrintTypography(
     // reading only the page element's own transform matrix.
     const sourcePageRect = source.getBoundingClientRect();
     const pageScaleX =
-      source.offsetWidth > 0
-        ? sourcePageRect.width / source.offsetWidth
-        : 1;
+      source.offsetWidth > 0 ? sourcePageRect.width / source.offsetWidth : 1;
     const measuredBorderBoxWidth =
       sourceNode.getBoundingClientRect().width / Math.max(0.01, pageScaleX);
-    if (
-      Number.isFinite(measuredBorderBoxWidth) &&
-      measuredBorderBoxWidth > 0
-    ) {
+    if (Number.isFinite(measuredBorderBoxWidth) && measuredBorderBoxWidth > 0) {
       cloneNode.style.setProperty("box-sizing", "border-box", "important");
       cloneNode.style.setProperty(
         "width",
