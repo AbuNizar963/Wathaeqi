@@ -299,28 +299,56 @@ function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
     const node = walker.currentNode;
     if (!(node instanceof Text) || !node.nodeValue) continue;
     const value = node.nodeValue;
-    const range = document.createRange();
+    const block = node.parentElement?.closest("p, h1, h2, h3");
+    const blockStyle = block ? window.getComputedStyle(block) : null;
+
+    // Measure each rendered text fragment as a line fragment, rather than
+    // using the union of per-character ink boxes. Chromium can report slightly
+    // different glyph side bearings for Arabic joining characters in a cloned
+    // DOM even when the actual line box and wrapping are identical.
+    range.selectNodeContents(node);
+    for (const rect of Array.from(range.getClientRects())) {
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      const key = Math.round((rect.top - editorTop) / scaleY);
+      const left = (rect.left - editorRect.left) / scaleX;
+      const right = (rect.right - editorRect.left) / scaleX;
+      const metric = lines.get(key);
+      if (metric) {
+        metric.left = Math.min(metric.left, left);
+        metric.right = Math.max(metric.right, right);
+      } else {
+        lines.set(key, {
+          characters: 0,
+          left,
+          right,
+          textAlign: blockStyle?.textAlign ?? "none",
+          textIndent: blockStyle?.textIndent ?? "none",
+          direction: blockStyle?.direction ?? "none",
+          sample: "",
+        });
+      }
+    }
+
+    // Count visible Unicode code points independently from fragment geometry.
+    // This preserves the guard's exact text/line-count check without letting
+    // glyph ink bounds masquerade as the physical line's horizontal extent.
     for (let offset = 0; offset < value.length;) {
       const codePoint = value.codePointAt(offset);
       const length = codePoint !== undefined && codePoint > 0xffff ? 2 : 1;
       const character = value.slice(offset, offset + length);
-      if (!/\s/u.test(character)) {
+      if (!/\\s/u.test(character)) {
         range.setStart(node, offset);
         range.setEnd(node, offset + length);
         const rect = range.getBoundingClientRect();
         if (rect.width > 0 && rect.height > 0) {
           const key = Math.round((rect.top - editorTop) / scaleY);
-          const left = (rect.left - editorRect.left) / scaleX;
-          const right = (rect.right - editorRect.left) / scaleX;
-          const block = node.parentElement?.closest("p, h1, h2, h3");
-          const blockStyle = block ? window.getComputedStyle(block) : null;
           const metric = lines.get(key);
           if (metric) {
             metric.characters += 1;
             metric.sample += character;
-            metric.left = Math.min(metric.left, left);
-            metric.right = Math.max(metric.right, right);
           } else {
+            const left = (rect.left - editorRect.left) / scaleX;
+            const right = (rect.right - editorRect.left) / scaleX;
             lines.set(key, {
               characters: 1,
               left,
@@ -335,7 +363,6 @@ function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
       }
       offset += length;
     }
-    range.detach();
   }
 
   return Array.from(lines.entries())
