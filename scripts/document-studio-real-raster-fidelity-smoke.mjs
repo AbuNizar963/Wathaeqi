@@ -334,8 +334,7 @@ try {
           // Match the exact line-safe source-page boundaries used by the
           // renderer.
           const pageIndex = sourcePageBounds.findIndex(
-            bounds =>
-              top >= bounds.top - 0.5 && top < bounds.bottom - 0.5
+            bounds => top >= bounds.top - 0.5 && top < bounds.bottom - 0.5
           );
           if (pageIndex < 0) {
             throw new Error(
@@ -501,11 +500,13 @@ try {
   );
   assert.ok(
     rasterMetrics.linePixelChecks.every(check => check.hasInk),
-    `Sampled editor lines must appear on their corresponding raster pages: ${JSON.stringify({
-      sourcePageBounds: rasterMetrics.sourcePageBounds,
-      pageSizes: rasterMetrics.pageSizes,
-      linePixelChecks: rasterMetrics.linePixelChecks,
-    })}`
+    `Sampled editor lines must appear on their corresponding raster pages: ${JSON.stringify(
+      {
+        sourcePageBounds: rasterMetrics.sourcePageBounds,
+        pageSizes: rasterMetrics.pageSizes,
+        linePixelChecks: rasterMetrics.linePixelChecks,
+      }
+    )}`
   );
   await page.setViewportSize({ width: 1440, height: 1200 });
   await page.evaluate(
