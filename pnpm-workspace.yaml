@@ -7,9 +7,6 @@ minimumReleaseAge: 10080
 minimumReleaseAgeStrict: true
 minimumReleaseAgeExclude:
   # Explicitly allow freshly published security fixes replacing vulnerable versions.
-  # Permit the previous lock entries only while pnpm regenerates them below.
-  - minimatch@11.0.25
-  - "@isaacs/nonrecursive-glob-match@1.1.13"
   - minimatch@11.0.30
   - websocket-driver@0.8.3
   - websocket-extensions@0.3.0
