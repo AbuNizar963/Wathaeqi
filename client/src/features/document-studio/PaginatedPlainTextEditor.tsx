@@ -107,7 +107,6 @@ export default function PaginatedPlainTextEditor({
   const editorStyle = {
     ...textStyle,
     ...documentLineBoxStyle(lineSpacing),
-    "--document-paragraph-gap": `${Number((lineSpacing - 1).toFixed(4))}em`,
   } as React.CSSProperties;
   contentRef.current = content;
   onChangeRef.current = onChange;
