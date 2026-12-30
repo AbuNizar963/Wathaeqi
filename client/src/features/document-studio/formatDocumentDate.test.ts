@@ -32,6 +32,11 @@ describe("formatDocumentDate", () => {
     ).toBe("25 نوفمبر 2026 م — 15 جمادى الآخرة 1448 هـ");
   });
 
+  it("preserves handwritten partial dates and their exact spacing", () => {
+    expect(formatDocumentDate("  /         /2026")).toBe("  /         /2026");
+    expect(formatDocumentDate("/ /2026")).toBe("/ /2026");
+  });
+
   it("returns an invalid input unchanged", () => {
     expect(formatDocumentDate("not-a-date")).toBe("not-a-date");
   });

@@ -1991,9 +1991,7 @@ export default function DocumentStudioPage() {
                             tabIndex={-1}
                             disabled={!canEditDocument}
                             aria-hidden="true"
-                            value={
-                              documentDatePickerValue(documentDate)
-                            }
+                            value={documentDatePickerValue(documentDate)}
                             onChange={event =>
                               setDocumentDate(event.target.value)
                             }
