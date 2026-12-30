@@ -303,10 +303,15 @@ try {
         const scaleX = Math.max(0.01, Math.abs(pageTransform.a) || 1);
         const scaleY = Math.max(0.01, Math.abs(pageTransform.d) || 1);
         const blocks = Array.from(
-          targetEditor.querySelectorAll(":scope > p, :scope > h1, :scope > h2, :scope > h3")
+          targetEditor.querySelectorAll(
+            ":scope > p, :scope > h1, :scope > h2, :scope > h3"
+          )
         );
         const lineMap = new Map();
-        const walker = document.createTreeWalker(targetEditor, NodeFilter.SHOW_TEXT);
+        const walker = document.createTreeWalker(
+          targetEditor,
+          NodeFilter.SHOW_TEXT
+        );
         while (walker.nextNode()) {
           const node = walker.currentNode;
           if (!(node instanceof Text) || !node.nodeValue) continue;
