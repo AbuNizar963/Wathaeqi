@@ -74,6 +74,9 @@ describe("document settings for export", () => {
     { headerDividerColor: "red; background:url(javascript:alert(1))" },
     { watermarkText: "   " },
     { frameStyle: "unlisted-style" as never },
+    { framePosition: "unknown" as never },
+    { frameOffsetMm: -0.5 },
+    { frameOffsetMm: 36 },
     { headerLogoSize: 59 },
     { headerLogoSize: 241 },
     { documentDateFormat: "yyyy/MM/dd HH:mm" as never },
@@ -127,6 +130,22 @@ describe("platform document settings UI normalization", () => {
     expect(
       normalizePlatformDocumentSettings({ frameStyle: "box" }).frameStyle
     ).toBe("box");
+  });
+
+  it("normalizes Word-style border reference and distance with safe bounds", () => {
+    expect(
+      normalizePlatformDocumentSettings({
+        framePosition: "edge",
+        frameOffsetMm: 8.5,
+      })
+    ).toMatchObject({ framePosition: "edge", frameOffsetMm: 8.5 });
+
+    expect(
+      normalizePlatformDocumentSettings({
+        framePosition: "invalid" as never,
+        frameOffsetMm: 99,
+      })
+    ).toMatchObject({ framePosition: "text", frameOffsetMm: 35 });
   });
 
   it("uses defaults for malformed fields and preserves valid false and zero", () => {
