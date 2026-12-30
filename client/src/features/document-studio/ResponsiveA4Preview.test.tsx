@@ -26,7 +26,6 @@ describe("ResponsiveA4Preview", () => {
     expect(markup).toContain('stroke="#123456"');
   });
 
-
   it("positions the frame outside the text margins with a 2 mm safety gap", () => {
     const markup = renderToStaticMarkup(
       <DocumentFrameDecoration
