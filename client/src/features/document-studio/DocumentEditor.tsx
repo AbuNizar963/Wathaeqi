@@ -355,7 +355,7 @@ export default function DocumentEditor({
   if (plainText !== null) {
     return (
       <PaginatedPlainTextEditor
-        content={content}
+        content={displayContent}
         text={plainText}
         onChange={onChange}
         editable={editable}
