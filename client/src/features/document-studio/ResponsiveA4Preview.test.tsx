@@ -93,54 +93,63 @@ describe("ResponsiveA4Preview", () => {
   it.each(["box", "shadow", "double", "three-dimensional"] as const)(
     "rebuilds the %s border using physical landscape offsets",
     style => {
-      const namespace = "http://www.w3.org/2000/svg";
-      const frame = document.createElementNS(namespace, "svg");
-      const defs = document.createElementNS(namespace, "defs");
-      const pattern = document.createElementNS(namespace, "pattern");
+      const createElement = (tagName: string) => {
+        const attributes = new Map<string, string>();
+        const children: ReturnType<typeof createElement>[] = [];
+        return {
+          tagName,
+          children,
+          getAttribute: (name: string) => attributes.get(name) ?? null,
+          setAttribute: (name: string, value: string) =>
+            attributes.set(name, value),
+          append: (child: ReturnType<typeof createElement>) =>
+            children.push(child),
+          querySelector: (selector: string) =>
+            selector === "defs pattern" ? pattern : null,
+          querySelectorAll: (selector: string) =>
+            children.filter(child =>
+              selector === ":scope > rect"
+                ? child.tagName === "rect"
+                : selector === ":scope > path" && child.tagName === "path"
+            ),
+        };
+      };
+      const pattern = createElement("pattern");
+      const frame = createElement("svg");
       const rectangleCount = style === "shadow" || style === "double" ? 2 : 1;
       frame.setAttribute("data-document-frame", style);
       frame.setAttribute("data-document-frame-insets", "10,20,30,40");
 
       for (let index = 0; index < rectangleCount; index += 1) {
-        pattern.append(document.createElementNS(namespace, "rect"));
+        pattern.append(createElement("rect"));
       }
       if (style === "three-dimensional") {
-        pattern.append(document.createElementNS(namespace, "path"));
-        pattern.append(document.createElementNS(namespace, "path"));
+        pattern.append(createElement("path"));
+        pattern.append(createElement("path"));
       }
-      defs.append(pattern);
-      frame.append(defs);
 
-      prepareDocumentFrameForLandscape(frame);
+      prepareDocumentFrameForLandscape(frame as unknown as SVGSVGElement);
 
-      const rectangles = Array.from(
-        pattern.querySelectorAll<SVGRectElement>(":scope > rect")
-      );
+      const rectangles = pattern.querySelectorAll(":scope > rect");
       expect(rectangles).toHaveLength(rectangleCount);
       const baseRectangle =
         style === "double" ? rectangles[0] : rectangles[rectangles.length - 1];
-      expect(baseRectangle).toMatchObject({
-        x: "10",
-        y: "20",
-        width: "754",
-        height: "1063",
-      });
+      expect(baseRectangle?.getAttribute("x")).toBe("10");
+      expect(baseRectangle?.getAttribute("y")).toBe("20");
+      expect(baseRectangle?.getAttribute("width")).toBe("754");
+      expect(baseRectangle?.getAttribute("height")).toBe("1063");
 
       if (style === "shadow") {
-        expect(rectangles[0]).toMatchObject({
-          x: "21",
-          y: "31",
-          width: "743",
-          height: "1052",
-        });
+        expect(rectangles[0]?.getAttribute("x")).toBe("21");
+        expect(rectangles[0]?.getAttribute("y")).toBe("31");
+        expect(rectangles[0]?.getAttribute("width")).toBe("743");
+        expect(rectangles[0]?.getAttribute("height")).toBe("1052");
       }
       if (style === "double") {
-        expect(rectangles[1]).toMatchObject({
-          x: "21",
-          y: "31",
-          width: "732",
-          height: "1041",
-        });
+        expect(rectangles[1]?.getAttribute("x")).toBe("21");
+        expect(rectangles[1]?.getAttribute("y")).toBe("31");
+        expect(rectangles[1]?.getAttribute("width")).toBe("732");
+        expect(rectangles[1]?.getAttribute("height")).toBe("1041");
       }
       if (style === "three-dimensional") {
         const paths = pattern.querySelectorAll(":scope > path");
