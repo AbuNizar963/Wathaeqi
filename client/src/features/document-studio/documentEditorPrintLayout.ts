@@ -254,6 +254,54 @@ export function freezeDocumentEditorLineLayout(
       const text = sourceBlock.textContent ?? "";
       if (!text || cloneBlock.textContent !== text) return;
 
+      // Keep the proven plain-text path unchanged. Rich paragraphs need the
+      // range-based path below so their inline marks survive line freezing.
+      if (sourceBlock.children.length === 0) {
+        const sourceRect = sourceEditor.getBoundingClientRect();
+        const walker = document.createTreeWalker(sourceBlock, NodeFilter.SHOW_TEXT);
+        const lineKeys: number[] = [];
+        let textNode: Node | null;
+        while ((textNode = walker.nextNode())) {
+          const value = textNode.nodeValue ?? "";
+          for (let offset = 0; offset < value.length; offset += 1) {
+            const range = document.createRange();
+            range.setStart(textNode, offset);
+            range.setEnd(textNode, offset + 1);
+            const rect = range.getBoundingClientRect();
+            lineKeys.push(Math.round((rect.top - sourceRect.top) * 2) / 2);
+            range.detach();
+          }
+        }
+        if (lineKeys.length !== text.length) return;
+        const sourceStyle = window.getComputedStyle(sourceBlock);
+        const isJustified = sourceStyle.textAlign === "justify";
+        const lines: string[] = [];
+        let chunk = "";
+        for (let index = 0; index < text.length; index += 1) {
+          if (index > 0 && lineKeys[index] !== lineKeys[index - 1]) {
+            lines.push(chunk.trim());
+            chunk = "";
+          }
+          chunk += text[index];
+        }
+        if (chunk) lines.push(chunk.trim());
+        const fragment = document.createDocumentFragment();
+        lines.forEach((line, lineIndex) => {
+          const lineElement = document.createElement("span");
+          lineElement.style.display = "block";
+          lineElement.textContent = line;
+          lineElement.style.textIndent =
+            lineIndex === 0 ? sourceStyle.textIndent : "0";
+          if (isJustified && lineIndex < lines.length - 1) {
+            lineElement.style.textAlign = "justify";
+            lineElement.style.textAlignLast = "justify";
+          }
+          fragment.append(lineElement);
+        });
+        cloneBlock.replaceChildren(fragment);
+        return;
+      }
+
       const sourceRect = sourceEditor.getBoundingClientRect();
       const walker = document.createTreeWalker(
         sourceBlock,
