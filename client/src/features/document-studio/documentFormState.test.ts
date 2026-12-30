@@ -121,9 +121,7 @@ describe("document editor safety", () => {
     expect(parseDocumentDate("23/11/2026")).toBe("2026-11-23T12:00:00.000Z");
     expect(parseDocumentDate("٢٣/١١/٢٠٢٦")).toBe("2026-11-23T12:00:00.000Z");
     expect(parseDocumentDate("/ /2026")).toBe("/ /2026");
-    expect(parseDocumentDate("  /         /2026 ")).toBe(
-      "  /         /2026 "
-    );
+    expect(parseDocumentDate("  /         /2026 ")).toBe("  /         /2026 ");
     expect(parseDocumentDate("  /  /2026 ")).toBe("  /  /2026 ");
     expect(parseDocumentDate("")).toBeNull();
     expect(parseDocumentDate("2026-02-30")).toBeNull();
