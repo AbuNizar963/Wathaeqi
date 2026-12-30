@@ -295,6 +295,12 @@ export function freezeDocumentEditorLineLayout(
         const lineElement = document.createElement("span");
         lineElement.style.display = "block";
         lineElement.textContent = line;
+        // text-indent belongs to the first visual line of the original
+        // paragraph. Once each frozen line becomes its own block, allowing
+        // the paragraph indent to cascade would shift every line in the print
+        // clone by the same amount (including RTL lines with unchanged wraps).
+        lineElement.style.textIndent =
+          lineIndex === 0 ? sourceStyle.textIndent : "0";
         if (isJustified && lineIndex < lines.length - 1) {
           // A forced <br> makes a wrapped line behave like a paragraph's last
           // line in some browsers. Give each frozen non-final line its own
