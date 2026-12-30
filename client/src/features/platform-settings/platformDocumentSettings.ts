@@ -21,9 +21,7 @@ import {
   isDocumentFrameStyle,
   type PlatformDocumentSettings,
 } from "@shared/features/platform-settings/platformDocumentSettings";
-import {
-  isDocumentDateFormat,
-} from "@/features/document-studio/formatDocumentDate";
+import { isDocumentDateFormat } from "@/features/document-studio/formatDocumentDate";
 
 export const DOCUMENT_SETTINGS_LOAD_ERROR =
   "تعذر تحميل إعدادات وثائق النظام. أعد المحاولة قبل الطباعة أو التصدير.";
@@ -48,13 +46,9 @@ export async function loadDocumentSettingsForExport(
       settings.watermarkScalePercent > MAX_WATERMARK_SCALE_PERCENT ||
       typeof settings.headerDividerColor !== "string" ||
       !HEX_COLOR_PATTERN.test(settings.headerDividerColor) ||
-      ![
-        "solid",
-        "double",
-        "dashed",
-        "dotted",
-        "tricolor-stars",
-      ].includes(settings.headerDividerStyle) ||
+      !["solid", "double", "dashed", "dotted", "tricolor-stars"].includes(
+        settings.headerDividerStyle
+      ) ||
       settings.headerDividerWidthPt < MIN_DIVIDER_WIDTH_PT ||
       settings.headerDividerWidthPt > MAX_DIVIDER_WIDTH_PT ||
       !HEX_COLOR_PATTERN.test(settings.frameColor) ||
@@ -70,9 +64,7 @@ export async function loadDocumentSettingsForExport(
         settings.frameOffsetLeftMm,
       ].every(
         value =>
-          Number.isFinite(value) &&
-          value >= 0 &&
-          value <= MAX_PAGE_MARGIN_MM
+          Number.isFinite(value) && value >= 0 && value <= MAX_PAGE_MARGIN_MM
       ) ||
       settings.frameWidthPt < MIN_FRAME_WIDTH_PT ||
       settings.frameWidthPt > MAX_FRAME_WIDTH_PT ||

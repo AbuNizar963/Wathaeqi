@@ -258,5 +258,3 @@ describe("ResponsiveA4Preview", () => {
     expect(markup).toContain('fill="url(#document-page-border-');
   });
 });
-
-
