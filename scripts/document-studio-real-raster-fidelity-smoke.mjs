@@ -273,11 +273,14 @@ try {
     if (!source) throw new Error("The A4 source page is missing.");
     const editor = source.querySelector(".document-page-aware-input");
     if (!editor) throw new Error("The page-aware editor surface is missing.");
-    // Exercise line freezing with inline formatting, as in saved rich documents.
+    // Exercise line freezing with inline formatting, as in saved rich
+    // documents.
     const richParagraph = editor.querySelectorAll("p")[1];
     const richText = richParagraph?.firstChild;
     if (!(richText instanceof Text) || richText.length < 24) {
-      throw new Error("The rich-text print fixture is missing its source text.");
+      throw new Error(
+        "The rich-text print fixture is missing its source text."
+      );
     }
     const richRange = document.createRange();
     richRange.setStart(richText, 8);
