@@ -158,6 +158,12 @@ function mapPlatformDocumentSettings(
 ): PlatformDocumentSettings {
   const storedOpacity = Number(row.watermarkOpacityPercent);
   const storedColor = row.headerDividerColor;
+  const legacyFrameOffset = boundedNumber(
+    row.frameOffsetMm,
+    0,
+    MAX_PAGE_MARGIN_MM,
+    DEFAULT_PLATFORM_DOCUMENT_SETTINGS.frameOffsetMm
+  );
   return {
     showMinistryWatermarkText:
       typeof row.showMinistryWatermarkText === "boolean"
@@ -275,35 +281,30 @@ function mapPlatformDocumentSettings(
       ? row.frameStyle
       : DEFAULT_PLATFORM_DOCUMENT_SETTINGS.frameStyle,
     framePosition: row.framePosition === "edge" ? "edge" : "text",
-    frameOffsetMm: boundedNumber(
-      row.frameOffsetMm,
-      0,
-      35,
-      DEFAULT_PLATFORM_DOCUMENT_SETTINGS.frameOffsetMm
-    ),
+    frameOffsetMm: legacyFrameOffset,
     frameOffsetTopMm: boundedNumber(
       row.frameOffsetTopMm,
       0,
       MAX_PAGE_MARGIN_MM,
-      boundedNumber(row.frameOffsetMm, 0, MAX_PAGE_MARGIN_MM, DEFAULT_PLATFORM_DOCUMENT_SETTINGS.frameOffsetTopMm)
+      legacyFrameOffset
     ),
     frameOffsetRightMm: boundedNumber(
       row.frameOffsetRightMm,
       0,
       MAX_PAGE_MARGIN_MM,
-      boundedNumber(row.frameOffsetMm, 0, MAX_PAGE_MARGIN_MM, DEFAULT_PLATFORM_DOCUMENT_SETTINGS.frameOffsetRightMm)
+      legacyFrameOffset
     ),
     frameOffsetBottomMm: boundedNumber(
       row.frameOffsetBottomMm,
       0,
       MAX_PAGE_MARGIN_MM,
-      boundedNumber(row.frameOffsetMm, 0, MAX_PAGE_MARGIN_MM, DEFAULT_PLATFORM_DOCUMENT_SETTINGS.frameOffsetBottomMm)
+      legacyFrameOffset
     ),
     frameOffsetLeftMm: boundedNumber(
       row.frameOffsetLeftMm,
       0,
       MAX_PAGE_MARGIN_MM,
-      boundedNumber(row.frameOffsetMm, 0, MAX_PAGE_MARGIN_MM, DEFAULT_PLATFORM_DOCUMENT_SETTINGS.frameOffsetLeftMm)
+      legacyFrameOffset
     ),
     frameColor:
       typeof row.frameColor === "string" &&
