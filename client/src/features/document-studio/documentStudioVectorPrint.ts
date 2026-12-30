@@ -13,6 +13,7 @@ import {
   type DocumentPageMarginsMm,
 } from "./documentPageMargins";
 import type { PlatformDocumentSettings } from "@shared/features/platform-settings/platformDocumentSettings";
+import { prepareDocumentFrameForLandscape } from "./DocumentFrameDecoration";
 
 export type DocumentStudioPrintOrientation = "portrait" | "landscape";
 
@@ -733,6 +734,9 @@ export function createDocumentStudioVectorPrintClone(
     clone
       .querySelectorAll<SVGSVGElement>("svg[data-document-frame]")
       .forEach(frame => {
+        if (orientation === "landscape") {
+          prepareDocumentFrameForLandscape(frame);
+        }
         const viewBox = frame
           .getAttribute("viewBox")
           ?.trim()
