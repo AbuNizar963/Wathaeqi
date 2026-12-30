@@ -246,6 +246,29 @@ function preserveEditorPrintTypography(
       const value = computed.getPropertyValue(property);
       if (value) cloneNode.style.setProperty(property, value, "important");
     }
+
+    // Preserve fractional content-box geometry from the scaled live A4 page.
+    // Computed CSS widths can round differently when the detached clone is
+    // laid out at 1:1, which changes justified Arabic line endpoints.
+    if (computed.boxSizing === "border-box") {
+      const pageTransform = new DOMMatrixReadOnly(
+        window.getComputedStyle(source).transform
+      );
+      const scaleX = Math.max(0.01, Math.abs(pageTransform.a) || 1);
+      const measuredWidth = sourceNode.getBoundingClientRect().width / scaleX;
+      if (Number.isFinite(measuredWidth) && measuredWidth > 0) {
+        cloneNode.style.setProperty(
+          "width",
+          `${measuredWidth}px`,
+          "important"
+        );
+        cloneNode.style.setProperty(
+          "inline-size",
+          `${measuredWidth}px`,
+          "important"
+        );
+      }
+    }
   });
 }
 
