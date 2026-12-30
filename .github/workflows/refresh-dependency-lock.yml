@@ -33,12 +33,15 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      - name: Format and resolve dependency metadata
+      - name: Resolve and validate dependency metadata
         run: |
-          pnpm exec prettier --write scripts/document-studio-real-raster-fidelity-smoke.mjs
           pnpm install --lockfile-only --no-frozen-lockfile
+          pnpm install --frozen-lockfile --ignore-scripts
           pnpm install --lockfile-only --frozen-lockfile
           grep -nE 'rimraf@6\\.1\\.7|glob@15\\.0\\.19' pnpm-lock.yaml
+
+      - name: Format the raster smoke test
+        run: pnpm exec prettier --write scripts/document-studio-real-raster-fidelity-smoke.mjs
 
       - name: Commit generated files
         run: |
