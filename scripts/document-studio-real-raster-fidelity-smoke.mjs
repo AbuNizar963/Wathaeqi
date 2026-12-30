@@ -292,14 +292,17 @@ try {
     const pages = await renderA4Pages(source);
     try {
       const pageRect = source.getBoundingClientRect();
-      const scaleX = pageRect.width / source.offsetWidth;
-      const scaleY = pageRect.height / source.offsetHeight;
       const { getA4SourcePageBounds } =
         await import("/src/features/document-studio/documentPageLayout.ts");
       const { measureDocumentExportPage } =
         await import("/src/features/document-studio/documentExportLayout.ts");
-      const pageHeight = (source.offsetWidth * 297) / 210;
       const measuredPage = measureDocumentExportPage(source);
+      const pageTransform = new DOMMatrixReadOnly(
+        window.getComputedStyle(source).transform
+      );
+      const scaleX = Math.max(0.01, Math.abs(pageTransform.a) || 1);
+      const scaleY = Math.max(0.01, Math.abs(pageTransform.d) || 1);
+      const pageHeight = (measuredPage.width * 297) / 210;
       const sourceLineBoxes = [];
       const sourceWalker = document.createTreeWalker(
         editor,
@@ -410,14 +413,15 @@ try {
         const context = canvas.getContext("2d", { willReadFrequently: true });
         if (!context) throw new Error("Unable to inspect the rendered page.");
         context.drawImage(bitmap, 0, 0);
-        const ratioX = bitmap.width / source.offsetWidth;
-        const ratioY = bitmap.height / pageHeight;
         const sourcePage = sourcePageBounds[line.pageIndex];
         if (!sourcePage) {
           throw new Error(
             `Missing source-page bounds for page ${line.pageIndex}.`
           );
         }
+        const captureHeight = Math.max(pageHeight, sourcePage.height);
+        const ratioX = bitmap.width / measuredPage.width;
+        const ratioY = bitmap.height / captureHeight;
         const firstX = Math.max(0, Math.floor(line.left * ratioX));
         const lastX = Math.min(bitmap.width, Math.ceil(line.right * ratioX));
         const localTop = line.top - sourcePage.top;
@@ -466,6 +470,9 @@ try {
           line,
           hasInk: darkPixels > 0,
           darkPixels,
+          rasterSize: [bitmap.width, bitmap.height],
+          captureHeight,
+          expectedPixelBounds: [firstX, firstY, lastX, lastY],
           bandInk: bandMaxX >= bandMinX ? [bandMinX, bandMaxX] : null,
         });
         bitmap.close();
