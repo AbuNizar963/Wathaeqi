@@ -278,6 +278,7 @@ function preserveEditorPrintTypography(
 
 type EditorLineMetric = {
   characters: number;
+  top: number;
   left: number;
   right: number;
   textAlign: string;
@@ -353,6 +354,7 @@ function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
       } else {
         lines.set(key, {
           characters: 0,
+          top: key,
           left,
           right,
           textAlign: blockStyle?.textAlign ?? "none",
@@ -491,6 +493,7 @@ function assertEditorPrintLineFidelity(
       return (
         !printLine ||
         line.characters !== printLine.characters ||
+        Math.abs(line.top - printLine.top) > 1 ||
         Math.abs(line.left - printLine.left) > 1 ||
         Math.abs(line.right - printLine.right) > 1
       );
@@ -501,6 +504,7 @@ function assertEditorPrintLineFidelity(
       return (
         !printLine ||
         line.characters !== printLine.characters ||
+        Math.abs(line.top - printLine.top) > 1 ||
         Math.abs(line.left - printLine.left) > 1 ||
         Math.abs(line.right - printLine.right) > 1
       );
@@ -523,6 +527,7 @@ function assertEditorPrintLineFidelity(
         sourceLine && printLine
           ? {
               characters: sourceLine.characters - printLine.characters,
+              top: Number((sourceLine.top - printLine.top).toFixed(2)),
               left: Number((sourceLine.left - printLine.left).toFixed(2)),
               right: Number((sourceLine.right - printLine.right).toFixed(2)),
             }
