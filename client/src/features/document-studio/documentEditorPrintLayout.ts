@@ -40,6 +40,46 @@ type PrintCopyState = {
   typography: Record<string, string | undefined>;
 };
 
+type PageBreakGap = {
+  element: HTMLElement;
+  textOffset: number;
+};
+
+/** Locate a pagination widget within a paragraph's UTF-16 text stream. */
+function getTextOffsetBeforeNode(root: Node, target: Node): number {
+  let textOffset = 0;
+  const visit = (node: Node): boolean => {
+    if (node === target) return true;
+    if (node.nodeType === Node.TEXT_NODE) {
+      textOffset += node.textContent?.length ?? 0;
+      return false;
+    }
+    for (const child of Array.from(node.childNodes)) {
+      if (visit(child)) return true;
+    }
+    return false;
+  };
+  visit(root);
+  return textOffset;
+}
+
+/**
+ * ProseMirror may place a page-break widget inside the paragraph at the
+ * character position where the next visual line begins. Line freezing replaces
+ * paragraph children, so retain those widgets and reinsert them at the same
+ * text offset instead of silently deleting the vertical page spacer.
+ */
+function collectPageBreakGaps(block: HTMLElement): PageBreakGap[] {
+  return Array.from(
+    block.querySelectorAll<HTMLElement>(".document-page-break-gap")
+  )
+    .map(element => ({
+      element,
+      textOffset: getTextOffsetBeforeNode(block, element),
+    }))
+    .sort((left, right) => left.textOffset - right.textOffset);
+}
+
 /**
  * Keep the live textarea as the source rendered by the PDF capture.
  *
@@ -278,18 +318,29 @@ export function freezeDocumentEditorLineLayout(
         if (lineKeys.length !== text.length) return;
         const sourceStyle = window.getComputedStyle(sourceBlock);
         const isJustified = sourceStyle.textAlign === "justify";
-        const lines: string[] = [];
+        const lines: { text: string; start: number }[] = [];
         let chunk = "";
+        let lineStart = 0;
         for (let index = 0; index < text.length; index += 1) {
           if (index > 0 && lineKeys[index] !== lineKeys[index - 1]) {
-            lines.push(chunk);
+            lines.push({ text: chunk, start: lineStart });
             chunk = "";
+            lineStart = index;
           }
           chunk += text[index];
         }
-        if (chunk) lines.push(chunk.trim());
+        if (chunk) lines.push({ text: chunk.trim(), start: lineStart });
+        const pageBreakGaps = collectPageBreakGaps(cloneBlock);
+        let pageBreakGapIndex = 0;
         const fragment = document.createDocumentFragment();
-        lines.forEach((line, lineIndex) => {
+        lines.forEach(({ text: line, start }, lineIndex) => {
+          while (
+            pageBreakGapIndex < pageBreakGaps.length &&
+            pageBreakGaps[pageBreakGapIndex]!.textOffset <= start
+          ) {
+            fragment.append(pageBreakGaps[pageBreakGapIndex]!.element);
+            pageBreakGapIndex += 1;
+          }
           const lineElement = document.createElement("span");
           lineElement.style.display = "block";
           lineElement.textContent = line;
@@ -301,6 +352,10 @@ export function freezeDocumentEditorLineLayout(
           }
           fragment.append(lineElement);
         });
+        while (pageBreakGapIndex < pageBreakGaps.length) {
+          fragment.append(pageBreakGaps[pageBreakGapIndex]!.element);
+          pageBreakGapIndex += 1;
+        }
         cloneBlock.replaceChildren(fragment);
         return;
       }
@@ -317,10 +372,14 @@ export function freezeDocumentEditorLineLayout(
         line: number;
       };
       const positions: CharacterPosition[] = [];
+      const textNodeOffsets = new Map<Text, number>();
+      let textOffset = 0;
       let node: Node | null;
       while ((node = walker.nextNode())) {
         if (!(node instanceof Text) || !node.nodeValue) continue;
         const value = node.nodeValue;
+        textNodeOffsets.set(node, textOffset);
+        textOffset += value.length;
         for (let offset = 0; offset < value.length;) {
           const codePoint = value.codePointAt(offset);
           const length = codePoint !== undefined && codePoint > 0xffff ? 2 : 1;
@@ -354,11 +413,21 @@ export function freezeDocumentEditorLineLayout(
 
       const sourceStyle = window.getComputedStyle(sourceBlock);
       const isJustified = sourceStyle.textAlign === "justify";
+      const pageBreakGaps = collectPageBreakGaps(cloneBlock);
+      let pageBreakGapIndex = 0;
       const fragment = document.createDocumentFragment();
       visualLines.forEach((line, lineIndex) => {
         const first = line[0];
         const last = line[line.length - 1];
         if (!first || !last) return;
+        const lineStart = (textNodeOffsets.get(first.node) ?? 0) + first.start;
+        while (
+          pageBreakGapIndex < pageBreakGaps.length &&
+          pageBreakGaps[pageBreakGapIndex]!.textOffset <= lineStart
+        ) {
+          fragment.append(pageBreakGaps[pageBreakGapIndex]!.element);
+          pageBreakGapIndex += 1;
+        }
         const range = document.createRange();
         range.setStart(first.node, first.start);
         range.setEnd(last.node, last.end);
@@ -366,7 +435,11 @@ export function freezeDocumentEditorLineLayout(
         lineElement.style.display = "block";
         // cloneContents preserves inline marks, links, language spans and
         // nested formatting while splitting only at the source's visual lines.
-        lineElement.append(range.cloneContents());
+        const lineContents = range.cloneContents();
+        lineContents
+          .querySelectorAll(".document-page-break-gap")
+          .forEach(gap => gap.remove());
+        lineElement.append(lineContents);
         range.detach();
         lineElement.style.textIndent =
           lineIndex === 0 ? sourceStyle.textIndent : "0";
@@ -376,6 +449,10 @@ export function freezeDocumentEditorLineLayout(
         }
         fragment.append(lineElement);
       });
+      while (pageBreakGapIndex < pageBreakGaps.length) {
+        fragment.append(pageBreakGaps[pageBreakGapIndex]!.element);
+        pageBreakGapIndex += 1;
+      }
       if (fragment.childNodes.length > 0) cloneBlock.replaceChildren(fragment);
     });
   });

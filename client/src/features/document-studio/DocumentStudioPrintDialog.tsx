@@ -247,37 +247,47 @@ function preserveEditorPrintTypography(
       if (value) cloneNode.style.setProperty(property, value, "important");
     }
 
-    // Preserve fractional content-box geometry from the scaled live A4 page.
-    // Computed CSS widths can round differently when the detached clone is
-    // laid out at 1:1, which changes justified Arabic line endpoints.
-    if (computed.boxSizing === "border-box") {
-      const pageTransform = new DOMMatrixReadOnly(
-        window.getComputedStyle(source).transform
+    // Freeze the measured border-box width for every block in the editor
+    // chain. Restricting this to existing border-box elements leaves auto-sized
+    // content-box paragraphs vulnerable to different shrink/available-width
+    // resolution in the detached print host (notably in RTL layouts).
+    //
+    // Derive the effective page scale from its rendered/layout width ratio.
+    // This includes ancestor transforms and fractional preview zoom, unlike
+    // reading only the page element's own transform matrix.
+    const sourcePageRect = source.getBoundingClientRect();
+    const pageScaleX =
+      source.offsetWidth > 0 ? sourcePageRect.width / source.offsetWidth : 1;
+    const measuredBorderBoxWidth =
+      sourceNode.getBoundingClientRect().width / Math.max(0.01, pageScaleX);
+    if (Number.isFinite(measuredBorderBoxWidth) && measuredBorderBoxWidth > 0) {
+      cloneNode.style.setProperty("box-sizing", "border-box", "important");
+      cloneNode.style.setProperty(
+        "width",
+        `${measuredBorderBoxWidth}px`,
+        "important"
       );
-      const scaleX = Math.max(0.01, Math.abs(pageTransform.a) || 1);
-      const measuredWidth = sourceNode.getBoundingClientRect().width / scaleX;
-      if (Number.isFinite(measuredWidth) && measuredWidth > 0) {
-        cloneNode.style.setProperty("width", `${measuredWidth}px`, "important");
-        cloneNode.style.setProperty(
-          "inline-size",
-          `${measuredWidth}px`,
-          "important"
-        );
-      }
+      cloneNode.style.setProperty(
+        "inline-size",
+        `${measuredBorderBoxWidth}px`,
+        "important"
+      );
     }
   });
 }
 
 type EditorLineMetric = {
   characters: number;
+  top: number;
   left: number;
   right: number;
   textAlign: string;
   textIndent: string;
   direction: string;
+  sample: string;
 };
 
-/** Measure visible characters and horizontal bounds on each rendered line. */
+/** Measure visible characters and physical bounds on each rendered line. */
 function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
   const editor = page.querySelector<HTMLElement>(".document-page-aware-input");
   if (!editor) return [];
@@ -299,6 +309,65 @@ function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
     if (!(node instanceof Text) || !node.nodeValue) continue;
     const value = node.nodeValue;
     const range = document.createRange();
+    const block = node.parentElement?.closest("p, h1, h2, h3");
+    const blockStyle = block ? window.getComputedStyle(block) : null;
+    const blockRect = block?.getBoundingClientRect();
+    let justifiedLineTops: number[] = [];
+    if (block && blockStyle?.textAlign === "justify" && blockRect) {
+      // A justified non-final line occupies the paragraph's full inline
+      // measure. Range fragments can extend a few pixels beyond that measure
+      // for mixed-direction Arabic/Latin runs (glyph side bearings), so use
+      // the paragraph's actual content box for those lines. Keep the final
+      // line and indented first lines measured from their text fragments.
+      const blockRange = document.createRange();
+      blockRange.selectNodeContents(block);
+      justifiedLineTops = Array.from(blockRange.getClientRects())
+        .filter(rect => rect.width > 0 && rect.height > 0)
+        .map(rect => Math.round((rect.top - editorTop) / scaleY));
+      blockRange.detach();
+    }
+    const lastJustifiedLineTop =
+      justifiedLineTops.length > 0 ? Math.max(...justifiedLineTops) : null;
+
+    // Measure rendered text fragments, while normalizing only non-final,
+    // non-indented justified lines to the paragraph's physical content box.
+    range.selectNodeContents(node);
+    for (const rect of Array.from(range.getClientRects())) {
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      const key = Math.round((rect.top - editorTop) / scaleY);
+      const isFullJustifiedLine =
+        blockStyle?.textAlign === "justify" &&
+        blockStyle.textIndent === "0px" &&
+        blockRect !== undefined &&
+        lastJustifiedLineTop !== null &&
+        key < lastJustifiedLineTop;
+      const left = isFullJustifiedLine
+        ? (blockRect.left - editorRect.left) / scaleX
+        : (rect.left - editorRect.left) / scaleX;
+      const right = isFullJustifiedLine
+        ? (blockRect.right - editorRect.left) / scaleX
+        : (rect.right - editorRect.left) / scaleX;
+      const metric = lines.get(key);
+      if (metric) {
+        metric.left = Math.min(metric.left, left);
+        metric.right = Math.max(metric.right, right);
+      } else {
+        lines.set(key, {
+          characters: 0,
+          top: key,
+          left,
+          right,
+          textAlign: blockStyle?.textAlign ?? "none",
+          textIndent: blockStyle?.textIndent ?? "none",
+          direction: blockStyle?.direction ?? "none",
+          sample: "",
+        });
+      }
+    }
+
+    // Count visible Unicode code points independently from fragment geometry.
+    // This preserves the guard's exact text/line-count check without letting
+    // glyph ink bounds masquerade as the physical line's horizontal extent.
     for (let offset = 0; offset < value.length;) {
       const codePoint = value.codePointAt(offset);
       const length = codePoint !== undefined && codePoint > 0xffff ? 2 : 1;
@@ -309,30 +378,28 @@ function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
         const rect = range.getBoundingClientRect();
         if (rect.width > 0 && rect.height > 0) {
           const key = Math.round((rect.top - editorTop) / scaleY);
-          const left = (rect.left - editorRect.left) / scaleX;
-          const right = (rect.right - editorRect.left) / scaleX;
-          const block = node.parentElement?.closest("p, h1, h2, h3");
-          const blockStyle = block ? window.getComputedStyle(block) : null;
           const metric = lines.get(key);
           if (metric) {
             metric.characters += 1;
-            metric.left = Math.min(metric.left, left);
-            metric.right = Math.max(metric.right, right);
+            metric.sample += character;
           } else {
+            const left = (rect.left - editorRect.left) / scaleX;
+            const right = (rect.right - editorRect.left) / scaleX;
             lines.set(key, {
               characters: 1,
+              top: key,
               left,
               right,
               textAlign: blockStyle?.textAlign ?? "none",
               textIndent: blockStyle?.textIndent ?? "none",
               direction: blockStyle?.direction ?? "none",
+              sample: character,
             });
           }
         }
       }
       offset += length;
     }
-    range.detach();
   }
 
   return Array.from(lines.entries())
@@ -377,13 +444,37 @@ function getEditorPrintGeometry(page: HTMLElement) {
   if (!editor) return null;
   const rect = editor.getBoundingClientRect();
   const style = window.getComputedStyle(editor);
+  const pageStyle = window.getComputedStyle(page);
+  const pageTransform = new DOMMatrixReadOnly(pageStyle.transform);
+  const scaleX = Math.max(0.01, Math.abs(pageTransform.a) || 1);
+  const paragraphs = Array.from(editor.querySelectorAll<HTMLElement>("p"))
+    .slice(-3)
+    .map(paragraph => {
+      const paragraphRect = paragraph.getBoundingClientRect();
+      const paragraphStyle = window.getComputedStyle(paragraph);
+      return {
+        left: (paragraphRect.left - rect.left) / scaleX,
+        right: (paragraphRect.right - rect.left) / scaleX,
+        width: paragraphRect.width / scaleX,
+        marginLeft: paragraphStyle.marginLeft,
+        marginRight: paragraphStyle.marginRight,
+        paddingLeft: paragraphStyle.paddingLeft,
+        paddingRight: paragraphStyle.paddingRight,
+        textAlign: paragraphStyle.textAlign,
+        textIndent: paragraphStyle.textIndent,
+      };
+    });
   return {
     left: rect.left,
     width: rect.width,
+    normalizedWidth: rect.width / scaleX,
+    scaleX,
+    pageTransform: pageStyle.transform,
     paddingLeft: style.paddingLeft,
     paddingRight: style.paddingRight,
     marginLeft: style.marginLeft,
     marginRight: style.marginRight,
+    paragraphs,
   };
 }
 
@@ -403,6 +494,7 @@ function assertEditorPrintLineFidelity(
       return (
         !printLine ||
         line.characters !== printLine.characters ||
+        Math.abs(line.top - printLine.top) > 1 ||
         Math.abs(line.left - printLine.left) > 1 ||
         Math.abs(line.right - printLine.right) > 1
       );
@@ -413,6 +505,7 @@ function assertEditorPrintLineFidelity(
       return (
         !printLine ||
         line.characters !== printLine.characters ||
+        Math.abs(line.top - printLine.top) > 1 ||
         Math.abs(line.left - printLine.left) > 1 ||
         Math.abs(line.right - printLine.right) > 1
       );
@@ -435,6 +528,7 @@ function assertEditorPrintLineFidelity(
         sourceLine && printLine
           ? {
               characters: sourceLine.characters - printLine.characters,
+              top: Number((sourceLine.top - printLine.top).toFixed(2)),
               left: Number((sourceLine.left - printLine.left).toFixed(2)),
               right: Number((sourceLine.right - printLine.right).toFixed(2)),
             }
@@ -446,7 +540,7 @@ function assertEditorPrintLineFidelity(
   }
 }
 
-function collectA4LineBoxes(element: HTMLElement): A4LineBox[] {
+export function collectA4LineBoxes(element: HTMLElement): A4LineBox[] {
   const pageRect = element.getBoundingClientRect();
   const transform = new DOMMatrixReadOnly(
     window.getComputedStyle(element).transform

@@ -290,11 +290,37 @@ try {
     const { renderA4Pages } =
       await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
     const pages = await renderA4Pages(source);
+    const { showDocumentEditorPrintCopies } =
+      await import("/src/features/document-studio/documentEditorPrintLayout.ts");
+    const hiddenNodes = Array.from(
+      new Set([
+        ...source.querySelectorAll(".document-studio-no-print"),
+        ...source.querySelectorAll(".document-editor-warning"),
+      ])
+    );
+    const previousDisplays = hiddenNodes.map(node => node.style.display);
+    const restorePrintCopies = showDocumentEditorPrintCopies(source);
     try {
-      const pageHeight = (source.offsetWidth * 297) / 210;
+      hiddenNodes.forEach(node => {
+        node.style.display = "none";
+      });
+      await new Promise(resolve => requestAnimationFrame(() => resolve()));
       const pageRect = source.getBoundingClientRect();
-      const scaleX = pageRect.width / source.offsetWidth;
-      const scaleY = pageRect.height / source.offsetHeight;
+      const { collectA4LineBoxes } =
+        await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
+      const { getA4SourcePageBounds } =
+        await import("/src/features/document-studio/documentPageLayout.ts");
+      const { measureDocumentExportPage } =
+        await import("/src/features/document-studio/documentExportLayout.ts");
+      const measuredPage = measureDocumentExportPage(source);
+      const scaleX = pageRect.width / Math.max(1, source.offsetWidth);
+      const scaleY = pageRect.height / Math.max(1, source.offsetHeight);
+      const pageHeight = (measuredPage.width * 297) / 210;
+      const sourcePageBounds = getA4SourcePageBounds(
+        measuredPage.height,
+        pageHeight,
+        collectA4LineBoxes(source)
+      );
       const lineMap = new Map();
       const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
       while (walker.nextNode()) {
@@ -305,8 +331,18 @@ try {
         for (const rect of Array.from(range.getClientRects())) {
           if (rect.width <= 0 || rect.height <= 0) continue;
           const top = (rect.top - pageRect.top) / scaleY;
-          const pageIndex = Math.floor((top + 0.5) / pageHeight);
-          const key = `${pageIndex}:${(Math.round(top * 2) / 2).toFixed(1)}`;
+          // Match the exact line-safe source-page boundaries used by the
+          // renderer.
+          const pageIndex = sourcePageBounds.findIndex(
+            bounds => top >= bounds.top - 0.5 && top < bounds.bottom - 0.5
+          );
+          if (pageIndex < 0) {
+            throw new Error(
+              `Unable to map source line at ${top}px to an A4 raster page.`
+            );
+          }
+          const key =
+            String(pageIndex) + ":" + (Math.round(top * 2) / 2).toFixed(1);
           const left = (rect.left - pageRect.left) / scaleX;
           const right = (rect.right - pageRect.left) / scaleX;
           const bottom = (rect.bottom - pageRect.top) / scaleY;
@@ -363,12 +399,19 @@ try {
         const context = canvas.getContext("2d", { willReadFrequently: true });
         if (!context) throw new Error("Unable to inspect the rendered page.");
         context.drawImage(bitmap, 0, 0);
-        const ratioX = bitmap.width / source.offsetWidth;
-        const ratioY = bitmap.height / pageHeight;
+        const sourcePage = sourcePageBounds[line.pageIndex];
+        if (!sourcePage) {
+          throw new Error(
+            `Missing source-page bounds for page ${line.pageIndex}.`
+          );
+        }
+        const captureHeight = Math.max(pageHeight, sourcePage.height);
+        const ratioX = bitmap.width / measuredPage.width;
+        const ratioY = bitmap.height / captureHeight;
         const firstX = Math.max(0, Math.floor(line.left * ratioX));
         const lastX = Math.min(bitmap.width, Math.ceil(line.right * ratioX));
-        const localTop = line.top - line.pageIndex * pageHeight;
-        const localBottom = line.bottom - line.pageIndex * pageHeight;
+        const localTop = line.top - sourcePage.top;
+        const localBottom = line.bottom - sourcePage.top;
         const firstY = Math.max(0, Math.floor(localTop * ratioY) - 2);
         const lastY = Math.min(
           bitmap.height,
@@ -413,17 +456,29 @@ try {
           line,
           hasInk: darkPixels > 0,
           darkPixels,
+          rasterSize: [bitmap.width, bitmap.height],
+          captureHeight,
+          expectedPixelBounds: [firstX, firstY, lastX, lastY],
           bandInk: bandMaxX >= bandMinX ? [bandMinX, bandMaxX] : null,
         });
         bitmap.close();
       }
       return {
         pageCount: pages.length,
+        sourcePageBounds: sourcePageBounds.map(({ top, bottom, height }) => ({
+          top,
+          bottom,
+          height,
+        })),
         gapCount: document.querySelectorAll(".document-page-break-gap").length,
         pageSizes: pages.map(page => [page.width, page.height]),
         linePixelChecks: checks,
       };
     } finally {
+      hiddenNodes.forEach((node, index) => {
+        node.style.display = previousDisplays[index] ?? "";
+      });
+      restorePrintCopies();
       pages.forEach(page => URL.revokeObjectURL(page.src));
     }
   });
@@ -445,7 +500,13 @@ try {
   );
   assert.ok(
     rasterMetrics.linePixelChecks.every(check => check.hasInk),
-    `Sampled editor lines must appear on their corresponding raster pages: ${JSON.stringify(rasterMetrics.linePixelChecks)}`
+    `Sampled editor lines must appear on their corresponding raster pages: ${JSON.stringify(
+      {
+        sourcePageBounds: rasterMetrics.sourcePageBounds,
+        pageSizes: rasterMetrics.pageSizes,
+        linePixelChecks: rasterMetrics.linePixelChecks,
+      }
+    )}`
   );
   await page.setViewportSize({ width: 1440, height: 1200 });
   await page.evaluate(
