@@ -323,8 +323,7 @@ export function freezeDocumentEditorLineLayout(
         const value = node.nodeValue;
         for (let offset = 0; offset < value.length; ) {
           const codePoint = value.codePointAt(offset);
-          const length =
-            codePoint !== undefined && codePoint > 0xffff ? 2 : 1;
+          const length = codePoint !== undefined && codePoint > 0xffff ? 2 : 1;
           const range = document.createRange();
           range.setStart(node, offset);
           range.setEnd(node, offset + length);
