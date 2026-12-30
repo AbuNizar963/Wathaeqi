@@ -63,6 +63,24 @@ describe("ResponsiveA4Preview", () => {
     expect(markup).toContain('height="1118"');
   });
 
+  it("keeps a text-relative border stroke inside the paper when margins collapse to zero", () => {
+    const markup = renderToStaticMarkup(
+      <DocumentFrameDecoration
+        frameStyle="box"
+        frameColor="#123456"
+        frameWidthPt={100}
+        pageMarginsMm={{ top: 0, right: 0, bottom: 0, left: 0 }}
+        framePosition="text"
+        frameOffsetsMm={{ top: 0, right: 0, bottom: 0, left: 0 }}
+      />
+    );
+
+    expect(markup).toContain('x="2.5"');
+    expect(markup).toContain('y="2.5"');
+    expect(markup).toContain('width="789"');
+    expect(markup).toContain('height="1118"');
+  });
+
   it("falls back safely when persisted frame geometry contains invalid numbers", () => {
     const markup = renderToStaticMarkup(
       <DocumentFrameDecoration
