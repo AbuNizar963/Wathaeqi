@@ -1,6 +1,9 @@
 import { createElement, type CSSProperties, type ReactNode } from "react";
 import { DEFAULT_PLATFORM_DOCUMENT_SETTINGS } from "@shared/features/platform-settings/platformDocumentSettings";
-import { editablePlainText } from "./documentEditorContent";
+import {
+  editablePlainText,
+  withoutLeadingEmptyParagraphs,
+} from "./documentEditorContent";
 import {
   documentLineBoxStyle,
   documentParagraphStyle,
@@ -342,7 +345,11 @@ export default function DocumentEditor({
   containerClassName = "",
   textStyle,
 }: DocumentEditorProps) {
-  const plainText = editablePlainText(content);
+  // Leading empty body paragraphs create an uncontrolled gap after metadata.
+  // Hide only those initial empty blocks; preserve intentional blank lines
+  // between and after actual document paragraphs.
+  const displayContent = withoutLeadingEmptyParagraphs(content);
+  const plainText = editablePlainText(displayContent);
   // The same live ProseMirror DOM is cloned for print. Do not alter the stored
   // paragraph attributes when applying document-wide typography.
   if (plainText !== null) {
@@ -359,7 +366,7 @@ export default function DocumentEditor({
     );
   }
 
-  const faithful = supportsFaithfulPrintPreview(content);
+  const faithful = supportsFaithfulPrintPreview(displayContent);
   const lineSpacing =
     Number(textStyle?.lineHeight) ||
     DEFAULT_PLATFORM_DOCUMENT_SETTINGS.documentLineSpacing;
@@ -396,7 +403,9 @@ export default function DocumentEditor({
         data-document-structured-content={faithful ? "true" : undefined}
         style={previewStyle}
       >
-        {faithful ? previewBlocks(content, lineSpacing) : collectText(content)}
+        {faithful
+          ? previewBlocks(displayContent, lineSpacing)
+          : collectText(displayContent)}
       </div>
     </div>
   );
