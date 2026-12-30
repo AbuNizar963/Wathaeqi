@@ -139,14 +139,14 @@ describe("ResponsiveA4Preview", () => {
 
       prepareDocumentFrameForLandscape(frame);
 
-      const actual = Array.from(pattern.querySelectorAll(":scope > rect")).map(
-        rect => ({
-          x: rect.getAttribute("x"),
-          y: rect.getAttribute("y"),
-          width: rect.getAttribute("width"),
-          height: rect.getAttribute("height"),
-        })
-      );
+      const actual = Array.from(
+        pattern.querySelectorAll(":scope > rect")
+      ).map(rect => ({
+        x: rect.getAttribute("x"),
+        y: rect.getAttribute("y"),
+        width: rect.getAttribute("width"),
+        height: rect.getAttribute("height"),
+      }));
       expect(actual).toEqual(expected);
       if (style === "three-dimensional") {
         expect(
