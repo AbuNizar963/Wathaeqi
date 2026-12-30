@@ -28,7 +28,9 @@ import {
 export const DOCUMENT_SETTINGS_LOAD_ERROR =
   "تعذر تحميل إعدادات وثائق النظام. أعد المحاولة قبل الطباعة أو التصدير.";
 
-/** Never fall back to a visible QR when the effective owner settings are unknown. */
+/**
+ * Never fall back to a visible QR when the effective owner settings are unknown.
+ */
 export async function loadDocumentSettingsForExport(
   fetchSettings: () => Promise<PlatformDocumentSettings>
 ): Promise<PlatformDocumentSettings> {
