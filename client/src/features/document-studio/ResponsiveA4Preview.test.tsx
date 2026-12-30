@@ -97,8 +97,7 @@ describe("ResponsiveA4Preview", () => {
       const frame = document.createElementNS(namespace, "svg");
       const defs = document.createElementNS(namespace, "defs");
       const pattern = document.createElementNS(namespace, "pattern");
-      const rectangleCount =
-        style === "shadow" || style === "double" ? 2 : 1;
+      const rectangleCount = style === "shadow" || style === "double" ? 2 : 1;
       frame.setAttribute("data-document-frame", style);
       frame.setAttribute("data-document-frame-insets", "10,20,30,40");
 
