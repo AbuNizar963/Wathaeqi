@@ -11,6 +11,8 @@ type DocumentFrameDecorationProps = {
   frameWidthPt: number;
   pageHeightPx?: number;
   pageMarginsMm?: { top: number; right: number; bottom: number; left: number };
+  framePosition?: "edge" | "text";
+  frameOffsetMm?: number;
   className?: string;
 };
 
@@ -136,6 +138,8 @@ export default function DocumentFrameDecoration({
   frameWidthPt,
   pageHeightPx = A4_FRAME_HEIGHT,
   pageMarginsMm = { top: 5, right: 5, bottom: 5, left: 5 },
+  framePosition = "text",
+  frameOffsetMm = 2,
   className = "",
 }: DocumentFrameDecorationProps) {
   const patternId = `document-page-border-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -146,15 +150,22 @@ export default function DocumentFrameDecoration({
   const svgHeight =
     Math.ceil(Math.max(A4_FRAME_HEIGHT, pageHeightPx) / A4_FRAME_HEIGHT) *
     A4_FRAME_HEIGHT;
-  // Keep the border outside the editable text box. Preserve the user's
-  // configured text margins and reserve a 2 mm visual clearance to the frame.
+  // Match Word: measure the border either from the paper edge or from the
+  // text area. Text-relative placement keeps a positive gap before the text.
   const pageUnitsPerMm = A4_FRAME_WIDTH / 210;
-  const clearanceMm = 2;
+  const offsetMm = Math.min(
+    35,
+    Math.max(0, Number.isFinite(frameOffsetMm) ? frameOffsetMm : 2)
+  );
+  const insetFor = (textMarginMm: number) =>
+    (framePosition === "edge"
+      ? offsetMm
+      : Math.max(0, textMarginMm - offsetMm)) * pageUnitsPerMm;
   const insets = {
-    top: Math.max(0, pageMarginsMm.top - clearanceMm) * pageUnitsPerMm,
-    right: Math.max(0, pageMarginsMm.right - clearanceMm) * pageUnitsPerMm,
-    bottom: Math.max(0, pageMarginsMm.bottom - clearanceMm) * pageUnitsPerMm,
-    left: Math.max(0, pageMarginsMm.left - clearanceMm) * pageUnitsPerMm,
+    top: insetFor(pageMarginsMm.top),
+    right: insetFor(pageMarginsMm.right),
+    bottom: insetFor(pageMarginsMm.bottom),
+    left: insetFor(pageMarginsMm.left),
   };
   const strokeWidth = Math.max(0.9, Math.min(5, frameWidthPt * 1.333));
   const style: CSSProperties = {
