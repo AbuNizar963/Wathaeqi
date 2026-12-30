@@ -10,6 +10,7 @@ type DocumentFrameDecorationProps = {
   frameColor: string;
   frameWidthPt: number;
   pageHeightPx?: number;
+  pageMarginsMm?: { top: number; right: number; bottom: number; left: number };
   className?: string;
 };
 
@@ -20,31 +21,39 @@ function PageBorder({
   style,
   color,
   strokeWidth,
+  insets,
 }: {
   style: WordDocumentFrameStyle;
   color: string;
   strokeWidth: number;
+  insets: { top: number; right: number; bottom: number; left: number };
 }) {
+  const pageWidth = A4_FRAME_WIDTH;
+  const pageHeight = A4_FRAME_HEIGHT;
+  const x = insets.left;
+  const y = insets.top;
+  const width = Math.max(1, pageWidth - insets.left - insets.right);
+  const height = Math.max(1, pageHeight - insets.top - insets.bottom);
   if (style === "none") return null;
 
   if (style === "shadow") {
     return (
       <>
         <rect
-          x="31"
-          y="31"
-          width="742"
-          height="1062"
+          x={x + 11}
+          y={y + 11}
+          width={Math.max(1, width - 11)}
+          height={Math.max(1, height - 11)}
           fill="none"
           stroke="#64748b"
           strokeOpacity="0.75"
           strokeWidth={strokeWidth}
         />
         <rect
-          x="20"
-          y="20"
-          width="742"
-          height="1062"
+          x={x}
+          y={y}
+          width={width}
+          height={height}
           fill="none"
           stroke={color}
           strokeWidth={strokeWidth}
@@ -57,23 +66,23 @@ function PageBorder({
     return (
       <>
         <rect
-          x="20"
-          y="20"
-          width="754"
-          height="1083"
+          x={x}
+      y={y}
+      width={width}
+      height={height}
           fill="none"
           stroke="#475569"
           strokeWidth={strokeWidth}
         />
         <path
-          d="M28 1094V28H766"
+          d={`M${x + 8} ${y + height - 8}V${y + 8}H${x + width - 8}`}
           fill="none"
           stroke="#ffffff"
           strokeOpacity="0.9"
           strokeWidth={Math.max(0.8, strokeWidth * 0.8)}
         />
         <path
-          d="M766 28V1094H28"
+          d={`M${x + width - 8} ${y + 8}V${y + height - 8}H${x + 8}`}
           fill="none"
           stroke={color}
           strokeWidth={Math.max(0.8, strokeWidth * 0.8)}
@@ -86,19 +95,19 @@ function PageBorder({
     return (
       <>
         <rect
-          x="20"
-          y="20"
-          width="754"
-          height="1083"
+          x={x}
+      y={y}
+      width={width}
+      height={height}
           fill="none"
           stroke={color}
           strokeWidth={strokeWidth}
         />
         <rect
-          x="31"
-          y="31"
-          width="732"
-          height="1061"
+          x={x + 11}
+          y={y + 11}
+          width={Math.max(1, width - 22)}
+          height={Math.max(1, height - 22)}
           fill="none"
           stroke={color}
           strokeOpacity="0.82"
@@ -110,10 +119,10 @@ function PageBorder({
 
   return (
     <rect
-      x="20"
-      y="20"
-      width="754"
-      height="1083"
+      x={x}
+      y={y}
+      width={width}
+      height={height}
       fill="none"
       stroke={color}
       strokeWidth={strokeWidth}
@@ -126,6 +135,7 @@ export default function DocumentFrameDecoration({
   frameColor,
   frameWidthPt,
   pageHeightPx = A4_FRAME_HEIGHT,
+  pageMarginsMm = { top: 5, right: 5, bottom: 5, left: 5 },
   className = "",
 }: DocumentFrameDecorationProps) {
   const patternId = `document-page-border-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -136,6 +146,16 @@ export default function DocumentFrameDecoration({
   const svgHeight =
     Math.ceil(Math.max(A4_FRAME_HEIGHT, pageHeightPx) / A4_FRAME_HEIGHT) *
     A4_FRAME_HEIGHT;
+  // Keep the border outside the editable text box. Preserve the user's
+  // configured text margins and reserve a 2 mm visual clearance to the frame.
+  const pageUnitsPerMm = A4_FRAME_WIDTH / 210;
+  const clearanceMm = 2;
+  const insets = {
+    top: Math.max(0, pageMarginsMm.top - clearanceMm) * pageUnitsPerMm,
+    right: Math.max(0, pageMarginsMm.right - clearanceMm) * pageUnitsPerMm,
+    bottom: Math.max(0, pageMarginsMm.bottom - clearanceMm) * pageUnitsPerMm,
+    left: Math.max(0, pageMarginsMm.left - clearanceMm) * pageUnitsPerMm,
+  };
   const strokeWidth = Math.max(0.9, Math.min(5, frameWidthPt * 1.333));
   const style: CSSProperties = {
     position: "absolute",
@@ -171,6 +191,7 @@ export default function DocumentFrameDecoration({
             style={selectedStyle}
             color={frameColor}
             strokeWidth={strokeWidth}
+            insets={insets}
           />
         </pattern>
       </defs>
