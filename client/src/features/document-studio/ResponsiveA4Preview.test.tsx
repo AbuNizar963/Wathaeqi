@@ -6,6 +6,7 @@ import ResponsiveA4Preview, {
 } from "./ResponsiveA4Preview";
 import DocumentFrameDecoration, {
   mapLandscapeFrameInsetsToPortrait,
+  prepareDocumentFrameForLandscape,
 } from "./DocumentFrameDecoration";
 import { DEFAULT_PLATFORM_DOCUMENT_SETTINGS } from "@shared/features/platform-settings/platformDocumentSettings";
 import { A4_PREVIEW_PAGE_HEIGHT, A4_PREVIEW_WIDTH } from "./documentPageLayout";
@@ -88,6 +89,77 @@ describe("ResponsiveA4Preview", () => {
     expect(markup).toMatch(/width="739\.73/);
     expect(markup).toMatch(/height="1083\.85/);
   });
+
+  it.each([
+    {
+      style: "box",
+      rectangleCount: 1,
+      expectedRectangles: [
+        { x: "10", y: "20", width: "754", height: "1063" },
+      ],
+    },
+    {
+      style: "shadow",
+      rectangleCount: 2,
+      expectedRectangles: [
+        { x: "21", y: "31", width: "743", height: "1052" },
+        { x: "10", y: "20", width: "754", height: "1063" },
+      ],
+    },
+    {
+      style: "double",
+      rectangleCount: 2,
+      expectedRectangles: [
+        { x: "10", y: "20", width: "754", height: "1063" },
+        { x: "21", y: "31", width: "732", height: "1041" },
+      ],
+    },
+    {
+      style: "three-dimensional",
+      rectangleCount: 1,
+      expectedRectangles: [
+        { x: "10", y: "20", width: "754", height: "1063" },
+      ],
+    },
+  ] as const)(
+    "rebuilds the $style border using physical landscape offsets",
+    ({ style, rectangleCount, expectedRectangles }) => {
+      const namespace = "http://www.w3.org/2000/svg";
+      const frame = document.createElementNS(namespace, "svg");
+      const defs = document.createElementNS(namespace, "defs");
+      const pattern = document.createElementNS(namespace, "pattern");
+      frame.setAttribute("data-document-frame", style);
+      frame.setAttribute("data-document-frame-insets", "10,20,30,40");
+
+      for (let index = 0; index < rectangleCount; index += 1) {
+        pattern.append(document.createElementNS(namespace, "rect"));
+      }
+      if (style === "three-dimensional") {
+        pattern.append(document.createElementNS(namespace, "path"));
+        pattern.append(document.createElementNS(namespace, "path"));
+      }
+      defs.append(pattern);
+      frame.append(defs);
+
+      prepareDocumentFrameForLandscape(frame);
+
+      const actualRectangles = Array.from(
+        pattern.querySelectorAll<SVGRectElement>(":scope > rect")
+      ).map(rectangle => ({
+        x: rectangle.getAttribute("x"),
+        y: rectangle.getAttribute("y"),
+        width: rectangle.getAttribute("width"),
+        height: rectangle.getAttribute("height"),
+      }));
+      expect(actualRectangles).toEqual(expectedRectangles);
+
+      if (style === "three-dimensional") {
+        const paths = pattern.querySelectorAll(":scope > path");
+        expect(paths[0]?.getAttribute("d")).toBe("M18 1075V28H756");
+        expect(paths[1]?.getAttribute("d")).toBe("M756 28V1075H18");
+      }
+    }
+  );
 
   it("omits the page border when the no-border option is selected", () => {
     const markup = renderToStaticMarkup(
