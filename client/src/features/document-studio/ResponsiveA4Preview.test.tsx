@@ -10,7 +10,10 @@ import DocumentFrameDecoration, {
 import {
   DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
 } from "@shared/features/platform-settings/platformDocumentSettings";
-import { A4_PREVIEW_PAGE_HEIGHT, A4_PREVIEW_WIDTH } from "./documentPageLayout";
+import {
+  A4_PREVIEW_PAGE_HEIGHT,
+  A4_PREVIEW_WIDTH,
+} from "./documentPageLayout";
 
 describe("ResponsiveA4Preview", () => {
   it.each([
