@@ -96,6 +96,9 @@ const PRINT_EDITOR_LAYOUT_PROPERTIES = [
   "width",
   "min-width",
   "max-width",
+  "inline-size",
+  "min-inline-size",
+  "max-inline-size",
   "padding-top",
   "padding-right",
   "padding-bottom",
@@ -201,23 +204,49 @@ function preserveEditorPrintTypography(
     }
   });
 
-  // Detached print clones can resolve the editor's box model differently
-  // from the live preview (notably RTL padding and fractional widths). Freeze
-  // the source editor's physical content box so identical text is not shifted
-  // horizontally even when its line wrapping remains unchanged.
-  const sourceEditor = source.querySelector<HTMLElement>(
-    ".document-page-aware-input"
+  // A detached page can resolve not only the ProseMirror node, but also
+  // its wrapper and paragraph content boxes differently from the live page.
+  // Freeze each block-level box in the editor chain so RTL text does not gain
+  // a constant horizontal offset even when its line wrapping is unchanged.
+  const layoutSelector = [
+    ".document-plain-editor",
+    ".document-page-aware-surface",
+    ".document-page-aware-input",
+    ".document-page-aware-input > *",
+  ].join(", ");
+  const sourceLayoutNodes = Array.from(
+    source.querySelectorAll<HTMLElement>(layoutSelector)
   );
-  const cloneEditor = clone.querySelector<HTMLElement>(
-    ".document-page-aware-input"
+  const cloneLayoutNodes = Array.from(
+    clone.querySelectorAll<HTMLElement>(layoutSelector)
   );
-  if (sourceEditor && cloneEditor) {
-    const computed = window.getComputedStyle(sourceEditor);
+  if (sourceLayoutNodes.length !== cloneLayoutNodes.length) {
+    throw new Error("تعذر مطابقة صناديق تخطيط المحرر في نسخة الطباعة.");
+  }
+
+  sourceLayoutNodes.forEach((sourceNode, index) => {
+    const cloneNode = cloneLayoutNodes[index];
+    if (!cloneNode) {
+      throw new Error("تعذر مطابقة صندوق النص في نسخة الطباعة.");
+    }
+    const computed = window.getComputedStyle(sourceNode);
+    const isBlockLayout = [
+      "block",
+      "flow-root",
+      "flex",
+      "grid",
+      "list-item",
+      "table",
+      "table-row",
+      "table-cell",
+    ].includes(computed.display);
+    if (!isBlockLayout) return;
+
     for (const property of PRINT_EDITOR_LAYOUT_PROPERTIES) {
       const value = computed.getPropertyValue(property);
-      if (value) cloneEditor.style.setProperty(property, value, "important");
+      if (value) cloneNode.style.setProperty(property, value, "important");
     }
-  }
+  });
 }
 
 type EditorLineMetric = {
