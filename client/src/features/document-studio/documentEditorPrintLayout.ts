@@ -258,7 +258,10 @@ export function freezeDocumentEditorLineLayout(
       // range-based path below so their inline marks survive line freezing.
       if (sourceBlock.children.length === 0) {
         const sourceRect = sourceEditor.getBoundingClientRect();
-        const walker = document.createTreeWalker(sourceBlock, NodeFilter.SHOW_TEXT);
+        const walker = document.createTreeWalker(
+          sourceBlock,
+          NodeFilter.SHOW_TEXT
+        );
         const lineKeys: number[] = [];
         let textNode: Node | null;
         while ((textNode = walker.nextNode())) {
@@ -318,9 +321,10 @@ export function freezeDocumentEditorLineLayout(
       while ((node = walker.nextNode())) {
         if (!(node instanceof Text) || !node.nodeValue) continue;
         const value = node.nodeValue;
-        for (let offset = 0; offset < value.length;) {
+        for (let offset = 0; offset < value.length; ) {
           const codePoint = value.codePointAt(offset);
-          const length = codePoint !== undefined && codePoint > 0xffff ? 2 : 1;
+          const length =
+            codePoint !== undefined && codePoint > 0xffff ? 2 : 1;
           const range = document.createRange();
           range.setStart(node, offset);
           range.setEnd(node, offset + length);
