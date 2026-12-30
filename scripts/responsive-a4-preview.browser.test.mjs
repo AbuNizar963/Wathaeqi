@@ -56,6 +56,7 @@ async function geometry(page) {
       documentWidth: document.documentElement.scrollWidth,
       viewportWidth: window.innerWidth,
       previewWidth: preview.getBoundingClientRect().width,
+      previewBorderRadius: getComputedStyle(preview).borderRadius,
       paperWidth: bounds.width,
       paperHeight: bounds.height,
       nativeWidth: paper.offsetWidth,
@@ -84,6 +85,11 @@ try {
     assert.ok(
       fit.documentWidth <= fit.viewportWidth,
       "fit must not overflow document"
+    );
+    assert.equal(
+      fit.previewBorderRadius,
+      "0px",
+      "controlled A4 preview keeps square paper corners"
     );
     assert.ok(
       fit.paperWidth <= fit.clientWidth + 1,
