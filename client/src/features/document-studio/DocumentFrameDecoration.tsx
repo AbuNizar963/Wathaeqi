@@ -71,7 +71,7 @@ export function prepareDocumentFrameForLandscape(
   if (!pattern) return;
 
   const rectangles = Array.from(
-    pattern.querySelectorAll<SVGRectElement>(":scope > rect",)
+    pattern.querySelectorAll<SVGRectElement>(":scope > rect")
   );
   const setRect = (
     rect: SVGRectElement,
@@ -87,13 +87,13 @@ export function prepareDocumentFrameForLandscape(
   };
 
   if (style === "shadow" && rectangles.length >= 2) {
-    setRect(rectangles[0]!, x + 11, y + 11, width - 11, height - 11,);
-    setRect(rectangles[1]!, x, y, width, height,);
+    setRect(rectangles[0]!, x + 11, y + 11, width - 11, height - 11);
+    setRect(rectangles[1]!, x, y, width, height);
     return;
   }
   if (style === "double" && rectangles.length >= 2) {
     setRect(rectangles[0]!, x, y, width, height,);
-    setRect(rectangles[1]!, x + 11, y + 11, width - 22, height - 22,);
+    setRect(rectangles[1]!, x + 11, y + 11, width - 22, height - 22);
     return;
   }
   if (style === "three-dimensional" && rectangles.length >= 1) {
