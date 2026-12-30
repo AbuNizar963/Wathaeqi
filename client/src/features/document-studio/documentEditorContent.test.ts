@@ -130,7 +130,7 @@ describe("Document Studio safe content editing", () => {
     expect(preview?.props.children).toBe("<p>&amp;lt; &amp;amp;lt;</p>");
   });
 
-  it("passes plain paragraphs through the pagination editor without losing newlines", () => {
+  it("removes leading blank paragraphs before passing content to the pagination editor", () => {
     const { children, onChange } = editorChildren({
       type: "doc",
       content: [
@@ -141,8 +141,16 @@ describe("Document Studio safe content editing", () => {
     });
     const editor = paginatedEditor(children);
     expect(editor?.props.text).toBe("الأول\n\nالثالث");
+    expect(editor?.props.content).toEqual({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "الأول" }] },
+        { type: "paragraph" },
+        { type: "paragraph", content: [{ type: "text", text: "الثالث" }] },
+      ],
+    });
     expect(
-      updatePlainTextDocument(editor?.props.content ?? {}, "أول\nثان")
+      updatePlainTextDocument(editor?.props.content ?? {}, "أول\n\nثان")
     ).toEqual({
       type: "doc",
       content: [
