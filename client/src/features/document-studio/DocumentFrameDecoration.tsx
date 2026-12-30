@@ -249,12 +249,20 @@ export default function DocumentFrameDecoration({
 
   if (selectedStyle === "none") return null;
 
+  const safePageHeightPx =
+    Number.isFinite(pageHeightPx) && pageHeightPx > 0
+      ? pageHeightPx
+      : A4_FRAME_HEIGHT;
   const svgHeight =
-    Math.ceil(Math.max(A4_FRAME_HEIGHT, pageHeightPx) / A4_FRAME_HEIGHT) *
+    Math.ceil(Math.max(A4_FRAME_HEIGHT, safePageHeightPx) / A4_FRAME_HEIGHT) *
     A4_FRAME_HEIGHT;
   // Match Word: measure the border either from the paper edge or from the
   // text area. Text-relative placement keeps a positive gap before the text.
   const pageUnitsPerMm = A4_FRAME_WIDTH / 210;
+  const safeTextMargin = (value: number | undefined) =>
+    typeof value === "number" && Number.isFinite(value)
+      ? Math.max(0, value)
+      : 5;
   const fallbackOffsetMm = Number.isFinite(frameOffsetMm)
     ? Math.min(35, Math.max(0, frameOffsetMm))
     : 2;
@@ -262,7 +270,9 @@ export default function DocumentFrameDecoration({
     typeof value === "number" && Number.isFinite(value)
       ? Math.min(35, Math.max(0, value))
       : fallbackOffsetMm;
-  const strokeWidth = Math.max(0.9, Math.min(5, frameWidthPt * 1.333));
+  const safeFrameWidthPt =
+    Number.isFinite(frameWidthPt) && frameWidthPt > 0 ? frameWidthPt : 1;
+  const strokeWidth = Math.max(0.9, Math.min(5, safeFrameWidthPt * 1.333));
   const halfStroke = strokeWidth / 2;
   const insetFor = (textMarginMm: number, offsetMm: number) => {
     const offsetPx = offsetMm * pageUnitsPerMm;
@@ -275,10 +285,22 @@ export default function DocumentFrameDecoration({
     return Math.max(halfStroke, centerlineInset);
   };
   const insets = {
-    top: insetFor(pageMarginsMm.top, safeOffset(frameOffsetsMm?.top)),
-    right: insetFor(pageMarginsMm.right, safeOffset(frameOffsetsMm?.right)),
-    bottom: insetFor(pageMarginsMm.bottom, safeOffset(frameOffsetsMm?.bottom)),
-    left: insetFor(pageMarginsMm.left, safeOffset(frameOffsetsMm?.left)),
+    top: insetFor(
+      safeTextMargin(pageMarginsMm.top),
+      safeOffset(frameOffsetsMm?.top)
+    ),
+    right: insetFor(
+      safeTextMargin(pageMarginsMm.right),
+      safeOffset(frameOffsetsMm?.right)
+    ),
+    bottom: insetFor(
+      safeTextMargin(pageMarginsMm.bottom),
+      safeOffset(frameOffsetsMm?.bottom)
+    ),
+    left: insetFor(
+      safeTextMargin(pageMarginsMm.left),
+      safeOffset(frameOffsetsMm?.left)
+    ),
   };
   const style: CSSProperties = {
     position: "absolute",
