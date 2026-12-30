@@ -19,28 +19,19 @@ import {
 
 const ACCEPTANCE_CONTENT: Record<string, unknown> = {
   type: "doc",
-  content: Array.from({ length: 52 }, (_, index) => {
-    const bodyText =
-      index === 0
-        ? "اختبار واجهة استوديو الوثائق الفعلية"
-        : `LIVE_BODY_MARKER فقرة عربية رقم ${index + 1}: هذا نص تجريبي طويل للتحقق من التفاف الأسطر وتقسيم المحتوى بين صفحات PDF مع الاحتفاظ بالنص القابل للتحديد والبحث.`;
-    return {
-      type: "paragraph",
-      attrs: index === 0 ? { blockType: "heading", textAlign: "center" } : {},
-      content:
-        index === 1
-          ? [
-              { type: "text", text: bodyText.slice(0, 42) },
-              {
-                type: "text",
-                text: bodyText.slice(42, 72),
-                marks: [{ type: "bold" }],
-              },
-              { type: "text", text: bodyText.slice(72) },
-            ]
-          : [{ type: "text", text: bodyText }],
-    };
-  }),
+  content: Array.from({ length: 52 }, (_, index) => ({
+    type: "paragraph",
+    attrs: index === 0 ? { blockType: "heading", textAlign: "center" } : {},
+    content: [
+      {
+        type: "text",
+        text:
+          index === 0
+            ? "اختبار واجهة استوديو الوثائق الفعلية"
+            : `LIVE_BODY_MARKER فقرة عربية رقم ${index + 1}: هذا نص تجريبي طويل للتحقق من التفاف الأسطر وتقسيم المحتوى بين صفحات PDF مع الاحتفاظ بالنص القابل للتحديد والبحث.`,
+      },
+    ],
+  })),
 };
 
 export default function DocumentStudioPrintHarness() {
