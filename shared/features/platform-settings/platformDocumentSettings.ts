@@ -124,6 +124,10 @@ export const DEFAULT_PLATFORM_DOCUMENT_SETTINGS = {
   framePosition: "text" as const,
   /** Distance in millimeters from the selected reference. */
   frameOffsetMm: 2,
+  frameOffsetTopMm: 2,
+  frameOffsetRightMm: 2,
+  frameOffsetBottomMm: 2,
+  frameOffsetLeftMm: 2,
   frameColor: "#000000",
   frameWidthPt: 1,
   documentFontFamily: "Cairo" as const,
@@ -178,6 +182,10 @@ export type PlatformDocumentSettings = {
   frameStyle: DocumentFrameStyle;
   framePosition: "edge" | "text";
   frameOffsetMm: number;
+  frameOffsetTopMm: number;
+  frameOffsetRightMm: number;
+  frameOffsetBottomMm: number;
+  frameOffsetLeftMm: number;
   frameColor: string;
   frameWidthPt: number;
   documentFontFamily: DocumentFontFamily;
