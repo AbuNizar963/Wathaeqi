@@ -41,9 +41,7 @@ export type DocumentTypographySettings = {
   documentFontFamily: DocumentFontFamily;
   documentFontSizePt: number;
   documentFontWeight: DocumentFontWeight;
-  /**
-   * Optional per-document override; absent values inherit platform defaults.
-   */
+  /** Optional per-document override; absent values inherit platform defaults. */
   documentLineSpacing?: DocumentLineSpacing;
   documentFontColor: string;
   recipientFontFamily: DocumentFontFamily;
