@@ -91,13 +91,7 @@ export function isDocumentFormDirty(
   saved: SavedDocument,
   form: DocumentForm
 ): boolean {
-  const date = new Date(saved.documentDate);
-  const savedDate =
-    saved.documentDate.length > 0 && !saved.documentDate.trim()
-      ? " "
-      : Number.isFinite(date.getTime())
-        ? date.toISOString().slice(0, 10)
-        : "";
+  const savedDate = restoreDocumentDateInputValue(saved.documentDate);
   return (
     saved.title !== form.title ||
     saved.category !== form.category ||
