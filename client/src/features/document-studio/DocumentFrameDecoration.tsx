@@ -71,7 +71,7 @@ export function prepareDocumentFrameForLandscape(
   if (!pattern) return;
 
   const rectangles = Array.from(
-    pattern.querySelectorAll<SVGRectElement>(":scope > rect")
+    pattern.querySelectorAll<SVGRectElement>(":scope > rect",)
   );
   const setRect = (
     rect: SVGRectElement,
@@ -87,13 +87,13 @@ export function prepareDocumentFrameForLandscape(
   };
 
   if (style === "shadow" && rectangles.length >= 2) {
-    setRect(rectangles[0]!, x + 11, y + 11, width - 11, height - 11);
-    setRect(rectangles[1]!, x, y, width, height);
+    setRect(rectangles[0]!, x + 11, y + 11, width - 11, height - 11,);
+    setRect(rectangles[1]!, x, y, width, height,);
     return;
   }
   if (style === "double" && rectangles.length >= 2) {
-    setRect(rectangles[0]!, x, y, width, height);
-    setRect(rectangles[1]!, x + 11, y + 11, width - 22, height - 22);
+    setRect(rectangles[0]!, x, y, width, height,);
+    setRect(rectangles[1]!, x + 11, y + 11, width - 22, height - 22,);
     return;
   }
   if (style === "three-dimensional" && rectangles.length >= 1) {
@@ -102,13 +102,13 @@ export function prepareDocumentFrameForLandscape(
     if (paths[0]) {
       paths[0].setAttribute(
         "d",
-        `M${x + 8} ${y + height - 8}V${y + 8}H${x + width - 8}`
+        `M${x + 8} ${y + height - 8}V${y + 8}H${x + width - 8}`,
       );
     }
     if (paths[1]) {
       paths[1].setAttribute(
         "d",
-        `M${x + width - 8} ${y + 8}V${y + height - 8}H${x + 8}`
+        `M${x + width - 8} ${y + 8}V${y + height - 8}H${x + 8}`,
       );
     }
     return;
