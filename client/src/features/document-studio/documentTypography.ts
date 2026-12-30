@@ -18,11 +18,12 @@ function validateLineSpacing(lineSpacing: number): void {
 }
 
 /**
- * One document rhythm: each line owns its unitless line-height, and the same
- * setting also controls the visible gap between separate semantic paragraphs.
- * A deliberate empty paragraph still contributes one complete line box.
- * Wrapping and explicit newlines use the same rhythm.
- * This intentionally does not apply to the letterhead above the divider.
+ * The shared document rhythm. The custom property is deliberately defined
+ * here, rather than independently by the editor, so every descendant and
+ * print clone inherits the same paragraph gap as the line-height.
+ *
+ * This style is used only below the letterhead divider; the letterhead keeps
+ * its own typography and is intentionally independent of document spacing.
  */
 export function documentLineBoxStyle(lineSpacing: number) {
   validateLineSpacing(lineSpacing);
@@ -31,6 +32,7 @@ export function documentLineBoxStyle(lineSpacing: number) {
     margin: 0,
     whiteSpace: "pre-wrap" as const,
     overflowWrap: "anywhere" as const,
+    "--document-paragraph-gap": `${Number((lineSpacing - 1).toFixed(4))}em`,
   };
 }
 
