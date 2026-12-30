@@ -326,6 +326,6 @@ export function freezeDocumentEditorLineLayout(
         fragment.append(lineElement);
       });
       if (fragment.childNodes.length > 0) cloneBlock.replaceChildren(fragment);
-    });;
+    });
   });
 }
