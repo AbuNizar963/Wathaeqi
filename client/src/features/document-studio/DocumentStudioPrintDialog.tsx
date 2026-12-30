@@ -261,8 +261,7 @@ function preserveEditorPrintTypography(
         ? sourcePageRect.width / source.offsetWidth
         : 1;
     const measuredBorderBoxWidth =
-      sourceNode.getBoundingClientRect().width /
-      Math.max(0.01, pageScaleX);
+      sourceNode.getBoundingClientRect().width / Math.max(0.01, pageScaleX);
     if (
       Number.isFinite(measuredBorderBoxWidth) &&
       measuredBorderBoxWidth > 0
