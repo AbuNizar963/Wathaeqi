@@ -2004,8 +2004,8 @@ export default function DocumentStudioPage() {
                           id="document-date-hint"
                           className="document-edit-helper text-xs text-muted-foreground"
                         >
-                          {"يمكنك كتابة / /2026 لترك اليوم والشهر فارغين "}
-                          {"وتعبئتهما لاحقًا بالقلم، أو اترك الحقل فارغًا لإخفاء التاريخ."}
+                          يمكنك كتابة / /2026 لترك اليوم والشهر فارغين وتعبئتهما
+                          لاحقًا بالقلم، أو اترك الحقل فارغًا لإخفاء التاريخ.
                         </p>
                       </div>
                     </div>
