@@ -94,7 +94,9 @@ describe("ResponsiveA4Preview", () => {
     {
       style: "box",
       rectangles: 1,
-      expected: [{ x: "10", y: "20", width: "754", height: "1063" }],
+      expected: [
+        { x: "10", y: "20", width: "754", height: "1063" },
+      ],
     },
     {
       style: "shadow",
@@ -115,7 +117,9 @@ describe("ResponsiveA4Preview", () => {
     {
       style: "three-dimensional",
       rectangles: 1,
-      expected: [{ x: "10", y: "20", width: "754", height: "1063" }],
+      expected: [
+        { x: "10", y: "20", width: "754", height: "1063" },
+      ],
     },
   ] as const)(
     "rebuilds the $style border from physical landscape-side offsets",
