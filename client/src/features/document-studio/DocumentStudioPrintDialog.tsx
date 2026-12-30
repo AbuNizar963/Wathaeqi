@@ -275,6 +275,7 @@ type EditorLineMetric = {
   textAlign: string;
   textIndent: string;
   direction: string;
+  sample: string;
 };
 
 /** Measure visible characters and horizontal bounds on each rendered line. */
@@ -316,6 +317,7 @@ function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
           const metric = lines.get(key);
           if (metric) {
             metric.characters += 1;
+            metric.sample += character;
             metric.left = Math.min(metric.left, left);
             metric.right = Math.max(metric.right, right);
           } else {
@@ -326,6 +328,7 @@ function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
               textAlign: blockStyle?.textAlign ?? "none",
               textIndent: blockStyle?.textIndent ?? "none",
               direction: blockStyle?.direction ?? "none",
+              sample: character,
             });
           }
         }
