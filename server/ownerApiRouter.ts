@@ -334,6 +334,8 @@ const ownerPlatformDocumentSettingsRouter = router({
         frameStyle: z.custom<DocumentFrameStyle>(isDocumentFrameStyle, {
           message: "صيغة إطار الوثيقة غير صالحة",
         }),
+        framePosition: z.enum(["edge", "text"]),
+        frameOffsetMm: z.number().min(0).max(MAX_PAGE_MARGIN_MM),
         frameColor: z.string().regex(HEX_COLOR_PATTERN),
         frameWidthPt: z
           .number()
