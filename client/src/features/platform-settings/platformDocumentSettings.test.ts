@@ -77,6 +77,8 @@ describe("document settings for export", () => {
     { framePosition: "unknown" as never },
     { frameOffsetMm: -0.5 },
     { frameOffsetMm: 36 },
+    { frameOffsetTopMm: -0.5 },
+    { frameOffsetRightMm: 36 },
     { headerLogoSize: 59 },
     { headerLogoSize: 241 },
     { documentDateFormat: "yyyy/MM/dd HH:mm" as never },
@@ -137,15 +139,31 @@ describe("platform document settings UI normalization", () => {
       normalizePlatformDocumentSettings({
         framePosition: "edge",
         frameOffsetMm: 8.5,
+        frameOffsetTopMm: 1.5,
+        frameOffsetRightMm: 4,
+        frameOffsetBottomMm: 6.5,
+        frameOffsetLeftMm: 9,
       })
-    ).toMatchObject({ framePosition: "edge", frameOffsetMm: 8.5 });
+    ).toMatchObject({
+      framePosition: "edge",
+      frameOffsetMm: 8.5,
+      frameOffsetTopMm: 1.5,
+      frameOffsetRightMm: 4,
+      frameOffsetBottomMm: 6.5,
+      frameOffsetLeftMm: 9,
+    });
 
     expect(
       normalizePlatformDocumentSettings({
         framePosition: "invalid" as never,
         frameOffsetMm: 99,
+        frameOffsetTopMm: 99,
       })
-    ).toMatchObject({ framePosition: "text", frameOffsetMm: 35 });
+    ).toMatchObject({
+      framePosition: "text",
+      frameOffsetMm: 35,
+      frameOffsetTopMm: 35,
+    });
   });
 
   it("uses defaults for malformed fields and preserves valid false and zero", () => {
