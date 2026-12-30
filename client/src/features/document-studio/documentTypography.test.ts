@@ -26,6 +26,9 @@ describe("document typography physical sizing", () => {
         ...documentLineBoxStyle(spacing),
         marginBlockEnd: `${Number((spacing - 1).toFixed(4))}em`,
       });
+      expect(documentParagraphStyle(spacing, 1.18).marginBlockEnd).toBe(
+        `${Number(((spacing - 1) / 1.18).toFixed(4))}em`
+      );
     }
   );
 
@@ -34,6 +37,12 @@ describe("document typography physical sizing", () => {
     value => {
       expect(() => documentLineBoxStyle(value)).toThrow(RangeError);
     }
+  );
+
+  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])(
+    "rejects invalid paragraph font-size scale %s",
+    value =>
+      expect(() => documentParagraphStyle(1.15, value)).toThrow(RangeError)
   );
 
   it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])(

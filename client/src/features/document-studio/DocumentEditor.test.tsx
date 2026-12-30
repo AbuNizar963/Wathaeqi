@@ -173,8 +173,9 @@ describe("DocumentEditor", () => {
           `line-height:${spacing};margin:0;white-space:pre-wrap;overflow-wrap:anywhere`
         );
         if (/^<(?:p|h2)\b/.test(tag)) {
+          const fontSizeScale = tag.startsWith("<h2") ? 1.18 : 1;
           expect(tag).toContain(
-            `margin-block-end:${Number((spacing - 1).toFixed(4))}em`
+            `margin-block-end:${Number(((spacing - 1) / fontSizeScale).toFixed(4))}em`
           );
         }
       }
