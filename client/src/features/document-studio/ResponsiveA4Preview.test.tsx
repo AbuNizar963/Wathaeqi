@@ -93,17 +93,27 @@ describe("ResponsiveA4Preview", () => {
   it.each(["box", "shadow", "double", "three-dimensional"] as const)(
     "rebuilds the %s border using physical landscape offsets",
     style => {
-      const createElement = (tagName: string) => {
+      type FakeSvgElement = {
+        tagName: string;
+        children: FakeSvgElement[];
+        getAttribute: (name: string) => string | null;
+        setAttribute: (name: string, value: string) => void;
+        append: (child: FakeSvgElement) => void;
+        querySelector: (selector: string) => FakeSvgElement | null;
+        querySelectorAll: (selector: string) => FakeSvgElement[];
+      };
+      const createElement = (tagName: string): FakeSvgElement => {
         const attributes = new Map<string, string>();
-        const children: ReturnType<typeof createElement>[] = [];
+        const children: FakeSvgElement[] = [];
         return {
           tagName,
           children,
           getAttribute: (name: string) => attributes.get(name) ?? null,
           setAttribute: (name: string, value: string) =>
             attributes.set(name, value),
-          append: (child: ReturnType<typeof createElement>) =>
-            children.push(child),
+          append: (child: FakeSvgElement) => {
+            children.push(child);
+          },
           querySelector: (selector: string) =>
             selector === "defs pattern" ? pattern : null,
           querySelectorAll: (selector: string) =>
