@@ -405,22 +405,10 @@ export default function ResponsiveA4Preview({
               framePosition={settings?.framePosition ?? "text"}
               frameOffsetMm={settings?.frameOffsetMm ?? 2}
               frameOffsetsMm={{
-                top:
-                  settings?.frameOffsetTopMm ??
-                  settings?.frameOffsetMm ??
-                  2,
-                right:
-                  settings?.frameOffsetRightMm ??
-                  settings?.frameOffsetMm ??
-                  2,
-                bottom:
-                  settings?.frameOffsetBottomMm ??
-                  settings?.frameOffsetMm ??
-                  2,
-                left:
-                  settings?.frameOffsetLeftMm ??
-                  settings?.frameOffsetMm ??
-                  2,
+                top: settings?.frameOffsetTopMm ?? settings?.frameOffsetMm ?? 2,
+                right: settings?.frameOffsetRightMm ?? settings?.frameOffsetMm ?? 2,
+                bottom: settings?.frameOffsetBottomMm ?? settings?.frameOffsetMm ?? 2,
+                left: settings?.frameOffsetLeftMm ?? settings?.frameOffsetMm ?? 2,
               }}
             />
             {children}
