@@ -1961,7 +1961,7 @@ export default function DocumentStudioPage() {
                             onChange={event =>
                               setDocumentDate(event.target.value)
                             }
-                            placeholder="مثال: 2026/11/24 (اختياري)"
+                            placeholder="  /  /2026 أو 2026/11/24 (اختياري)"
                             disabled={!canEditDocument}
                             className="pe-12"
                             aria-label="التاريخ الاختياري"
@@ -2004,7 +2004,7 @@ export default function DocumentStudioPage() {
                           id="document-date-hint"
                           className="document-edit-helper text-xs text-muted-foreground"
                         >
-                          اتركه فارغًا لإخفاء التاريخ.
+                          يمكنك كتابة  /  /2026 لترك اليوم والشهر فارغين وتعبئتهما لاحقًا بالقلم، أو اترك الحقل فارغًا لإخفاء التاريخ.
                         </p>
                       </div>
                     </div>
