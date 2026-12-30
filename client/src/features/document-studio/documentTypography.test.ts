@@ -21,6 +21,7 @@ describe("document typography physical sizing", () => {
         margin: 0,
         whiteSpace: "pre-wrap",
         overflowWrap: "anywhere",
+        "--document-paragraph-gap": `${Number((spacing - 1).toFixed(4))}em`,
       });
       expect(documentParagraphStyle(spacing)).toMatchObject({
         ...documentLineBoxStyle(spacing),
