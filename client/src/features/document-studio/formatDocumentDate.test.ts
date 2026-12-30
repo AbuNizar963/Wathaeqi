@@ -35,6 +35,8 @@ describe("formatDocumentDate", () => {
   it("preserves handwritten partial dates and their exact spacing", () => {
     expect(formatDocumentDate("  /         /2026")).toBe("  /         /2026");
     expect(formatDocumentDate("/ /2026")).toBe("/ /2026");
+    expect(formatDocumentDate("  /  /٢٠٢٦")).toBe("  /  /٢٠٢٦");
+    expect(formatDocumentDate("  /  /۲۰۲۶")).toBe("  /  /۲۰۲۶");
   });
 
   it("returns an invalid input unchanged", () => {

@@ -60,6 +60,8 @@ describe("document metadata whitespace persistence", () => {
       "  /         /2026"
     );
     expect(restoreDocumentDateInputValue("  /  /2026")).toBe("  /  /2026");
+    expect(restoreDocumentDateInputValue("  /  /٢٠٢٦")).toBe("  /  /٢٠٢٦");
+    expect(restoreDocumentDateInputValue("  /  /۲۰۲۶")).toBe("  /  /۲۰۲۶");
     expect(restoreDocumentDateInputValue("2026-11-23T12:00:00.000Z")).toBe(
       "2026-11-23"
     );
@@ -110,6 +112,8 @@ describe("document editor safety", () => {
   it("keeps the native date picker empty for an intentionally partial date", () => {
     expect(documentDatePickerValue("/ /2026")).toBe("");
     expect(documentDatePickerValue("  /  /2026")).toBe("");
+    expect(documentDatePickerValue("  /  /٢٠٢٦")).toBe("");
+    expect(documentDatePickerValue("  /  /۲۰۲۶")).toBe("");
     expect(documentDatePickerValue("2026-11-23")).toBe("2026-11-23");
     expect(documentDatePickerValue("23/11/2026")).toBe("2026-11-23");
     expect(documentDatePickerValue("invalid")).toBe("");
@@ -120,8 +124,11 @@ describe("document editor safety", () => {
     expect(parseDocumentDate("2026/11/23")).toBe("2026-11-23T12:00:00.000Z");
     expect(parseDocumentDate("23/11/2026")).toBe("2026-11-23T12:00:00.000Z");
     expect(parseDocumentDate("٢٣/١١/٢٠٢٦")).toBe("2026-11-23T12:00:00.000Z");
+    expect(parseDocumentDate("۲۳/۱۱/۲۰۲۶")).toBe("2026-11-23T12:00:00.000Z");
     expect(parseDocumentDate("/ /2026")).toBe("/ /2026");
     expect(parseDocumentDate("  /         /2026 ")).toBe("  /         /2026 ");
+    expect(parseDocumentDate("  /         /٢٠٢٦ ")).toBe("  /         /٢٠٢٦ ");
+    expect(parseDocumentDate("  /         /۲۰۲۶ ")).toBe("  /         /۲۰۲۶ ");
     expect(parseDocumentDate("  /  /2026 ")).toBe("  /  /2026 ");
     expect(parseDocumentDate("")).toBeNull();
     expect(parseDocumentDate("2026-02-30")).toBeNull();

@@ -17,6 +17,8 @@ type DocumentForm = Pick<
 
 type SavedDocument = Pick<OfficialDocument, keyof DocumentForm>;
 
+const PARTIAL_DOCUMENT_DATE_PATTERN = /^\s*\/\s*\/\s*[0-9٠-٩۰-۹]{4}\s*$/u;
+
 /**
  * A whitespace-only document number is an intentional handwritten placeholder.
  * Keep normal values trimmed as before, while preserving the explicit marker.
@@ -51,7 +53,7 @@ export function restoreDocumentNumberInputValue(value: string): string {
  */
 export function restoreDocumentDateInputValue(value: string): string {
   if (value.length > 0 && !value.trim()) return " ";
-  if (/^\s*\/\s*\/\s*\d{4}\s*$/u.test(value)) return value;
+  if (PARTIAL_DOCUMENT_DATE_PATTERN.test(value)) return value;
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return "";
   return date.toISOString().slice(0, 10);
@@ -66,7 +68,7 @@ export function documentDatePickerValue(value: string): string {
 }
 
 export function parseDocumentDate(value: string): string | null {
-  if (/^\s*\/\s*\/\s*\d{4}\s*$/u.test(value)) return value;
+  if (PARTIAL_DOCUMENT_DATE_PATTERN.test(value)) return value;
   const normalized = value
     .trim()
     .replace(/[٠-٩]/gu, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
