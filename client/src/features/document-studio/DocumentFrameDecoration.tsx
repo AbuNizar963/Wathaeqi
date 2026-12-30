@@ -29,6 +29,7 @@ function PageBorder({
   insets: { top: number; right: number; bottom: number; left: number };
 }) {
   const pageWidth = A4_FRAME_WIDTH;
+  const pageHeight = A4_FRAME_HEIGHT;
   const x = insets.left;
   const y = insets.top;
   const width = Math.max(1, pageWidth - insets.left - insets.right);
@@ -95,9 +96,9 @@ function PageBorder({
       <>
         <rect
           x={x}
-      y={y}
-      width={width}
-      height={height}
+          y={y}
+          width={width}
+          height={height}
           fill="none"
           stroke={color}
           strokeWidth={strokeWidth}
