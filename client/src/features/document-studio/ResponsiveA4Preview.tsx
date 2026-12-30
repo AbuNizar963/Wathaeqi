@@ -282,6 +282,7 @@ export default function ResponsiveA4Preview({
     viewportRef.current?.scrollTo({ left: 0, top: 0 });
   };
   const pagePadding = getDocumentPagePaddingMm(settings);
+  const legacyFrameOffset = settings?.frameOffsetMm ?? 2;
   return (
     <div
       ref={previewRef}
@@ -405,10 +406,10 @@ export default function ResponsiveA4Preview({
               framePosition={settings?.framePosition ?? "text"}
               frameOffsetMm={settings?.frameOffsetMm ?? 2}
               frameOffsetsMm={{
-                top: settings?.frameOffsetTopMm ?? settings?.frameOffsetMm ?? 2,
-                right: settings?.frameOffsetRightMm ?? settings?.frameOffsetMm ?? 2,
-                bottom: settings?.frameOffsetBottomMm ?? settings?.frameOffsetMm ?? 2,
-                left: settings?.frameOffsetLeftMm ?? settings?.frameOffsetMm ?? 2,
+                top: settings?.frameOffsetTopMm ?? legacyFrameOffset,
+                right: settings?.frameOffsetRightMm ?? legacyFrameOffset,
+                bottom: settings?.frameOffsetBottomMm ?? legacyFrameOffset,
+                left: settings?.frameOffsetLeftMm ?? legacyFrameOffset,
               }}
             />
             {children}
