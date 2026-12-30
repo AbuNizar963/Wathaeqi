@@ -247,23 +247,37 @@ function preserveEditorPrintTypography(
       if (value) cloneNode.style.setProperty(property, value, "important");
     }
 
-    // Preserve fractional content-box geometry from the scaled live A4 page.
-    // Computed CSS widths can round differently when the detached clone is
-    // laid out at 1:1, which changes justified Arabic line endpoints.
-    if (computed.boxSizing === "border-box") {
-      const pageTransform = new DOMMatrixReadOnly(
-        window.getComputedStyle(source).transform
+    // Freeze the measured border-box width for every block in the editor
+    // chain. Restricting this to existing border-box elements leaves auto-sized
+    // content-box paragraphs vulnerable to different shrink/available-width
+    // resolution in the detached print host (notably in RTL layouts).
+    //
+    // Derive the effective page scale from its rendered/layout width ratio.
+    // This includes ancestor transforms and fractional preview zoom, unlike
+    // reading only the page element's own transform matrix.
+    const sourcePageRect = source.getBoundingClientRect();
+    const pageScaleX =
+      source.offsetWidth > 0
+        ? sourcePageRect.width / source.offsetWidth
+        : 1;
+    const measuredBorderBoxWidth =
+      sourceNode.getBoundingClientRect().width /
+      Math.max(0.01, pageScaleX);
+    if (
+      Number.isFinite(measuredBorderBoxWidth) &&
+      measuredBorderBoxWidth > 0
+    ) {
+      cloneNode.style.setProperty("box-sizing", "border-box", "important");
+      cloneNode.style.setProperty(
+        "width",
+        `${measuredBorderBoxWidth}px`,
+        "important"
       );
-      const scaleX = Math.max(0.01, Math.abs(pageTransform.a) || 1);
-      const measuredWidth = sourceNode.getBoundingClientRect().width / scaleX;
-      if (Number.isFinite(measuredWidth) && measuredWidth > 0) {
-        cloneNode.style.setProperty("width", `${measuredWidth}px`, "important");
-        cloneNode.style.setProperty(
-          "inline-size",
-          `${measuredWidth}px`,
-          "important"
-        );
-      }
+      cloneNode.style.setProperty(
+        "inline-size",
+        `${measuredBorderBoxWidth}px`,
+        "important"
+      );
     }
   });
 }
