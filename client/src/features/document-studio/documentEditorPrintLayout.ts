@@ -250,7 +250,7 @@ export function freezeDocumentEditorLineLayout(
 
     sourceBlocks.forEach((sourceBlock, blockIndex) => {
       const cloneBlock = cloneBlocks[blockIndex];
-      if (!cloneBlock || sourceBlock.children.length > 0) return;
+      if (!cloneBlock) return;
       const text = sourceBlock.textContent ?? "";
       if (!text || cloneBlock.textContent !== text) return;
 
@@ -259,58 +259,73 @@ export function freezeDocumentEditorLineLayout(
         sourceBlock,
         NodeFilter.SHOW_TEXT
       );
-      const lineKeys: number[] = [];
+      type CharacterPosition = {
+        node: Text;
+        start: number;
+        end: number;
+        line: number;
+      };
+      const positions: CharacterPosition[] = [];
       let node: Node | null;
       while ((node = walker.nextNode())) {
-        const value = node.nodeValue ?? "";
-        for (let offset = 0; offset < value.length; offset += 1) {
+        if (!(node instanceof Text) || !node.nodeValue) continue;
+        const value = node.nodeValue;
+        for (let offset = 0; offset < value.length;) {
+          const codePoint = value.codePointAt(offset);
+          const length = codePoint !== undefined && codePoint > 0xffff ? 2 : 1;
           const range = document.createRange();
           range.setStart(node, offset);
-          range.setEnd(node, offset + 1);
+          range.setEnd(node, offset + length);
           const rect = range.getBoundingClientRect();
-          lineKeys.push(Math.round((rect.top - sourceRect.top) * 2) / 2);
+          if (rect.height > 0) {
+            positions.push({
+              node,
+              start: offset,
+              end: offset + length,
+              line: Math.round((rect.top - sourceRect.top) * 2) / 2,
+            });
+          }
           range.detach();
+          offset += length;
         }
       }
-      if (lineKeys.length !== text.length) return;
+      if (positions.length === 0) return;
+
+      const visualLines: CharacterPosition[][] = [];
+      positions.forEach(position => {
+        const currentLine = visualLines[visualLines.length - 1];
+        if (!currentLine || currentLine[0]?.line !== position.line) {
+          visualLines.push([position]);
+        } else {
+          currentLine.push(position);
+        }
+      });
 
       const sourceStyle = window.getComputedStyle(sourceBlock);
       const isJustified = sourceStyle.textAlign === "justify";
-      const lines: string[] = [];
-      let chunk = "";
-      for (let index = 0; index < text.length; index += 1) {
-        if (index > 0 && lineKeys[index] !== lineKeys[index - 1]) {
-          // Whitespace at a visual line boundary is collapsed by normal HTML
-          // layout. Remove it from the frozen line so a detached block does
-          // not measure or justify a boundary space differently.
-          lines.push(chunk.trim());
-          chunk = "";
-        }
-        chunk += text[index];
-      }
-      if (chunk) lines.push(chunk.trim());
-
       const fragment = document.createDocumentFragment();
-      lines.forEach((line, lineIndex) => {
+      visualLines.forEach((line, lineIndex) => {
+        const first = line[0];
+        const last = line[line.length - 1];
+        if (!first || !last) return;
+        const range = document.createRange();
+        range.setStart(first.node, first.start);
+        range.setEnd(last.node, last.end);
         const lineElement = document.createElement("span");
         lineElement.style.display = "block";
-        lineElement.textContent = line;
-        // text-indent belongs to the first visual line of the original
-        // paragraph. Once each frozen line becomes its own block, allowing
-        // the paragraph indent to cascade would shift every line in the print
-        // clone by the same amount (including RTL lines with unchanged wraps).
+        // cloneContents preserves inline marks, links, language spans and
+        // nested formatting while splitting only at the source's visual lines.
+        lineElement.append(range.cloneContents());
+        range.detach();
         lineElement.style.textIndent =
           lineIndex === 0 ? sourceStyle.textIndent : "0";
-        if (isJustified && lineIndex < lines.length - 1) {
-          // A forced <br> makes a wrapped line behave like a paragraph's last
-          // line in some browsers. Give each frozen non-final line its own
-          // block and explicitly justify it to preserve the source geometry.
+        if (isJustified && lineIndex < visualLines.length - 1) {
           lineElement.style.textAlign = "justify";
           lineElement.style.textAlignLast = "justify";
         }
         fragment.append(lineElement);
       });
-      cloneBlock.replaceChildren(fragment);
-    });
+      if (fragment.childNodes.length > 0) cloneBlock.replaceChildren(fragment);
+    });;
   });
 }
