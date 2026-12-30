@@ -377,13 +377,37 @@ function getEditorPrintGeometry(page: HTMLElement) {
   if (!editor) return null;
   const rect = editor.getBoundingClientRect();
   const style = window.getComputedStyle(editor);
+  const pageStyle = window.getComputedStyle(page);
+  const pageTransform = new DOMMatrixReadOnly(pageStyle.transform);
+  const scaleX = Math.max(0.01, Math.abs(pageTransform.a) || 1);
+  const paragraphs = Array.from(editor.querySelectorAll<HTMLElement>("p"))
+    .slice(-3)
+    .map(paragraph => {
+      const paragraphRect = paragraph.getBoundingClientRect();
+      const paragraphStyle = window.getComputedStyle(paragraph);
+      return {
+        left: (paragraphRect.left - rect.left) / scaleX,
+        right: (paragraphRect.right - rect.left) / scaleX,
+        width: paragraphRect.width / scaleX,
+        marginLeft: paragraphStyle.marginLeft,
+        marginRight: paragraphStyle.marginRight,
+        paddingLeft: paragraphStyle.paddingLeft,
+        paddingRight: paragraphStyle.paddingRight,
+        textAlign: paragraphStyle.textAlign,
+        textIndent: paragraphStyle.textIndent,
+      };
+    });
   return {
     left: rect.left,
     width: rect.width,
+    normalizedWidth: rect.width / scaleX,
+    scaleX,
+    pageTransform: pageStyle.transform,
     paddingLeft: style.paddingLeft,
     paddingRight: style.paddingRight,
     marginLeft: style.marginLeft,
     marginRight: style.marginRight,
+    paragraphs,
   };
 }
 
