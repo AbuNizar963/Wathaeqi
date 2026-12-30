@@ -105,6 +105,10 @@ const SETTINGS_DATA_KEYS = [
   "frameStyle",
   "framePosition",
   "frameOffsetMm",
+  "frameOffsetTopMm",
+  "frameOffsetRightMm",
+  "frameOffsetBottomMm",
+  "frameOffsetLeftMm",
   "frameColor",
   "frameWidthPt",
   "headerAlignment",
@@ -276,6 +280,30 @@ function mapPlatformDocumentSettings(
       0,
       35,
       DEFAULT_PLATFORM_DOCUMENT_SETTINGS.frameOffsetMm
+    ),
+    frameOffsetTopMm: boundedNumber(
+      row.frameOffsetTopMm,
+      0,
+      MAX_PAGE_MARGIN_MM,
+      boundedNumber(row.frameOffsetMm, 0, MAX_PAGE_MARGIN_MM, DEFAULT_PLATFORM_DOCUMENT_SETTINGS.frameOffsetTopMm)
+    ),
+    frameOffsetRightMm: boundedNumber(
+      row.frameOffsetRightMm,
+      0,
+      MAX_PAGE_MARGIN_MM,
+      boundedNumber(row.frameOffsetMm, 0, MAX_PAGE_MARGIN_MM, DEFAULT_PLATFORM_DOCUMENT_SETTINGS.frameOffsetRightMm)
+    ),
+    frameOffsetBottomMm: boundedNumber(
+      row.frameOffsetBottomMm,
+      0,
+      MAX_PAGE_MARGIN_MM,
+      boundedNumber(row.frameOffsetMm, 0, MAX_PAGE_MARGIN_MM, DEFAULT_PLATFORM_DOCUMENT_SETTINGS.frameOffsetBottomMm)
+    ),
+    frameOffsetLeftMm: boundedNumber(
+      row.frameOffsetLeftMm,
+      0,
+      MAX_PAGE_MARGIN_MM,
+      boundedNumber(row.frameOffsetMm, 0, MAX_PAGE_MARGIN_MM, DEFAULT_PLATFORM_DOCUMENT_SETTINGS.frameOffsetLeftMm)
     ),
     frameColor:
       typeof row.frameColor === "string" &&
