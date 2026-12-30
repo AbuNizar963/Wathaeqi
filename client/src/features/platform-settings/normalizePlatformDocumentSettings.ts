@@ -31,6 +31,10 @@ function safeNumber(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
+function safeFrameOffset(value: unknown, fallback: number): number {
+  return Math.min(35, Math.max(0, safeNumber(value, fallback)));
+}
+
 function safeBoolean(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
 }
@@ -241,21 +245,21 @@ export function normalizePlatformDocumentSettings(
       35,
       Math.max(0, safeNumber(source.frameOffsetMm, defaults.frameOffsetMm))
     ),
-    frameOffsetTopMm: Math.min(
-      35,
-      Math.max(0, safeNumber(source.frameOffsetTopMm, safeNumber(source.frameOffsetMm, defaults.frameOffsetTopMm)))
+    frameOffsetTopMm: safeFrameOffset(
+      source.frameOffsetTopMm,
+      safeNumber(source.frameOffsetMm, defaults.frameOffsetTopMm)
     ),
-    frameOffsetRightMm: Math.min(
-      35,
-      Math.max(0, safeNumber(source.frameOffsetRightMm, safeNumber(source.frameOffsetMm, defaults.frameOffsetRightMm)))
+    frameOffsetRightMm: safeFrameOffset(
+      source.frameOffsetRightMm,
+      safeNumber(source.frameOffsetMm, defaults.frameOffsetRightMm)
     ),
-    frameOffsetBottomMm: Math.min(
-      35,
-      Math.max(0, safeNumber(source.frameOffsetBottomMm, safeNumber(source.frameOffsetMm, defaults.frameOffsetBottomMm)))
+    frameOffsetBottomMm: safeFrameOffset(
+      source.frameOffsetBottomMm,
+      safeNumber(source.frameOffsetMm, defaults.frameOffsetBottomMm)
     ),
-    frameOffsetLeftMm: Math.min(
-      35,
-      Math.max(0, safeNumber(source.frameOffsetLeftMm, safeNumber(source.frameOffsetMm, defaults.frameOffsetLeftMm)))
+    frameOffsetLeftMm: safeFrameOffset(
+      source.frameOffsetLeftMm,
+      safeNumber(source.frameOffsetMm, defaults.frameOffsetLeftMm)
     ),
     frameColor: safeHexColor(source.frameColor, defaults.frameColor),
     frameWidthPt: safeNumber(source.frameWidthPt, defaults.frameWidthPt),
