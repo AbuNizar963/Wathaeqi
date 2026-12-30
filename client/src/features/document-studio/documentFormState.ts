@@ -17,7 +17,8 @@ type DocumentForm = Pick<
 
 type SavedDocument = Pick<OfficialDocument, keyof DocumentForm>;
 
-const PARTIAL_DOCUMENT_DATE_PATTERN = /^(?:\s*\/\s*\/\s*[0-9٠-٩۰-۹]{4}\s*|\s*[0-9٠-٩۰-۹]{4}\s*\/\s*\/\s*)$/u;
+const PARTIAL_DOCUMENT_DATE_PATTERN =
+  /^(?:\s*\/\s*\/\s*[0-9٠-٩۰-۹]{4}\s*|\s*[0-9٠-٩۰-۹]{4}\s*\/\s*\/\s*)$/u;
 
 /**
  * A whitespace-only document number is an intentional handwritten placeholder.

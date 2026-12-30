@@ -216,7 +216,8 @@ const documentTypographySchema = z
   .nullable()
   .optional();
 
-const PARTIAL_DOCUMENT_DATE_PATTERN = /^(?:\s*\/\s*\/\s*[0-9٠-٩۰-۹]{4}\s*|\s*[0-9٠-٩۰-۹]{4}\s*\/\s*\/\s*)$/u;
+const PARTIAL_DOCUMENT_DATE_PATTERN =
+  /^(?:\s*\/\s*\/\s*[0-9٠-٩۰-۹]{4}\s*|\s*[0-9٠-٩۰-۹]{4}\s*\/\s*\/\s*)$/u;
 
 const documentWriteSchema = z.object({
   title: z.string().trim().min(1).max(256),

@@ -425,6 +425,7 @@ describe("document studio authorization and API", () => {
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       sizeBytes: uploadBytes.length,
       pageCount: 0,
+      documentDate: "٢٠٢٦/  /",
     });
 
     expect(storageMocks.getObjectInfo).toHaveBeenCalledWith(uploadedStorageKey);
@@ -433,6 +434,7 @@ describe("document studio authorization and API", () => {
       ownerId,
       expect.objectContaining({
         file: expect.objectContaining({ pageCount: 0 }),
+        documentDate: "٢٠٢٦/  /",
       })
     );
     expect(result.file).toMatchObject({
@@ -741,6 +743,9 @@ describe("document studio authorization and API", () => {
       "  /         /٢٠٢٦ ",
       "  /         /۲۰۲۶ ",
       "  /         /2026 ",
+      "٢٠٢٦/  /",
+      "۲۰۲۶//",
+      "2026//",
     ];
 
     for (const documentDate of partialDates) {

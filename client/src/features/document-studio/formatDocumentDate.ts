@@ -27,7 +27,13 @@ export function formatDocumentDate(
   value: string,
   format: DocumentDateFormat = DEFAULT_PLATFORM_DOCUMENT_SETTINGS.documentDateFormat
 ): string {
-  if (/^(?:\s*\/\s*\/\s*[0-9٠-٩۰-۹]{4}\s*|\s*[0-9٠-٩۰-۹]{4}\s*\/\s*\/\s*)$/u.test(value)) return value;
+  if (
+    /^(?:\s*\/\s*\/\s*[0-9٠-٩۰-۹]{4}\s*|\s*[0-9٠-٩۰-۹]{4}\s*\/\s*\/\s*)$/u.test(
+      value
+    )
+  ) {
+    return value;
+  }
   const parsed = new Date(value);
   if (!Number.isFinite(parsed.getTime())) return value;
 
