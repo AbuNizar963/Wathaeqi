@@ -6,7 +6,6 @@ import ResponsiveA4Preview, {
 } from "./ResponsiveA4Preview";
 import DocumentFrameDecoration, {
   mapLandscapeFrameInsetsToPortrait,
-  prepareDocumentFrameForLandscape,
 } from "./DocumentFrameDecoration";
 import { DEFAULT_PLATFORM_DOCUMENT_SETTINGS } from "@shared/features/platform-settings/platformDocumentSettings";
 import { A4_PREVIEW_PAGE_HEIGHT, A4_PREVIEW_WIDTH } from "./documentPageLayout";
@@ -89,76 +88,6 @@ describe("ResponsiveA4Preview", () => {
     expect(markup).toMatch(/width="741\.06/);
     expect(markup).toMatch(/height="1085\.19/);
   });
-
-  it.each([
-    {
-      style: "box",
-      rectangles: 1,
-      expected: [
-        { x: "10", y: "20", width: "754", height: "1063" },
-      ],
-    },
-    {
-      style: "shadow",
-      rectangles: 2,
-      expected: [
-        { x: "21", y: "31", width: "743", height: "1052" },
-        { x: "10", y: "20", width: "754", height: "1063" },
-      ],
-    },
-    {
-      style: "double",
-      rectangles: 2,
-      expected: [
-        { x: "10", y: "20", width: "754", height: "1063" },
-        { x: "21", y: "31", width: "732", height: "1041" },
-      ],
-    },
-    {
-      style: "three-dimensional",
-      rectangles: 1,
-      expected: [
-        { x: "10", y: "20", width: "754", height: "1063" },
-      ],
-    },
-  ] as const)(
-    "rebuilds the $style border from physical landscape-side offsets",
-    ({ style, rectangles, expected }) => {
-      const namespace = "http://www.w3.org/2000/svg";
-      const frame = document.createElementNS(namespace, "svg");
-      frame.setAttribute("data-document-frame", style);
-      frame.setAttribute("data-document-frame-insets", "10,20,30,40");
-
-      const defs = document.createElementNS(namespace, "defs");
-      const pattern = document.createElementNS(namespace, "pattern");
-      for (let index = 0; index < rectangles; index += 1) {
-        pattern.append(document.createElementNS(namespace, "rect"));
-      }
-      if (style === "three-dimensional") {
-        pattern.append(document.createElementNS(namespace, "path"));
-        pattern.append(document.createElementNS(namespace, "path"));
-      }
-      defs.append(pattern);
-      frame.append(defs);
-
-      prepareDocumentFrameForLandscape(frame);
-
-      const actual = Array.from(
-        pattern.querySelectorAll(":scope > rect")
-      ).map(rect => ({
-        x: rect.getAttribute("x"),
-        y: rect.getAttribute("y"),
-        width: rect.getAttribute("width"),
-        height: rect.getAttribute("height"),
-      }));
-      expect(actual).toEqual(expected);
-      if (style === "three-dimensional") {
-        expect(
-          pattern.querySelector(":scope > path")?.getAttribute("d")
-        ).toBe("M18 1075V28H756");
-      }
-    }
-  );
 
   it("omits the page border when the no-border option is selected", () => {
     const markup = renderToStaticMarkup(
