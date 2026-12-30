@@ -99,7 +99,11 @@ const uploadMetadataSchema = z.object({
   title: z.string().trim().min(1).max(256),
   category: z.string().trim().min(1).max(100),
   subject: z.string().trim().max(256).default(""),
-  documentDate: z.string().datetime(),
+  documentDate: z.union([
+    z.string().datetime(),
+    z.string().regex(/^(?:\s*\/\s*\/\s*[0-9٠-٩۰-۹]{4}\s*|\s*[0-9٠-٩۰-۹]{4}\s*\/\s*\/\s*)$/u),
+    z.literal(" "),
+  ]),
   pageCount: z.number().int().min(0).max(5000).default(0),
 });
 

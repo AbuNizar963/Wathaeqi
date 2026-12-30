@@ -216,7 +216,7 @@ const documentTypographySchema = z
   .nullable()
   .optional();
 
-const PARTIAL_DOCUMENT_DATE_PATTERN = /^\s*\/\s*\/\s*[0-9٠-٩۰-۹]{4}\s*$/u;
+const PARTIAL_DOCUMENT_DATE_PATTERN = /^(?:\s*\/\s*\/\s*[0-9٠-٩۰-۹]{4}\s*|\s*[0-9٠-٩۰-۹]{4}\s*\/\s*\/\s*)$/u;
 
 const documentWriteSchema = z.object({
   title: z.string().trim().min(1).max(256),
@@ -626,7 +626,11 @@ export const documentStudioRouter = router({
           )
           .default(""),
         documentDate: z
-          .union([z.string().datetime(), z.literal(" ")])
+          .union([
+            z.string().datetime(),
+            z.string().regex(PARTIAL_DOCUMENT_DATE_PATTERN),
+            z.literal(" "),
+          ])
           .optional(),
         storageKey: z.string().trim().min(1).max(512),
         fileName: z.string().trim().min(1).max(256),

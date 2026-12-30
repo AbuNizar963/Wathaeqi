@@ -37,6 +37,8 @@ describe("formatDocumentDate", () => {
     expect(formatDocumentDate("/ /2026")).toBe("/ /2026");
     expect(formatDocumentDate("  /  /٢٠٢٦")).toBe("  /  /٢٠٢٦");
     expect(formatDocumentDate("  /  /۲۰۲۶")).toBe("  /  /۲۰۲۶");
+    expect(formatDocumentDate("٢٠٢٦/  /")).toBe("٢٠٢٦/  /");
+    expect(formatDocumentDate("2026//")).toBe("2026//");
   });
 
   it("returns an invalid input unchanged", () => {

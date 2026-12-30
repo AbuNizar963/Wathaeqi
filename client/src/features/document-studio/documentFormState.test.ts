@@ -62,6 +62,7 @@ describe("document metadata whitespace persistence", () => {
     expect(restoreDocumentDateInputValue("  /  /2026")).toBe("  /  /2026");
     expect(restoreDocumentDateInputValue("  /  /٢٠٢٦")).toBe("  /  /٢٠٢٦");
     expect(restoreDocumentDateInputValue("  /  /۲۰۲۶")).toBe("  /  /۲۰۲۶");
+    expect(restoreDocumentDateInputValue("٢٠٢٦/  /")).toBe("٢٠٢٦/  /");
     expect(restoreDocumentDateInputValue("2026-11-23T12:00:00.000Z")).toBe(
       "2026-11-23"
     );
