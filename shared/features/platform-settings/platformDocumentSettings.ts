@@ -120,6 +120,10 @@ export const DEFAULT_PLATFORM_DOCUMENT_SETTINGS = {
   pageMarginBottomMm: DEFAULT_PAGE_MARGIN_MM,
   pageMarginLeftMm: DEFAULT_PAGE_MARGIN_MM,
   frameStyle: "none" as const,
+  /** Word-style page-border measurement reference. */
+  framePosition: "text" as const,
+  /** Distance in millimeters from the selected reference. */
+  frameOffsetMm: 2,
   frameColor: "#000000",
   frameWidthPt: 1,
   documentFontFamily: "Cairo" as const,
@@ -172,6 +176,8 @@ export type PlatformDocumentSettings = {
   pageMarginBottomMm: number;
   pageMarginLeftMm: number;
   frameStyle: DocumentFrameStyle;
+  framePosition: "edge" | "text";
+  frameOffsetMm: number;
   frameColor: string;
   frameWidthPt: number;
   documentFontFamily: DocumentFontFamily;
