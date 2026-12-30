@@ -70,7 +70,9 @@ export function prepareDocumentFrameForLandscape(
   const pattern = frame.querySelector("defs pattern");
   if (!pattern) return;
 
-  const rectangles = Array.from(pattern.querySelectorAll(":scope > rect"));
+  const rectangles = Array.from(
+    pattern.querySelectorAll<SVGRectElement>(":scope > rect")
+  );
   const setRect = (
     rect: SVGRectElement,
     rectX: number,
