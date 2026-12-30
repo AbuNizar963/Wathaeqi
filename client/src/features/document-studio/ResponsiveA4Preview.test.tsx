@@ -45,6 +45,46 @@ describe("ResponsiveA4Preview", () => {
     expect(markup).toMatch(/height="1097\.86/);
   });
 
+  it("keeps the complete border stroke inside the paper at zero edge offset", () => {
+    const markup = renderToStaticMarkup(
+      <DocumentFrameDecoration
+        frameStyle="box"
+        frameColor="#123456"
+        frameWidthPt={100}
+        pageMarginsMm={{ top: 0, right: 0, bottom: 0, left: 0 }}
+        framePosition="edge"
+        frameOffsetsMm={{ top: 0, right: 0, bottom: 0, left: 0 }}
+      />
+    );
+
+    expect(markup).toContain('x="2.5"');
+    expect(markup).toContain('y="2.5"');
+    expect(markup).toContain('width="789"');
+    expect(markup).toContain('height="1118"');
+  });
+
+  it("falls back safely when persisted frame geometry contains invalid numbers", () => {
+    const markup = renderToStaticMarkup(
+      <DocumentFrameDecoration
+        frameStyle="box"
+        frameColor="#123456"
+        frameWidthPt={Number.NaN}
+        pageHeightPx={Number.POSITIVE_INFINITY}
+        pageMarginsMm={{
+          top: Number.NaN,
+          right: Number.POSITIVE_INFINITY,
+          bottom: -4,
+          left: 0,
+        }}
+      />
+    );
+
+    expect(markup).toContain('viewBox="0 0 794 1123"');
+    expect(markup).not.toContain("NaN");
+    expect(markup).not.toContain("Infinity");
+    expect(markup).toContain('stroke-width="1.333"');
+  });
+
   it("measures the border from the paper edge when selected", () => {
     const markup = renderToStaticMarkup(
       <DocumentFrameDecoration
