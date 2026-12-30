@@ -29,7 +29,7 @@ export const DOCUMENT_SETTINGS_LOAD_ERROR =
 
 /** Never fall back to a visible QR when the effective owner settings are unknown. */
 export async function loadDocumentSettingsForExport(
-  fetchSettings: () => Promise<PlatformDocumentSettings>,
+  fetchSettings: () => Promise<PlatformDocumentSettings>
 ): Promise<PlatformDocumentSettings> {
   try {
     const settings = await fetchSettings();
@@ -46,7 +46,7 @@ export async function loadDocumentSettingsForExport(
       typeof settings.headerDividerColor !== "string" ||
       !HEX_COLOR_PATTERN.test(settings.headerDividerColor) ||
       !["solid", "double", "dashed", "dotted", "tricolor-stars"].includes(
-        settings.headerDividerStyle,
+        settings.headerDividerStyle
       ) ||
       settings.headerDividerWidthPt < MIN_DIVIDER_WIDTH_PT ||
       settings.headerDividerWidthPt > MAX_DIVIDER_WIDTH_PT ||
@@ -65,7 +65,7 @@ export async function loadDocumentSettingsForExport(
         value =>
           Number.isFinite(value) &&
           value >= 0 &&
-          value <= MAX_PAGE_MARGIN_MM,
+          value <= MAX_PAGE_MARGIN_MM
       ) ||
       settings.frameWidthPt < MIN_FRAME_WIDTH_PT ||
       settings.frameWidthPt > MAX_FRAME_WIDTH_PT ||
