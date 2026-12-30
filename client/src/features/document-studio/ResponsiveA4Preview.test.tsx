@@ -90,44 +90,15 @@ describe("ResponsiveA4Preview", () => {
     expect(markup).toMatch(/height="1083\.85/);
   });
 
-  it.each([
-    {
-      style: "box",
-      rectangleCount: 1,
-      expectedRectangles: [
-        { x: "10", y: "20", width: "754", height: "1063" },
-      ],
-    },
-    {
-      style: "shadow",
-      rectangleCount: 2,
-      expectedRectangles: [
-        { x: "21", y: "31", width: "743", height: "1052" },
-        { x: "10", y: "20", width: "754", height: "1063" },
-      ],
-    },
-    {
-      style: "double",
-      rectangleCount: 2,
-      expectedRectangles: [
-        { x: "10", y: "20", width: "754", height: "1063" },
-        { x: "21", y: "31", width: "732", height: "1041" },
-      ],
-    },
-    {
-      style: "three-dimensional",
-      rectangleCount: 1,
-      expectedRectangles: [
-        { x: "10", y: "20", width: "754", height: "1063" },
-      ],
-    },
-  ] as const)(
-    "rebuilds the $style border using physical landscape offsets",
-    ({ style, rectangleCount, expectedRectangles }) => {
+  it.each(["box", "shadow", "double", "three-dimensional"] as const)(
+    "rebuilds the %s border using physical landscape offsets",
+    style => {
       const namespace = "http://www.w3.org/2000/svg";
       const frame = document.createElementNS(namespace, "svg");
       const defs = document.createElementNS(namespace, "defs");
       const pattern = document.createElementNS(namespace, "pattern");
+      const rectangleCount =
+        style === "shadow" || style === "double" ? 2 : 1;
       frame.setAttribute("data-document-frame", style);
       frame.setAttribute("data-document-frame-insets", "10,20,30,40");
 
@@ -143,16 +114,33 @@ describe("ResponsiveA4Preview", () => {
 
       prepareDocumentFrameForLandscape(frame);
 
-      const actualRectangles = Array.from(
+      const rectangles = Array.from(
         pattern.querySelectorAll<SVGRectElement>(":scope > rect")
-      ).map(rectangle => ({
-        x: rectangle.getAttribute("x"),
-        y: rectangle.getAttribute("y"),
-        width: rectangle.getAttribute("width"),
-        height: rectangle.getAttribute("height"),
-      }));
-      expect(actualRectangles).toEqual(expectedRectangles);
+      );
+      expect(rectangles).toHaveLength(rectangleCount);
+      expect(rectangles[rectangles.length - 1]).toMatchObject({
+        x: "10",
+        y: "20",
+        width: "754",
+        height: "1063",
+      });
 
+      if (style === "shadow") {
+        expect(rectangles[0]).toMatchObject({
+          x: "21",
+          y: "31",
+          width: "743",
+          height: "1052",
+        });
+      }
+      if (style === "double") {
+        expect(rectangles[1]).toMatchObject({
+          x: "21",
+          y: "31",
+          width: "732",
+          height: "1041",
+        });
+      }
       if (style === "three-dimensional") {
         const paths = pattern.querySelectorAll(":scope > path");
         expect(paths[0]?.getAttribute("d")).toBe("M18 1075V28H756");
