@@ -696,7 +696,9 @@ export default function PlatformDocumentSettingsPage() {
                       step={0.5}
                       value={values[key]}
                       disabled={values.frameStyle === "none"}
-                      onChange={event => updateValue(key, Number(event.target.value))}
+                      onChange={event =>
+                        updateValue(key, Number(event.target.value))
+                      }
                       className="w-full accent-primary disabled:opacity-50"
                     />
                   </label>
