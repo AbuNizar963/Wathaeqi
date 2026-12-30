@@ -42,6 +42,22 @@ describe("ResponsiveA4Preview", () => {
     expect(markup).toMatch(/height="1096\.53/);
   });
 
+  it("measures the border from the paper edge when selected", () => {
+    const markup = renderToStaticMarkup(
+      <DocumentFrameDecoration
+        frameStyle="box"
+        frameColor="#123456"
+        frameWidthPt={1}
+        pageMarginsMm={{ top: 12, right: 12, bottom: 12, left: 12 }}
+        framePosition="edge"
+        frameOffsetMm={7}
+      />
+    );
+
+    expect(markup).toMatch(/x="26\.46/);
+    expect(markup).toMatch(/y="26\.46/);
+  });
+
   it("omits the page border when the no-border option is selected", () => {
     const markup = renderToStaticMarkup(
       <DocumentFrameDecoration
