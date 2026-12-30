@@ -34,21 +34,20 @@ describe("ResponsiveA4Preview", () => {
   });
 
   it("positions the frame with a safe text gap", () => {
-      const markup = renderToStaticMarkup(
-        <DocumentFrameDecoration
-          frameStyle="box"
-          frameColor="#123456"
-          frameWidthPt={1}
-          pageMarginsMm={{ top: 5, right: 8, bottom: 6, left: 10 }}
-        />
-      );
+    const markup = renderToStaticMarkup(
+      <DocumentFrameDecoration
+        frameStyle="box"
+        frameColor="#123456"
+        frameWidthPt={1}
+        pageMarginsMm={{ top: 5, right: 8, bottom: 6, left: 10 }}
+      />
+    );
 
-      expect(markup).toMatch(/x="30\.24/);
-      expect(markup).toMatch(/y="11\.34/);
-      expect(markup).toMatch(/width="741\.06/);
-      expect(markup).toMatch(/height="1096\.53/);
-    }
-  );
+    expect(markup).toMatch(/x="30\.24/);
+    expect(markup).toMatch(/y="11\.34/);
+    expect(markup).toMatch(/width="741\.06/);
+    expect(markup).toMatch(/height="1096\.53/);
+  });
 
   it("measures the border from the paper edge when selected", () => {
     const markup = renderToStaticMarkup(
@@ -126,72 +125,69 @@ describe("ResponsiveA4Preview", () => {
   });
 
   it("applies the configured page margins", () => {
-      const markup = renderToStaticMarkup(
-        <ResponsiveA4Preview
-          settings={{
-            ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
-            pageMarginTopMm: 12.7,
-            pageMarginRightMm: 25.4,
-            pageMarginBottomMm: 5,
-            pageMarginLeftMm: 0,
-          }}
-        >
-          <p>محتوى الوثيقة</p>
-        </ResponsiveA4Preview>
-      );
+    const markup = renderToStaticMarkup(
+      <ResponsiveA4Preview
+        settings={{
+          ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+          pageMarginTopMm: 12.7,
+          pageMarginRightMm: 25.4,
+          pageMarginBottomMm: 5,
+          pageMarginLeftMm: 0,
+        }}
+      >
+        <p>محتوى الوثيقة</p>
+      </ResponsiveA4Preview>
+    );
 
-      expect(markup).toContain(
-        "padding:12.700000mm 25.400000mm 5.000000mm 0.000000mm"
-      );
-    }
-  );
+    expect(markup).toContain(
+      "padding:12.700000mm 25.400000mm 5.000000mm 0.000000mm"
+    );
+  });
 
   it("keeps the fitted A4 page free of controls", () => {
-      const markup = renderToStaticMarkup(
-        <ResponsiveA4Preview>
-          <p>محتوى الوثيقة</p>
-        </ResponsiveA4Preview>
-      );
+    const markup = renderToStaticMarkup(
+      <ResponsiveA4Preview>
+        <p>محتوى الوثيقة</p>
+      </ResponsiveA4Preview>
+    );
 
-      expect(DEFAULT_PLATFORM_DOCUMENT_SETTINGS.frameStyle).toBe("none");
-      expect(markup).toContain("document-a4-preview-page");
-      expect(markup).toContain("background-image:none;");
-      expect(markup).not.toContain("data-document-frame=");
-      expect(markup).toContain("محتوى الوثيقة");
-      expect(markup).not.toContain("document-a4-page-break-marker");
-      expect(markup).not.toContain("تكبير المعاينة");
-      expect(markup).not.toContain("تصغير المعاينة");
-      expect(markup).not.toContain("إعادة ضبط التكبير");
-    }
-  );
+    expect(DEFAULT_PLATFORM_DOCUMENT_SETTINGS.frameStyle).toBe("none");
+    expect(markup).toContain("document-a4-preview-page");
+    expect(markup).toContain("background-image:none;");
+    expect(markup).not.toContain("data-document-frame=");
+    expect(markup).toContain("محتوى الوثيقة");
+    expect(markup).not.toContain("document-a4-page-break-marker");
+    expect(markup).not.toContain("تكبير المعاينة");
+    expect(markup).not.toContain("تصغير المعاينة");
+    expect(markup).not.toContain("إعادة ضبط التكبير");
+  });
 
   it("keeps accessible controls outside the page", () => {
-      const markup = renderToStaticMarkup(
-        <ResponsiveA4Preview showControls>
-          <p>محتوى الوثيقة</p>
-        </ResponsiveA4Preview>
-      );
-      const pageStart = markup.indexOf(
-        'class="document-a4-page document-a4-preview-page"'
-      );
+    const markup = renderToStaticMarkup(
+      <ResponsiveA4Preview showControls>
+        <p>محتوى الوثيقة</p>
+      </ResponsiveA4Preview>
+    );
+    const pageStart = markup.indexOf(
+      'class="document-a4-page document-a4-preview-page"'
+    );
 
-      expect(markup).toContain('aria-label="تصغير المعاينة"');
-      expect(markup).toContain('aria-label="تكبير المعاينة"');
-      expect(markup).toContain('aria-label="ملاءمة المعاينة لعرض الشاشة"');
-      expect(markup).toContain('aria-label="ملء الشاشة"');
-      expect(markup).toContain('aria-label="نسبة تكبير المعاينة"');
-      expect(markup).toContain('aria-pressed="false"');
-      expect(markup).toContain('class="document-a4-preview-scrollport"');
-      expect(markup).toContain('class="document-a4-preview-canvas"');
-      expect(markup.indexOf("document-a4-preview-toolbar")).toBeLessThan(
-        pageStart
-      );
-      expect(markup.slice(pageStart)).not.toContain("<button");
-      expect(markup.slice(pageStart)).toContain(`width:${A4_PREVIEW_WIDTH}px`);
-      expect(markup.slice(pageStart)).toContain("محتوى الوثيقة");
-      expect(markup).not.toContain('role="dialog"');
-    }
-  );
+    expect(markup).toContain('aria-label="تصغير المعاينة"');
+    expect(markup).toContain('aria-label="تكبير المعاينة"');
+    expect(markup).toContain('aria-label="ملاءمة المعاينة لعرض الشاشة"');
+    expect(markup).toContain('aria-label="ملء الشاشة"');
+    expect(markup).toContain('aria-label="نسبة تكبير المعاينة"');
+    expect(markup).toContain('aria-pressed="false"');
+    expect(markup).toContain('class="document-a4-preview-scrollport"');
+    expect(markup).toContain('class="document-a4-preview-canvas"');
+    expect(markup.indexOf("document-a4-preview-toolbar")).toBeLessThan(
+      pageStart
+    );
+    expect(markup.slice(pageStart)).not.toContain("<button");
+    expect(markup.slice(pageStart)).toContain(`width:${A4_PREVIEW_WIDTH}px`);
+    expect(markup.slice(pageStart)).toContain("محتوى الوثيقة");
+    expect(markup).not.toContain('role="dialog"');
+  });
 
   it.each([280, 288, 320, 390, 768, 1440])(
     "fits the preview in a %ipx container without changing A4 dimensions",
@@ -211,36 +207,34 @@ describe("ResponsiveA4Preview", () => {
   );
 
   it("retains zoomed multi-page dimensions", () => {
-      const fit = getResponsiveA4PreviewLayout(288, A4_PREVIEW_PAGE_HEIGHT * 3);
-      const zoomed = getResponsiveA4PreviewLayout(
-        288,
-        A4_PREVIEW_PAGE_HEIGHT * 3,
-        2
-      );
+    const fit = getResponsiveA4PreviewLayout(288, A4_PREVIEW_PAGE_HEIGHT * 3);
+    const zoomed = getResponsiveA4PreviewLayout(
+      288,
+      A4_PREVIEW_PAGE_HEIGHT * 3,
+      2
+    );
 
-      expect(zoomed.pageHeight).toBe(A4_PREVIEW_PAGE_HEIGHT * 3);
-      expect(zoomed.scale).toBe(fit.scale * 2);
-      expect(zoomed.width).toBe(576);
-      expect(zoomed.height).toBe(Math.ceil(zoomed.pageHeight * zoomed.scale));
-      expect(getResponsiveA4PreviewLayout(288, 100).pageHeight).toBe(
-        A4_PREVIEW_PAGE_HEIGHT
-      );
-    }
-  );
+    expect(zoomed.pageHeight).toBe(A4_PREVIEW_PAGE_HEIGHT * 3);
+    expect(zoomed.scale).toBe(fit.scale * 2);
+    expect(zoomed.width).toBe(576);
+    expect(zoomed.height).toBe(Math.ceil(zoomed.pageHeight * zoomed.scale));
+    expect(getResponsiveA4PreviewLayout(288, 100).pageHeight).toBe(
+      A4_PREVIEW_PAGE_HEIGHT
+    );
+  });
 
   it("bounds zoom and invalid screen geometry", () => {
-      expect(getResponsiveA4PreviewLayout(320, 100, 0).scale).toBeCloseTo(
-        320 / A4_PREVIEW_WIDTH
-      );
-      expect(getResponsiveA4PreviewLayout(320, 100, 99).scale).toBeCloseTo(
-        (320 / A4_PREVIEW_WIDTH) * 3
-      );
-      expect(getResponsiveA4PreviewLayout(NaN, NaN, NaN)).toMatchObject({
-        scale: 1,
-        pageHeight: A4_PREVIEW_PAGE_HEIGHT,
-      });
-    }
-  );
+    expect(getResponsiveA4PreviewLayout(320, 100, 0).scale).toBeCloseTo(
+      320 / A4_PREVIEW_WIDTH
+    );
+    expect(getResponsiveA4PreviewLayout(320, 100, 99).scale).toBeCloseTo(
+      (320 / A4_PREVIEW_WIDTH) * 3
+    );
+    expect(getResponsiveA4PreviewLayout(NaN, NaN, NaN)).toMatchObject({
+      scale: 1,
+      pageHeight: A4_PREVIEW_PAGE_HEIGHT,
+    });
+  });
 
   it("renders a visible marker at the start of the second page", () => {
     const markup = renderToStaticMarkup(
