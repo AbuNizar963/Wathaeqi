@@ -661,6 +661,41 @@ export default function PlatformDocumentSettingsPage() {
                 value={values.frameStyle}
                 onChange={style => updateValue("frameStyle", style)}
               />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="space-y-1 text-sm">
+                  <span className="block font-medium">قياس موضع الإطار من</span>
+                  <select
+                    value={values.framePosition}
+                    disabled={values.frameStyle === "none"}
+                    onChange={event =>
+                      updateValue("framePosition", event.target.value as "edge" | "text")
+                    }
+                    className="w-full rounded-lg border bg-background px-3 py-2 disabled:opacity-50"
+                  >
+                    <option value="edge">حافة الورقة</option>
+                    <option value="text">منطقة النص (مثل Word)</option>
+                  </select>
+                </label>
+                <label className="space-y-1 text-sm">
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="font-medium">مسافة الإطار</span>
+                    <output>{values.frameOffsetMm} مم</output>
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={35}
+                    step={0.5}
+                    value={values.frameOffsetMm}
+                    disabled={values.frameStyle === "none"}
+                    onChange={event => updateValue("frameOffsetMm", Number(event.target.value))}
+                    className="w-full accent-primary disabled:opacity-50"
+                  />
+                </label>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                عند القياس من حافة الورقة تكون المسافة للداخل؛ وعند القياس من منطقة النص يبتعد الإطار عنها باتجاه حافة الورقة، مع بقاء هوامش الكتابة مستقلة.
+              </p>
               <label className="block space-y-2 text-sm">
                 <span className="flex items-center justify-between gap-3">
                   <span className="font-medium">سماكة الإطار</span>
