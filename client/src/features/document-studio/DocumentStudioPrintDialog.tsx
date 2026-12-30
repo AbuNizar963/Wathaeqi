@@ -193,8 +193,11 @@ function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
   );
   const scaleX = Math.max(0.01, Math.abs(transform.a) || 1);
   const scaleY = Math.max(0.01, Math.abs(transform.d) || 1);
-  const pageRect = page.getBoundingClientRect();
-  const editorTop = editor.getBoundingClientRect().top;
+  // Compare line bounds inside the editor's own coordinate space. The
+  // detached print page can be translated horizontally by its capture host;
+  // that translation does not change wrapping or the line's physical width.
+  const editorRect = editor.getBoundingClientRect();
+  const editorTop = editorRect.top;
   const lines = new Map<number, EditorLineMetric>();
   const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
 
@@ -213,8 +216,8 @@ function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
         const rect = range.getBoundingClientRect();
         if (rect.width > 0 && rect.height > 0) {
           const key = Math.round((rect.top - editorTop) / scaleY);
-          const left = (rect.left - pageRect.left) / scaleX;
-          const right = (rect.right - pageRect.left) / scaleX;
+          const left = (rect.left - editorRect.left) / scaleX;
+          const right = (rect.right - editorRect.left) / scaleX;
           const metric = lines.get(key);
           if (metric) {
             metric.characters += 1;
