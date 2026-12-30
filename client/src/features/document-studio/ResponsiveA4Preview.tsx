@@ -396,6 +396,12 @@ export default function ResponsiveA4Preview({
               frameColor={settings?.frameColor ?? "#000000"}
               frameWidthPt={settings?.frameWidthPt ?? 1}
               pageHeightPx={layout.pageHeight}
+              pageMarginsMm={{
+                top: settings?.pageMarginTopMm ?? 5,
+                right: settings?.pageMarginRightMm ?? 5,
+                bottom: settings?.pageMarginBottomMm ?? 5,
+                left: settings?.pageMarginLeftMm ?? 5,
+              }}
             />
             {children}
           </div>
