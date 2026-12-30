@@ -58,6 +58,24 @@ describe("ResponsiveA4Preview", () => {
     expect(markup).toMatch(/y="26\.46/);
   });
 
+  it("supports independent border distances on all four sides", () => {
+    const markup = renderToStaticMarkup(
+      <DocumentFrameDecoration
+        frameStyle="box"
+        frameColor="#123456"
+        frameWidthPt={1}
+        pageMarginsMm={{ top: 10, right: 12, bottom: 14, left: 16 }}
+        framePosition="edge"
+        frameOffsetsMm={{ top: 3, right: 5, bottom: 7, left: 9 }}
+      />
+    );
+
+    expect(markup).toMatch(/x="34\.02/);
+    expect(markup).toMatch(/y="11\.34/);
+    expect(markup).toMatch(/width="741\.06/);
+    expect(markup).toMatch(/height="1085\.19/);
+  });
+
   it("omits the page border when the no-border option is selected", () => {
     const markup = renderToStaticMarkup(
       <DocumentFrameDecoration
