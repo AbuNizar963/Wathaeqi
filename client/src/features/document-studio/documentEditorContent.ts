@@ -81,6 +81,42 @@ export function editablePlainText(content: EditorContent): string | null {
   return lines.join("\n");
 }
 
+/**
+ * Remove only empty paragraphs before the first visible body paragraph.
+ * Internal and trailing empty paragraphs remain untouched so intentional
+ * document spacing is preserved.
+ */
+export function withoutLeadingEmptyParagraphs(
+  content: EditorContent
+): EditorContent {
+  if (content.type !== "doc" || !Array.isArray(content.content)) {
+    return content;
+  }
+
+  let firstVisibleParagraph = 0;
+  while (firstVisibleParagraph < content.content.length) {
+    const paragraph = content.content[firstVisibleParagraph];
+    if (!isRecord(paragraph) || paragraph.type !== "paragraph") break;
+
+    const children = Array.isArray(paragraph.content) ? paragraph.content : [];
+    const isEmpty = children.every(
+      child =>
+        isRecord(child) &&
+        child.type === "text" &&
+        typeof child.text === "string" &&
+        child.text.trim() === ""
+    );
+    if (!isEmpty) break;
+    firstVisibleParagraph += 1;
+  }
+
+  if (firstVisibleParagraph === 0) return content;
+  return {
+    ...content,
+    content: content.content.slice(firstVisibleParagraph),
+  };
+}
+
 /** Each newline is a paragraph boundary, including empty and trailing lines. */
 export function plainTextDocument(text: string): EditorContent {
   return {
