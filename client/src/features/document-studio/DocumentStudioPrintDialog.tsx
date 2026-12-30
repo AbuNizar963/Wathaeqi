@@ -275,7 +275,9 @@ function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
   const editorRect = editor.getBoundingClientRect();
   const editorTop = editorRect.top;
   const blockNodes = Array.from(
-    editor.querySelectorAll<HTMLElement>(":scope > p, :scope > h1, :scope > h2, :scope > h3")
+    editor.querySelectorAll<HTMLElement>(
+      ":scope > p, :scope > h1, :scope > h2, :scope > h3"
+    )
   );
   const lines = new Map<number, EditorLineMetric>();
   const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
@@ -287,7 +289,8 @@ function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
     const range = document.createRange();
     for (let offset = 0; offset < value.length;) {
       const codePoint = value.codePointAt(offset);
-      const length = codePoint !== undefined && codePoint > 0xffff ? 2 : 1;
+      const length =
+        codePoint !== undefined && codePoint > 0xffff ? 2 : 1;
       const character = value.slice(offset, offset + length);
       if (!/\s/u.test(character)) {
         range.setStart(node, offset);
@@ -297,7 +300,9 @@ function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
           const key = Math.round((rect.top - editorTop) / scaleY);
           const left = (rect.left - editorRect.left) / scaleX;
           const right = (rect.right - editorRect.left) / scaleX;
-          const block = node.parentElement?.closest<HTMLElement>("p, h1, h2, h3");
+          const block = node.parentElement?.closest<HTMLElement>(
+            "p, h1, h2, h3"
+          );
           const blockIndex = block ? blockNodes.indexOf(block) : -1;
           const blockStyle = block ? window.getComputedStyle(block) : null;
           const metric = lines.get(key);
