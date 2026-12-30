@@ -262,17 +262,24 @@ export default function DocumentFrameDecoration({
     typeof value === "number" && Number.isFinite(value)
       ? Math.min(35, Math.max(0, value))
       : fallbackOffsetMm;
-  const insetFor = (textMarginMm: number, offsetMm: number) =>
-    (framePosition === "edge"
-      ? offsetMm
-      : Math.max(0, textMarginMm - offsetMm)) * pageUnitsPerMm;
+  const strokeWidth = Math.max(0.9, Math.min(5, frameWidthPt * 1.333));
+  const halfStroke = strokeWidth / 2;
+  const insetFor = (textMarginMm: number, offsetMm: number) => {
+    const offsetPx = offsetMm * pageUnitsPerMm;
+    const centerlineInset =
+      framePosition === "edge"
+        ? offsetPx + halfStroke
+        : (textMarginMm - offsetMm) * pageUnitsPerMm - halfStroke;
+    // Keep the full stroke inside the physical page, even when the requested
+    // edge offset is zero or the text margin is smaller than the stroke.
+    return Math.max(halfStroke, centerlineInset);
+  };
   const insets = {
     top: insetFor(pageMarginsMm.top, safeOffset(frameOffsetsMm?.top)),
     right: insetFor(pageMarginsMm.right, safeOffset(frameOffsetsMm?.right)),
     bottom: insetFor(pageMarginsMm.bottom, safeOffset(frameOffsetsMm?.bottom)),
     left: insetFor(pageMarginsMm.left, safeOffset(frameOffsetsMm?.left)),
   };
-  const strokeWidth = Math.max(0.9, Math.min(5, frameWidthPt * 1.333));
   const style: CSSProperties = {
     position: "absolute",
     inset: 0,
