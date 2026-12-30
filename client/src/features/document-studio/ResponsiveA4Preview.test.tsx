@@ -33,9 +33,7 @@ describe("ResponsiveA4Preview", () => {
     expect(markup).toContain('stroke="#123456"');
   });
 
-  it(
-    "positions the frame outside the text margins with a 2 mm safety gap",
-    () => {
+  it("positions the frame with a safe text gap", () => {
       const markup = renderToStaticMarkup(
         <DocumentFrameDecoration
           frameStyle="box"
@@ -127,9 +125,7 @@ describe("ResponsiveA4Preview", () => {
     expect(markup).toContain('viewBox="0 0 794 1123"');
   });
 
-  it(
-    "applies the configured four-sided document margins in millimeters",
-    () => {
+  it("applies the configured page margins", () => {
       const markup = renderToStaticMarkup(
         <ResponsiveA4Preview
           settings={{
@@ -150,9 +146,7 @@ describe("ResponsiveA4Preview", () => {
     }
   );
 
-  it(
-    "renders the fitted A4 page without a default frame or zoom controls",
-    () => {
+  it("keeps the fitted A4 page free of controls", () => {
       const markup = renderToStaticMarkup(
         <ResponsiveA4Preview>
           <p>محتوى الوثيقة</p>
@@ -171,9 +165,7 @@ describe("ResponsiveA4Preview", () => {
     }
   );
 
-  it(
-    "opts into accessible controls outside the physical page and export clone",
-    () => {
+  it("keeps accessible controls outside the page", () => {
       const markup = renderToStaticMarkup(
         <ResponsiveA4Preview showControls>
           <p>محتوى الوثيقة</p>
@@ -218,9 +210,7 @@ describe("ResponsiveA4Preview", () => {
     }
   );
 
-  it(
-    "retains the entire scaled height and scrollable width of a zoomed multi-page document",
-    () => {
+  it("retains zoomed multi-page dimensions", () => {
       const fit = getResponsiveA4PreviewLayout(288, A4_PREVIEW_PAGE_HEIGHT * 3);
       const zoomed = getResponsiveA4PreviewLayout(
         288,
@@ -238,9 +228,7 @@ describe("ResponsiveA4Preview", () => {
     }
   );
 
-  it(
-    "bounds zoom and rejects invalid screen geometry without corrupting A4 size",
-    () => {
+  it("bounds zoom and invalid screen geometry", () => {
       expect(getResponsiveA4PreviewLayout(320, 100, 0).scale).toBeCloseTo(
         320 / A4_PREVIEW_WIDTH
       );
