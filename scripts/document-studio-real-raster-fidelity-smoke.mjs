@@ -333,8 +333,12 @@ try {
                 left: Infinity,
                 right: -Infinity,
                 blockIndex,
-                textAlign: block ? getComputedStyle(block).textAlign : "none",
-                textIndent: block ? getComputedStyle(block).textIndent : "none",
+                textAlign: block
+                  ? getComputedStyle(block).textAlign
+                  : "none",
+                textIndent: block
+                  ? getComputedStyle(block).textIndent
+                  : "none",
               };
               line.characters += 1;
               line.left = Math.min(
