@@ -90,6 +90,30 @@ const PRINT_EDITOR_TYPOGRAPHY_PROPERTIES = [
   "color",
 ] as const;
 
+const PRINT_EDITOR_LAYOUT_PROPERTIES = [
+  "box-sizing",
+  "display",
+  "width",
+  "min-width",
+  "max-width",
+  "padding-top",
+  "padding-right",
+  "padding-bottom",
+  "padding-left",
+  "border-top-width",
+  "border-right-width",
+  "border-bottom-width",
+  "border-left-width",
+  "border-top-style",
+  "border-right-style",
+  "border-bottom-style",
+  "border-left-style",
+  "margin-top",
+  "margin-right",
+  "margin-bottom",
+  "margin-left",
+] as const;
+
 const RASTER_FONT_SIZE_ATTRIBUTE = "data-document-raster-font-size";
 
 /** Keep exact computed font sizes while html-to-image serializes its SVG. */
@@ -176,6 +200,24 @@ function preserveEditorPrintTypography(
       if (value) cloneNode.style.setProperty(property, value, "important");
     }
   });
+
+  // Detached print clones can resolve the editor's box model differently
+  // from the live preview (notably RTL padding and fractional widths). Freeze
+  // the source editor's physical content box so identical text is not shifted
+  // horizontally even when its line wrapping remains unchanged.
+  const sourceEditor = source.querySelector<HTMLElement>(
+    ".document-page-aware-input"
+  );
+  const cloneEditor = clone.querySelector<HTMLElement>(
+    ".document-page-aware-input"
+  );
+  if (sourceEditor && cloneEditor) {
+    const computed = window.getComputedStyle(sourceEditor);
+    for (const property of PRINT_EDITOR_LAYOUT_PROPERTIES) {
+      const value = computed.getPropertyValue(property);
+      if (value) cloneEditor.style.setProperty(property, value, "important");
+    }
+  }
 }
 
 type EditorLineMetric = {
