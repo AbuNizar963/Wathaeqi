@@ -118,7 +118,9 @@ describe("ResponsiveA4Preview", () => {
         pattern.querySelectorAll<SVGRectElement>(":scope > rect")
       );
       expect(rectangles).toHaveLength(rectangleCount);
-      expect(rectangles[rectangles.length - 1]).toMatchObject({
+      const baseRectangle =
+        style === "double" ? rectangles[0] : rectangles[rectangles.length - 1];
+      expect(baseRectangle).toMatchObject({
         x: "10",
         y: "20",
         width: "754",
