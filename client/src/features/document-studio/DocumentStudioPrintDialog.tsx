@@ -257,11 +257,7 @@ function preserveEditorPrintTypography(
       const scaleX = Math.max(0.01, Math.abs(pageTransform.a) || 1);
       const measuredWidth = sourceNode.getBoundingClientRect().width / scaleX;
       if (Number.isFinite(measuredWidth) && measuredWidth > 0) {
-        cloneNode.style.setProperty(
-          "width",
-          `${measuredWidth}px`,
-          "important"
-        );
+        cloneNode.style.setProperty("width", `${measuredWidth}px`, "important");
         cloneNode.style.setProperty(
           "inline-size",
           `${measuredWidth}px`,
