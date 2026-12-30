@@ -295,6 +295,38 @@ try {
       const pageRect = source.getBoundingClientRect();
       const scaleX = pageRect.width / source.offsetWidth;
       const scaleY = pageRect.height / source.offsetHeight;
+      const { getA4SourcePageBounds } =
+        await import("/src/features/document-studio/documentPageLayout.ts");
+      const { measureDocumentExportPage } =
+        await import("/src/features/document-studio/documentExportLayout.ts");
+      const pageHeight = (source.offsetWidth * 297) / 210;
+      const measuredPage = measureDocumentExportPage(source);
+      const sourceLineBoxes = [];
+      const sourceWalker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+      while (sourceWalker.nextNode()) {
+        const sourceNode = sourceWalker.currentNode;
+        if (!sourceNode.textContent?.trim()) continue;
+        const sourceRange = document.createRange();
+        sourceRange.selectNodeContents(sourceNode);
+        for (const rect of Array.from(sourceRange.getClientRects())) {
+          if (rect.width <= 0 || rect.height <= 0) continue;
+          const top = (rect.top - pageRect.top) / scaleY;
+          sourceLineBoxes.push({
+            xStart: (rect.left - pageRect.left) / scaleX,
+            xEnd: (rect.right - pageRect.left) / scaleX,
+            top,
+            bottom: top + rect.height / scaleY,
+            y: top + rect.height / (2 * scaleY),
+            height: rect.height / scaleY,
+          });
+        }
+        sourceRange.detach();
+      }
+      const sourcePageBounds = getA4SourcePageBounds(
+        measuredPage.height,
+        pageHeight,
+        sourceLineBoxes
+      );
       const lineMap = new Map();
       const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
       while (walker.nextNode()) {
@@ -305,8 +337,21 @@ try {
         for (const rect of Array.from(range.getClientRects())) {
           if (rect.width <= 0 || rect.height <= 0) continue;
           const top = (rect.top - pageRect.top) / scaleY;
-          const pageIndex = Math.floor((top + 0.5) / pageHeight);
-          const key = `${pageIndex}:${(Math.round(top * 2) / 2).toFixed(1)}`;
+          // Match the exact line-safe source-page boundaries used by the renderer.
+          const pageIndex = sourcePageBounds.findIndex(
+            (bounds, index) =>
+              top >= bounds.top - 0.5 &&
+              (top < bounds.bottom - 0.5 ||
+                index === sourcePageBounds.length - 1)
+          );
+          if (pageIndex < 0) {
+            throw new Error(
+              "Unable to map source line at " + top +
+                "px to an A4 raster page."
+            );
+          }
+          const key =
+            String(pageIndex) + ":" + (Math.round(top * 2) / 2).toFixed(1);
           const left = (rect.left - pageRect.left) / scaleX;
           const right = (rect.right - pageRect.left) / scaleX;
           const bottom = (rect.bottom - pageRect.top) / scaleY;
@@ -365,10 +410,16 @@ try {
         context.drawImage(bitmap, 0, 0);
         const ratioX = bitmap.width / source.offsetWidth;
         const ratioY = bitmap.height / pageHeight;
+        const sourcePage = sourcePageBounds[line.pageIndex];
+        if (!sourcePage) {
+          throw new Error(
+            "Missing source-page bounds for page " + line.pageIndex + "."
+          );
+        }
         const firstX = Math.max(0, Math.floor(line.left * ratioX));
         const lastX = Math.min(bitmap.width, Math.ceil(line.right * ratioX));
-        const localTop = line.top - line.pageIndex * pageHeight;
-        const localBottom = line.bottom - line.pageIndex * pageHeight;
+        const localTop = line.top - sourcePage.top;
+        const localBottom = line.bottom - sourcePage.top;
         const firstY = Math.max(0, Math.floor(localTop * ratioY) - 2);
         const lastY = Math.min(
           bitmap.height,
