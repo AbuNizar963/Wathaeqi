@@ -299,6 +299,7 @@ function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
     const node = walker.currentNode;
     if (!(node instanceof Text) || !node.nodeValue) continue;
     const value = node.nodeValue;
+    const range = document.createRange();
     const block = node.parentElement?.closest("p, h1, h2, h3");
     const blockStyle = block ? window.getComputedStyle(block) : null;
 
