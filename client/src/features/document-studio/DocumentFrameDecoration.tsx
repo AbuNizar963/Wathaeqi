@@ -42,7 +42,7 @@ export function mapLandscapeFrameInsetsToPortrait(
   };
 }
 
-/** Rebuild border geometry with physical landscape offsets before SVG rotation. */
+/** Rebuild the border using landscape-side offsets before rotation. */
 export function prepareDocumentFrameForLandscape(
   frame: SVGSVGElement
 ): void {
