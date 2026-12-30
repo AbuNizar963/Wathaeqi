@@ -4,7 +4,9 @@ import ResponsiveA4Preview, {
   DocumentPageBreakMarkers,
   getResponsiveA4PreviewLayout,
 } from "./ResponsiveA4Preview";
-import DocumentFrameDecoration from "./DocumentFrameDecoration";
+import DocumentFrameDecoration, {
+  mapLandscapeFrameInsetsToPortrait,
+} from "./DocumentFrameDecoration";
 import { DEFAULT_PLATFORM_DOCUMENT_SETTINGS } from "@shared/features/platform-settings/platformDocumentSettings";
 import { A4_PREVIEW_PAGE_HEIGHT, A4_PREVIEW_WIDTH } from "./documentPageLayout";
 
@@ -56,6 +58,17 @@ describe("ResponsiveA4Preview", () => {
 
     expect(markup).toMatch(/x="26\.46/);
     expect(markup).toMatch(/y="26\.46/);
+  });
+
+  it("maps physical landscape offsets to the rotated portrait SVG axes", () => {
+    expect(
+      mapLandscapeFrameInsetsToPortrait({
+        top: 10,
+        right: 20,
+        bottom: 30,
+        left: 40,
+      })
+    ).toEqual({ top: 20, right: 30, bottom: 40, left: 10 });
   });
 
   it("supports independent border distances on all four sides", () => {
