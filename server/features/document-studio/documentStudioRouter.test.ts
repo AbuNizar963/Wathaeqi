@@ -735,6 +735,26 @@ describe("document studio authorization and API", () => {
     );
   });
 
+  it("accepts and preserves partial dates with Arabic and Persian digits", async () => {
+    const caller = documentStudioRouter.createCaller(context());
+    const partialDates = [
+      "  /         /٢٠٢٦ ",
+      "  /         /۲۰۲۶ ",
+      "  /         /2026 ",
+    ];
+
+    for (const documentDate of partialDates) {
+      await caller.createDocument({ ...documentInput, documentDate });
+      expect(mocks.createOfficialDocument).toHaveBeenLastCalledWith(
+        ownerId,
+        expect.objectContaining({ documentDate })
+      );
+    }
+    expect(mocks.createOfficialDocument).toHaveBeenCalledTimes(
+      partialDates.length
+    );
+  });
+
   it("accepts document typography above 24 points up to 72 points", async () => {
     const caller = documentStudioRouter.createCaller(context());
     const documentTypography = {

@@ -216,6 +216,8 @@ const documentTypographySchema = z
   .nullable()
   .optional();
 
+const PARTIAL_DOCUMENT_DATE_PATTERN = /^\\s*\\/\\s*\\/\\s*[0-9٠-٩۰-۹]{4}\\s*$/u;
+
 const documentWriteSchema = z.object({
   title: z.string().trim().min(1).max(256),
   category: z.string().trim().min(1).max(100),
@@ -228,7 +230,13 @@ const documentWriteSchema = z.object({
     .default(""),
   content: editorDocumentSchema,
   fieldValues: fieldValuesSchema.default({}),
-  documentDate: z.union([z.string().datetime(), z.literal(" ")]).optional(),
+  documentDate: z
+    .union([
+      z.string().datetime(),
+      z.string().regex(PARTIAL_DOCUMENT_DATE_PATTERN),
+      z.literal(" "),
+    ])
+    .optional(),
   templateId: z.string().min(1).max(36).nullable().optional(),
   templateRevision: z.number().int().positive().nullable().optional(),
   documentTypography: documentTypographySchema,
