@@ -58,6 +58,14 @@ export function restoreDocumentDateInputValue(value: string): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** Return only a complete ISO date for the native date-picker control. */
+export function documentDatePickerValue(value: string): string {
+  const parsed = parseDocumentDate(value);
+  return parsed && /^\\d{4}-\\d{2}-\\d{2}T/u.test(parsed)
+    ? parsed.slice(0, 10)
+    : "";
+}
+
 export function parseDocumentDate(value: string): string | null {
   const normalized = value
     .trim()

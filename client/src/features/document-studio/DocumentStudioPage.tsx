@@ -83,6 +83,7 @@ import {
   missingRequiredTemplateFields,
   makeDocumentNumber,
   normalizeTemplateFieldValues,
+  documentDatePickerValue,
   parseDocumentDate,
   restoreDocumentDateInputValue,
   restoreDocumentNumberInputValue,
@@ -1991,8 +1992,7 @@ export default function DocumentStudioPage() {
                             disabled={!canEditDocument}
                             aria-hidden="true"
                             value={
-                              parseDocumentDate(documentDate)?.slice(0, 10) ??
-                              ""
+                              documentDatePickerValue(documentDate)
                             }
                             onChange={event =>
                               setDocumentDate(event.target.value)

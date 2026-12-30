@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  documentDatePickerValue,
   isDocumentFormDirty,
   makeDocumentNumber,
   missingRequiredTemplateFields,
@@ -101,6 +102,14 @@ describe("document editor safety", () => {
     { templateRevision: 3 },
   ])("detects unsaved changes: %j", patch => {
     expect(isDocumentFormDirty(saved, { ...form, ...patch })).toBe(true);
+  });
+
+  it("keeps the native date picker empty for an intentionally partial date", () => {
+    expect(documentDatePickerValue("/ /2026")).toBe("");
+    expect(documentDatePickerValue("  /  /2026")).toBe("");
+    expect(documentDatePickerValue("2026-11-23")).toBe("2026-11-23");
+    expect(documentDatePickerValue("23/11/2026")).toBe("2026-11-23");
+    expect(documentDatePickerValue("invalid")).toBe("");
   });
 
   it("accepts typed date formats and safely rejects invalid dates", () => {
