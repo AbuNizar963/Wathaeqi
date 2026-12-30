@@ -676,25 +676,34 @@ export default function PlatformDocumentSettingsPage() {
                     <option value="text">منطقة النص (مثل Word)</option>
                   </select>
                 </label>
-                <label className="space-y-1 text-sm">
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="font-medium">مسافة الإطار</span>
-                    <output>{values.frameOffsetMm} مم</output>
-                  </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={35}
-                    step={0.5}
-                    value={values.frameOffsetMm}
-                    disabled={values.frameStyle === "none"}
-                    onChange={event => updateValue("frameOffsetMm", Number(event.target.value))}
-                    className="w-full accent-primary disabled:opacity-50"
-                  />
-                </label>
+                {(
+                  [
+                    ["frameOffsetTopMm", "المسافة العلوية"],
+                    ["frameOffsetRightMm", "المسافة اليمنى"],
+                    ["frameOffsetBottomMm", "المسافة السفلية"],
+                    ["frameOffsetLeftMm", "المسافة اليسرى"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label key={key} className="space-y-1 text-sm">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="font-medium">{label}</span>
+                      <output>{values[key]} مم</output>
+                    </span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={35}
+                      step={0.5}
+                      value={values[key]}
+                      disabled={values.frameStyle === "none"}
+                      onChange={event => updateValue(key, Number(event.target.value))}
+                      className="w-full accent-primary disabled:opacity-50"
+                    />
+                  </label>
+                ))}
               </div>
               <p className="text-xs text-muted-foreground">
-                عند القياس من حافة الورقة تكون المسافة للداخل؛ وعند القياس من منطقة النص يبتعد الإطار عنها باتجاه حافة الورقة، مع بقاء هوامش الكتابة مستقلة.
+                يمكن ضبط كل جهة بشكل مستقل. عند القياس من حافة الورقة تتحكم المسافة في ابتعاد الإطار عن الحافة، وعند القياس من منطقة النص تتحكم في المسافة بين الإطار وحدود مساحة الكتابة.
               </p>
               <label className="block space-y-2 text-sm">
                 <span className="flex items-center justify-between gap-3">
