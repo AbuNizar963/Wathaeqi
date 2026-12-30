@@ -336,6 +336,10 @@ const ownerPlatformDocumentSettingsRouter = router({
         }),
         framePosition: z.enum(["edge", "text"]),
         frameOffsetMm: z.number().min(0).max(MAX_PAGE_MARGIN_MM),
+        frameOffsetTopMm: z.number().min(0).max(MAX_PAGE_MARGIN_MM),
+        frameOffsetRightMm: z.number().min(0).max(MAX_PAGE_MARGIN_MM),
+        frameOffsetBottomMm: z.number().min(0).max(MAX_PAGE_MARGIN_MM),
+        frameOffsetLeftMm: z.number().min(0).max(MAX_PAGE_MARGIN_MM),
         frameColor: z.string().regex(HEX_COLOR_PATTERN),
         frameWidthPt: z
           .number()
