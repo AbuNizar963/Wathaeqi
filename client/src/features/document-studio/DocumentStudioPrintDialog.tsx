@@ -353,6 +353,21 @@ function assertEditorPrintTypographyFidelity(
   }
 }
 
+function getEditorPrintGeometry(page: HTMLElement) {
+  const editor = page.querySelector<HTMLElement>(".document-page-aware-input");
+  if (!editor) return null;
+  const rect = editor.getBoundingClientRect();
+  const style = window.getComputedStyle(editor);
+  return {
+    left: rect.left,
+    width: rect.width,
+    paddingLeft: style.paddingLeft,
+    paddingRight: style.paddingRight,
+    marginLeft: style.marginLeft,
+    marginRight: style.marginRight,
+  };
+}
+
 /** Stop export rather than silently print a reflowed or horizontally shifted line. */
 function assertEditorPrintLineFidelity(
   source: HTMLElement,
@@ -395,6 +410,8 @@ function assertEditorPrintLineFidelity(
       mismatchLine: mismatchIndex + 1,
       sourceLine,
       printLine,
+      sourceEditor: getEditorPrintGeometry(source),
+      printEditor: getEditorPrintGeometry(clone),
       delta:
         sourceLine && printLine
           ? {
