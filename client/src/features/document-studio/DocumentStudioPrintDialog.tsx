@@ -540,7 +540,7 @@ function assertEditorPrintLineFidelity(
   }
 }
 
-function collectA4LineBoxes(element: HTMLElement): A4LineBox[] {
+export function collectA4LineBoxes(element: HTMLElement): A4LineBox[] {
   const pageRect = element.getBoundingClientRect();
   const transform = new DOMMatrixReadOnly(
     window.getComputedStyle(element).transform
