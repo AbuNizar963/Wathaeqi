@@ -7,7 +7,9 @@ import ResponsiveA4Preview, {
 import DocumentFrameDecoration, {
   mapLandscapeFrameInsetsToPortrait,
 } from "./DocumentFrameDecoration";
-import { DEFAULT_PLATFORM_DOCUMENT_SETTINGS } from "@shared/features/platform-settings/platformDocumentSettings";
+import {
+  DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+} from "@shared/features/platform-settings/platformDocumentSettings";
 import { A4_PREVIEW_PAGE_HEIGHT, A4_PREVIEW_WIDTH } from "./documentPageLayout";
 
 describe("ResponsiveA4Preview", () => {
@@ -28,7 +30,9 @@ describe("ResponsiveA4Preview", () => {
     expect(markup).toContain('stroke="#123456"');
   });
 
-  it("positions the frame outside the text margins with a 2 mm safety gap", () => {
+  it(
+    "positions the frame outside the text margins with a 2 mm safety gap",
+    () => {
     const markup = renderToStaticMarkup(
       <DocumentFrameDecoration
         frameStyle="box"
@@ -119,7 +123,9 @@ describe("ResponsiveA4Preview", () => {
     expect(markup).toContain('viewBox="0 0 794 1123"');
   });
 
-  it("applies the configured four-sided document margins in millimeters", () => {
+  it(
+    "applies the configured four-sided document margins in millimeters",
+    () => {
     const markup = renderToStaticMarkup(
       <ResponsiveA4Preview
         settings={{
@@ -139,7 +145,9 @@ describe("ResponsiveA4Preview", () => {
     );
   });
 
-  it("renders the fitted A4 page without a default frame or zoom controls", () => {
+  it(
+    "renders the fitted A4 page without a default frame or zoom controls",
+    () => {
     const markup = renderToStaticMarkup(
       <ResponsiveA4Preview>
         <p>محتوى الوثيقة</p>
@@ -157,7 +165,9 @@ describe("ResponsiveA4Preview", () => {
     expect(markup).not.toContain("إعادة ضبط التكبير");
   });
 
-  it("opts into accessible controls outside the physical page and export clone", () => {
+  it(
+    "opts into accessible controls outside the physical page and export clone",
+    () => {
     const markup = renderToStaticMarkup(
       <ResponsiveA4Preview showControls>
         <p>محتوى الوثيقة</p>
@@ -201,7 +211,9 @@ describe("ResponsiveA4Preview", () => {
     }
   );
 
-  it("retains the entire scaled height and scrollable width of a zoomed multi-page document", () => {
+  it(
+    "retains the entire scaled height and scrollable width of a zoomed multi-page document",
+    () => {
     const fit = getResponsiveA4PreviewLayout(288, A4_PREVIEW_PAGE_HEIGHT * 3);
     const zoomed = getResponsiveA4PreviewLayout(
       288,
@@ -218,7 +230,9 @@ describe("ResponsiveA4Preview", () => {
     );
   });
 
-  it("bounds zoom and rejects invalid screen geometry without corrupting A4 size", () => {
+  it(
+    "bounds zoom and rejects invalid screen geometry without corrupting A4 size",
+    () => {
     expect(getResponsiveA4PreviewLayout(320, 100, 0).scale).toBeCloseTo(
       320 / A4_PREVIEW_WIDTH
     );
