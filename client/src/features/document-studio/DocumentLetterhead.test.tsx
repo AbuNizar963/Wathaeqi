@@ -102,7 +102,7 @@ describe("DocumentLetterhead", () => {
     expect(markup.match(new RegExp(headerStyle, "g"))).toHaveLength(2);
     expect(markup).toContain('data-testid="document-letterhead-metadata"');
     expect(markup).toContain(
-      'style="font-family:Cairo;font-size:12pt;font-weight:400;line-height:1.15;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#0f172a"'
+      'style="font-family:Cairo;font-size:12pt;font-weight:400;line-height:1.15;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;--document-paragraph-gap:0.15em;color:#0f172a"'
     );
   });
 
@@ -148,10 +148,10 @@ describe("DocumentLetterhead", () => {
         }
       );
       expect(markup).toContain(
-        `data-testid="document-serial" style="line-height:${spacing};margin:0;white-space:pre-wrap;overflow-wrap:anywhere;margin-block-end:${Number((spacing - 1).toFixed(4))}em"`
+        `data-testid="document-serial" style="line-height:${spacing};margin:0;white-space:pre-wrap;overflow-wrap:anywhere;--document-paragraph-gap:${Number((spacing - 1).toFixed(4))}em;margin-block-end:${Number((spacing - 1).toFixed(4))}em"`
       );
       expect(markup).toContain(
-        `data-testid="document-date" style="line-height:${spacing};margin:0;white-space:pre-wrap;overflow-wrap:anywhere;margin-block-end:${Number((spacing - 1).toFixed(4))}em"`
+        `data-testid="document-date" style="line-height:${spacing};margin:0;white-space:pre-wrap;overflow-wrap:anywhere;--document-paragraph-gap:${Number((spacing - 1).toFixed(4))}em;margin-block-end:${Number((spacing - 1).toFixed(4))}em"`
       );
       expect(documentParagraphStyle(spacing).marginBlockEnd).toBe(
         `${Number((spacing - 1).toFixed(4))}em`
