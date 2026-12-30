@@ -32,7 +32,7 @@ export type DocumentFrameInsets = {
  * landscape sides back to the portrait source axes before rotating its border.
  */
 export function mapLandscapeFrameInsetsToPortrait(
-  insets: DocumentFrameInsets,
+  insets: DocumentFrameInsets
 ): DocumentFrameInsets {
   return {
     top: insets.right,
@@ -78,7 +78,7 @@ export function prepareDocumentFrameForLandscape(
     rectX: number,
     rectY: number,
     rectWidth: number,
-    rectHeight: number,
+    rectHeight: number
   ) => {
     rect.setAttribute("x", String(rectX));
     rect.setAttribute("y", String(rectY));
@@ -92,7 +92,7 @@ export function prepareDocumentFrameForLandscape(
     return;
   }
   if (style === "double" && rectangles.length >= 2) {
-    setRect(rectangles[0]!, x, y, width, height,);
+    setRect(rectangles[0]!, x, y, width, height);
     setRect(rectangles[1]!, x + 11, y + 11, width - 22, height - 22);
     return;
   }
@@ -240,7 +240,10 @@ export default function DocumentFrameDecoration({
   frameOffsetsMm,
   className = "",
 }: DocumentFrameDecorationProps) {
-  const patternId = `document-page-border-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const patternId = `document-page-border-${useId().replace(
+    /[^a-zA-Z0-9_-]/g,
+    ""
+  )}`;
   const selectedStyle = getWordDocumentFrameStyle(frameStyle);
 
   if (selectedStyle === "none") return null;
