@@ -68,6 +68,14 @@ describe("document metadata whitespace persistence", () => {
       false
     );
   });
+
+  it("does not mark a saved handwritten partial date as an unsaved change", () => {
+    const savedWithPlaceholder = { ...saved, documentDate: "  /  /2026" };
+    const formWithPlaceholder = { ...form, documentDate: "  /  /2026" };
+    expect(isDocumentFormDirty(savedWithPlaceholder, formWithPlaceholder)).toBe(
+      false
+    );
+  });
 });
 
 describe("document editor safety", () => {
