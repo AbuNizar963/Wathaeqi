@@ -119,13 +119,23 @@ try {
       const metrics = element => {
         const style = getComputedStyle(element);
         const rect = element.getBoundingClientRect();
+        const font = Number.parseFloat(style.fontSize);
+        const isHeading = element.classList.contains(
+          "document-paragraph-heading"
+        );
         return {
-          font: Number.parseFloat(style.fontSize),
+          font,
+          gapFont: isHeading
+            ? Number.parseFloat(
+                getComputedStyle(element.parentElement).fontSize
+              )
+            : font,
           leading: Number.parseFloat(style.lineHeight),
           height: rect.height,
           marginTop: style.marginTop,
           marginBottom: style.marginBottom,
           isParagraph: element.matches("p, h1, h2, h3, h4, h5, h6"),
+          isHeading,
         };
       };
       const serial = get('[data-testid="document-serial"]');
@@ -141,6 +151,16 @@ try {
           '[data-document-structured-content="true"] :is(p,h1,h2,h3,h4,h5,h6)'
         ),
       ];
+      const richHeadingIndex = richParagraphs.findIndex(element =>
+        element.classList.contains("document-paragraph-heading")
+      );
+      const richHeading = richParagraphs[richHeadingIndex];
+      const paragraphAfterHeading = richParagraphs[richHeadingIndex + 1];
+      if (!richHeading || !paragraphAfterHeading) {
+        throw new Error(
+          "The rich heading and following paragraph are required."
+        );
+      }
       const gap = (first, second) =>
         second.getBoundingClientRect().top -
         first.getBoundingClientRect().bottom;
@@ -148,6 +168,8 @@ try {
         serial: metrics(serial),
         date: metrics(date),
         recipient: metrics(recipient),
+        headingToParagraphGap: gap(richHeading, paragraphAfterHeading),
+        headingGapFont: metrics(richHeading).gapFont,
         richLast: metrics(richParagraphs.at(-1)),
         lines: [
           serial,
@@ -223,7 +245,7 @@ try {
         );
         assert.equal(line.marginTop, "0px");
         if (line.isParagraph) {
-          const expectedParagraphGap = (spacing - 1) * line.font;
+          const expectedParagraphGap = (spacing - 1) * line.gapFont;
           assert.ok(
             Math.abs(
               Number.parseFloat(line.marginBottom) - expectedParagraphGap
@@ -243,6 +265,12 @@ try {
           return Math.abs(gap - (spacing - 1) * previous.font) < 0.35;
         }),
         `Selected spacing must appear between document blocks at ${spacing}: ${JSON.stringify(state.gaps)}`
+      );
+      assert.ok(
+        Math.abs(
+          state.headingToParagraphGap - (spacing - 1) * state.headingGapFont
+        ) < 0.35,
+        `The title-to-first-paragraph gap must match the regular paragraph gap at ${spacing}: ${JSON.stringify({ headingGap: state.headingToParagraphGap, headingGapFont: state.headingGapFont })}`
       );
       assert.equal(state.marked, true);
       assert.equal(state.orderedStart, 3);

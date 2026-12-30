@@ -244,6 +244,7 @@ function previewBlocks(
     if (node.type === "paragraph" || node.type === "heading") {
       const isHeading =
         node.type === "heading" || attrs.blockType === "heading";
+      const headingFontSizeScale = isHeading ? 1.18 : 1;
       const tag = node.type === "heading" ? `h${attrs.level ?? 2}` : "p";
       return createElement(
         tag,
@@ -253,9 +254,11 @@ function previewBlocks(
             ? "document-paragraph document-paragraph-heading"
             : "document-paragraph",
           style: {
-            ...documentParagraphStyle(lineSpacing),
+            ...documentParagraphStyle(lineSpacing, headingFontSizeScale),
             textAlign: attrs.textAlign ?? (isHeading ? "right" : "justify"),
-            ...(isHeading ? { fontWeight: 700, fontSize: "1.18em" } : {}),
+            ...(isHeading
+              ? { fontWeight: 700, fontSize: `${headingFontSizeScale}em` }
+              : {}),
           },
         },
         children.length ? children.map(renderInline) : "\u00a0"

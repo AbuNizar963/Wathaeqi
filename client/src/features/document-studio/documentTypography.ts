@@ -34,11 +34,14 @@ export function documentLineBoxStyle(lineSpacing: number) {
   };
 }
 
-/** Apply the selected rhythm between separate semantic paragraphs. */
-export function documentParagraphStyle(lineSpacing: number) {
+/** Apply the selected rhythm without scaling the gap with a larger heading. */
+export function documentParagraphStyle(lineSpacing: number, fontSizeScale = 1) {
   validateLineSpacing(lineSpacing);
+  if (!Number.isFinite(fontSizeScale) || fontSizeScale <= 0) {
+    throw new RangeError("يجب أن يكون مقياس حجم الخط أكبر من صفر.");
+  }
   return {
     ...documentLineBoxStyle(lineSpacing),
-    marginBlockEnd: `${Number((lineSpacing - 1).toFixed(4))}em`,
+    marginBlockEnd: `${Number(((lineSpacing - 1) / fontSizeScale).toFixed(4))}em`,
   };
 }
