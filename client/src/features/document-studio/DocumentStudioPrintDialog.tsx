@@ -287,7 +287,7 @@ type EditorLineMetric = {
   sample: string;
 };
 
-/** Measure visible characters and horizontal bounds on each rendered line. */
+/** Measure visible characters and physical bounds on each rendered line. */
 function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
   const editor = page.querySelector<HTMLElement>(".document-page-aware-input");
   if (!editor) return [];
@@ -387,6 +387,7 @@ function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
             const right = (rect.right - editorRect.left) / scaleX;
             lines.set(key, {
               characters: 1,
+              top: key,
               left,
               right,
               textAlign: blockStyle?.textAlign ?? "none",
