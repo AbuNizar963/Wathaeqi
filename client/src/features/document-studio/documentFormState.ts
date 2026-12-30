@@ -51,6 +51,8 @@ export function restoreDocumentNumberInputValue(value: string): string {
  */
 export function restoreDocumentDateInputValue(value: string): string {
   if (value.length > 0 && !value.trim()) return " ";
+  const handwrittenDate = value.match(/^\s*\/\s*\/\s*(\d{4})$/u);
+  if (handwrittenDate) return `  /  /${handwrittenDate[1]}`;
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return "";
   return date.toISOString().slice(0, 10);
@@ -62,6 +64,11 @@ export function parseDocumentDate(value: string): string | null {
     .replace(/[٠-٩]/gu, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
     .replace(/[۰-۹]/gu, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)));
   if (!normalized) return null;
+
+  // An intentionally incomplete date keeps the year visible so the day and
+  // month can be filled in by hand after the document is printed.
+  const handwrittenDate = normalized.match(/^\/\s*\/\s*(\d{4})$/u);
+  if (handwrittenDate) return `  /  /${handwrittenDate[1]}`;
 
   // Accept common date separators, including spaces typed on mobile keyboards.
   const parts = normalized.split(/[\/\s-]+/u);
