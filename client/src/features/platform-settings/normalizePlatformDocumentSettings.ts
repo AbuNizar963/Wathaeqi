@@ -241,6 +241,22 @@ export function normalizePlatformDocumentSettings(
       35,
       Math.max(0, safeNumber(source.frameOffsetMm, defaults.frameOffsetMm))
     ),
+    frameOffsetTopMm: Math.min(
+      35,
+      Math.max(0, safeNumber(source.frameOffsetTopMm, safeNumber(source.frameOffsetMm, defaults.frameOffsetTopMm)))
+    ),
+    frameOffsetRightMm: Math.min(
+      35,
+      Math.max(0, safeNumber(source.frameOffsetRightMm, safeNumber(source.frameOffsetMm, defaults.frameOffsetRightMm)))
+    ),
+    frameOffsetBottomMm: Math.min(
+      35,
+      Math.max(0, safeNumber(source.frameOffsetBottomMm, safeNumber(source.frameOffsetMm, defaults.frameOffsetBottomMm)))
+    ),
+    frameOffsetLeftMm: Math.min(
+      35,
+      Math.max(0, safeNumber(source.frameOffsetLeftMm, safeNumber(source.frameOffsetMm, defaults.frameOffsetLeftMm)))
+    ),
     frameColor: safeHexColor(source.frameColor, defaults.frameColor),
     frameWidthPt: safeNumber(source.frameWidthPt, defaults.frameWidthPt),
     documentFontFamily: safeFontFamily(
