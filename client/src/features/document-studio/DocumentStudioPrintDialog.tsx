@@ -302,17 +302,42 @@ function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
     const range = document.createRange();
     const block = node.parentElement?.closest("p, h1, h2, h3");
     const blockStyle = block ? window.getComputedStyle(block) : null;
+    const blockRect = block?.getBoundingClientRect();
+    let justifiedLineTops: number[] = [];
+    if (block && blockStyle?.textAlign === "justify" && blockRect) {
+      // A justified non-final line occupies the paragraph's full inline
+      // measure. Range fragments can extend a few pixels beyond that measure
+      // for mixed-direction Arabic/Latin runs (glyph side bearings), so use
+      // the paragraph's actual content box for those lines. Keep the final
+      // line and indented first lines measured from their text fragments.
+      const blockRange = document.createRange();
+      blockRange.selectNodeContents(block);
+      justifiedLineTops = Array.from(blockRange.getClientRects())
+        .filter(rect => rect.width > 0 && rect.height > 0)
+        .map(rect => Math.round((rect.top - editorTop) / scaleY));
+      blockRange.detach();
+    }
+    const lastJustifiedLineTop =
+      justifiedLineTops.length > 0 ? Math.max(...justifiedLineTops) : null;
 
-    // Measure each rendered text fragment as a line fragment, rather than
-    // using the union of per-character ink boxes. Chromium can report slightly
-    // different glyph side bearings for Arabic joining characters in a cloned
-    // DOM even when the actual line box and wrapping are identical.
+    // Measure rendered text fragments, while normalizing only non-final,
+    // non-indented justified lines to the paragraph's physical content box.
     range.selectNodeContents(node);
     for (const rect of Array.from(range.getClientRects())) {
       if (rect.width <= 0 || rect.height <= 0) continue;
       const key = Math.round((rect.top - editorTop) / scaleY);
-      const left = (rect.left - editorRect.left) / scaleX;
-      const right = (rect.right - editorRect.left) / scaleX;
+      const isFullJustifiedLine =
+        blockStyle?.textAlign === "justify" &&
+        blockStyle.textIndent === "0px" &&
+        blockRect !== undefined &&
+        lastJustifiedLineTop !== null &&
+        key < lastJustifiedLineTop;
+      const left = isFullJustifiedLine
+        ? (blockRect.left - editorRect.left) / scaleX
+        : (rect.left - editorRect.left) / scaleX;
+      const right = isFullJustifiedLine
+        ? (blockRect.right - editorRect.left) / scaleX
+        : (rect.right - editorRect.left) / scaleX;
       const metric = lines.get(key);
       if (metric) {
         metric.left = Math.min(metric.left, left);
