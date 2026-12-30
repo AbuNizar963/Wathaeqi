@@ -13,6 +13,7 @@ type DocumentFrameDecorationProps = {
   pageMarginsMm?: { top: number; right: number; bottom: number; left: number };
   framePosition?: "edge" | "text";
   frameOffsetMm?: number;
+  frameOffsetsMm?: { top: number; right: number; bottom: number; left: number };
   className?: string;
 };
 
@@ -140,6 +141,7 @@ export default function DocumentFrameDecoration({
   pageMarginsMm = { top: 5, right: 5, bottom: 5, left: 5 },
   framePosition = "text",
   frameOffsetMm = 2,
+  frameOffsetsMm,
   className = "",
 }: DocumentFrameDecorationProps) {
   const patternId = `document-page-border-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -153,19 +155,17 @@ export default function DocumentFrameDecoration({
   // Match Word: measure the border either from the paper edge or from the
   // text area. Text-relative placement keeps a positive gap before the text.
   const pageUnitsPerMm = A4_FRAME_WIDTH / 210;
-  const offsetMm = Math.min(
-    35,
-    Math.max(0, Number.isFinite(frameOffsetMm) ? frameOffsetMm : 2)
-  );
-  const insetFor = (textMarginMm: number) =>
+  const safeOffset = (value: number | undefined) =>
+    Math.min(35, Math.max(0, Number.isFinite(value) ? value! : frameOffsetMm));
+  const insetFor = (textMarginMm: number, offsetMm: number) =>
     (framePosition === "edge"
       ? offsetMm
       : Math.max(0, textMarginMm - offsetMm)) * pageUnitsPerMm;
   const insets = {
-    top: insetFor(pageMarginsMm.top),
-    right: insetFor(pageMarginsMm.right),
-    bottom: insetFor(pageMarginsMm.bottom),
-    left: insetFor(pageMarginsMm.left),
+    top: insetFor(pageMarginsMm.top, safeOffset(frameOffsetsMm?.top)),
+    right: insetFor(pageMarginsMm.right, safeOffset(frameOffsetsMm?.right)),
+    bottom: insetFor(pageMarginsMm.bottom, safeOffset(frameOffsetsMm?.bottom)),
+    left: insetFor(pageMarginsMm.left, safeOffset(frameOffsetsMm?.left)),
   };
   const strokeWidth = Math.max(0.9, Math.min(5, frameWidthPt * 1.333));
   const style: CSSProperties = {
