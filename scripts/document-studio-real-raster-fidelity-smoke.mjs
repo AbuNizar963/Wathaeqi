@@ -292,45 +292,20 @@ try {
     const pages = await renderA4Pages(source);
     try {
       const pageRect = source.getBoundingClientRect();
+      const { collectA4LineBoxes } =
+        await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
       const { getA4SourcePageBounds } =
         await import("/src/features/document-studio/documentPageLayout.ts");
       const { measureDocumentExportPage } =
         await import("/src/features/document-studio/documentExportLayout.ts");
       const measuredPage = measureDocumentExportPage(source);
-      const pageTransform = new DOMMatrixReadOnly(
-        window.getComputedStyle(source).transform
-      );
-      const scaleX = Math.max(0.01, Math.abs(pageTransform.a) || 1);
-      const scaleY = Math.max(0.01, Math.abs(pageTransform.d) || 1);
+      const scaleX = pageRect.width / Math.max(1, source.offsetWidth);
+      const scaleY = pageRect.height / Math.max(1, source.offsetHeight);
       const pageHeight = (measuredPage.width * 297) / 210;
-      const sourceLineBoxes = [];
-      const sourceWalker = document.createTreeWalker(
-        editor,
-        NodeFilter.SHOW_TEXT
-      );
-      while (sourceWalker.nextNode()) {
-        const sourceNode = sourceWalker.currentNode;
-        if (!sourceNode.textContent?.trim()) continue;
-        const sourceRange = document.createRange();
-        sourceRange.selectNodeContents(sourceNode);
-        for (const rect of Array.from(sourceRange.getClientRects())) {
-          if (rect.width <= 0 || rect.height <= 0) continue;
-          const top = (rect.top - pageRect.top) / scaleY;
-          sourceLineBoxes.push({
-            xStart: (rect.left - pageRect.left) / scaleX,
-            xEnd: (rect.right - pageRect.left) / scaleX,
-            top,
-            bottom: top + rect.height / scaleY,
-            y: top + rect.height / (2 * scaleY),
-            height: rect.height / scaleY,
-          });
-        }
-        sourceRange.detach();
-      }
       const sourcePageBounds = getA4SourcePageBounds(
         measuredPage.height,
         pageHeight,
-        sourceLineBoxes
+        collectA4LineBoxes(source)
       );
       const lineMap = new Map();
       const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
