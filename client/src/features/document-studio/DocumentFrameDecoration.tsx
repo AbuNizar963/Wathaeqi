@@ -20,6 +20,100 @@ type DocumentFrameDecorationProps = {
 const A4_FRAME_WIDTH = 794;
 const A4_FRAME_HEIGHT = 1123;
 
+export type DocumentFrameInsets = {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+};
+
+/**
+ * A portrait SVG rotated clockwise becomes a landscape page. Map the physical
+ * landscape sides back to the portrait source axes before rotating its border.
+ */
+export function mapLandscapeFrameInsetsToPortrait(
+  insets: DocumentFrameInsets
+): DocumentFrameInsets {
+  return {
+    top: insets.right,
+    right: insets.bottom,
+    bottom: insets.left,
+    left: insets.top,
+  };
+}
+
+/** Rebuild border geometry with physical landscape offsets before SVG rotation. */
+export function prepareDocumentFrameForLandscape(
+  frame: SVGSVGElement
+): void {
+  const rawInsets = frame.dataset.documentFrameInsets?.split(",").map(Number);
+  if (
+    !rawInsets ||
+    rawInsets.length !== 4 ||
+    rawInsets.some(value => !Number.isFinite(value))
+  ) {
+    return;
+  }
+
+  const [top, right, bottom, left] = rawInsets;
+  const insets = mapLandscapeFrameInsetsToPortrait({
+    top: top!,
+    right: right!,
+    bottom: bottom!,
+    left: left!,
+  });
+  const x = insets.left;
+  const y = insets.top;
+  const width = Math.max(1, A4_FRAME_WIDTH - insets.left - insets.right);
+  const height = Math.max(1, A4_FRAME_HEIGHT - insets.top - insets.bottom);
+  const style = frame.dataset.documentFrame;
+  const pattern = frame.querySelector("defs pattern");
+  if (!pattern) return;
+
+  const rectangles = Array.from(pattern.querySelectorAll(":scope > rect"));
+  const setRect = (
+    rect: SVGRectElement,
+    rectX: number,
+    rectY: number,
+    rectWidth: number,
+    rectHeight: number
+  ) => {
+    rect.setAttribute("x", String(rectX));
+    rect.setAttribute("y", String(rectY));
+    rect.setAttribute("width", String(Math.max(1, rectWidth)));
+    rect.setAttribute("height", String(Math.max(1, rectHeight)));
+  };
+
+  if (style === "shadow" && rectangles.length >= 2) {
+    setRect(rectangles[0]!, x + 11, y + 11, width - 11, height - 11);
+    setRect(rectangles[1]!, x, y, width, height);
+    return;
+  }
+  if (style === "double" && rectangles.length >= 2) {
+    setRect(rectangles[0]!, x, y, width, height);
+    setRect(rectangles[1]!, x + 11, y + 11, width - 22, height - 22);
+    return;
+  }
+  if (style === "three-dimensional" && rectangles.length >= 1) {
+    setRect(rectangles[0]!, x, y, width, height);
+    const paths = Array.from(pattern.querySelectorAll(":scope > path"));
+    if (paths[0]) {
+      paths[0].setAttribute(
+        "d",
+        `M${x + 8} ${y + height - 8}V${y + 8}H${x + width - 8}`
+      );
+    }
+    if (paths[1]) {
+      paths[1].setAttribute(
+        "d",
+        `M${x + width - 8} ${y + 8}V${y + height - 8}H${x + 8}`
+      );
+    }
+    return;
+  }
+  if (rectangles[0]) setRect(rectangles[0], x, y, width, height);
+}
+
 function PageBorder({
   style,
   color,
@@ -188,6 +282,12 @@ export default function DocumentFrameDecoration({
       aria-hidden="true"
       focusable="false"
       data-document-frame={selectedStyle}
+      data-document-frame-insets={[
+        insets.top,
+        insets.right,
+        insets.bottom,
+        insets.left,
+      ].join(",")}
       className={className}
       viewBox={`0 0 ${A4_FRAME_WIDTH} ${svgHeight}`}
       preserveAspectRatio="none"
