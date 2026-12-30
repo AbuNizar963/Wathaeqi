@@ -402,6 +402,8 @@ export default function ResponsiveA4Preview({
                 bottom: settings?.pageMarginBottomMm ?? 5,
                 left: settings?.pageMarginLeftMm ?? 5,
               }}
+              framePosition={settings?.framePosition ?? "text"}
+              frameOffsetMm={settings?.frameOffsetMm ?? 2}
             />
             {children}
           </div>
