@@ -103,6 +103,8 @@ const SETTINGS_DATA_KEYS = [
   "pageMarginBottomMmExact",
   "pageMarginLeftMmExact",
   "frameStyle",
+  "framePosition",
+  "frameOffsetMm",
   "frameColor",
   "frameWidthPt",
   "headerAlignment",
@@ -268,6 +270,13 @@ function mapPlatformDocumentSettings(
     frameStyle: isDocumentFrameStyle(row.frameStyle)
       ? row.frameStyle
       : DEFAULT_PLATFORM_DOCUMENT_SETTINGS.frameStyle,
+    framePosition: row.framePosition === "edge" ? "edge" : "text",
+    frameOffsetMm: boundedNumber(
+      row.frameOffsetMm,
+      0,
+      35,
+      DEFAULT_PLATFORM_DOCUMENT_SETTINGS.frameOffsetMm
+    ),
     frameColor:
       typeof row.frameColor === "string" &&
       HEX_COLOR_PATTERN.test(row.frameColor)
@@ -472,6 +481,8 @@ export async function updatePlatformDocumentSettings(
     pageMarginRightMmExact: values.pageMarginRightMm,
     pageMarginBottomMmExact: values.pageMarginBottomMm,
     pageMarginLeftMmExact: values.pageMarginLeftMm,
+    framePosition: values.framePosition,
+    frameOffsetMm: values.frameOffsetMm,
     pageHeaderRows: JSON.stringify(readTextRows(pageHeaderRows)),
     pageFooterRows: JSON.stringify(readTextRows(pageFooterRows)),
     updatedByUserId,
