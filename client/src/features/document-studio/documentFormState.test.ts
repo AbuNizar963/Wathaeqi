@@ -55,6 +55,7 @@ describe("document metadata whitespace persistence", () => {
     expect(restoreDocumentDateInputValue(" ")).toBe(" ");
     expect(restoreDocumentDateInputValue("   ")).toBe(" ");
     expect(restoreDocumentDateInputValue("")).toBe("");
+    expect(restoreDocumentDateInputValue("  /  /2026")).toBe("  /  /2026");
     expect(restoreDocumentDateInputValue("2026-11-23T12:00:00.000Z")).toBe(
       "2026-11-23"
     );
@@ -99,6 +100,8 @@ describe("document editor safety", () => {
     expect(parseDocumentDate("2026/11/23")).toBe("2026-11-23T12:00:00.000Z");
     expect(parseDocumentDate("23/11/2026")).toBe("2026-11-23T12:00:00.000Z");
     expect(parseDocumentDate("٢٣/١١/٢٠٢٦")).toBe("2026-11-23T12:00:00.000Z");
+    expect(parseDocumentDate("/ /2026")).toBe("  /  /2026");
+    expect(parseDocumentDate("  /  /2026 ")).toBe("  /  /2026");
     expect(parseDocumentDate("")).toBeNull();
     expect(parseDocumentDate("2026-02-30")).toBeNull();
     expect(parseDocumentDate("invalid")).toBeNull();
