@@ -54,6 +54,19 @@ function collectText(value: unknown): string {
       "TR",
       "UL",
     ]);
+    const emptyParagraphTags = new Set([
+      "H1",
+      "H2",
+      "H3",
+      "H4",
+      "H5",
+      "H6",
+      "LI",
+      "P",
+    ]);
+    const isBlockNode = (current: Node) =>
+      current.nodeType === Node.ELEMENT_NODE &&
+      blockTags.has((current as Element).tagName);
     const extractText = (current: Node): string => {
       if (current.nodeType === Node.TEXT_NODE) return current.nodeValue ?? "";
       if (current.nodeType !== Node.ELEMENT_NODE) return "";
@@ -61,12 +74,33 @@ function collectText(value: unknown): string {
       if (element.tagName === "SCRIPT" || element.tagName === "STYLE")
         return "";
       if (element.tagName === "BR") return "\n";
-      const text = Array.from(element.childNodes, extractText).join("");
-      return blockTags.has(element.tagName) ? text + "\n" : text;
+      const isBlock = blockTags.has(element.tagName);
+      const children = Array.from(element.childNodes);
+      let text = "";
+      children.forEach((child, index) => {
+        const childIsBlock = isBlockNode(child);
+        const formattingWhitespace =
+          isBlock &&
+          !emptyParagraphTags.has(element.tagName) &&
+          child.nodeType === Node.TEXT_NODE &&
+          !(child.nodeValue ?? "").trim() &&
+          (index === 0 ||
+            index === children.length - 1 ||
+            (children[index - 1] !== undefined &&
+              isBlockNode(children[index - 1])) ||
+            (children[index + 1] !== undefined &&
+              isBlockNode(children[index + 1])));
+        if (formattingWhitespace) return;
+        if (childIsBlock && text && !text.endsWith("\n")) text += "\n";
+        text += extractText(child);
+      });
+      if (!isBlock) return text;
+      if (!text.trim() && emptyParagraphTags.has(element.tagName)) return "\n";
+      return text && !text.endsWith("\n") ? `${text}\n` : text;
     };
-    return extractText(parsed.body)
-      .replace(/\n{3,}/g, "\n\n")
-      .trim();
+    // Keep intentional blank paragraphs intact; block-boundary handling above
+    // already prevents nested wrappers from creating duplicate separators.
+    return extractText(parsed.body).trim();
   }
   if (node.type === "hardBreak") return "\n";
   if (node.type === "text" && typeof node.text === "string") return node.text;
