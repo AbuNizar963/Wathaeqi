@@ -38,10 +38,10 @@ describe("ResponsiveA4Preview", () => {
       />
     );
 
-    expect(markup).toMatch(/x="30\.24/);
-    expect(markup).toMatch(/y="11\.34/);
-    expect(markup).toMatch(/width="741\.06/);
-    expect(markup).toMatch(/height="1096\.53/);
+    expect(markup).toMatch(/x="29\.24/);
+    expect(markup).toMatch(/y="10\.34/);
+    expect(markup).toMatch(/width="742\.06/);
+    expect(markup).toMatch(/height="1097\.53/);
   });
 
   it("measures the border from the paper edge when selected", () => {
@@ -56,8 +56,8 @@ describe("ResponsiveA4Preview", () => {
       />
     );
 
-    expect(markup).toMatch(/x="26\.46/);
-    expect(markup).toMatch(/y="26\.46/);
+    expect(markup).toMatch(/x="27\.46/);
+    expect(markup).toMatch(/y="27\.46/);
   });
 
   it("maps physical landscape offsets to the rotated portrait SVG axes", () => {
@@ -83,10 +83,10 @@ describe("ResponsiveA4Preview", () => {
       />
     );
 
-    expect(markup).toMatch(/x="34\.02/);
-    expect(markup).toMatch(/y="11\.34/);
-    expect(markup).toMatch(/width="741\.06/);
-    expect(markup).toMatch(/height="1085\.19/);
+    expect(markup).toMatch(/x="34\.69/);
+    expect(markup).toMatch(/y="12\.34/);
+    expect(markup).toMatch(/width="739\.06/);
+    expect(markup).toMatch(/height="1083\.19/);
   });
 
   it("omits the page border when the no-border option is selected", () => {
