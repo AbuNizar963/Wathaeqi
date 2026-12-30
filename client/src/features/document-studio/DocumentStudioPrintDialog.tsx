@@ -289,8 +289,7 @@ function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
     const range = document.createRange();
     for (let offset = 0; offset < value.length;) {
       const codePoint = value.codePointAt(offset);
-      const length =
-        codePoint !== undefined && codePoint > 0xffff ? 2 : 1;
+      const length = codePoint !== undefined && codePoint > 0xffff ? 2 : 1;
       const character = value.slice(offset, offset + length);
       if (!/\s/u.test(character)) {
         range.setStart(node, offset);
