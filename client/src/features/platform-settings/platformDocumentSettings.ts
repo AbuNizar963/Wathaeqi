@@ -51,6 +51,10 @@ export async function loadDocumentSettingsForExport(
       settings.headerDividerWidthPt > MAX_DIVIDER_WIDTH_PT ||
       !HEX_COLOR_PATTERN.test(settings.frameColor) ||
       !isDocumentFrameStyle(settings.frameStyle) ||
+      !["edge", "text"].includes(settings.framePosition) ||
+      !Number.isFinite(settings.frameOffsetMm) ||
+      settings.frameOffsetMm < 0 ||
+      settings.frameOffsetMm > 35 ||
       settings.frameWidthPt < MIN_FRAME_WIDTH_PT ||
       settings.frameWidthPt > MAX_FRAME_WIDTH_PT ||
       !DOCUMENT_FONT_FAMILIES.includes(settings.documentFontFamily) ||
