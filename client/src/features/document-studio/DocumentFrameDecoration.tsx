@@ -44,7 +44,10 @@ export function mapLandscapeFrameInsetsToPortrait(
 
 /** Rebuild the border using landscape-side offsets before rotation. */
 export function prepareDocumentFrameForLandscape(frame: SVGSVGElement): void {
-  const rawInsets = frame.dataset.documentFrameInsets?.split(",").map(Number);
+  const rawInsets = frame
+    .getAttribute("data-document-frame-insets")
+    ?.split(",")
+    .map(Number);
   if (
     !rawInsets ||
     rawInsets.length !== 4 ||
@@ -64,7 +67,7 @@ export function prepareDocumentFrameForLandscape(frame: SVGSVGElement): void {
   const y = insets.top;
   const width = Math.max(1, A4_FRAME_WIDTH - insets.left - insets.right);
   const height = Math.max(1, A4_FRAME_HEIGHT - insets.top - insets.bottom);
-  const style = frame.dataset.documentFrame;
+  const style = frame.getAttribute("data-document-frame");
   const pattern = frame.querySelector("defs pattern");
   if (!pattern) return;
 
