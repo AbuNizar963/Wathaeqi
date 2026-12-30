@@ -282,7 +282,7 @@ export function freezeDocumentEditorLineLayout(
         let chunk = "";
         for (let index = 0; index < text.length; index += 1) {
           if (index > 0 && lineKeys[index] !== lineKeys[index - 1]) {
-            lines.push(chunk.trim());
+            lines.push(chunk);
             chunk = "";
           }
           chunk += text[index];
