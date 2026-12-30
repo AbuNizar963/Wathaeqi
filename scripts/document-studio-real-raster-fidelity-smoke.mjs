@@ -304,9 +304,7 @@ try {
       hiddenNodes.forEach(node => {
         node.style.display = "none";
       });
-      await new Promise(resolve =>
-        requestAnimationFrame(() => resolve())
-      );
+      await new Promise(resolve => requestAnimationFrame(() => resolve()));
       const pageRect = source.getBoundingClientRect();
       const { collectA4LineBoxes } =
         await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
