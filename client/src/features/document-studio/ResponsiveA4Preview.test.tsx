@@ -20,7 +20,7 @@ describe("ResponsiveA4Preview", () => {
     ["box", 'data-document-frame="box"'],
     ["shadow", 'data-document-frame="shadow"'],
     ["double", 'data-document-frame="double"'],
-  ] as const)("renders the %s Word-style page border", (frameStyle, marker) => {
+  ] as const)("renders %s page border", (frameStyle, marker) => {
     const markup = renderToStaticMarkup(
       <DocumentFrameDecoration
         frameStyle={frameStyle}
@@ -65,7 +65,7 @@ describe("ResponsiveA4Preview", () => {
     expect(markup).toMatch(/y="26\.46/);
   });
 
-  it("maps physical landscape offsets to the rotated portrait SVG axes", () => {
+  it("maps landscape border offsets", () => {
     expect(
       mapLandscapeFrameInsetsToPortrait({
         top: 10,
@@ -76,7 +76,7 @@ describe("ResponsiveA4Preview", () => {
     ).toEqual({ top: 20, right: 30, bottom: 40, left: 10 });
   });
 
-  it("supports independent border distances on all four sides", () => {
+  it("supports independent side offsets", () => {
     const markup = renderToStaticMarkup(
       <DocumentFrameDecoration
         frameStyle="box"
@@ -94,7 +94,7 @@ describe("ResponsiveA4Preview", () => {
     expect(markup).toMatch(/height="1085\.19/);
   });
 
-  it("omits the page border when the no-border option is selected", () => {
+  it("supports the no-border option", () => {
     const markup = renderToStaticMarkup(
       <DocumentFrameDecoration
         frameStyle="none"
