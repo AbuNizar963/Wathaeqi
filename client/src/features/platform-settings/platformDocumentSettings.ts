@@ -21,7 +21,9 @@ import {
   isDocumentFrameStyle,
   type PlatformDocumentSettings,
 } from "@shared/features/platform-settings/platformDocumentSettings";
-import { isDocumentDateFormat } from "@/features/document-studio/formatDocumentDate";
+import {
+  isDocumentDateFormat,
+} from "@/features/document-studio/formatDocumentDate";
 
 export const DOCUMENT_SETTINGS_LOAD_ERROR =
   "تعذر تحميل إعدادات وثائق النظام. أعد المحاولة قبل الطباعة أو التصدير.";
