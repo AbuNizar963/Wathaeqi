@@ -26,6 +26,23 @@ describe("ResponsiveA4Preview", () => {
     expect(markup).toContain('stroke="#123456"');
   });
 
+
+  it("positions the frame outside the text margins with a 2 mm safety gap", () => {
+    const markup = renderToStaticMarkup(
+      <DocumentFrameDecoration
+        frameStyle="box"
+        frameColor="#123456"
+        frameWidthPt={1}
+        pageMarginsMm={{ top: 5, right: 8, bottom: 6, left: 10 }}
+      />
+    );
+
+    expect(markup).toMatch(/x="30\.24/);
+    expect(markup).toMatch(/y="11\.34/);
+    expect(markup).toMatch(/width="741\.06/);
+    expect(markup).toMatch(/height="1096\.53/);
+  });
+
   it("omits the page border when the no-border option is selected", () => {
     const markup = renderToStaticMarkup(
       <DocumentFrameDecoration
