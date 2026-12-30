@@ -253,6 +253,9 @@ type EditorLineMetric = {
   characters: number;
   left: number;
   right: number;
+  textAlign: string;
+  textIndent: string;
+  direction: string;
 };
 
 /** Measure visible characters and horizontal bounds on each rendered line. */
@@ -289,13 +292,22 @@ function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
           const key = Math.round((rect.top - editorTop) / scaleY);
           const left = (rect.left - editorRect.left) / scaleX;
           const right = (rect.right - editorRect.left) / scaleX;
+          const block = node.parentElement?.closest("p, h1, h2, h3");
+          const blockStyle = block ? window.getComputedStyle(block) : null;
           const metric = lines.get(key);
           if (metric) {
             metric.characters += 1;
             metric.left = Math.min(metric.left, left);
             metric.right = Math.max(metric.right, right);
           } else {
-            lines.set(key, { characters: 1, left, right });
+            lines.set(key, {
+              characters: 1,
+              left,
+              right,
+              textAlign: blockStyle?.textAlign ?? "none",
+              textIndent: blockStyle?.textIndent ?? "none",
+              direction: blockStyle?.direction ?? "none",
+            });
           }
         }
       }
