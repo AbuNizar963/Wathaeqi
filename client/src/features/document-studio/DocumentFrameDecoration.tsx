@@ -155,8 +155,13 @@ export default function DocumentFrameDecoration({
   // Match Word: measure the border either from the paper edge or from the
   // text area. Text-relative placement keeps a positive gap before the text.
   const pageUnitsPerMm = A4_FRAME_WIDTH / 210;
+  const fallbackOffsetMm = Number.isFinite(frameOffsetMm)
+    ? Math.min(35, Math.max(0, frameOffsetMm))
+    : 2;
   const safeOffset = (value: number | undefined) =>
-    Math.min(35, Math.max(0, Number.isFinite(value) ? value! : frameOffsetMm));
+    typeof value === "number" && Number.isFinite(value)
+      ? Math.min(35, Math.max(0, value))
+      : fallbackOffsetMm;
   const insetFor = (textMarginMm: number, offsetMm: number) =>
     (framePosition === "edge"
       ? offsetMm
