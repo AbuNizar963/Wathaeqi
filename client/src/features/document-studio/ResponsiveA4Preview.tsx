@@ -389,6 +389,7 @@ export default function ResponsiveA4Preview({
               boxSizing: "border-box",
               backgroundImage: "none",
               border: "none",
+              borderRadius: 0,
               boxShadow: "none",
             }}
           >
