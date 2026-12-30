@@ -290,7 +290,23 @@ try {
     const { renderA4Pages } =
       await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
     const pages = await renderA4Pages(source);
+    const { showDocumentEditorPrintCopies } =
+      await import("/src/features/document-studio/documentEditorPrintLayout.ts");
+    const hiddenNodes = Array.from(
+      new Set([
+        ...source.querySelectorAll(".document-studio-no-print"),
+        ...source.querySelectorAll(".document-editor-warning"),
+      ])
+    );
+    const previousDisplays = hiddenNodes.map(node => node.style.display);
+    const restorePrintCopies = showDocumentEditorPrintCopies(source);
     try {
+      hiddenNodes.forEach(node => {
+        node.style.display = "none";
+      });
+      await new Promise(resolve =>
+        requestAnimationFrame(() => resolve())
+      );
       const pageRect = source.getBoundingClientRect();
       const { collectA4LineBoxes } =
         await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
@@ -464,6 +480,10 @@ try {
         linePixelChecks: checks,
       };
     } finally {
+      restorePrintCopies();
+      hiddenNodes.forEach((node, index) => {
+        node.style.display = previousDisplays[index] ?? "";
+      });
       pages.forEach(page => URL.revokeObjectURL(page.src));
     }
   });
