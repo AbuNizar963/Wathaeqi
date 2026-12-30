@@ -130,7 +130,7 @@ describe("Document Studio safe content editing", () => {
     expect(preview?.props.children).toBe("<p>&amp;lt; &amp;amp;lt;</p>");
   });
 
-  it("removes leading blank paragraphs before passing content to the pagination editor", () => {
+  it("preserves internal blank paragraphs when passing content to the pagination editor", () => {
     const { children, onChange } = editorChildren({
       type: "doc",
       content: [
@@ -155,6 +155,7 @@ describe("Document Studio safe content editing", () => {
       type: "doc",
       content: [
         { type: "paragraph", content: [{ type: "text", text: "أول" }] },
+        { type: "paragraph" },
         { type: "paragraph", content: [{ type: "text", text: "ثان" }] },
       ],
     });
