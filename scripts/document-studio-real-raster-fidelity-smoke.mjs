@@ -291,7 +291,6 @@ try {
       await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
     const pages = await renderA4Pages(source);
     try {
-      const pageHeight = (source.offsetWidth * 297) / 210;
       const pageRect = source.getBoundingClientRect();
       const scaleX = pageRect.width / source.offsetWidth;
       const scaleY = pageRect.height / source.offsetHeight;
@@ -302,7 +301,10 @@ try {
       const pageHeight = (source.offsetWidth * 297) / 210;
       const measuredPage = measureDocumentExportPage(source);
       const sourceLineBoxes = [];
-      const sourceWalker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+      const sourceWalker = document.createTreeWalker(
+        editor,
+        NodeFilter.SHOW_TEXT
+      );
       while (sourceWalker.nextNode()) {
         const sourceNode = sourceWalker.currentNode;
         if (!sourceNode.textContent?.trim()) continue;
@@ -337,7 +339,8 @@ try {
         for (const rect of Array.from(range.getClientRects())) {
           if (rect.width <= 0 || rect.height <= 0) continue;
           const top = (rect.top - pageRect.top) / scaleY;
-          // Match the exact line-safe source-page boundaries used by the renderer.
+          // Match the exact line-safe source-page boundaries used by the
+          // renderer.
           const pageIndex = sourcePageBounds.findIndex(
             (bounds, index) =>
               top >= bounds.top - 0.5 &&
@@ -346,8 +349,7 @@ try {
           );
           if (pageIndex < 0) {
             throw new Error(
-              "Unable to map source line at " + top +
-                "px to an A4 raster page."
+              `Unable to map source line at ${top}px to an A4 raster page.`
             );
           }
           const key =
@@ -413,7 +415,7 @@ try {
         const sourcePage = sourcePageBounds[line.pageIndex];
         if (!sourcePage) {
           throw new Error(
-            "Missing source-page bounds for page " + line.pageIndex + "."
+            `Missing source-page bounds for page ${line.pageIndex}.`
           );
         }
         const firstX = Math.max(0, Math.floor(line.left * ratioX));
