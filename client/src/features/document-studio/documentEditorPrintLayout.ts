@@ -329,7 +329,9 @@ export function freezeDocumentEditorLineLayout(
           }
           chunk += text[index];
         }
-        if (chunk) lines.push({ text: chunk.trim(), start: lineStart });
+        // A leading NBSP on an RTL line affects its visual offset. Preserve
+        // user-authored whitespace when freezing the line for print.
+        if (chunk) lines.push({ text: chunk, start: lineStart });
         const pageBreakGaps = collectPageBreakGaps(cloneBlock);
         let pageBreakGapIndex = 0;
         const fragment = document.createDocumentFragment();

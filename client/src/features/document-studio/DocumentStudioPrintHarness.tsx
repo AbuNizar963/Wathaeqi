@@ -19,26 +19,29 @@ import {
 
 const ACCEPTANCE_CONTENT: Record<string, unknown> = {
   type: "doc",
-  content: Array.from({ length: 52 }, (_, index) => ({
-    type: "paragraph",
-    attrs:
-      index === 0
-        ? { blockType: "heading", textAlign: "center" }
-        : index === 1
-          ? { textAlign: "justify" }
-          : {},
-    content: [
-      {
-        type: "text",
-        text:
-          index === 0
-            ? "اختبار واجهة استوديو الوثائق الفعلية"
-            : index === 1
-              ? "يُكلفالشرطيونأدناهبتنفيذدوريةأمنيةوفقالتفاصيلالتالية:"
-              : `LIVE_BODY_MARKER فقرة عربية رقم ${index + 1}: هذا نص تجريبي طويل للتحقق من التفاف الأسطر وتقسيم المحتوى بين صفحات PDF مع الاحتفاظ بالنص القابل للتحديد والبحث.`,
-      },
-    ],
-  })),
+  content: [
+    { type: "paragraph" },
+    ...Array.from({ length: 52 }, (_, index) => ({
+      type: "paragraph",
+      attrs:
+        index === 0
+          ? { blockType: "heading", textAlign: "center" }
+          : index === 1
+            ? { textAlign: "justify" }
+            : {},
+      content: [
+        {
+          type: "text",
+          text:
+            index === 0
+              ? "اختبار واجهة استوديو الوثائق الفعلية"
+              : index === 1
+                ? "يُكلفالشرطيونأدناهبتنفيذدوريةأمنيةوفقالتفاصيلالتالية:"
+                : `LIVE_BODY_MARKER فقرة عربية رقم ${index + 1}: هذا نص تجريبي طويل للتحقق من التفاف الأسطر وتقسيم المحتوى بين صفحات PDF مع الاحتفاظ بالنص القابل للتحديد والبحث.`,
+        },
+      ],
+    })),
+  ],
 };
 
 export default function DocumentStudioPrintHarness() {
@@ -225,6 +228,7 @@ export default function DocumentStudioPrintHarness() {
                 onChange={setContent}
                 editable
                 containerClassName="rounded-none border-0 shadow-none"
+                hasSeparateRecipientLine
                 textStyle={{
                   fontFamily: "Cairo, sans-serif",
                   fontSize: pointsToCssMillimeters(12),

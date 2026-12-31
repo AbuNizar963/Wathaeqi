@@ -303,31 +303,39 @@ function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
   const editorTop = editorRect.top;
   const lines = new Map<number, EditorLineMetric>();
   const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+  const textNodes: Text[] = [];
+  const lastJustifiedLineTops = new Map<HTMLElement, number>();
 
   while (walker.nextNode()) {
     const node = walker.currentNode;
     if (!(node instanceof Text) || !node.nodeValue) continue;
+    textNodes.push(node);
+    const block = node.parentElement?.closest<HTMLElement>("p, h1, h2, h3");
+    if (!block || window.getComputedStyle(block).textAlign !== "justify") {
+      continue;
+    }
+    const lineRange = document.createRange();
+    lineRange.selectNodeContents(node);
+    for (const rect of Array.from(lineRange.getClientRects())) {
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      const key = Math.round((rect.top - editorTop) / scaleY);
+      const previous = lastJustifiedLineTops.get(block);
+      if (previous === undefined || key > previous) {
+        lastJustifiedLineTops.set(block, key);
+      }
+    }
+    lineRange.detach();
+  }
+
+  textNodes.forEach(node => {
+    if (!node.nodeValue) return;
     const value = node.nodeValue;
     const range = document.createRange();
-    const block = node.parentElement?.closest("p, h1, h2, h3");
+    const block = node.parentElement?.closest<HTMLElement>("p, h1, h2, h3");
     const blockStyle = block ? window.getComputedStyle(block) : null;
     const blockRect = block?.getBoundingClientRect();
-    let justifiedLineTops: number[] = [];
-    if (block && blockStyle?.textAlign === "justify" && blockRect) {
-      // A justified non-final line occupies the paragraph's full inline
-      // measure. Range fragments can extend a few pixels beyond that measure
-      // for mixed-direction Arabic/Latin runs (glyph side bearings), so use
-      // the paragraph's actual content box for those lines. Keep the final
-      // line and indented first lines measured from their text fragments.
-      const blockRange = document.createRange();
-      blockRange.selectNodeContents(block);
-      justifiedLineTops = Array.from(blockRange.getClientRects())
-        .filter(rect => rect.width > 0 && rect.height > 0)
-        .map(rect => Math.round((rect.top - editorTop) / scaleY));
-      blockRange.detach();
-    }
     const lastJustifiedLineTop =
-      justifiedLineTops.length > 0 ? Math.max(...justifiedLineTops) : null;
+      block && blockRect ? (lastJustifiedLineTops.get(block) ?? null) : null;
 
     // Measure rendered text fragments, while normalizing only non-final,
     // non-indented justified lines to the paragraph's physical content box.
@@ -400,7 +408,7 @@ function getEditorLineMetrics(page: HTMLElement): EditorLineMetric[] {
       }
       offset += length;
     }
-  }
+  });
 
   return Array.from(lines.entries())
     .sort((left, right) => left[0] - right[0])
