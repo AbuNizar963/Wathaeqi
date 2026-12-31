@@ -287,10 +287,14 @@ try {
     richRange.setEnd(richText, 24);
     const boldMark = document.createElement("strong");
     richRange.surroundContents(boldMark);
-    const { renderA4Pages } =
-      await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
+    const {
+      renderA4Pages,
+      preserveEditorPrintTypography,
+    } = await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
     const { freezeDocumentEditorLineLayout } =
       await import("/src/features/document-studio/documentEditorPrintLayout.ts");
+    const { getDocumentExportStyle, measureDocumentExportPage } =
+      await import("/src/features/document-studio/documentExportLayout.ts");
     const pages = await renderA4Pages(source);
     const { showDocumentEditorPrintCopies } =
       await import("/src/features/document-studio/documentEditorPrintLayout.ts");
@@ -402,25 +406,31 @@ try {
       }
       const sourceLeft = (targetRect.left - pageRect.left) / scaleX;
       const sourceRight = (targetRect.right - pageRect.left) / scaleX;
+      const measuredPage = measureDocumentExportPage(source);
       const printClone = source.cloneNode(true) as HTMLElement;
-      Object.assign(printClone.style, {
-        position: "fixed",
-        left: "-20000px",
-        top: "0",
-        width: `${source.offsetWidth}px`,
-        height: `${source.offsetHeight}px`,
-        margin: "0",
-        transform: "none",
-        visibility: "hidden",
-      });
+      Object.assign(
+        printClone.style,
+        getDocumentExportStyle(source, measuredPage),
+        {
+          position: "fixed",
+          left: "-20000px",
+          top: "0",
+          width: `${measuredPage.width}px`,
+          height: `${measuredPage.height}px`,
+          minHeight: `${measuredPage.height}px`,
+          margin: "0",
+          transform: "none",
+          overflow: "visible",
+          visibility: "hidden",
+        }
+      );
+      preserveEditorPrintTypography(source, printClone);
       const clonedEditor = printClone.querySelector<HTMLElement>(
         ".document-page-aware-input"
       );
       if (!clonedEditor) {
         throw new Error("The frozen print clone has no document editor.");
       }
-      clonedEditor.style.transform = "none";
-      clonedEditor.style.width = `${editor.offsetWidth}px`;
       document.body.appendChild(printClone);
       let arabicLineCloneMetrics: {
         sourceLeft: number;
