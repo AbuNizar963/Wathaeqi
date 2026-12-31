@@ -346,15 +346,25 @@ export function freezeDocumentEditorLineLayout(
           const isFinalJustifiedLine =
             isJustified && lineIndex === lines.length - 1;
           lineElement.style.direction = sourceStyle.direction;
-          lineElement.style.textAlign = isFinalJustifiedLine
+          // The print stylesheet has high-specificity justification rules. Keep
+        // the frozen per-line alignment authoritative, especially for the
+        // final RTL line which must remain aligned to the inline start.
+        lineElement.style.setProperty(
+          "text-align",
+          isFinalJustifiedLine
             ? sourceStyle.textAlignLast === "auto"
               ? "start"
               : sourceStyle.textAlignLast
-            : sourceStyle.textAlign;
-          lineElement.style.textAlignLast =
-            isJustified && !isFinalJustifiedLine
-              ? "justify"
-              : sourceStyle.textAlignLast;
+            : sourceStyle.textAlign,
+          "important"
+        );
+        lineElement.style.setProperty(
+          "text-align-last",
+          isJustified && !isFinalJustifiedLine
+            ? "justify"
+            : sourceStyle.textAlignLast,
+          "important"
+        );
           lineElement.textContent = line;
           lineElement.style.textIndent =
             lineIndex === 0 ? sourceStyle.textIndent : "0";
@@ -444,15 +454,25 @@ export function freezeDocumentEditorLineLayout(
         const isFinalJustifiedLine =
           isJustified && lineIndex === visualLines.length - 1;
         lineElement.style.direction = sourceStyle.direction;
-        lineElement.style.textAlign = isFinalJustifiedLine
-          ? sourceStyle.textAlignLast === "auto"
-            ? "start"
-            : sourceStyle.textAlignLast
-          : sourceStyle.textAlign;
-        lineElement.style.textAlignLast =
+        // The print stylesheet has high-specificity justification rules. Keep
+        // the frozen per-line alignment authoritative, especially for the
+        // final RTL line which must remain aligned to the inline start.
+        lineElement.style.setProperty(
+          "text-align",
+          isFinalJustifiedLine
+            ? sourceStyle.textAlignLast === "auto"
+              ? "start"
+              : sourceStyle.textAlignLast
+            : sourceStyle.textAlign,
+          "important"
+        );
+        lineElement.style.setProperty(
+          "text-align-last",
           isJustified && !isFinalJustifiedLine
             ? "justify"
-            : sourceStyle.textAlignLast;
+            : sourceStyle.textAlignLast,
+          "important"
+        );
         // cloneContents preserves inline marks, links, language spans and
         // nested formatting while splitting only at the source's visual lines.
         const lineContents = range.cloneContents();
