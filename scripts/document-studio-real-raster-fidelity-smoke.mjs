@@ -448,6 +448,25 @@ try {
         const printLeft = clonedRect.left - clonePageRect.left;
         const printRight = clonedRect.right - clonePageRect.left;
         const finalLine = clonedParagraph.firstElementChild;
+        const sourceParagraphStyle = getComputedStyle(targetParagraph);
+        const clonedParagraphStyle = getComputedStyle(clonedParagraph);
+        const clonedLineStyle = finalLine
+          ? getComputedStyle(finalLine)
+          : null;
+        const sourceTextRects = Array.from(targetRange.getClientRects()).map(
+          rect => ({
+            left: rect.left - pageRect.left,
+            right: rect.right - pageRect.left,
+            width: rect.width,
+          })
+        );
+        const clonedTextRects = Array.from(clonedRange.getClientRects()).map(
+          rect => ({
+            left: rect.left - clonePageRect.left,
+            right: rect.right - clonePageRect.left,
+            width: rect.width,
+          })
+        );
         arabicLineCloneMetrics = {
           sourceLeft,
           sourceRight,
@@ -455,9 +474,33 @@ try {
           printRight,
           leftError: Math.abs(printLeft - sourceLeft),
           rightError: Math.abs(printRight - sourceRight),
-          textAlignLast: finalLine
-            ? getComputedStyle(finalLine).textAlignLast
-            : "missing",
+          textAlignLast: clonedLineStyle?.textAlignLast ?? "missing",
+          source: {
+            fontFamily: sourceParagraphStyle.fontFamily,
+            fontSize: sourceParagraphStyle.fontSize,
+            fontWeight: sourceParagraphStyle.fontWeight,
+            letterSpacing: sourceParagraphStyle.letterSpacing,
+            direction: sourceParagraphStyle.direction,
+            textIndent: sourceParagraphStyle.textIndent,
+            textAlign: sourceParagraphStyle.textAlign,
+            width: targetParagraph.getBoundingClientRect().width / scaleX,
+            rects: sourceTextRects,
+          },
+          clone: {
+            fontFamily: clonedParagraphStyle.fontFamily,
+            fontSize: clonedParagraphStyle.fontSize,
+            fontWeight: clonedParagraphStyle.fontWeight,
+            letterSpacing: clonedParagraphStyle.letterSpacing,
+            direction: clonedParagraphStyle.direction,
+            textIndent: clonedParagraphStyle.textIndent,
+            textAlign: clonedParagraphStyle.textAlign,
+            width: clonedParagraph.getBoundingClientRect().width,
+            lineFontFamily: clonedLineStyle?.fontFamily ?? "missing",
+            lineFontSize: clonedLineStyle?.fontSize ?? "missing",
+            lineTextIndent: clonedLineStyle?.textIndent ?? "missing",
+            lineDirection: clonedLineStyle?.direction ?? "missing",
+            lineRects: clonedTextRects,
+          },
         };
       } finally {
         printClone.remove();
