@@ -1,14 +1,13 @@
-// Document Studio now renders A4 pages at a true 600-DPI target when the
-// browser canvas can hold the resulting bitmap. The pixel/edge guards reduce
-// the ratio for unusually large pages instead of requesting impossible sizes.
-export const DEFAULT_DOCUMENT_PRINT_PIXEL_RATIO = 6.25;
-export const MAX_DOCUMENT_PRINT_PIXELS = 36_000_000;
-export const MAX_DOCUMENT_PRINT_EDGE = 16_000;
-
-// General PNG/document exports retain their existing 600-DPI budget.
+// 600 DPI is retained for general PNG/document exports.
 export const DEFAULT_PRINT_PIXEL_RATIO = 6.25;
 export const MAX_RASTER_PIXELS = 36_000_000;
 export const MAX_RASTER_EDGE = 16_000;
+
+// The Android print preview path uses a lower 300 DPI budget. A4 remains
+// print-sharp while avoiding 35 MP canvases that can exhaust mobile memory.
+export const DEFAULT_DOCUMENT_PRINT_PIXEL_RATIO = 3.125;
+export const MAX_DOCUMENT_PRINT_PIXELS = 12_000_000;
+export const MAX_DOCUMENT_PRINT_EDGE = 10_000;
 
 /**
  * Return the highest requested raster ratio that stays within practical browser
