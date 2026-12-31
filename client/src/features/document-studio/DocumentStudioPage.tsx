@@ -2588,6 +2588,9 @@ export default function DocumentStudioPage() {
                             (!selectedTemplateId || manualTemplateEditing)
                           }
                           containerClassName="rounded-none border-0 shadow-none"
+                          hasSeparateRecipientLine={Boolean(
+                            documentRecipientLine
+                          )}
                           textStyle={documentFontStyle}
                         />
                         <DocumentSignatureBlock

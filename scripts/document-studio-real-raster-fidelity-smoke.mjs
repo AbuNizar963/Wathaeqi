@@ -3,6 +3,7 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { chromium } from "playwright-core";
 
 const baseUrl = process.env.DOCUMENT_STUDIO_TEST_URL ?? "http://127.0.0.1:4174";
+const baseOrigin = new URL(baseUrl).origin;
 const executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH;
 const browser = await chromium.launch({
   headless: true,
@@ -29,7 +30,7 @@ try {
   });
   await page.route("**/*", async route => {
     const requestUrl = new URL(route.request().url());
-    if (requestUrl.hostname === "127.0.0.1" && requestUrl.port === "4174") {
+    if (requestUrl.origin === baseOrigin) {
       if (
         route.request().isNavigationRequest() &&
         requestUrl.pathname === "/"
@@ -78,6 +79,15 @@ try {
 
   const editor = page.locator(".document-page-aware-input");
   await editor.waitFor();
+  const initialParagraphCount = await page.evaluate(() => {
+    const saved = window.__wathaeqiDocumentStudioHarnessContent;
+    return Array.isArray(saved?.content) ? saved.content.length : null;
+  });
+  assert.equal(
+    initialParagraphCount,
+    53,
+    "Editor initialization must not drop the opening structural paragraph from document state."
+  );
   const defaultBodyAlignment = await editor.evaluate(element => {
     const paragraph = element.querySelector(
       'p:not([data-block-type="heading"]):not([data-text-align])'
@@ -94,12 +104,6 @@ try {
   );
   // Reproduce the reported constant RTL horizontal offset: a paragraph
   // indent must apply only to its first visual line after print-line freezing.
-  await editor
-    .locator("p")
-    .nth(1)
-    .evaluate(element => {
-      element.style.textIndent = "7.01px";
-    });
   await page.evaluate(async () => {
     const source = document.querySelector(".document-a4-preview-page");
     if (!source) throw new Error("The A4 page is missing.");
@@ -114,6 +118,18 @@ try {
   await page.waitForFunction(
     () => document.querySelectorAll(".document-page-break-gap").length >= 3,
     { timeout: 20_000 }
+  );
+  const firstLineIndent = await editor
+    .locator("p")
+    .nth(1)
+    .evaluate(element => {
+      element.style.textIndent = "7.01px";
+      return getComputedStyle(element).textIndent;
+    });
+  assert.equal(
+    firstLineIndent,
+    "7.01px",
+    "The regression fixture must retain its first-line paragraph indent."
   );
 
   const mobileLayout = await page.evaluate(() => {
@@ -170,8 +186,20 @@ try {
       );
     });
     const saved = window.__wathaeqiDocumentStudioHarnessContent;
-    const savedText = saved?.content
-      ?.map(paragraph =>
+    const savedParagraphs = Array.isArray(saved?.content) ? saved.content : [];
+    const firstSavedParagraph = savedParagraphs[0];
+    const savedLeadingParagraphIsEmpty =
+      firstSavedParagraph?.type === "paragraph" &&
+      (!Array.isArray(firstSavedParagraph.content) ||
+        firstSavedParagraph.content.length === 0 ||
+        firstSavedParagraph.content.every(
+          child => child?.type === "text" && child.text === ""
+        ));
+    const displayedSavedParagraphs = savedLeadingParagraphIsEmpty
+      ? savedParagraphs.slice(1)
+      : savedParagraphs;
+    const savedText = displayedSavedParagraphs
+      .map(paragraph =>
         Array.isArray(paragraph.content)
           ? paragraph.content
               .map(child => (typeof child.text === "string" ? child.text : ""))
@@ -205,7 +233,8 @@ try {
       lineCount: lines.length,
       violations: violations.slice(0, 12),
       lineSamples: lines.filter((_, index) => index % 30 === 0),
-      savedParagraphs: Array.isArray(saved?.content) ? saved.content.length : 0,
+      savedParagraphs: savedParagraphs.length,
+      savedLeadingParagraphIsEmpty,
       savedTextMatches: savedText === editorText,
       savedJsonContainsGap: JSON.stringify(saved).includes(
         "document-page-break-gap"
@@ -260,7 +289,17 @@ try {
   assert.equal(
     mobileLayout.savedTextMatches,
     true,
-    "The saved document text must match the editor text."
+    "The displayed editor text must match the stored body after removing only its structural leading blank."
+  );
+  assert.equal(
+    mobileLayout.savedParagraphs,
+    53,
+    "The original structural blank must remain in saved JSON until the user edits the document."
+  );
+  assert.equal(
+    mobileLayout.savedLeadingParagraphIsEmpty,
+    true,
+    "The real-document fixture must contain the opening empty paragraph."
   );
   assert.equal(
     mobileLayout.savedJsonContainsGap,
@@ -948,6 +987,156 @@ try {
   );
   assert.ok(reflowContent.saved.includes("محتوى قصير للاختبار"));
   assert.equal(reflowContent.saved.includes("document-page-break-gap"), false);
+  const taskBodyParagraphs = [
+    "يُكلف الشرطيون أدناه بتنفيذ دورية أمنية وفق التفاصيل التالية:",
+    "الموقع المستهدف : ..........................",
+    "الغاية من الدورية : ..........................",
+    "اسماء الشرطيون المكلفيين",
+    "1: ................................................... (مسؤول الدورية)",
+    "2: ...................................................",
+    "3: ...................................................",
+    "4: ...................................................",
+    "5: ...................................................",
+    "6: ................................................... (سائق)",
+    "على متن آلية نوع ....................\u00a0 تحمل رقم (.................)",
+    "\u00a0ساعة بداية الدورية : ....... : .......",
+    "ساعة نهاية الدورية : ....... : .......",
+  ];
+  await page.evaluate(paragraphs => {
+    const setContent = window.__wathaeqiDocumentStudioHarnessSetContent;
+    if (!setContent) {
+      throw new Error("The document-content harness setter is missing.");
+    }
+    setContent({
+      type: "doc",
+      content: paragraphs.map(text => ({
+        type: "paragraph",
+        attrs: { textAlign: "justify" },
+        content: [{ type: "text", text }],
+      })),
+    });
+  }, taskBodyParagraphs);
+  await page.waitForFunction(() =>
+    document
+      .querySelector(".document-page-aware-input")
+      ?.textContent?.includes("ساعة نهاية الدورية")
+  );
+  const taskBodyState = await page.evaluate(() => {
+    const paragraphs = window.__wathaeqiDocumentStudioHarnessContent?.content;
+    const firstText = paragraphs?.[11]?.content?.[0]?.text;
+    return {
+      paragraphCount: paragraphs?.length,
+      line12FirstCodePoint: firstText?.codePointAt(0),
+    };
+  });
+  assert.equal(taskBodyState.paragraphCount, 13);
+  assert.equal(
+    taskBodyState.line12FirstCodePoint,
+    0x00a0,
+    "The user's leading NBSP on line 12 must remain intact in document state."
+  );
+  const taskBodyTypography = await page.evaluate(async () => {
+    const style = document.createElement("style");
+    style.id = "task-line-fidelity-typography";
+    style.textContent = `
+      .document-page-aware-input,
+      .document-page-aware-input > p {
+        font-family: Amiri, sans-serif !important;
+        font-size: 24px !important;
+        font-weight: 500 !important;
+        line-height: 36px !important;
+      }
+    `;
+    document.head.append(style);
+    await document.fonts.ready;
+    const source = document.querySelector(".document-a4-preview-page");
+    if (!source) throw new Error("The A4 source page is missing.");
+    window.__taskBodyPageStyleSnapshot = [
+      "padding",
+      "transform",
+      "transform-origin",
+    ].map(property => ({
+      property,
+      value: source.style.getPropertyValue(property),
+      priority: source.style.getPropertyPriority(property),
+    }));
+    source.style.padding = "5mm";
+    // Match the live document's small-screen preview scale. The actual print
+    // fidelity guard must compare normalized line bounds at this zoom too.
+    source.style.setProperty(
+      "transform",
+      "matrix(0.307421, 0, 0, 0.307421, 0, 0)",
+      "important"
+    );
+    source.style.setProperty("transform-origin", "top left", "important");
+    const editor = document.querySelector(".document-page-aware-input");
+    if (!editor) throw new Error("The ProseMirror editor is missing.");
+    const lineCount = [...editor.querySelectorAll("p")].reduce(
+      (count, paragraph) => {
+        const range = document.createRange();
+        range.selectNodeContents(paragraph);
+        const visibleLineTops = new Set(
+          Array.from(range.getClientRects())
+            .filter(rect => rect.width > 0 && rect.height > 0)
+            .map(rect => Math.round(rect.top * 2) / 2)
+        );
+        return count + visibleLineTops.size;
+      },
+      0
+    );
+    const editorStyle = getComputedStyle(editor);
+    const pageScaleX = Math.abs(
+      new DOMMatrixReadOnly(getComputedStyle(source).transform).a
+    );
+    return {
+      fontFamily: editorStyle.fontFamily,
+      fontSize: editorStyle.fontSize,
+      fontWeight: editorStyle.fontWeight,
+      lineHeight: editorStyle.lineHeight,
+      lineCount,
+      pageScaleX,
+      normalizedEditorWidth: editor.getBoundingClientRect().width / pageScaleX,
+    };
+  });
+  const {
+    pageScaleX: taskBodyPageScaleX,
+    normalizedEditorWidth: taskBodyEditorWidth,
+    ...taskBodyTypographyStyle
+  } = taskBodyTypography;
+  assert.deepEqual(taskBodyTypographyStyle, {
+    fontFamily: "Amiri, sans-serif",
+    fontSize: "24px",
+    fontWeight: "500",
+    lineHeight: "36px",
+    lineCount: 13,
+  });
+  assert.equal(taskBodyPageScaleX, 0.307421);
+  assert.ok(
+    Math.abs(taskBodyEditorWidth - 755.905) < 0.2,
+    `The source width must match the live 5mm-margin editor geometry: ${taskBodyEditorWidth}`
+  );
+  const taskBodyPageCount = await page.evaluate(async () => {
+    const { renderA4Pages } =
+      await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
+    const source = document.querySelector(".document-a4-preview-page");
+    if (!source) throw new Error("The A4 source page is missing.");
+    try {
+      const pages = await renderA4Pages(source);
+      pages.forEach(page => {
+        if (page.src.startsWith("blob:")) URL.revokeObjectURL(page.src);
+      });
+      return pages.length;
+    } finally {
+      document.getElementById("task-line-fidelity-typography")?.remove();
+      const pageStyleSnapshot = window.__taskBodyPageStyleSnapshot ?? [];
+      pageStyleSnapshot.forEach(({ property, value, priority }) => {
+        if (value) source.style.setProperty(property, value, priority);
+        else source.style.removeProperty(property);
+      });
+      delete window.__taskBodyPageStyleSnapshot;
+    }
+  });
+  assert.ok(taskBodyPageCount > 0);
   // Exercise the exact dot-count boundaries reported by the user.
   const dotBoundaryResults = [];
   // prettier-ignore

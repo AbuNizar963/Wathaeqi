@@ -82,38 +82,38 @@ export function editablePlainText(content: EditorContent): string | null {
 }
 
 /**
- * Remove only empty paragraphs before the first visible body paragraph.
- * Internal and trailing empty paragraphs remain untouched so intentional
- * document spacing is preserved.
+ * Remove one structural empty paragraph from a body below a separate recipient
+ * line. Preserve whitespace-only and subsequent empty paragraphs as authored.
  */
-export function withoutLeadingEmptyParagraphs(
+export function withoutOneLeadingEmptyParagraph(
   content: EditorContent
 ): EditorContent {
   if (content.type !== "doc" || !Array.isArray(content.content)) {
     return content;
   }
 
-  let firstVisibleParagraph = 0;
-  while (firstVisibleParagraph < content.content.length) {
-    const paragraph = content.content[firstVisibleParagraph];
-    if (!isRecord(paragraph) || paragraph.type !== "paragraph") break;
-
-    const children = Array.isArray(paragraph.content) ? paragraph.content : [];
-    const isEmpty = children.every(
-      child =>
-        isRecord(child) &&
-        child.type === "text" &&
-        typeof child.text === "string" &&
-        child.text.trim() === ""
-    );
-    if (!isEmpty) break;
-    firstVisibleParagraph += 1;
+  const paragraph = content.content[0];
+  if (!isRecord(paragraph) || paragraph.type !== "paragraph") return content;
+  if (isRecord(paragraph.attrs) && Object.keys(paragraph.attrs).length > 0) {
+    return content;
+  }
+  if (paragraph.content !== undefined && !Array.isArray(paragraph.content)) {
+    return content;
   }
 
-  if (firstVisibleParagraph === 0) return content;
+  const children = Array.isArray(paragraph.content) ? paragraph.content : [];
+  const isStructurallyEmpty = children.every(
+    child =>
+      isRecord(child) &&
+      child.type === "text" &&
+      typeof child.text === "string" &&
+      child.text.length === 0
+  );
+  if (!isStructurallyEmpty) return content;
+
   return {
     ...content,
-    content: content.content.slice(firstVisibleParagraph),
+    content: content.content.slice(1),
   };
 }
 

@@ -7,7 +7,7 @@ import {
   contentForSave,
   formatPlainTextParagraph,
   updatePlainTextDocument,
-  withoutLeadingEmptyParagraphs,
+  withoutOneLeadingEmptyParagraph,
 } from "./documentEditorContent";
 
 type ElementProps = {
@@ -17,11 +17,16 @@ type ElementProps = {
   text?: string;
 };
 
-function editorChildren(content: Record<string, unknown>, onChange = vi.fn()) {
+function editorChildren(
+  content: Record<string, unknown>,
+  onChange = vi.fn(),
+  options: { hasSeparateRecipientLine?: boolean } = {}
+) {
   const element = DocumentEditor({
     content,
     onChange,
     editable: true,
+    ...options,
   }) as ReactElement<ElementProps>;
   const children =
     element.type === PaginatedPlainTextEditor
@@ -37,7 +42,7 @@ function paginatedEditor(children: unknown[]) {
 }
 
 describe("Document Studio initial body spacing", () => {
-  it("removes leading empty paragraphs while preserving internal and trailing blank lines", () => {
+  it("removes one structural opening paragraph but preserves whitespace-only and later blank lines", () => {
     const content = {
       type: "doc",
       content: [
@@ -59,9 +64,13 @@ describe("Document Studio initial body spacing", () => {
       ],
     };
 
-    expect(withoutLeadingEmptyParagraphs(content)).toEqual({
+    expect(withoutOneLeadingEmptyParagraph(content)).toEqual({
       type: "doc",
       content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "   " }],
+        },
         {
           type: "paragraph",
           content: [{ type: "text", text: "أول سطر" }],
@@ -77,6 +86,57 @@ describe("Document Studio initial body spacing", () => {
     expect(content.content).toHaveLength(6);
   });
 
+  it("preserves an opening blank when there is no separate recipient line", () => {
+    const content = {
+      type: "doc",
+      content: [
+        { type: "paragraph" },
+        { type: "paragraph", content: [{ type: "text", text: "أول سطر" }] },
+      ],
+    };
+    const { children } = editorChildren(content);
+    const editor = paginatedEditor(children);
+
+    expect(editor?.props.text).toBe("\nأول سطر");
+    expect(editor?.props.content).toEqual(content);
+  });
+
+  it("removes only the structural first paragraph below a separate recipient line", () => {
+    const content = {
+      type: "doc",
+      content: [
+        { type: "paragraph" },
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "يُكلف الشرطيون أدناه بتنفيذ دورية أمنية" },
+          ],
+        },
+        { type: "paragraph" },
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "وفق التفاصيل التالية" }],
+        },
+        { type: "paragraph" },
+      ],
+    };
+    const original = structuredClone(content);
+    const { children, onChange } = editorChildren(content, vi.fn(), {
+      hasSeparateRecipientLine: true,
+    });
+    const editor = paginatedEditor(children);
+
+    expect(editor?.props.text).toBe(
+      "يُكلف الشرطيون أدناه بتنفيذ دورية أمنية\n\nوفق التفاصيل التالية\n"
+    );
+    expect(editor?.props.content).toEqual({
+      type: "doc",
+      content: content.content.slice(1),
+    });
+    expect(content).toEqual(original);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it("does not remove non-paragraph content or paragraphs containing non-text nodes", () => {
     const content = {
       type: "doc",
@@ -85,7 +145,7 @@ describe("Document Studio initial body spacing", () => {
         { type: "image", attrs: { src: "image.png" } },
       ],
     };
-    expect(withoutLeadingEmptyParagraphs(content)).toBe(content);
+    expect(withoutOneLeadingEmptyParagraph(content)).toBe(content);
   });
 });
 

@@ -2,7 +2,7 @@ import { createElement, type CSSProperties, type ReactNode } from "react";
 import { DEFAULT_PLATFORM_DOCUMENT_SETTINGS } from "@shared/features/platform-settings/platformDocumentSettings";
 import {
   editablePlainText,
-  withoutLeadingEmptyParagraphs,
+  withoutOneLeadingEmptyParagraph,
 } from "./documentEditorContent";
 import {
   documentLineBoxStyle,
@@ -18,6 +18,7 @@ type DocumentEditorProps = {
   editable?: boolean;
   placeholder?: string;
   containerClassName?: string;
+  hasSeparateRecipientLine?: boolean;
   textStyle?: CSSProperties;
 };
 
@@ -343,12 +344,14 @@ export default function DocumentEditor({
   editable = true,
   placeholder = "اكتب المحتوى هنا...",
   containerClassName = "",
+  hasSeparateRecipientLine = false,
   textStyle,
 }: DocumentEditorProps) {
-  // Leading empty body paragraphs create an uncontrolled gap after metadata.
-  // Hide only those initial empty blocks; preserve intentional blank lines
-  // between and after actual document paragraphs.
-  const displayContent = withoutLeadingEmptyParagraphs(content);
+  // Some templates duplicate the standalone recipient line as their first
+  // empty body paragraph. Hide only that structural block, never user spacing.
+  const displayContent = hasSeparateRecipientLine
+    ? withoutOneLeadingEmptyParagraph(content)
+    : content;
   const plainText = editablePlainText(displayContent);
   // The same live ProseMirror DOM is cloned for print. Do not alter the stored
   // paragraph attributes when applying document-wide typography.

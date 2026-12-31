@@ -101,6 +101,7 @@ export default function PaginatedPlainTextEditor({
 }: PaginatedPlainTextEditorProps) {
   const contentRef = useRef(content);
   const onChangeRef = useRef(onChange);
+  const hasSynchronizedInitialContent = useRef(false);
   const lineSpacing =
     Number(textStyle?.lineHeight) ||
     DEFAULT_PLATFORM_DOCUMENT_SETTINGS.documentLineSpacing;
@@ -146,14 +147,18 @@ export default function PaginatedPlainTextEditor({
         },
       },
       onUpdate: ({ editor: currentEditor }) => {
+        if (!hasSynchronizedInitialContent.current) return;
         const currentText = editorTextFromJson(currentEditor.getJSON());
         const previous = contentRef.current;
+        const previousText =
+          previous.type === "legacy-text" && typeof previous.text === "string"
+            ? previous.text
+            : editablePlainText(previous);
+        if (previousText === null || previousText === currentText) return;
         if (previous.type === "legacy-text") {
           onChangeRef.current({ ...previous, text: currentText });
           return;
         }
-        const previousText = editablePlainText(previous);
-        if (previousText === null) return;
         onChangeRef.current(
           updatePlainTextDocument(previous, currentText) as EditorContentValue
         );
@@ -170,6 +175,7 @@ export default function PaginatedPlainTextEditor({
         emitUpdate: false,
       });
     }
+    hasSynchronizedInitialContent.current = true;
   }, [content, editor, text]);
 
   useEffect(() => {
