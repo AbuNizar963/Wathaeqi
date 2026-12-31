@@ -404,7 +404,6 @@ try {
       }
       const sourceLeft = (targetRect.left - pageRect.left) / scaleX;
       const sourceRight = (targetRect.right - pageRect.left) / scaleX;
-      const measuredPage = measureDocumentExportPage(source);
       const printClone = source.cloneNode(true);
       Object.assign(
         printClone.style,
