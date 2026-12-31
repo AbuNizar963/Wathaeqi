@@ -289,6 +289,8 @@ try {
     richRange.surroundContents(boldMark);
     const { renderA4Pages } =
       await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
+    const { freezeDocumentEditorLineLayout } =
+      await import("/src/features/document-studio/documentEditorPrintLayout.ts");
     const pages = await renderA4Pages(source);
     const { showDocumentEditorPrintCopies } =
       await import("/src/features/document-studio/documentEditorPrintLayout.ts");
@@ -393,24 +395,72 @@ try {
       targetRange.selectNodeContents(targetParagraph);
       const targetRect = targetRange.getBoundingClientRect();
       targetRange.detach();
-      const targetTop = (targetRect.top - pageRect.top) / scaleY;
-      const targetPageIndex = sourcePageBounds.findIndex(
-        bounds =>
-          targetTop >= bounds.top - 0.5 && targetTop < bounds.bottom - 0.5
-      );
-      if (targetRect.width <= 0 || targetPageIndex < 0) {
+      if (targetRect.width <= 0) {
         throw new Error(
-          "The Arabic single-line fixture has no measurable A4 line."
+          "The Arabic single-line fixture has no measurable source line."
         );
       }
-      selectedLines.push({
-        pageIndex: targetPageIndex,
-        left: (targetRect.left - pageRect.left) / scaleX,
-        right: (targetRect.right - pageRect.left) / scaleX,
-        top: targetTop,
-        bottom: (targetRect.bottom - pageRect.top) / scaleY,
-        paragraphText: targetText,
+      const sourceLeft = (targetRect.left - pageRect.left) / scaleX;
+      const sourceRight = (targetRect.right - pageRect.left) / scaleX;
+      const printClone = source.cloneNode(true) as HTMLElement;
+      Object.assign(printClone.style, {
+        position: "fixed",
+        left: "-20000px",
+        top: "0",
+        width: `${source.offsetWidth}px`,
+        height: `${source.offsetHeight}px`,
+        margin: "0",
+        transform: "none",
+        visibility: "hidden",
       });
+      const clonedEditor = printClone.querySelector<HTMLElement>(
+        ".document-page-aware-input"
+      );
+      if (!clonedEditor) {
+        throw new Error("The frozen print clone has no document editor.");
+      }
+      clonedEditor.style.transform = "none";
+      clonedEditor.style.width = `${editor.offsetWidth}px`;
+      document.body.appendChild(printClone);
+      let arabicLineCloneMetrics: {
+        sourceLeft: number;
+        sourceRight: number;
+        printLeft: number;
+        printRight: number;
+        leftError: number;
+        rightError: number;
+        textAlignLast: string;
+      };
+      try {
+        freezeDocumentEditorLineLayout(source, printClone);
+        const clonedParagraph = Array.from(
+          clonedEditor.querySelectorAll("p")
+        ).find(paragraph => paragraph.textContent === targetText);
+        if (!clonedParagraph) {
+          throw new Error("The Arabic fixture is missing from the frozen print clone.");
+        }
+        const clonedRange = document.createRange();
+        clonedRange.selectNodeContents(clonedParagraph);
+        const clonedRect = clonedRange.getBoundingClientRect();
+        clonedRange.detach();
+        const clonePageRect = printClone.getBoundingClientRect();
+        const printLeft = clonedRect.left - clonePageRect.left;
+        const printRight = clonedRect.right - clonePageRect.left;
+        const finalLine = clonedParagraph.firstElementChild;
+        arabicLineCloneMetrics = {
+          sourceLeft,
+          sourceRight,
+          printLeft,
+          printRight,
+          leftError: Math.abs(printLeft - sourceLeft),
+          rightError: Math.abs(printRight - sourceRight),
+          textAlignLast: finalLine
+            ? getComputedStyle(finalLine).textAlignLast
+            : "missing",
+        };
+      } finally {
+        printClone.remove();
+      }
 
       const checks = [];
       for (const line of selectedLines) {
@@ -516,6 +566,7 @@ try {
         gapCount: document.querySelectorAll(".document-page-break-gap").length,
         pageSizes: pages.map(page => [page.width, page.height]),
         linePixelChecks: checks,
+        arabicLineCloneMetrics,
       };
     } finally {
       hiddenNodes.forEach((node, index) => {
@@ -551,20 +602,18 @@ try {
       }
     )}`
   );
-  const arabicJustificationChecks = rasterMetrics.linePixelChecks.filter(
-    check =>
-      check.line.paragraphText ===
-      "يُكلفالشرطيونأدناهبتنفيذدوريةأمنيةوفقالتفاصيلالتالية:"
-  );
   assert.equal(
-    arabicJustificationChecks.length,
-    1,
-    "The Arabic single-line justification fixture must be measured exactly once."
+    rasterMetrics.arabicLineCloneMetrics.textAlignLast,
+    "start",
+    `The frozen Arabic final line must use direction-aware start alignment: ${JSON.stringify(
+      rasterMetrics.arabicLineCloneMetrics
+    )}`
   );
   assert.ok(
-    arabicJustificationChecks[0].maxError <= 3,
-    `The Arabic final justified line must preserve both horizontal text edges: ${JSON.stringify(
-      arabicJustificationChecks[0]
+    rasterMetrics.arabicLineCloneMetrics.leftError <= 3 &&
+      rasterMetrics.arabicLineCloneMetrics.rightError <= 3,
+    `The frozen Arabic final line must preserve both source text edges: ${JSON.stringify(
+      rasterMetrics.arabicLineCloneMetrics
     )}`
   );
   await page.setViewportSize({ width: 1440, height: 1200 });
