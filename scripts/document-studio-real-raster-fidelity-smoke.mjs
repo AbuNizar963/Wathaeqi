@@ -396,7 +396,6 @@ try {
       const targetRange = document.createRange();
       targetRange.selectNodeContents(targetParagraph);
       const targetRect = targetRange.getBoundingClientRect();
-      targetRange.detach();
       if (targetRect.width <= 0) {
         throw new Error(
           "The Arabic single-line fixture has no measurable source line."
@@ -443,7 +442,6 @@ try {
         const clonedRange = document.createRange();
         clonedRange.selectNodeContents(clonedParagraph);
         const clonedRect = clonedRange.getBoundingClientRect();
-        clonedRange.detach();
         const clonePageRect = printClone.getBoundingClientRect();
         const printLeft = clonedRect.left - clonePageRect.left;
         const printRight = clonedRect.right - clonePageRect.left;
