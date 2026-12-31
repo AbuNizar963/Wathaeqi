@@ -1051,7 +1051,24 @@ try {
     await document.fonts.ready;
     const source = document.querySelector(".document-a4-preview-page");
     if (!source) throw new Error("The A4 source page is missing.");
+    window.__taskBodyPageStyleSnapshot = [
+      "padding",
+      "transform",
+      "transform-origin",
+    ].map(property => ({
+      property,
+      value: source.style.getPropertyValue(property),
+      priority: source.style.getPropertyPriority(property),
+    }));
     source.style.padding = "5mm";
+    // Match the live document's small-screen preview scale. The actual print
+    // fidelity guard must compare normalized line bounds at this zoom too.
+    source.style.setProperty(
+      "transform",
+      "matrix(0.307421, 0, 0, 0.307421, 0, 0)",
+      "important"
+    );
+    source.style.setProperty("transform-origin", "top left", "important");
     const editor = document.querySelector(".document-page-aware-input");
     if (!editor) throw new Error("The ProseMirror editor is missing.");
     const lineCount = [...editor.querySelectorAll("p")].reduce(
@@ -1068,21 +1085,36 @@ try {
       0
     );
     const editorStyle = getComputedStyle(editor);
+    const pageScaleX = Math.abs(
+      new DOMMatrixReadOnly(getComputedStyle(source).transform).a
+    );
     return {
       fontFamily: editorStyle.fontFamily,
       fontSize: editorStyle.fontSize,
       fontWeight: editorStyle.fontWeight,
       lineHeight: editorStyle.lineHeight,
       lineCount,
+      pageScaleX,
+      normalizedEditorWidth: editor.getBoundingClientRect().width / pageScaleX,
     };
   });
-  assert.deepEqual(taskBodyTypography, {
+  const {
+    pageScaleX: taskBodyPageScaleX,
+    normalizedEditorWidth: taskBodyEditorWidth,
+    ...taskBodyTypographyStyle
+  } = taskBodyTypography;
+  assert.deepEqual(taskBodyTypographyStyle, {
     fontFamily: "Amiri, sans-serif",
     fontSize: "24px",
     fontWeight: "500",
     lineHeight: "36px",
     lineCount: 13,
   });
+  assert.equal(taskBodyPageScaleX, 0.307421);
+  assert.ok(
+    Math.abs(taskBodyEditorWidth - 755.905) < 0.2,
+    `The source width must match the live 5mm-margin editor geometry: ${taskBodyEditorWidth}`
+  );
   const taskBodyPageCount = await page.evaluate(async () => {
     const { renderA4Pages } =
       await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
@@ -1096,6 +1128,12 @@ try {
       return pages.length;
     } finally {
       document.getElementById("task-line-fidelity-typography")?.remove();
+      const pageStyleSnapshot = window.__taskBodyPageStyleSnapshot ?? [];
+      pageStyleSnapshot.forEach(({ property, value, priority }) => {
+        if (value) source.style.setProperty(property, value, priority);
+        else source.style.removeProperty(property);
+      });
+      delete window.__taskBodyPageStyleSnapshot;
     }
   });
   assert.ok(taskBodyPageCount > 0);
