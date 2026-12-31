@@ -439,13 +439,17 @@ try {
             "The Arabic fixture is missing from the frozen print clone."
           );
         }
+        const finalLine = clonedParagraph.firstElementChild;
+        const finalLineText = finalLine?.firstChild;
+        if (!(finalLineText instanceof Text)) {
+          throw new Error("The frozen Arabic final line has no text node.");
+        }
         const clonedRange = document.createRange();
-        clonedRange.selectNodeContents(clonedParagraph);
+        clonedRange.selectNodeContents(finalLineText);
         const clonedRect = clonedRange.getBoundingClientRect();
         const clonePageRect = printClone.getBoundingClientRect();
         const printLeft = clonedRect.left - clonePageRect.left;
         const printRight = clonedRect.right - clonePageRect.left;
-        const finalLine = clonedParagraph.firstElementChild;
         const sourceParagraphStyle = getComputedStyle(targetParagraph);
         const clonedParagraphStyle = getComputedStyle(clonedParagraph);
         const clonedLineStyle = finalLine ? getComputedStyle(finalLine) : null;
