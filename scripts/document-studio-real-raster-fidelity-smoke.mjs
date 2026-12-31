@@ -385,7 +385,9 @@ try {
         paragraph => paragraph.textContent === targetText
       );
       if (!targetParagraph) {
-        throw new Error("The Arabic single-line justification fixture is missing.");
+        throw new Error(
+          "The Arabic single-line justification fixture is missing."
+        );
       }
       const targetRange = document.createRange();
       targetRange.selectNodeContents(targetParagraph);
@@ -393,10 +395,13 @@ try {
       targetRange.detach();
       const targetTop = (targetRect.top - pageRect.top) / scaleY;
       const targetPageIndex = sourcePageBounds.findIndex(
-        bounds => targetTop >= bounds.top - 0.5 && targetTop < bounds.bottom - 0.5
+        bounds =>
+          targetTop >= bounds.top - 0.5 && targetTop < bounds.bottom - 0.5
       );
       if (targetRect.width <= 0 || targetPageIndex < 0) {
-        throw new Error("The Arabic single-line fixture has no measurable A4 line.");
+        throw new Error(
+          "The Arabic single-line fixture has no measurable A4 line."
+        );
       }
       selectedLines.push({
         pageIndex: targetPageIndex,
