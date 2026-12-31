@@ -437,7 +437,9 @@ try {
           clonedEditor.querySelectorAll("p")
         ).find(paragraph => paragraph.textContent === targetText);
         if (!clonedParagraph) {
-          throw new Error("The Arabic fixture is missing from the frozen print clone.");
+          throw new Error(
+            "The Arabic fixture is missing from the frozen print clone."
+          );
         }
         const clonedRange = document.createRange();
         clonedRange.selectNodeContents(clonedParagraph);
