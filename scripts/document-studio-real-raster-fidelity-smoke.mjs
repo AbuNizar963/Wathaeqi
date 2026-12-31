@@ -407,7 +407,7 @@ try {
       const sourceLeft = (targetRect.left - pageRect.left) / scaleX;
       const sourceRight = (targetRect.right - pageRect.left) / scaleX;
       const measuredPage = measureDocumentExportPage(source);
-      const printClone = source.cloneNode(true) as HTMLElement;
+      const printClone = source.cloneNode(true);
       Object.assign(
         printClone.style,
         getDocumentExportStyle(source, measuredPage),
@@ -425,7 +425,7 @@ try {
         }
       );
       preserveEditorPrintTypography(source, printClone);
-      const clonedEditor = printClone.querySelector<HTMLElement>(
+      const clonedEditor = printClone.querySelector(
         ".document-page-aware-input"
       );
       if (!clonedEditor) {
