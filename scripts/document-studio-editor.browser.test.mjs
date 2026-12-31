@@ -124,7 +124,11 @@ function rpcResult(name, input) {
 }
 
 try {
-  await context.addInitScript(() => localStorage.setItem("theme", "dark"));
+  await context.addInitScript(() => {
+    if (!localStorage.getItem("theme")) {
+      localStorage.setItem("theme", "dark");
+    }
+  });
   const page = await context.newPage();
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.route("**/*", async route => {
@@ -206,32 +210,68 @@ try {
   await page.reload({ waitUntil: "networkidle" });
   assert.equal(await page.locator("#document-line-spacing").inputValue(), "2");
 
-  for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.waitForTimeout(150);
-    const layout = await page.evaluate(() => ({
-      width: window.innerWidth,
-      scrollWidth: document.documentElement.scrollWidth,
-      bodyWidth: document.body.scrollWidth,
-      fields: Array.from(
-        document.querySelectorAll(
-          ".document-edit-section input:not([type=date]), .document-edit-section select"
-        )
-      ).map(node => ({
-        left: node.getBoundingClientRect().left,
-        right: node.getBoundingClientRect().right,
-      })),
-    }));
-    assert.ok(
-      layout.scrollWidth <= width + 1 && layout.bodyWidth <= width + 1,
-      `Horizontal overflow at ${width}px: ${JSON.stringify(layout)}`
+  const themeCases = [
+    { preference: "light", systemColor: "light", isDark: false },
+    { preference: "dark", systemColor: "light", isDark: true },
+    { preference: "system", systemColor: "light", isDark: false },
+    { preference: "system", systemColor: "dark", isDark: true },
+  ];
+  const viewportWidths = [
+    320, 360, 390, 430, 768, 1024, 1280, 1440, 1920, 2560,
+  ];
+
+  for (const themeCase of themeCases) {
+    await page.emulateMedia({ colorScheme: themeCase.systemColor });
+    await page.evaluate(preference => {
+      window.localStorage.setItem("theme", preference);
+    }, themeCase.preference);
+    await page.reload({ waitUntil: "networkidle" });
+    await page.waitForFunction(
+      isDark => document.documentElement.classList.contains("dark") === isDark,
+      themeCase.isDark
     );
-    assert.ok(
-      layout.fields.every(
-        field => field.left >= -1 && field.right <= width + 1
-      ),
-      `A form field extends outside ${width}px.`
-    );
+
+    for (const width of viewportWidths) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(100);
+      const layout = await page.evaluate(() => {
+        const workspace = document.querySelector(
+          ".document-studio-workspace-grid"
+        );
+        const editor = workspace?.querySelector(".document-studio-editor-main");
+        return {
+          width: window.innerWidth,
+          scrollWidth: document.documentElement.scrollWidth,
+          bodyWidth: document.body.scrollWidth,
+          workspaceWidth: workspace?.getBoundingClientRect().width ?? 0,
+          editorWidth: editor?.getBoundingClientRect().width ?? 0,
+          fields: Array.from(
+            document.querySelectorAll(
+              ".document-edit-section input:not([type=date]), .document-edit-section select"
+            )
+          ).map(node => ({
+            left: node.getBoundingClientRect().left,
+            right: node.getBoundingClientRect().right,
+          })),
+        };
+      });
+      assert.ok(
+        layout.scrollWidth <= width + 1 && layout.bodyWidth <= width + 1,
+        `Horizontal overflow at ${width}px in ${themeCase.preference}/${themeCase.systemColor}: ${JSON.stringify(layout)}`
+      );
+      assert.ok(
+        layout.fields.every(
+          field => field.left >= -1 && field.right <= width + 1
+        ),
+        `A form field extends outside ${width}px in ${themeCase.preference}/${themeCase.systemColor}.`
+      );
+      if (width >= 1025) {
+        assert.ok(
+          layout.editorWidth >= layout.workspaceWidth - 1,
+          `A single-document editor must use the full workspace at ${width}px in ${themeCase.preference}/${themeCase.systemColor}: ${JSON.stringify(layout)}`
+        );
+      }
+    }
   }
   await page.setViewportSize({ width: 390, height: 844 });
   const paper = page.locator(".document-a4-preview-page");
@@ -324,7 +364,7 @@ try {
     });
   }
   console.log(
-    "Document editor browser acceptance passed: dark RTL, seven viewport widths, customization, live color, save/reopen, complete mission content, zoom and fullscreen."
+    "Document editor browser acceptance passed: light/dark/system themes (including both system colors), ten viewport widths (320–2560px), full-width desktop editor, no horizontal overflow, customization, live color, save/reopen, complete mission content, zoom and fullscreen."
   );
 } finally {
   await context.close();

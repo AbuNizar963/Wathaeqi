@@ -170,15 +170,15 @@ try {
       await sheet.waitFor({ state: "hidden" });
       await page.waitForTimeout(600);
     } else {
-      const menu = page.locator('[data-slot="dropdown-menu-content"]').last();
-      await menu.waitFor({ state: "visible" });
+      const accountDialog = page.getByTestId("header-account-help-dialog");
+      await accountDialog.waitFor({ state: "visible" });
       assertInsideViewport(
-        await menu.boundingBox(),
+        await accountDialog.boundingBox(),
         viewport,
-        `${viewport.name} account menu`
+        `${viewport.name} account dialog`
       );
       await page.keyboard.press("Escape");
-      await menu.waitFor({ state: "hidden" });
+      await accountDialog.waitFor({ state: "hidden" });
       await page.waitForTimeout(300);
     }
 
