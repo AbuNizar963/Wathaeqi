@@ -19,6 +19,12 @@
   }
 
   .document-studio-workspace-grid:has(
+    > .document-studio-editor-main:only-child
+  ) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .document-studio-workspace-grid:has(
     .document-studio-document-list[data-collapsed="true"]
   ) {
     grid-template-columns: 68px minmax(0, 1fr);
