@@ -343,13 +343,14 @@ export function freezeDocumentEditorLineLayout(
           }
           const lineElement = document.createElement("span");
           lineElement.style.display = "block";
+          lineElement.style.textAlign = sourceStyle.textAlign;
+          lineElement.style.textAlignLast =
+            isJustified && lineIndex < lines.length - 1
+              ? "justify"
+              : sourceStyle.textAlignLast;
           lineElement.textContent = line;
           lineElement.style.textIndent =
             lineIndex === 0 ? sourceStyle.textIndent : "0";
-          if (isJustified && lineIndex < lines.length - 1) {
-            lineElement.style.textAlign = "justify";
-            lineElement.style.textAlignLast = "justify";
-          }
           fragment.append(lineElement);
         });
         while (pageBreakGapIndex < pageBreakGaps.length) {
@@ -433,6 +434,11 @@ export function freezeDocumentEditorLineLayout(
         range.setEnd(last.node, last.end);
         const lineElement = document.createElement("span");
         lineElement.style.display = "block";
+        lineElement.style.textAlign = sourceStyle.textAlign;
+        lineElement.style.textAlignLast =
+          isJustified && lineIndex < visualLines.length - 1
+            ? "justify"
+            : sourceStyle.textAlignLast;
         // cloneContents preserves inline marks, links, language spans and
         // nested formatting while splitting only at the source's visual lines.
         const lineContents = range.cloneContents();
@@ -443,10 +449,6 @@ export function freezeDocumentEditorLineLayout(
         range.detach();
         lineElement.style.textIndent =
           lineIndex === 0 ? sourceStyle.textIndent : "0";
-        if (isJustified && lineIndex < visualLines.length - 1) {
-          lineElement.style.textAlign = "justify";
-          lineElement.style.textAlignLast = "justify";
-        }
         fragment.append(lineElement);
       });
       while (pageBreakGapIndex < pageBreakGaps.length) {
