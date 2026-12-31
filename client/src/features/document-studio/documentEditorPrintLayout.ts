@@ -343,12 +343,18 @@ export function freezeDocumentEditorLineLayout(
           }
           const lineElement = document.createElement("span");
           lineElement.style.display = "block";
-          lineElement.style.textAlign = sourceStyle.textAlign;
-          lineElement.style.textAlignLast = isJustified
-            ? lineIndex < lines.length - 1
+          const isFinalJustifiedLine =
+            isJustified && lineIndex === lines.length - 1;
+          lineElement.style.direction = sourceStyle.direction;
+          lineElement.style.textAlign = isFinalJustifiedLine
+            ? sourceStyle.textAlignLast === "auto"
+              ? "start"
+              : sourceStyle.textAlignLast
+            : sourceStyle.textAlign;
+          lineElement.style.textAlignLast =
+            isJustified && !isFinalJustifiedLine
               ? "justify"
-              : "start"
-            : sourceStyle.textAlignLast;
+              : sourceStyle.textAlignLast;
           lineElement.textContent = line;
           lineElement.style.textIndent =
             lineIndex === 0 ? sourceStyle.textIndent : "0";
@@ -435,12 +441,18 @@ export function freezeDocumentEditorLineLayout(
         range.setEnd(last.node, last.end);
         const lineElement = document.createElement("span");
         lineElement.style.display = "block";
-        lineElement.style.textAlign = sourceStyle.textAlign;
-        lineElement.style.textAlignLast = isJustified
-          ? lineIndex < visualLines.length - 1
+        const isFinalJustifiedLine =
+          isJustified && lineIndex === visualLines.length - 1;
+        lineElement.style.direction = sourceStyle.direction;
+        lineElement.style.textAlign = isFinalJustifiedLine
+          ? sourceStyle.textAlignLast === "auto"
+            ? "start"
+            : sourceStyle.textAlignLast
+          : sourceStyle.textAlign;
+        lineElement.style.textAlignLast =
+          isJustified && !isFinalJustifiedLine
             ? "justify"
-            : "start"
-          : sourceStyle.textAlignLast;
+            : sourceStyle.textAlignLast;
         // cloneContents preserves inline marks, links, language spans and
         // nested formatting while splitting only at the source's visual lines.
         const lineContents = range.cloneContents();
