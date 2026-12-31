@@ -474,7 +474,9 @@ try {
           printRight,
           leftError: Math.abs(printLeft - sourceLeft),
           rightError: Math.abs(printRight - sourceRight),
+          textAlign: clonedLineStyle?.textAlign ?? "missing",
           textAlignLast: clonedLineStyle?.textAlignLast ?? "missing",
+          direction: clonedLineStyle?.direction ?? "missing",
           source: {
             fontFamily: sourceParagraphStyle.fontFamily,
             fontSize: sourceParagraphStyle.fontSize,
@@ -647,9 +649,16 @@ try {
     )}`
   );
   assert.equal(
-    rasterMetrics.arabicLineCloneMetrics.textAlignLast,
+    rasterMetrics.arabicLineCloneMetrics.textAlign,
     "start",
-    `The frozen Arabic final line must use direction-aware start alignment: ${JSON.stringify(
+    `The frozen Arabic final line must use start alignment directly: ${JSON.stringify(
+      rasterMetrics.arabicLineCloneMetrics
+    )}`
+  );
+  assert.equal(
+    rasterMetrics.arabicLineCloneMetrics.direction,
+    "rtl",
+    `The frozen Arabic final line must retain RTL direction: ${JSON.stringify(
       rasterMetrics.arabicLineCloneMetrics
     )}`
   );
