@@ -395,14 +395,24 @@ try {
       }
       const targetRange = document.createRange();
       targetRange.selectNodeContents(targetParagraph);
-      const targetRect = targetRange.getBoundingClientRect();
-      if (targetRect.width <= 0) {
+      const sourceParagraphWidth =
+        targetParagraph.getBoundingClientRect().width / scaleX;
+      const sourceTextRects = Array.from(targetRange.getClientRects())
+        .filter(rect => rect.width > 0 && rect.height > 0)
+        .map(rect => ({
+          left: (rect.left - pageRect.left) / scaleX,
+          right: (rect.right - pageRect.left) / scaleX,
+          width: rect.width / scaleX,
+        }))
+        .filter(rect => rect.width < sourceParagraphWidth - 3);
+      const sourceTextRect = sourceTextRects.at(-1);
+      if (!sourceTextRect) {
         throw new Error(
-          "The Arabic single-line fixture has no measurable source line."
+          "The Arabic single-line fixture has no measurable text bounds."
         );
       }
-      const sourceLeft = (targetRect.left - pageRect.left) / scaleX;
-      const sourceRight = (targetRect.right - pageRect.left) / scaleX;
+      const sourceLeft = sourceTextRect.left;
+      const sourceRight = sourceTextRect.right;
       const printClone = source.cloneNode(true);
       Object.assign(
         printClone.style,
@@ -446,27 +456,28 @@ try {
         }
         const clonedRange = document.createRange();
         clonedRange.selectNodeContents(finalLineText);
-        const clonedRect = clonedRange.getBoundingClientRect();
         const clonePageRect = printClone.getBoundingClientRect();
-        const printLeft = clonedRect.left - clonePageRect.left;
-        const printRight = clonedRect.right - clonePageRect.left;
-        const sourceParagraphStyle = getComputedStyle(targetParagraph);
-        const clonedParagraphStyle = getComputedStyle(clonedParagraph);
-        const clonedLineStyle = finalLine ? getComputedStyle(finalLine) : null;
-        const sourceTextRects = Array.from(targetRange.getClientRects()).map(
-          rect => ({
-            left: rect.left - pageRect.left,
-            right: rect.right - pageRect.left,
-            width: rect.width,
-          })
-        );
-        const clonedTextRects = Array.from(clonedRange.getClientRects()).map(
-          rect => ({
+        const clonedParagraphWidth =
+          clonedParagraph.getBoundingClientRect().width;
+        const clonedTextRects = Array.from(clonedRange.getClientRects())
+          .filter(rect => rect.width > 0 && rect.height > 0)
+          .map(rect => ({
             left: rect.left - clonePageRect.left,
             right: rect.right - clonePageRect.left,
             width: rect.width,
-          })
-        );
+          }))
+          .filter(rect => rect.width < clonedParagraphWidth - 3);
+        const clonedTextRect = clonedTextRects.at(-1);
+        if (!clonedTextRect) {
+          throw new Error(
+            "The frozen Arabic final line has no measurable text bounds."
+          );
+        }
+        const printLeft = clonedTextRect.left;
+        const printRight = clonedTextRect.right;
+        const sourceParagraphStyle = getComputedStyle(targetParagraph);
+        const clonedParagraphStyle = getComputedStyle(clonedParagraph);
+        const clonedLineStyle = finalLine ? getComputedStyle(finalLine) : null;
         arabicLineCloneMetrics = {
           sourceLeft,
           sourceRight,
