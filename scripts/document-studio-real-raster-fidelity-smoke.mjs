@@ -378,6 +378,35 @@ try {
           if (line && !selectedLines.includes(line)) selectedLines.push(line);
         }
       }
+
+      const targetText =
+        "يُكلفالشرطيونأدناهبتنفيذدوريةأمنيةوفقالتفاصيلالتالية:";
+      const targetParagraph = Array.from(editor.querySelectorAll("p")).find(
+        paragraph => paragraph.textContent === targetText
+      );
+      if (!targetParagraph) {
+        throw new Error("The Arabic single-line justification fixture is missing.");
+      }
+      const targetRange = document.createRange();
+      targetRange.selectNodeContents(targetParagraph);
+      const targetRect = targetRange.getBoundingClientRect();
+      targetRange.detach();
+      const targetTop = (targetRect.top - pageRect.top) / scaleY;
+      const targetPageIndex = sourcePageBounds.findIndex(
+        bounds => targetTop >= bounds.top - 0.5 && targetTop < bounds.bottom - 0.5
+      );
+      if (targetRect.width <= 0 || targetPageIndex < 0) {
+        throw new Error("The Arabic single-line fixture has no measurable A4 line.");
+      }
+      selectedLines.push({
+        pageIndex: targetPageIndex,
+        left: (targetRect.left - pageRect.left) / scaleX,
+        right: (targetRect.right - pageRect.left) / scaleX,
+        top: targetTop,
+        bottom: (targetRect.bottom - pageRect.top) / scaleY,
+        paragraphText: targetText,
+      });
+
       const checks = [];
       for (const line of selectedLines) {
         const renderedPage = pages[line.pageIndex];
@@ -451,6 +480,8 @@ try {
             bandMaxX = Math.max(bandMaxX, x);
           }
         }
+        const actualLeft = bandMinX / ratioX;
+        const actualRight = bandMaxX / ratioX;
         checks.push({
           pageIndex: line.pageIndex,
           line,
@@ -460,6 +491,13 @@ try {
           captureHeight,
           expectedPixelBounds: [firstX, firstY, lastX, lastY],
           bandInk: bandMaxX >= bandMinX ? [bandMinX, bandMaxX] : null,
+          actualBounds: [actualLeft, actualRight],
+          leftError: Math.abs(actualLeft - line.left),
+          rightError: Math.abs(actualRight - line.right),
+          maxError: Math.max(
+            Math.abs(actualLeft - line.left),
+            Math.abs(actualRight - line.right)
+          ),
         });
         bitmap.close();
       }
@@ -506,6 +544,22 @@ try {
         pageSizes: rasterMetrics.pageSizes,
         linePixelChecks: rasterMetrics.linePixelChecks,
       }
+    )}`
+  );
+  const arabicJustificationChecks = rasterMetrics.linePixelChecks.filter(
+    check =>
+      check.line.paragraphText ===
+      "يُكلفالشرطيونأدناهبتنفيذدوريةأمنيةوفقالتفاصيلالتالية:"
+  );
+  assert.equal(
+    arabicJustificationChecks.length,
+    1,
+    "The Arabic single-line justification fixture must be measured exactly once."
+  );
+  assert.ok(
+    arabicJustificationChecks[0].maxError <= 3,
+    `The Arabic final justified line must preserve both horizontal text edges: ${JSON.stringify(
+      arabicJustificationChecks[0]
     )}`
   );
   await page.setViewportSize({ width: 1440, height: 1200 });
