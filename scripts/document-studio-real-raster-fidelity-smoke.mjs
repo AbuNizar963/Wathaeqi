@@ -448,9 +448,7 @@ try {
         const finalLine = clonedParagraph.firstElementChild;
         const sourceParagraphStyle = getComputedStyle(targetParagraph);
         const clonedParagraphStyle = getComputedStyle(clonedParagraph);
-        const clonedLineStyle = finalLine
-          ? getComputedStyle(finalLine)
-          : null;
+        const clonedLineStyle = finalLine ? getComputedStyle(finalLine) : null;
         const sourceTextRects = Array.from(targetRange.getClientRects()).map(
           rect => ({
             left: rect.left - pageRect.left,
