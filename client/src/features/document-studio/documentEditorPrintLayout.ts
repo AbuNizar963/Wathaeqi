@@ -347,24 +347,24 @@ export function freezeDocumentEditorLineLayout(
             isJustified && lineIndex === lines.length - 1;
           lineElement.style.direction = sourceStyle.direction;
           // The print stylesheet has high-specificity justification rules. Keep
-        // the frozen per-line alignment authoritative, especially for the
-        // final RTL line which must remain aligned to the inline start.
-        lineElement.style.setProperty(
-          "text-align",
-          isFinalJustifiedLine
-            ? sourceStyle.textAlignLast === "auto"
-              ? "start"
-              : sourceStyle.textAlignLast
-            : sourceStyle.textAlign,
-          "important"
-        );
-        lineElement.style.setProperty(
-          "text-align-last",
-          isJustified && !isFinalJustifiedLine
-            ? "justify"
-            : sourceStyle.textAlignLast,
-          "important"
-        );
+          // the frozen per-line alignment authoritative, especially for the
+          // final RTL line which must remain aligned to the inline start.
+          lineElement.style.setProperty(
+            "text-align",
+            isFinalJustifiedLine
+              ? sourceStyle.textAlignLast === "auto"
+                ? "start"
+                : sourceStyle.textAlignLast
+              : sourceStyle.textAlign,
+            "important"
+          );
+          lineElement.style.setProperty(
+            "text-align-last",
+            isJustified && !isFinalJustifiedLine
+              ? "justify"
+              : sourceStyle.textAlignLast,
+            "important"
+          );
           lineElement.textContent = line;
           lineElement.style.textIndent =
             lineIndex === 0 ? sourceStyle.textIndent : "0";
