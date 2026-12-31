@@ -451,10 +451,15 @@ try {
       }
       if (inkPixels >= 3) inkRows.push(y);
     }
+    // At 600-DPI capture, separated Arabic glyph details (such as dots
+    // and diacritics) can leave more than four raster rows between components
+    // of the same text line. Scale the grouping tolerance with the actual
+    // capture ratio so one visual line is not counted as multiple lines.
+    const inkBandGap = Math.max(4, Math.ceil(scale * 2));
     const bands = [];
     for (const row of inkRows) {
       const current = bands.at(-1);
-      if (current && row - current.at(-1) <= 4) current.push(row);
+      if (current && row - current.at(-1) <= inkBandGap) current.push(row);
       else bands.push([row]);
     }
     const inkBandCenters = bands
@@ -518,9 +523,13 @@ try {
   for (let index = 1; index < legacyPrint.inkBandCenters.length; index += 1) {
     const lineStep =
       legacyPrint.inkBandCenters[index] - legacyPrint.inkBandCenters[index - 1];
+    // Raster glyph bounds vary slightly with font hinting and antialiasing.
+    // Keep the tolerance bounded in CSS-pixel terms rather than assuming a
+    // fixed number of output pixels at every print resolution.
+    const lineStepTolerance = Math.max(5, legacyPrint.crop.scale * 2);
     assert.ok(
-      Math.abs(lineStep - legacyPrint.expectedLineStep) < 5,
-      `Raster PDF paragraphs must use one line step, not a blank line: ${JSON.stringify({ ...legacyPrint, lineStep })}`
+      Math.abs(lineStep - legacyPrint.expectedLineStep) < lineStepTolerance,
+      `Raster PDF paragraphs must use one line step, not a blank line: ${JSON.stringify({ ...legacyPrint, lineStep, lineStepTolerance })}`
     );
   }
   const legacyPdfBytes = await page.pdf({
