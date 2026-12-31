@@ -21,7 +21,12 @@ const ACCEPTANCE_CONTENT: Record<string, unknown> = {
   type: "doc",
   content: Array.from({ length: 52 }, (_, index) => ({
     type: "paragraph",
-    attrs: index === 0 ? { blockType: "heading", textAlign: "center" } : {},
+    attrs:
+      index === 0
+        ? { blockType: "heading", textAlign: "center" }
+        : index === 1
+          ? { textAlign: "justify" }
+          : {},
     content: [
       {
         type: "text",

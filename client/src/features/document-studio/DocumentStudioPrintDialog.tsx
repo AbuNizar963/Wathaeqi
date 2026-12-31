@@ -180,7 +180,7 @@ function restoreRasterFontSizes(svgDataUrl: string): string {
 }
 
 /** Freeze resolved editor typography before rasterizing a detached page. */
-function preserveEditorPrintTypography(
+export function preserveEditorPrintTypography(
   source: HTMLElement,
   clone: HTMLElement
 ) {
