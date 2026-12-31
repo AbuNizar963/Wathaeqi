@@ -432,15 +432,7 @@ try {
         throw new Error("The frozen print clone has no document editor.");
       }
       document.body.appendChild(printClone);
-      let arabicLineCloneMetrics: {
-        sourceLeft: number;
-        sourceRight: number;
-        printLeft: number;
-        printRight: number;
-        leftError: number;
-        rightError: number;
-        textAlignLast: string;
-      };
+      let arabicLineCloneMetrics;
       try {
         freezeDocumentEditorLineLayout(source, printClone);
         const clonedParagraph = Array.from(
