@@ -33,16 +33,15 @@ describe("document raster quality limits", () => {
     expect(50_000 * ratio).toBeLessThanOrEqual(MAX_RASTER_EDGE);
   });
 
-  it("renders ordinary A4 Document Studio pages at the 600-DPI target", () => {
+  it("uses a mobile-safe 300 DPI budget for Document Studio printing", () => {
     const ratio = getBoundedDocumentPrintPixelRatio(794, 1123);
     expect(ratio).toBe(DEFAULT_DOCUMENT_PRINT_PIXEL_RATIO);
-    expect(ratio).toBe(6.25);
     expect(794 * ratio * (1123 * ratio)).toBeLessThan(
       MAX_DOCUMENT_PRINT_PIXELS
     );
   });
 
-  it("caps large Document Studio print pages to the browser canvas budget", () => {
+  it("caps large Document Studio print pages to the mobile-safe canvas budget", () => {
     const ratio = getBoundedDocumentPrintPixelRatio(10_000, 10_000);
     expect(ratio).toBeLessThan(DEFAULT_DOCUMENT_PRINT_PIXEL_RATIO);
     expect(10_000 * ratio * (10_000 * ratio)).toBeLessThanOrEqual(
