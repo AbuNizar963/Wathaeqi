@@ -56,6 +56,9 @@ jobs:
       - name: Check formatting
         run: pnpm lint
 
+      - name: Diagnose Document Studio raster test formatting
+        run: pnpm exec prettier scripts/document-studio-real-raster-fidelity-smoke.mjs | diff -u scripts/document-studio-real-raster-fidelity-smoke.mjs - || true
+
       - name: Verify responsive application shell
         run: pnpm check:responsive-shell
 
