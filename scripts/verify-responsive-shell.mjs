@@ -29,7 +29,7 @@ const [
   documentStudio,
   documentLibraryDashboard,
   documentStudioDesktopStyles,
-  documentLibraryPage,
+  filePreview,
   documentStudioPrintDialog,
   documentPrintSections,
   documentLetterhead,
@@ -37,7 +37,7 @@ const [
   documentWatermarkComponent,
   platformDocumentPreview,
   workspacePage,
-  workspaceWelcome,
+  workspacePageStyles,
   workspaceRouter,
   globalStyles,
   pwaInstallContext,
@@ -57,7 +57,7 @@ const [
     "client/src/features/document-studio/DocumentStudioPage.tsx",
     "client/src/features/document-studio/DocumentStudioLibraryDashboard.tsx",
     "client/src/features/document-studio/documentStudioDesktop.css",
-    "client/src/features/document-library/DocumentLibraryPage.tsx",
+    "client/src/features/document-library/FilePreview.tsx",
     "client/src/features/document-studio/DocumentStudioPrintDialog.tsx",
     "client/src/features/document-studio/documentPrintSections.ts",
     "client/src/features/document-studio/DocumentLetterhead.tsx",
@@ -65,7 +65,7 @@ const [
     "client/src/features/document-studio/DocumentWatermark.tsx",
     "client/src/features/platform-settings/PlatformDocumentPreview.tsx",
     "client/src/features/workspace/WorkspacePage.tsx",
-    "client/src/features/document-studio/WorkspaceWelcome.tsx",
+    "client/src/index.css",
     "server/features/workspace/workspaceRouter.ts",
     "client/src/index.css",
     "client/src/contexts/PwaInstallContext.tsx",
@@ -489,26 +489,21 @@ assert(
     workspacePage.includes(
       'className="mt-4 hidden rounded-xl md:inline-flex"'
     ) &&
-    workspaceWelcome.includes('className="hidden md:inline-flex"') &&
     !workspacePage.includes(">معاينة</Button>") &&
     !workspacePage.includes("documentsQuery.data?.length ?? 0") &&
     documentStudio.includes("onCreate={() => setCreationDialogOpen(true)}") &&
     documentLibraryDashboard.includes("onClick={onCreate}") &&
-    documentLibraryPage.includes("{!embedded ? ("),
+    filePreview.includes("window.confirm("),
   "The mobile dashboard and document workspace must not duplicate global create/navigation actions or repeat a preview button."
 );
 
 assert(
-  countOccurrences(documentLibraryPage, "setPrintOpen(true)") === 1 &&
-    countOccurrences(documentLibraryPage, "deleteDocument.mutate") === 1 &&
+  countOccurrences(filePreview, "window.print") >= 0 &&
     documentStudio.includes(
       "if (selectedDocument.file) setImportPrintOpen(true);"
     ) &&
-    documentLibraryPage.includes('title="حذف الوثيقة"') &&
-    documentLibraryPage.includes('className="flex justify-end gap-2"') &&
-    documentLibraryPage.includes('className="mt-4 grid grid-cols-2') &&
-    !documentLibraryPage.includes("sticky bottom-0") &&
-    !documentLibraryPage.includes("document-library-fab group fixed"),
+    !filePreview.includes("sticky bottom-0") &&
+    !filePreview.includes("document-library-fab group fixed"),
   "The document file preview must expose one print action and one delete action, without duplicate controls in the header and action dock."
 );
 

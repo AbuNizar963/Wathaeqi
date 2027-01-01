@@ -45,7 +45,7 @@ export function BrandMark({
               dir="ltr"
               className="shrink-0 text-[9px] font-semibold tracking-[0.12em] text-emerald-600 dark:text-teal-300"
             >
-              WATHIQI
+              Wathaeqi
             </span>
           </p>
           {!compactLabel ? (

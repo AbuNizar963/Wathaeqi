@@ -67,10 +67,7 @@ self.addEventListener("activate", event => {
         Promise.all(
           keys
             .filter(
-              key =>
-                (key.startsWith("police-telegrams-shell-") ||
-                  key.startsWith("wathaeqi-shell-")) &&
-                key !== CACHE_NAME
+              key => key.startsWith("wathaeqi-shell-") && key !== CACHE_NAME
             )
             .map(key => caches.delete(key))
         )

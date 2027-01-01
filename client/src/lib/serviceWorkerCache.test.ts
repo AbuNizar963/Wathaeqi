@@ -50,10 +50,12 @@ describe("service worker cache cleanup", () => {
     });
     await activation;
 
-    expect(deleteCache).toHaveBeenCalledTimes(3);
-    expect(deleteCache).toHaveBeenCalledWith("police-telegrams-shell-v3");
-    expect(deleteCache).toHaveBeenCalledWith("police-telegrams-shell-v4");
+    // The legacy police-telegrams shell prefix is no longer cleaned up;
+    // only wathaeqi-shell caches rotate with the app shell version.
+    expect(deleteCache).toHaveBeenCalledTimes(1);
     expect(deleteCache).toHaveBeenCalledWith("wathaeqi-shell-v13");
+    expect(deleteCache).not.toHaveBeenCalledWith("police-telegrams-shell-v3");
+    expect(deleteCache).not.toHaveBeenCalledWith("police-telegrams-shell-v4");
     expect(deleteCache).not.toHaveBeenCalledWith("transformers-cache");
     expect(deleteCache).not.toHaveBeenCalledWith("another-library-cache");
   });

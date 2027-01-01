@@ -258,8 +258,8 @@ describe("Document Studio safe content editing", () => {
 });
 
 describe("Document Studio paragraph alignment", () => {
-  it("justifies unformatted body paragraphs while preserving explicit and heading alignment", () => {
-    const { children } = editorChildren({
+  it("keeps supported bold marks in the live editor without flattening them", () => {
+    const content = {
       type: "doc",
       content: [
         {
@@ -291,6 +291,56 @@ describe("Document Studio paragraph alignment", () => {
               type: "text",
               text: "عنوان الوثيقة",
               marks: [{ type: "bold" }],
+            },
+          ],
+        },
+      ],
+    };
+    const { children } = editorChildren(content);
+    const editor = paginatedEditor(children);
+    expect(editor).toBeDefined();
+    expect(editor?.props.content).toEqual(content);
+    expect(editor?.props.text).toBe(
+      "فقرة عربية طويلة للاختبار\nفقرة بمحاذاة اليمين\nعنوان الوثيقة"
+    );
+  });
+
+  it("justifies unformatted body paragraphs while preserving explicit and heading alignment", () => {
+    // Plain paragraphs now render in the live paginated editor, so exercise
+    // the structured preview alignment through an unsupported mark that
+    // keeps this content on the faithful preview path.
+    const { children } = editorChildren({
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "فقرة عربية طويلة للاختبار",
+              marks: [{ type: "code" }],
+            },
+          ],
+        },
+        {
+          type: "paragraph",
+          attrs: { textAlign: "right" },
+          content: [
+            {
+              type: "text",
+              text: "فقرة بمحاذاة اليمين",
+              marks: [{ type: "code" }],
+            },
+          ],
+        },
+        {
+          type: "paragraph",
+          attrs: { blockType: "heading" },
+          content: [
+            {
+              type: "text",
+              text: "عنوان الوثيقة",
+              marks: [{ type: "code" }],
             },
           ],
         },

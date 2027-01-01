@@ -23,13 +23,40 @@ function hasParagraphAttributes(value: unknown): boolean {
   }
   return (
     (value.textAlign === undefined ||
+      value.textAlign === null ||
       ["right", "center", "left", "justify"].includes(
         String(value.textAlign)
       )) &&
     (value.blockType === undefined ||
+      value.blockType === null ||
       ["paragraph", "heading"].includes(String(value.blockType))) &&
     (value.lineHeight === undefined ||
+      value.lineHeight === null ||
       ["normal", "relaxed", "loose"].includes(String(value.lineHeight)))
+  );
+}
+
+const EDITABLE_INLINE_MARKS = new Set([
+  "bold",
+  "italic",
+  "underline",
+  "strike",
+]);
+
+/**
+ * Inline marks the paginated editor itself produces and can round-trip
+ * losslessly. Anything else (links, code, styled marks, unknown attrs)
+ * keeps the safe preview path instead of being silently flattened.
+ */
+function hasEditableInlineMarks(value: unknown): boolean {
+  if (value === undefined) return true;
+  if (!Array.isArray(value)) return false;
+  return value.every(
+    mark =>
+      isRecord(mark) &&
+      hasOnlyKeys(mark, ["type"]) &&
+      typeof mark.type === "string" &&
+      EDITABLE_INLINE_MARKS.has(mark.type)
   );
 }
 
@@ -66,9 +93,18 @@ export function editablePlainText(content: EditorContent): string | null {
     let line = "";
     for (const child of paragraph.content ?? []) {
       if (
+        isRecord(child) &&
+        child.type === "hardBreak" &&
+        hasOnlyKeys(child, ["type"])
+      ) {
+        line += "\n";
+        continue;
+      }
+      if (
         !isRecord(child) ||
         child.type !== "text" ||
-        !hasOnlyKeys(child, ["type", "text"]) ||
+        !hasOnlyKeys(child, ["type", "text", "marks"]) ||
+        !hasEditableInlineMarks(child.marks) ||
         typeof child.text !== "string" ||
         child.text.includes("\r")
       ) {

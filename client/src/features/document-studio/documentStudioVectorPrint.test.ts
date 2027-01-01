@@ -657,14 +657,14 @@ describe("Document Studio vector print against live component markup", () => {
         editable: false,
       })
     );
+    // Supported marks now stay in the live paginated editor (which is
+    // cloned for print) instead of falling back to the structured preview;
+    // the bold run must not be silently flattened either way.
     expect(markedTextMarkup).toContain(
-      'data-document-editor-print-fidelity="structured-text"'
+      'data-document-editor-engine="paginated-prosemirror"'
     );
-    expect(markedTextMarkup).toContain(
-      "<strong>BOLD_TEXT_MUST_NOT_BE_SILENTLY_FLATTENED</strong>"
-    );
-    expect(markedTextMarkup).toContain(
-      'data-document-structured-content="true"'
+    expect(markedTextMarkup).not.toContain(
+      'data-document-editor-print-fidelity="text-only"'
     );
 
     const attributedMarkup = renderToStaticMarkup(

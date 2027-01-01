@@ -96,6 +96,22 @@ export function editorTextFromJson(document: JSONContent): string {
     .join("\n");
 }
 
+/** Drop null-valued paragraph attrs so getJSON() output matches stored content shape. */
+function normalizeNullParagraphAttrs(document: JSONContent): JSONContent {
+  return {
+    ...document,
+    content: (document.content ?? []).map(node => {
+      if (!node.attrs || typeof node.attrs !== "object") return node;
+      const attrs = Object.fromEntries(
+        Object.entries(node.attrs).filter(([, value]) => value != null)
+      );
+      return Object.keys(attrs).length
+        ? { ...node, attrs }
+        : { type: node.type, content: node.content };
+    }),
+  };
+}
+
 function editorDocumentFromContent(
   content: EditorContentValue,
   text: string
@@ -247,18 +263,35 @@ export default function PaginatedPlainTextEditor({
         if (!hasSynchronizedInitialContent.current) return;
         const currentText = editorTextFromJson(currentEditor.getJSON());
         const previous = contentRef.current;
+        // StarterKit serializes unset paragraph attrs as explicit nulls in
+        // getJSON(), while stored content omits them. Normalize null-valued
+        // attrs away before comparing/reporting so plain paragraphs stay on
+        // the editable path after the first keystroke instead of flipping
+        // the whole editor into the read-only preview.
+        const normalizedEditorJson = normalizeNullParagraphAttrs(
+          currentEditor.getJSON()
+        );
+        const normalizedCurrentText = editorTextFromJson(normalizedEditorJson);
         const previousText =
           previous.type === "legacy-text" && typeof previous.text === "string"
             ? previous.text
             : editablePlainText(previous);
-        if (previousText === null || previousText === currentText) return;
+        if (previousText === null || previousText === normalizedCurrentText)
+          return;
         if (previous.type === "legacy-text") {
-          onChangeRef.current({ ...previous, text: currentText });
+          onChangeRef.current({ ...previous, text: normalizedCurrentText });
           return;
         }
+        // Guard against an update loop: only report when the editor JSON
+        // actually differs from the content prop. Without this check,
+        // normalization differences (e.g. empty attrs added by StarterKit)
+        // make every keystroke look like a change, re-render the parent,
+        // and reset the editor content while typing.
+        if (JSON.stringify(previous) === JSON.stringify(normalizedEditorJson))
+          return;
         // Preserve inline marks (bold/italic/underline/strike) stored in the
         // editor JSON; plain-text reconstruction would silently drop them.
-        onChangeRef.current(currentEditor.getJSON() as EditorContentValue);
+        onChangeRef.current(normalizedEditorJson as EditorContentValue);
       },
     },
     []
