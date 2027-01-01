@@ -15,6 +15,7 @@ import {
   MAX_RECIPIENT_FONT_SIZE_PT,
   MAX_SIGNATURE_FONT_SIZE_PT,
   MAX_HEADER_FONT_SIZE_PT,
+  MAX_PAGE_MARGIN_MM,
 } from "../../../shared/features/platform-settings/platformDocumentSettings";
 import type {
   DocumentTemplateField,
@@ -212,6 +213,32 @@ const documentTypographySchema = z
     headerFontSizePt: z.number().min(8).max(MAX_HEADER_FONT_SIZE_PT),
     headerFontWeight: z.number().int().min(400).max(800),
     headerFontColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+    pageSetup: z
+      .object({
+        pageSize: z.enum(["A4", "A5", "A3", "Letter", "Legal"]),
+        orientation: z.enum(["portrait", "landscape"]),
+        mirrorMargins: z.boolean(),
+        differentFirstPage: z.boolean(),
+        showPageNumbers: z.boolean(),
+        pageNumberFormat: z.enum([
+          "arabic",
+          "roman-lower",
+          "roman-upper",
+          "none",
+        ]),
+        pageNumberStart: z.number().int().min(0).max(999),
+        headerDistanceMm: z.number().min(0).max(35),
+        footerDistanceMm: z.number().min(0).max(35),
+        showRuler: z.boolean(),
+        showGrid: z.boolean(),
+      })
+      .optional(),
+    // Optional per-document margins from the Word Page Setup panel.
+    // Absent on legacy documents, which keep the platform margins.
+    pageMarginTopMm: z.number().min(0).max(MAX_PAGE_MARGIN_MM).optional(),
+    pageMarginRightMm: z.number().min(0).max(MAX_PAGE_MARGIN_MM).optional(),
+    pageMarginBottomMm: z.number().min(0).max(MAX_PAGE_MARGIN_MM).optional(),
+    pageMarginLeftMm: z.number().min(0).max(MAX_PAGE_MARGIN_MM).optional(),
   })
   .nullable()
   .optional();

@@ -75,6 +75,15 @@ export interface PrintOptions {
   footerText: string;
   showPageNumbers: boolean;
   showCutMarks?: boolean;
+  /**
+   * Word-style page numbering (optional, back-compatible). When present,
+   * {page}/{pages} tokens in header/footer are substituted and the counter
+   * uses this format/start; differentFirstPage suppresses header/footer
+   * and the counter on the first sheet.
+   */
+  pageNumberFormat?: "arabic" | "roman-lower" | "roman-upper" | "none";
+  pageNumberStart?: number;
+  differentFirstPage?: boolean;
 }
 
 export const DOCUMENT_CATEGORIES = [

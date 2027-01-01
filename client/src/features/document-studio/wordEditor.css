@@ -1,0 +1,191 @@
+/* Word-style chrome: toolbar, rulers, grid and page-setup panel.
+   These styles never target the printable page clone (.document-a4-page
+   content), so print/PDF output is unaffected. */
+
+.word-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.word-toolbar-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.word-toolbar-separator {
+  width: 1px;
+  height: 1.5rem;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+.word-toolbar-button {
+  width: 2.25rem;
+  height: 2.25rem;
+  min-width: 2.25rem;
+  padding: 0;
+}
+
+.word-toolbar-button svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.word-toolbar-select {
+  height: 2.25rem;
+  max-width: 9.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  padding-inline: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.word-toolbar-spacer {
+  flex: 1 1 auto;
+  min-width: 0.5rem;
+}
+
+.word-toolbar-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--muted-foreground);
+  flex-shrink: 0;
+}
+
+.document-ruler {
+  display: flex;
+  align-items: stretch;
+  max-width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: 0.5rem 0.5rem 0 0;
+  background: var(--muted);
+}
+
+.document-ruler-horizontal {
+  min-width: 0;
+}
+
+.document-a4-page--with-grid {
+  background-image:
+    linear-gradient(
+      to left,
+      color-mix(in srgb, var(--border) 55%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--border) 55%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 24px 24px;
+}
+
+.page-setup-panel {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  padding: 0.85rem;
+  display: grid;
+  gap: 0.75rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.page-setup-title {
+  font-weight: 700;
+  font-size: 1rem;
+  margin: 0;
+}
+
+.page-setup-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.page-setup-grid--margins {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+
+.page-setup-field {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.page-setup-field select,
+.page-setup-field input {
+  height: 2.5rem;
+  width: 100%;
+  min-width: 0;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  padding-inline: 0.55rem;
+}
+
+.page-setup-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  font-size: 0.85rem;
+}
+
+.page-setup-checks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+}
+
+.page-setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (max-width: 767px) {
+  .word-toolbar-button {
+    width: 2.5rem;
+    height: 2.5rem;
+    min-width: 2.5rem;
+  }
+  .word-toolbar-select {
+    max-width: 7.5rem;
+  }
+  .document-ruler-vertical {
+    display: none;
+  }
+}
+
+@media print {
+  .word-toolbar,
+  .document-ruler,
+  .page-setup-panel {
+    display: none !important;
+  }
+  .document-a4-page--with-grid {
+    background-image: none !important;
+  }
+}

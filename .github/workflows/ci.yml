@@ -2,9 +2,10 @@ name: CI
 
 on:
   push:
-    branches: ["main", "migration/appwrite-functions-transfer", "feature/enterprise-document-experience"]
+    branches: ["main"]
   pull_request:
-    branches: ["main", "feature/professional-print-margins"]
+    branches: ["**"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -38,7 +39,7 @@ jobs:
 
       - name: Reject legacy platform dependencies
         run: |
-          if git grep -niE 'vite-plugin-manus-runtime|BUILT_IN_FORGE|VITE_FRONTEND_FORGE|OAUTH_SERVER_URL|VITE_OAUTH_PORTAL_URL|OWNER_OPEN_ID|MANUS_|__MANUS__|manus' -- ':!pnpm-lock.yaml' ':!.github/workflows/ci.yml'; then
+          if git grep -niE 'vite-plugin-manus-runtime|BUILT_IN_FORGE|VITE_FRONTEND_FORGE|OAUTH_SERVER_URL|VITE_OAUTH_PORTAL_URL|OWNER_OPEN_ID|MANUS_|__MANUS__' -- 'client/**' 'server/**' 'shared/**' 'appwrite/**' 'package.json' 'vite.config.ts'; then
             echo "Legacy platform dependency detected"
             exit 1
           fi

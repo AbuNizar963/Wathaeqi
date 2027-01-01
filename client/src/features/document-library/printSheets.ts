@@ -13,6 +13,64 @@ import {
   normalizePrintMarginMm,
 } from "./types";
 
+function formatPrintPageNumber(
+  sheetIndex: number,
+  options: PrintOptions
+): string {
+  const format = options.pageNumberFormat ?? "arabic";
+  if (format === "none") return "";
+  const start =
+    typeof options.pageNumberStart === "number" &&
+    Number.isFinite(options.pageNumberStart)
+      ? Math.max(0, Math.min(999, Math.round(options.pageNumberStart)))
+      : 1;
+  const value = start + sheetIndex;
+  if (format === "roman-lower" || format === "roman-upper") {
+    if (!Number.isInteger(value) || value <= 0 || value > 3999)
+      return String(value);
+    const table: [number, string][] = [
+      [1000, "M"],
+      [900, "CM"],
+      [500, "D"],
+      [400, "CD"],
+      [100, "C"],
+      [90, "XC"],
+      [50, "L"],
+      [40, "XL"],
+      [10, "X"],
+      [9, "IX"],
+      [5, "V"],
+      [4, "IV"],
+      [1, "I"],
+    ];
+    let remaining = value;
+    let result = "";
+    for (const [amount, numeral] of table) {
+      while (remaining >= amount) {
+        result += numeral;
+        remaining -= amount;
+      }
+    }
+    return format === "roman-lower" ? result.toLowerCase() : result;
+  }
+  return String(value);
+}
+
+function resolvePrintHeaderFooter(
+  text: string,
+  sheetIndex: number,
+  totalSheets: number,
+  options: PrintOptions
+): string {
+  if (options.differentFirstPage && sheetIndex === 0) return "";
+  const page = formatPrintPageNumber(sheetIndex, options);
+  const pages = formatPrintPageNumber(totalSheets - 1, options);
+  return text
+    .replaceAll("{page}", page)
+    .replaceAll("{pages}", pages)
+    .replaceAll("{total}", pages);
+}
+
 export function groupPages(
   pages: SourcePage[],
   perSheet: PagesPerSheet
@@ -257,6 +315,18 @@ export function buildPrintHtml(
   const footer = options.footerText.trim();
   const sheetMarkup = sheets
     .map((sheet, sheetIndex) => {
+      const sheetHeader = resolvePrintHeaderFooter(
+        header,
+        sheetIndex,
+        sheets.length,
+        options
+      );
+      const sheetFooter = resolvePrintHeaderFooter(
+        footer,
+        sheetIndex,
+        sheets.length,
+        options
+      );
       const cells = sheet
         .map(
           page =>
@@ -266,15 +336,19 @@ export function buildPrintHtml(
       const cutMarks = options.showCutMarks
         ? createCutMarksMarkup(sheet.length, count, orientation, cutMarginMm)
         : "";
-      const counter = options.showPageNumbers
-        ? `<span class="counter">ورقة ${sheetIndex + 1} من ${sheets.length}</span>`
+      const showCounter =
+        options.showPageNumbers &&
+        !(options.differentFirstPage && sheetIndex === 0) &&
+        formatPrintPageNumber(sheetIndex, options) !== "";
+      const counter = showCounter
+        ? `<span class="counter">ورقة ${formatPrintPageNumber(sheetIndex, options)} من ${formatPrintPageNumber(sheets.length - 1, options)}</span>`
         : "";
       return `<section class="sheet">
-        ${header ? `<header class="sheet-header">${escapeHtml(header)}</header>` : ""}
+        ${sheetHeader ? `<header class="sheet-header">${escapeHtml(sheetHeader)}</header>` : ""}
         <div class="grid ${isLandscape ? "landscape" : "portrait"} per-${count}" dir="ltr" style="gap: ${cutMarginMm}mm">${cells}${cutMarks}</div>
         ${
-          footer || counter
-            ? `<footer class="sheet-footer"><span>${escapeHtml(footer)}</span>${counter}</footer>`
+          sheetFooter || counter
+            ? `<footer class="sheet-footer"><span>${escapeHtml(sheetFooter)}</span>${counter}</footer>`
             : ""
         }
       </section>`;
@@ -448,13 +522,25 @@ export async function openPrintWindow(
       const footer = options.footerText.trim();
 
       sheets.forEach((sheet, sheetIndex) => {
+        const sheetHeader = resolvePrintHeaderFooter(
+          header,
+          sheetIndex,
+          sheets.length,
+          options
+        );
+        const sheetFooter = resolvePrintHeaderFooter(
+          footer,
+          sheetIndex,
+          sheets.length,
+          options
+        );
         const section = document.createElement("section");
         section.className = "sheet";
 
-        if (header) {
+        if (sheetHeader) {
           const heading = document.createElement("header");
           heading.className = "sheet-header";
-          heading.textContent = header;
+          heading.textContent = sheetHeader;
           section.append(heading);
         }
 
@@ -484,14 +570,18 @@ export async function openPrintWindow(
         }
         section.append(grid);
 
-        const counter = options.showPageNumbers
-          ? `ورقة ${sheetIndex + 1} من ${sheets.length}`
+        const showCounter =
+          options.showPageNumbers &&
+          !(options.differentFirstPage && sheetIndex === 0) &&
+          formatPrintPageNumber(sheetIndex, options) !== "";
+        const counter = showCounter
+          ? `ورقة ${formatPrintPageNumber(sheetIndex, options)} من ${formatPrintPageNumber(sheets.length - 1, options)}`
           : "";
-        if (footer || counter) {
+        if (sheetFooter || counter) {
           const footerElement = document.createElement("footer");
           footerElement.className = "sheet-footer";
           const footerText = document.createElement("span");
-          footerText.textContent = footer;
+          footerText.textContent = sheetFooter;
           footerElement.append(footerText);
           if (counter) {
             const counterElement = document.createElement("span");

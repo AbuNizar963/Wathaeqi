@@ -1,5 +1,6 @@
 import { Extension, type JSONContent } from "@tiptap/core";
 import { Placeholder } from "@tiptap/extension-placeholder";
+import { Underline } from "@tiptap/extension-underline";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import { useEffect, useRef } from "react";
@@ -21,7 +22,63 @@ type PaginatedPlainTextEditorProps = {
   placeholder: string;
   containerClassName: string;
   textStyle?: React.CSSProperties;
+  /** Reports the plain-text cursor offset so the Word toolbar can target the active paragraph. */
+  onCursorChange?: (position: number) => void;
+  onParagraphFormatChange?: (
+    formatting: {
+      textAlign?: "right" | "center" | "left" | "justify";
+      blockType?: "paragraph" | "heading";
+      lineHeight?: "normal" | "relaxed" | "loose";
+    } | null
+  ) => void;
+  onMarksChange?: (marks: ReadonlySet<string>) => void;
+  onCommandRegister?: (
+    command: ((mark: "bold" | "italic" | "underline" | "strike") => void) | null
+  ) => void;
 };
+
+function paragraphFormattingAt(
+  doc: JSONContent,
+  textOffset: number
+): {
+  textAlign?: "right" | "center" | "left" | "justify";
+  blockType?: "paragraph" | "heading";
+  lineHeight?: "normal" | "relaxed" | "loose";
+} | null {
+  const paragraphs = doc.content ?? [];
+  let consumed = 0;
+  for (const node of paragraphs) {
+    const line = (node.content ?? [])
+      .map(child =>
+        child.type === "hardBreak"
+          ? "\n"
+          : typeof child.text === "string"
+            ? child.text
+            : ""
+      )
+      .join("");
+    const next = consumed + line.length;
+    if (textOffset <= next) {
+      const attrs = (node.attrs ?? {}) as Record<string, unknown>;
+      const result: Record<string, unknown> = {};
+      if (typeof attrs.textAlign === "string")
+        result.textAlign = attrs.textAlign;
+      if (typeof attrs.blockType === "string")
+        result.blockType = attrs.blockType;
+      if (typeof attrs.lineHeight === "string")
+        result.lineHeight = attrs.lineHeight;
+      return Object.keys(result).length
+        ? (result as {
+            textAlign?: "right" | "center" | "left" | "justify";
+            blockType?: "paragraph" | "heading";
+            lineHeight?: "normal" | "relaxed" | "loose";
+          })
+        : null;
+    }
+    consumed = next + 1; // newline separator
+  }
+  return null;
+}
 
 export function editorTextFromJson(document: JSONContent): string {
   return (document.content ?? [])
@@ -98,6 +155,10 @@ export default function PaginatedPlainTextEditor({
   placeholder,
   containerClassName,
   textStyle,
+  onCursorChange,
+  onParagraphFormatChange,
+  onMarksChange,
+  onCommandRegister,
 }: PaginatedPlainTextEditorProps) {
   const contentRef = useRef(content);
   const onChangeRef = useRef(onChange);
@@ -117,20 +178,17 @@ export default function PaginatedPlainTextEditor({
       extensions: [
         StarterKit.configure({
           blockquote: false,
-          bold: false,
           bulletList: false,
           code: false,
           codeBlock: false,
           heading: false,
           horizontalRule: false,
-          italic: false,
           link: false,
           listItem: false,
           listKeymap: false,
           orderedList: false,
-          strike: false,
-          underline: false,
         }),
+        Underline,
         ParagraphLayoutAttributes,
         Placeholder.configure({ placeholder }),
         DocumentPagePagination,
@@ -146,7 +204,46 @@ export default function PaginatedPlainTextEditor({
           "aria-readonly": editable ? "false" : "true",
         },
       },
+      onSelectionUpdate: ({ editor: currentEditor }) => {
+        const selection = currentEditor.state.selection;
+        const from = Math.min(selection.from, selection.to);
+        let textOffset = from;
+        try {
+          textOffset = currentEditor.state.doc.slice(0, from).content.size;
+        } catch {
+          textOffset = from;
+        }
+        onCursorChange?.(textOffset);
+        onParagraphFormatChange?.(
+          paragraphFormattingAt(currentEditor.getJSON(), textOffset)
+        );
+        const marks = new Set<string>();
+        for (const name of ["bold", "italic", "underline", "strike"] as const) {
+          if (currentEditor.isActive(name)) marks.add(name);
+        }
+        onMarksChange?.(marks);
+      },
       onUpdate: ({ editor: currentEditor }) => {
+        // Report cursor/paragraph/marks for the Word toolbar even when the
+        // text itself is unchanged (selection-only moves).
+        const selection = currentEditor.state.selection;
+        const from = Math.min(selection.from, selection.to);
+        let textOffset = 0;
+        try {
+          const before = currentEditor.state.doc.slice(0, from);
+          textOffset = before.content.size;
+        } catch {
+          textOffset = from;
+        }
+        onCursorChange?.(textOffset);
+        onParagraphFormatChange?.(
+          paragraphFormattingAt(currentEditor.getJSON(), textOffset)
+        );
+        const marks = new Set<string>();
+        for (const name of ["bold", "italic", "underline", "strike"] as const) {
+          if (currentEditor.isActive(name)) marks.add(name);
+        }
+        onMarksChange?.(marks);
         if (!hasSynchronizedInitialContent.current) return;
         const currentText = editorTextFromJson(currentEditor.getJSON());
         const previous = contentRef.current;
@@ -159,9 +256,9 @@ export default function PaginatedPlainTextEditor({
           onChangeRef.current({ ...previous, text: currentText });
           return;
         }
-        onChangeRef.current(
-          updatePlainTextDocument(previous, currentText) as EditorContentValue
-        );
+        // Preserve inline marks (bold/italic/underline/strike) stored in the
+        // editor JSON; plain-text reconstruction would silently drop them.
+        onChangeRef.current(currentEditor.getJSON() as EditorContentValue);
       },
     },
     []
@@ -181,6 +278,19 @@ export default function PaginatedPlainTextEditor({
   useEffect(() => {
     editor?.setEditable(editable);
   }, [editable, editor]);
+
+  useEffect(() => {
+    if (!editor) return;
+    onCommandRegister?.(mark => {
+      const chain = editor.chain().focus();
+      if (mark === "bold") chain.toggleBold();
+      else if (mark === "italic") chain.toggleItalic();
+      else if (mark === "underline") chain.toggleUnderline();
+      else chain.toggleStrike();
+      chain.run();
+    });
+    return () => onCommandRegister?.(null);
+  }, [editor, onCommandRegister]);
 
   return (
     <div

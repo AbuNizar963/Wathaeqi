@@ -1,5 +1,9 @@
 import {
   DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+  DEFAULT_DOCUMENT_PAGE_SETUP,
+  DOCUMENT_PAGE_NUMBER_FORMATS,
+  DOCUMENT_PAGE_ORIENTATIONS,
+  DOCUMENT_PAGE_SIZES,
   DOCUMENT_DATE_FORMATS,
   DOCUMENT_FONT_FAMILIES,
   DOCUMENT_FONT_WEIGHTS,
@@ -15,8 +19,11 @@ import {
   MAX_HEADER_FONT_SIZE_PT,
   MAX_HEADER_LOGO_SIZE,
   MIN_HEADER_LOGO_SIZE,
+  MAX_HEADER_FOOTER_DISTANCE_MM,
+  MAX_PAGE_NUMBER_START,
   isDocumentFrameStyle,
   type DocumentTextRow,
+  type DocumentPageSetupSettings,
   type PlatformDocumentSettings,
 } from "@shared/features/platform-settings/platformDocumentSettings";
 
@@ -98,6 +105,61 @@ function safeRows(
       left: safeText(row.left, "", 255),
     };
   });
+}
+
+function safeDistanceMm(value: unknown, fallback: number): number {
+  const number = safeNumber(value, fallback);
+  return Math.max(0, Math.min(MAX_HEADER_FOOTER_DISTANCE_MM, number));
+}
+
+export function normalizeDocumentPageSetup(
+  input: unknown
+): DocumentPageSetupSettings {
+  const defaults = DEFAULT_DOCUMENT_PAGE_SETUP;
+  const source =
+    input !== null && typeof input === "object"
+      ? (input as Partial<DocumentPageSetupSettings>)
+      : {};
+  const start = Math.round(
+    safeNumber(source.pageNumberStart, defaults.pageNumberStart)
+  );
+  return {
+    pageSize: DOCUMENT_PAGE_SIZES.includes(
+      source.pageSize as DocumentPageSetupSettings["pageSize"]
+    )
+      ? (source.pageSize as DocumentPageSetupSettings["pageSize"])
+      : defaults.pageSize,
+    orientation: DOCUMENT_PAGE_ORIENTATIONS.includes(
+      source.orientation as DocumentPageSetupSettings["orientation"]
+    )
+      ? (source.orientation as DocumentPageSetupSettings["orientation"])
+      : defaults.orientation,
+    mirrorMargins: safeBoolean(source.mirrorMargins, defaults.mirrorMargins),
+    differentFirstPage: safeBoolean(
+      source.differentFirstPage,
+      defaults.differentFirstPage
+    ),
+    showPageNumbers: safeBoolean(
+      source.showPageNumbers,
+      defaults.showPageNumbers
+    ),
+    pageNumberFormat: DOCUMENT_PAGE_NUMBER_FORMATS.includes(
+      source.pageNumberFormat as DocumentPageSetupSettings["pageNumberFormat"]
+    )
+      ? (source.pageNumberFormat as DocumentPageSetupSettings["pageNumberFormat"])
+      : defaults.pageNumberFormat,
+    pageNumberStart: Math.max(0, Math.min(MAX_PAGE_NUMBER_START, start)),
+    headerDistanceMm: safeDistanceMm(
+      source.headerDistanceMm,
+      defaults.headerDistanceMm
+    ),
+    footerDistanceMm: safeDistanceMm(
+      source.footerDistanceMm,
+      defaults.footerDistanceMm
+    ),
+    showRuler: safeBoolean(source.showRuler, defaults.showRuler),
+    showGrid: safeBoolean(source.showGrid, defaults.showGrid),
+  };
 }
 
 export function normalizePlatformDocumentSettings(
@@ -344,6 +406,7 @@ export function normalizePlatformDocumentSettings(
       source.showVerificationQr,
       defaults.showVerificationQr
     ),
+    pageSetup: normalizeDocumentPageSetup(source.pageSetup),
     updatedAt:
       typeof source.updatedAt === "string" || source.updatedAt instanceof Date
         ? source.updatedAt

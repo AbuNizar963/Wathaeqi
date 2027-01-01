@@ -26,6 +26,7 @@ import {
   MIN_HEADER_FONT_SIZE_PT,
   MAX_HEADER_FONT_SIZE_PT,
   isDocumentFrameStyle,
+  DEFAULT_DOCUMENT_PAGE_SETUP,
   type PlatformDocumentSettings,
   type DocumentTextRow,
 } from "../../../shared/features/platform-settings/platformDocumentSettings";
@@ -131,6 +132,7 @@ const SETTINGS_DATA_KEYS = [
   "headerFontSizePt",
   "headerFontWeight",
   "headerFontColor",
+  "pageSetup",
 ] as const;
 
 function rowData(row: AppwriteRow): Record<string, unknown> {
@@ -394,6 +396,7 @@ function mapPlatformDocumentSettings(
       typeof row.showVerificationQr === "boolean"
         ? row.showVerificationQr
         : DEFAULT_PLATFORM_DOCUMENT_SETTINGS.showVerificationQr,
+    pageSetup: { ...DEFAULT_DOCUMENT_PAGE_SETUP },
     updatedAt: row.updatedAt
       ? new Date(String(row.updatedAt)).toISOString()
       : null,

@@ -1,0 +1,28 @@
+{
+  "name": "wathaeqi-appwrite-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Standalone MCP server for Appwrite (Databases, Users, Storage, Functions) configured only through environment variables.",
+  "type": "module",
+  "main": "src/index.ts",
+  "bin": {
+    "wathaeqi-appwrite-mcp": "src/index.ts"
+  },
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "dev": "tsx watch src/index.ts",
+    "check": "tsc --noEmit -p tsconfig.json",
+    "test": "tsx test/smoke.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "node-appwrite": "31.2.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "wathaeqi-appwrite": {
+      "command": "node",
+      "args": ["--import", "tsx", "/absolute/path/to/Wathaeqi/mcp/appwrite-mcp-server/src/index.ts"],
+      "env": {
+        "APPWRITE_ENDPOINT": "https://cloud.appwrite.io/v1",
+        "APPWRITE_PROJECT_ID": "your-project-id",
+        "APPWRITE_API_KEY": "your-server-api-key",
+        "APPWRITE_READ_ONLY": "false"
+      }
+    }
+  }
+}

@@ -5,7 +5,7 @@ on:
   # commits, not only commits pushed directly to the protected branches.
   push:
   pull_request:
-    branches: ["main", "flutter-mobile-app"]
+    branches: ["**"]
   schedule:
     - cron: "31 4 * * 1"
   workflow_dispatch:

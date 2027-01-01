@@ -270,3 +270,48 @@ describe("document print sheet layout", () => {
     expect(oneUp.match(/<span class="cut-mark /g)).toBeNull();
   });
 });
+
+describe("Word-style page numbering", () => {
+  it("substitutes {page}/{pages} tokens with arabic numbering", () => {
+    const html = buildPrintHtml([page(1), page(2)], {
+      ...baseOptions,
+      footerText: "صفحة {page} من {pages}",
+      showPageNumbers: false,
+    });
+    expect(html).toContain("صفحة 1 من 2");
+    expect(html).toContain("صفحة 2 من 2");
+  });
+
+  it("honours roman format and pageNumberStart", () => {
+    const html = buildPrintHtml([page(1), page(2)], {
+      ...baseOptions,
+      footerText: "{page}/{pages}",
+      showPageNumbers: false,
+      pageNumberFormat: "roman-upper",
+      pageNumberStart: 3,
+    });
+    expect(html).toContain("III/IV");
+  });
+
+  it("suppresses header/footer and counter on first page when differentFirstPage", () => {
+    const html = buildPrintHtml([page(1), page(2)], {
+      ...baseOptions,
+      headerText: "ترويسة",
+      footerText: "تذييل {page}",
+      showPageNumbers: true,
+      differentFirstPage: true,
+    });
+    expect(html).not.toContain("تذييل 1");
+    expect(html).toContain("تذييل 2");
+    expect(html.match(/ترويسة/g)).toHaveLength(1);
+  });
+
+  it("keeps legacy counter text when no page setup options are given", () => {
+    const html = buildPrintHtml([page(1), page(2)], {
+      ...baseOptions,
+      showPageNumbers: true,
+    });
+    expect(html).toContain("ورقة 1 من 2");
+    expect(html).toContain("ورقة 2 من 2");
+  });
+});
