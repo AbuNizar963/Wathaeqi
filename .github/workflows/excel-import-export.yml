@@ -80,7 +80,7 @@ jobs:
         with:
           flutter-version: "3.47.2"
           channel: stable
-          cache: true
+          cache: false
 
       - name: Check formatting of Excel import and export files
         run: >-
