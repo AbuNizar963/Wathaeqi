@@ -22,6 +22,7 @@ import { applyDocumentPrintVisibility } from "./documentPrintSections";
 import { getA4SourcePageBounds, type A4LineBox } from "./documentPageLayout";
 import {
   freezeDocumentEditorLineLayout,
+  preserveEditorPrintTypography,
   showDocumentEditorPrintCopies,
   syncDocumentEditorTextareaValues,
 } from "./documentEditorPrintLayout";
@@ -46,6 +47,10 @@ import {
   measureDocumentExportPage,
 } from "./documentExportLayout";
 import {
+  markRasterFontSizes,
+  restoreRasterFontSizes,
+} from "./documentRasterFonts";
+import {
   getEffectiveDocumentPageMarginsMm,
   getDocumentPagePaddingMm,
 } from "./documentPageMargins";
@@ -58,225 +63,6 @@ const DOCUMENT_MARGIN_LABELS = [
   { key: "bottom", label: "أسفل" },
   { key: "left", label: "يسار" },
 ] as const;
-
-const PRINT_EDITOR_TYPOGRAPHY_PROPERTIES = [
-  "font-family",
-  "font-size",
-  "font-weight",
-  "font-style",
-  "font-stretch",
-  "font-variant",
-  "font-kerning",
-  "font-feature-settings",
-  "font-variation-settings",
-  "font-optical-sizing",
-  "font-size-adjust",
-  "font-synthesis",
-  "line-height",
-  "letter-spacing",
-  "word-spacing",
-  "text-align",
-  "text-align-last",
-  "text-indent",
-  "text-transform",
-  "text-rendering",
-  "direction",
-  "unicode-bidi",
-  "white-space",
-  "overflow-wrap",
-  "word-break",
-  "line-break",
-  "text-wrap",
-  "hyphens",
-  "tab-size",
-  "color",
-] as const;
-
-const PRINT_EDITOR_LAYOUT_PROPERTIES = [
-  "box-sizing",
-  "display",
-  "width",
-  "min-width",
-  "max-width",
-  "inline-size",
-  "min-inline-size",
-  "max-inline-size",
-  "padding-top",
-  "padding-right",
-  "padding-bottom",
-  "padding-left",
-  "border-top-width",
-  "border-right-width",
-  "border-bottom-width",
-  "border-left-width",
-  "border-top-style",
-  "border-right-style",
-  "border-bottom-style",
-  "border-left-style",
-  "margin-top",
-  "margin-right",
-  "margin-bottom",
-  "margin-left",
-] as const;
-
-const RASTER_FONT_SIZE_ATTRIBUTE = "data-document-raster-font-size";
-
-/** Keep exact computed font sizes while html-to-image serializes its SVG. */
-function markRasterFontSizes(root: HTMLElement): () => void {
-  const elements = [
-    root,
-    ...Array.from(root.querySelectorAll<HTMLElement>("*")),
-  ];
-  const previousValues = elements.map(element =>
-    element.getAttribute(RASTER_FONT_SIZE_ATTRIBUTE)
-  );
-  elements.forEach(element => {
-    element.setAttribute(
-      RASTER_FONT_SIZE_ATTRIBUTE,
-      window.getComputedStyle(element).fontSize
-    );
-  });
-
-  return () => {
-    elements.forEach((element, index) => {
-      const previous = previousValues[index];
-      if (previous === null || previous === undefined) {
-        element.removeAttribute(RASTER_FONT_SIZE_ATTRIBUTE);
-      } else {
-        element.setAttribute(RASTER_FONT_SIZE_ATTRIBUTE, previous);
-      }
-    });
-  };
-}
-
-/**
- * html-to-image 1.11.x floors computed pixel font sizes before writing its
- * foreignObject. A 12pt size resolves to 15.9999px, which the library turns
- * into 14.9px and visibly shortens right-aligned lines. Restore the original
- * computed sizes in the serialized SVG before drawing it to the A4 canvas.
- */
-function restoreRasterFontSizes(svgDataUrl: string): string {
-  const separator = svgDataUrl.indexOf(",");
-  if (separator < 0) throw new Error("تعذر قراءة SVG الناتج من تخطيط الطباعة.");
-
-  const svgText = decodeURIComponent(svgDataUrl.slice(separator + 1));
-  const svgDocument = new DOMParser().parseFromString(svgText, "image/svg+xml");
-  if (svgDocument.querySelector("parsererror")) {
-    throw new Error("تعذر استعادة أحجام الخطوط في نسخة الطباعة.");
-  }
-
-  for (const element of Array.from(
-    svgDocument.querySelectorAll(`[${RASTER_FONT_SIZE_ATTRIBUTE}]`)
-  )) {
-    const fontSize = element.getAttribute(RASTER_FONT_SIZE_ATTRIBUTE);
-    const styledElement = element as Element & { style?: CSSStyleDeclaration };
-    if (fontSize && styledElement.style) {
-      styledElement.style.setProperty("font-size", fontSize, "important");
-    }
-    element.removeAttribute(RASTER_FONT_SIZE_ATTRIBUTE);
-  }
-
-  return `${svgDataUrl.slice(0, separator + 1)}${encodeURIComponent(
-    new XMLSerializer().serializeToString(svgDocument)
-  )}`;
-}
-
-/** Freeze resolved editor typography before rasterizing a detached page. */
-export function preserveEditorPrintTypography(
-  source: HTMLElement,
-  clone: HTMLElement
-) {
-  const selector = ".document-page-aware-input, .document-page-aware-input *";
-  const sourceNodes = Array.from(
-    source.querySelectorAll<HTMLElement>(selector)
-  );
-  const cloneNodes = Array.from(clone.querySelectorAll<HTMLElement>(selector));
-  if (sourceNodes.length !== cloneNodes.length) {
-    throw new Error("تعذر مطابقة عناصر محرر النص في نسخة الطباعة.");
-  }
-  sourceNodes.forEach((sourceNode, index) => {
-    const cloneNode = cloneNodes[index];
-    if (!cloneNode) {
-      throw new Error("تعذر مطابقة تنسيق المحرر في نسخة الطباعة.");
-    }
-    const computed = window.getComputedStyle(sourceNode);
-    for (const property of PRINT_EDITOR_TYPOGRAPHY_PROPERTIES) {
-      const value = computed.getPropertyValue(property);
-      if (value) cloneNode.style.setProperty(property, value, "important");
-    }
-  });
-
-  // A detached page can resolve not only the ProseMirror node, but also
-  // its wrapper and paragraph content boxes differently from the live page.
-  // Freeze each block-level box in the editor chain so RTL text does not gain
-  // a constant horizontal offset even when its line wrapping is unchanged.
-  const layoutSelector = [
-    ".document-plain-editor",
-    ".document-page-aware-surface",
-    ".document-page-aware-input",
-    ".document-page-aware-input > *",
-  ].join(", ");
-  const sourceLayoutNodes = Array.from(
-    source.querySelectorAll<HTMLElement>(layoutSelector)
-  );
-  const cloneLayoutNodes = Array.from(
-    clone.querySelectorAll<HTMLElement>(layoutSelector)
-  );
-  if (sourceLayoutNodes.length !== cloneLayoutNodes.length) {
-    throw new Error("تعذر مطابقة صناديق تخطيط المحرر في نسخة الطباعة.");
-  }
-
-  sourceLayoutNodes.forEach((sourceNode, index) => {
-    const cloneNode = cloneLayoutNodes[index];
-    if (!cloneNode) {
-      throw new Error("تعذر مطابقة صندوق النص في نسخة الطباعة.");
-    }
-    const computed = window.getComputedStyle(sourceNode);
-    const isBlockLayout = [
-      "block",
-      "flow-root",
-      "flex",
-      "grid",
-      "list-item",
-      "table",
-      "table-row",
-      "table-cell",
-    ].includes(computed.display);
-    if (!isBlockLayout) return;
-
-    for (const property of PRINT_EDITOR_LAYOUT_PROPERTIES) {
-      const value = computed.getPropertyValue(property);
-      if (value) cloneNode.style.setProperty(property, value, "important");
-    }
-
-    // Freeze the measured border-box width for every block in the editor
-    // chain. Restricting this to existing border-box elements leaves auto-sized
-    // content-box paragraphs vulnerable to different shrink/available-width
-    // resolution in the detached print host (notably in RTL layouts).
-    //
-    // Derive the effective page scale from its rendered/layout width ratio.
-    // This includes ancestor transforms and fractional preview zoom, unlike
-    // reading only the page element's own transform matrix.
-    const sourcePageRect = source.getBoundingClientRect();
-    const pageScaleX =
-      source.offsetWidth > 0 ? sourcePageRect.width / source.offsetWidth : 1;
-    const measuredBorderBoxWidth =
-      sourceNode.getBoundingClientRect().width / Math.max(0.01, pageScaleX);
-    if (Number.isFinite(measuredBorderBoxWidth) && measuredBorderBoxWidth > 0) {
-      cloneNode.style.setProperty("box-sizing", "border-box", "important");
-      cloneNode.style.setProperty(
-        "width",
-        `${measuredBorderBoxWidth}px`,
-        "important"
-      );
-      cloneNode.style.setProperty(
-        "inline-size",
-        `${measuredBorderBoxWidth}px`,
-        "important"
-      );
-    }
-  });
-}
 
 type EditorLineMetric = {
   characters: number;

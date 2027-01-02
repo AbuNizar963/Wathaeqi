@@ -8,11 +8,20 @@ import {
   DEFAULT_PRINT_PIXEL_RATIO,
   getBoundedPixelRatio,
 } from "../document-library/renderQuality";
-import { showDocumentEditorPrintCopies } from "./documentEditorPrintLayout";
+import {
+  freezeDocumentEditorLineLayout,
+  preserveEditorPrintTypography,
+  showDocumentEditorPrintCopies,
+  syncDocumentEditorTextareaValues,
+} from "./documentEditorPrintLayout";
 import {
   getDocumentExportStyle,
   measureDocumentExportPage,
 } from "./documentExportLayout";
+import {
+  markRasterFontSizes,
+  restoreRasterFontSizes,
+} from "./documentRasterFonts";
 
 export type ShareResult = "shared" | "copied";
 
@@ -80,7 +89,7 @@ export async function downloadA4PageAsPng(
   // html2canvas re-implements text layout and breaks Arabic shaping and table
   // geometry; html-to-image serializes the real DOM into an SVG foreignObject,
   // so the export matches the browser rendering exactly.
-  const { toBlob } = await import("html-to-image");
+  const { toSvg } = await import("html-to-image");
   // Keep the live textarea as the rendered text source, just like PDF export.
   // showDocumentEditorPrintCopies hides its print-only fallback when it exists.
   const hidden = Array.from(
@@ -94,29 +103,112 @@ export async function downloadA4PageAsPng(
     node.style.display = "none";
   });
   try {
+    // Let the print-copy layout settle before measuring, exactly like the
+    // print capture below; measuring in the same frame can read stale boxes.
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    throwIfAborted(options.signal);
+    element.getBoundingClientRect();
     const metrics = measureDocumentExportPage(element);
+    if (metrics.width <= 0 || metrics.height <= 0) {
+      throw new Error("تعذر تحديد أبعاد صفحة الوثيقة لتنزيل الصورة");
+    }
     options.onProgress?.({
       phase: "render",
       message: "جارٍ رسم صورة الوثيقة؛ نسبة الرسم غير قابلة للقياس",
     });
-    const blob = await toBlob(element, {
-      pixelRatio: getBoundedPixelRatio(
-        metrics.width,
-        metrics.height,
-        DEFAULT_PRINT_PIXEL_RATIO
-      ),
-      cacheBust: true,
-      width: metrics.width,
-      height: metrics.height,
-      style: getDocumentExportStyle(element, metrics),
+    const pixelRatio = getBoundedPixelRatio(
+      metrics.width,
+      metrics.height,
+      DEFAULT_PRINT_PIXEL_RATIO
+    );
+    // Capture a detached clone inside a fixed-size viewport, mirroring the
+    // print raster path. Capturing the live preview element directly makes
+    // Chromium re-layout the foreignObject against the preview's transform
+    // and viewport, which stretches editor and watermark text vertically
+    // in the downloaded PNG while the on-screen preview stays correct.
+    const viewport = document.createElement("div");
+    viewport.style.cssText = [
+      "position:fixed",
+      "left:0",
+      "opacity:0",
+      "top:0",
+      `width:${metrics.width}px`,
+      `height:${metrics.height}px`,
+      "overflow:hidden",
+      "background:#ffffff",
+      "pointer-events:none",
+      "z-index:2147483647",
+    ].join(";");
+    const pageClone = element.cloneNode(true) as HTMLElement;
+    // The detached clone must carry the current edited value, not the
+    // textarea's original/default child text.
+    syncDocumentEditorTextareaValues(element, pageClone);
+    Object.assign(pageClone.style, getDocumentExportStyle(element, metrics), {
+      position: "absolute",
+      left: "0",
+      top: "0",
+      width: `${metrics.width}px`,
+      height: `${metrics.height}px`,
+      minHeight: `${metrics.height}px`,
+      margin: "0",
+      transform: "none",
+      overflow: "visible",
     });
-    if (!blob) throw new Error("تعذر تجهيز صورة PNG للتنزيل");
-    throwIfAborted(options.signal);
-    options.onProgress?.({
-      phase: "ready",
-      message: "اكتمل رسم الصورة؛ جارٍ تسليمها للمتصفح للحفظ",
-    });
-    triggerBlobDownload(blob, fileName);
+    preserveEditorPrintTypography(element, pageClone);
+    freezeDocumentEditorLineLayout(element, pageClone);
+    viewport.appendChild(pageClone);
+    document.body.appendChild(viewport);
+
+    let rasterImage: HTMLImageElement | null = null;
+    let canvas: HTMLCanvasElement | null = null;
+    const restoreMarkedFontSizes = markRasterFontSizes(viewport);
+    try {
+      const svg = await toSvg(viewport, {
+        pixelRatio,
+        cacheBust: true,
+        width: metrics.width,
+        height: metrics.height,
+        style: {
+          width: `${metrics.width}px`,
+          height: `${metrics.height}px`,
+          overflow: "hidden",
+          backgroundColor: "#ffffff",
+          // Keep the live capture host transparent; reveal only its clone.
+          opacity: "1",
+        },
+      });
+      rasterImage = new Image();
+      rasterImage.src = restoreRasterFontSizes(svg);
+      await rasterImage.decode();
+      canvas = document.createElement("canvas");
+      canvas.width = metrics.width * pixelRatio;
+      canvas.height = metrics.height * pixelRatio;
+      const context = canvas.getContext("2d");
+      if (!context) {
+        throw new Error("تعذر إنشاء لوحة رسم لصورة الوثيقة.");
+      }
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(rasterImage, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob | null>(resolve =>
+        canvas!.toBlob(resolve, "image/png")
+      );
+      if (!blob) throw new Error("تعذر تجهيز صورة PNG للتنزيل");
+      throwIfAborted(options.signal);
+      options.onProgress?.({
+        phase: "ready",
+        message: "اكتمل رسم الصورة؛ جارٍ تسليمه للمتصفح للحفظ",
+      });
+      triggerBlobDownload(blob, fileName);
+    } finally {
+      restoreMarkedFontSizes();
+      if (rasterImage) rasterImage.src = "";
+      if (canvas) {
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+      viewport.remove();
+    }
   } finally {
     hidden.forEach((node, index) => {
       node.style.display = previousHidden[index] ?? "";
