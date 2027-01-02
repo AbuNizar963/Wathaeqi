@@ -1,4 +1,4 @@
-import { useTheme } from "next-themes";
+import { useTheme } from "@/contexts/ThemeContext";
 import { Check, Lightbulb, LoaderCircle, X } from "lucide-react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 import { useEffect } from "react";
@@ -40,7 +40,7 @@ function playNotificationChime(type: string | null | undefined) {
 }
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme();
+  const { theme } = useTheme();
 
   useEffect(() => {
     const toaster = document.querySelector<HTMLElement>(
@@ -67,7 +67,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
 
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
+      theme={theme}
       position="top-center"
       dir="rtl"
       closeButton

@@ -34,6 +34,7 @@ import type {
 import {
   DEFAULT_CUT_MARGIN_MM,
   DEFAULT_SHOW_CUT_MARKS,
+  normalizePrintPageSize,
 } from "../document-library/types";
 import {
   DEFAULT_DOCUMENT_PRINT_PIXEL_RATIO,
@@ -899,6 +900,9 @@ export default function DocumentStudioPrintDialog({
     setOrientation("portrait");
     setCutMarginMm(DEFAULT_CUT_MARGIN_MM);
     const setup = normalizeDocumentPageSetup(settings?.pageSetup);
+    setOrientation(
+      setup.orientation === "landscape" ? "landscape" : "portrait"
+    );
     setShowPageNumbers(setup.showPageNumbers);
     setShowCutMarks(DEFAULT_SHOW_CUT_MARKS);
   }, [open, title, settings?.pageSetup]);
@@ -935,6 +939,7 @@ export default function DocumentStudioPrintDialog({
             layoutMode,
             copiesPerSheet,
             orientation,
+            pageSize: normalizePrintPageSize(setup.pageSize),
             marginMm: 0,
             headerText: "",
             footerText: "صفحة {page} من {pages}",
