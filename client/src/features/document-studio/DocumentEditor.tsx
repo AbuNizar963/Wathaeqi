@@ -9,6 +9,11 @@ import {
   documentParagraphStyle,
 } from "./documentTypography";
 import PaginatedPlainTextEditor from "./PaginatedPlainTextEditor";
+import type {
+  EditorImageContext,
+  EditorObjectCommand,
+  EditorTableContext,
+} from "./PaginatedPlainTextEditor";
 
 type EditorContentValue = Record<string, unknown>;
 
@@ -30,6 +35,8 @@ type DocumentEditorProps = {
     } | null
   ) => void;
   onMarksChange?: (marks: ReadonlySet<string>) => void;
+  onImageContextChange?: (context: EditorImageContext | null) => void;
+  onTableContextChange?: (context: EditorTableContext | null) => void;
   onCommandRegister?: (
     command:
       | ((
@@ -43,6 +50,7 @@ type DocumentEditorProps = {
             | "clearFormatting"
             | "insertTable"
             | "insertImage"
+            | EditorObjectCommand
         ) => void)
       | null
   ) => void;
@@ -388,25 +396,54 @@ function supportsFaithfulPrintPreview(content: EditorContentValue): boolean {
     if (raw.type === "tableCell" || raw.type === "tableHeader") {
       const cellAttrs = attrs as EditorContentValue;
       return (
-        hasOnlyKeys(cellAttrs, ["colspan", "rowspan", "colwidth"]) &&
+        hasOnlyKeys(cellAttrs, [
+          "colspan",
+          "rowspan",
+          "colwidth",
+          "background",
+        ]) &&
         (cellAttrs.colspan === undefined ||
           (Number.isInteger(cellAttrs.colspan) &&
             Number(cellAttrs.colspan) >= 1)) &&
         (cellAttrs.rowspan === undefined ||
           (Number.isInteger(cellAttrs.rowspan) &&
             Number(cellAttrs.rowspan) >= 1)) &&
+        (cellAttrs.background === undefined ||
+          cellAttrs.background === null ||
+          (typeof cellAttrs.background === "string" &&
+            /^#[0-9a-fA-F]{6}$/.test(cellAttrs.background))) &&
         children.every(child => isRecord(child) && validBlock(child))
       );
     }
     if (raw.type === "image") {
       const imgAttrs = attrs as EditorContentValue;
       return (
-        hasOnlyKeys(imgAttrs, ["src", "alt", "title"]) &&
+        hasOnlyKeys(imgAttrs, [
+          "src",
+          "alt",
+          "title",
+          "widthPercent",
+          "align",
+          "caption",
+        ]) &&
         typeof imgAttrs.src === "string" &&
         (String(imgAttrs.src).startsWith("data:image/") ||
           String(imgAttrs.src).startsWith("https://") ||
           String(imgAttrs.src).startsWith("http://")) &&
-        String(imgAttrs.src).length <= 3000000
+        String(imgAttrs.src).length <= 3000000 &&
+        (imgAttrs.widthPercent === undefined ||
+          imgAttrs.widthPercent === null ||
+          (typeof imgAttrs.widthPercent === "number" &&
+            Number.isFinite(imgAttrs.widthPercent) &&
+            imgAttrs.widthPercent >= 10 &&
+            imgAttrs.widthPercent <= 100)) &&
+        (imgAttrs.align === undefined ||
+          imgAttrs.align === null ||
+          ["right", "center", "left"].includes(String(imgAttrs.align))) &&
+        (imgAttrs.caption === undefined ||
+          imgAttrs.caption === null ||
+          (typeof imgAttrs.caption === "string" &&
+            imgAttrs.caption.length <= 500))
       );
     }
     return false;
@@ -575,6 +612,11 @@ function previewBlocks(
                   typeof cellAttrs.rowspan === "number" && cellAttrs.rowspan > 1
                     ? cellAttrs.rowspan
                     : undefined;
+                const background =
+                  typeof cellAttrs.background === "string" &&
+                  /^#[0-9a-fA-F]{6}$/.test(cellAttrs.background)
+                    ? cellAttrs.background
+                    : undefined;
                 return createElement(
                   tag,
                   {
@@ -585,6 +627,7 @@ function previewBlocks(
                       border: "1px solid currentColor",
                       padding: "0.3em 0.5em",
                       verticalAlign: "top",
+                      ...(background ? { backgroundColor: background } : {}),
                       ...(tag === "th" ? { fontWeight: 700 } : {}),
                     },
                   },
@@ -605,18 +648,68 @@ function previewBlocks(
           ? attrs.src
           : undefined;
       if (!src) return createElement("span", { key: index });
-      return createElement("img", {
-        key: index,
+      const widthPercent =
+        typeof attrs.widthPercent === "number" &&
+        Number.isFinite(attrs.widthPercent)
+          ? Math.min(100, Math.max(10, attrs.widthPercent))
+          : undefined;
+      const align =
+        attrs.align === "right" ||
+        attrs.align === "center" ||
+        attrs.align === "left"
+          ? attrs.align
+          : "center";
+      const caption =
+        typeof attrs.caption === "string" && attrs.caption.trim()
+          ? attrs.caption
+          : undefined;
+      const figureStyle: CSSProperties = {
+        marginBlock: "0.4em",
+        marginInline:
+          align === "right"
+            ? "0 auto 0 0"
+            : align === "left"
+              ? "0 0 0 auto"
+              : "auto",
+        textAlign: align,
+        width: widthPercent ? `${widthPercent}%` : undefined,
+        maxWidth: "100%",
+      };
+      const imgElement = createElement("img", {
         src,
         alt: typeof attrs.alt === "string" ? attrs.alt : "",
         style: {
           maxWidth: "100%",
+          width: widthPercent ? "100%" : undefined,
           height: "auto",
           display: "block",
-          marginBlock: "0.4em",
           marginInline: "auto",
         },
       });
+      if (!caption) {
+        return createElement(
+          "figure",
+          { key: index, style: figureStyle },
+          imgElement
+        );
+      }
+      return createElement(
+        "figure",
+        { key: index, style: figureStyle },
+        imgElement,
+        createElement(
+          "figcaption",
+          {
+            style: {
+              textAlign: "center",
+              fontSize: "0.85em",
+              opacity: 0.8,
+              marginBlockStart: "0.25em",
+            },
+          },
+          caption
+        )
+      );
     }
     return createElement(
       node.type === "listItem" ? "li" : "blockquote",
@@ -650,6 +743,8 @@ export default function DocumentEditor({
   onSelectionChange,
   onParagraphFormatChange,
   onMarksChange,
+  onImageContextChange,
+  onTableContextChange,
   onCommandRegister,
 }: DocumentEditorProps) {
   // Some templates duplicate the standalone recipient line as their first
@@ -670,6 +765,8 @@ export default function DocumentEditor({
         onSelectionChange={onSelectionChange}
         onParagraphFormatChange={onParagraphFormatChange}
         onMarksChange={onMarksChange}
+        onImageContextChange={onImageContextChange}
+        onTableContextChange={onTableContextChange}
         onCommandRegister={onCommandRegister}
         editable={editable}
         placeholder={placeholder}

@@ -101,6 +101,11 @@ import {
   type ParagraphFormatting,
 } from "./documentEditorContent";
 import WordToolbar from "./WordToolbar";
+import type {
+  EditorImageContext,
+  EditorObjectCommand,
+  EditorTableContext,
+} from "./PaginatedPlainTextEditor";
 import PageSetupPanel, { type PageSetupPanelFrame } from "./PageSetupPanel";
 import { normalizeDocumentPageSetup } from "../platform-settings/normalizePlatformDocumentSettings";
 import {
@@ -299,6 +304,7 @@ export default function DocumentStudioPage() {
           | "clearFormatting"
           | "insertTable"
           | "insertImage"
+          | EditorObjectCommand
       ) => void)
     | null
   >(null);
@@ -307,6 +313,10 @@ export default function DocumentStudioPage() {
   const [activeMarks, setActiveMarks] = useState<ReadonlySet<string>>(
     () => new Set()
   );
+  const [activeImageContext, setActiveImageContext] =
+    useState<EditorImageContext | null>(null);
+  const [activeTableContext, setActiveTableContext] =
+    useState<EditorTableContext | null>(null);
   const documentPageRef = useRef<HTMLDivElement>(null);
   const handledPrintIntentRef = useRef<string | null>(null);
   const hydratedDocumentSnapshotRef = useRef<string | null>(null);
@@ -677,6 +687,43 @@ export default function DocumentStudioPage() {
     setActiveMarks(marks);
   }, []);
 
+  const handleEditorImageContextChange = useCallback(
+    (context: EditorImageContext | null) => {
+      setActiveImageContext(previous =>
+        previous &&
+        previous.widthPercent === context?.widthPercent &&
+        previous.align === context.align &&
+        previous.alt === context.alt &&
+        previous.caption === context.caption
+          ? previous
+          : context
+      );
+    },
+    []
+  );
+
+  const handleEditorTableContextChange = useCallback(
+    (context: EditorTableContext | null) => {
+      setActiveTableContext(previous =>
+        previous &&
+        context &&
+        previous.canMerge === context.canMerge &&
+        previous.canSplit === context.canSplit &&
+        previous.background === context.background
+          ? previous
+          : context
+      );
+    },
+    []
+  );
+
+  const handleWordObjectCommand = useCallback(
+    (command: EditorObjectCommand) => {
+      documentEditorCommandRef.current?.(command);
+    },
+    []
+  );
+
   const handleEditorCommandRegister = useCallback(
     (
       command:
@@ -691,6 +738,7 @@ export default function DocumentStudioPage() {
               | "clearFormatting"
               | "insertTable"
               | "insertImage"
+              | EditorObjectCommand
           ) => void)
         | null
     ) => {
@@ -3230,6 +3278,9 @@ export default function DocumentStudioPage() {
                         onInlineFormat={handleWordInlineFormat}
                         onInsert={handleWordInsert}
                         activeMarks={activeMarks}
+                        imageContext={activeImageContext}
+                        tableContext={activeTableContext}
+                        onObjectCommand={handleWordObjectCommand}
                         defaultFontSizePt={
                           documentRenderSettings.documentFontSizePt
                         }
@@ -3372,6 +3423,8 @@ export default function DocumentStudioPage() {
                             handleEditorParagraphFormatChange
                           }
                           onMarksChange={handleEditorMarksChange}
+                          onImageContextChange={handleEditorImageContextChange}
+                          onTableContextChange={handleEditorTableContextChange}
                           onCommandRegister={handleEditorCommandRegister}
                           editable={
                             canEditDocument &&

@@ -407,6 +407,158 @@
   margin-block: 0.4em;
   margin-inline: auto;
 }
+/* Live editor images are direct <img> nodes (no figure wrapper): the node
+   decoration puts --image-width/--image-align on the img itself, so the
+   editor consumes the same variables the preview figure uses. */
+.document-editor-input img[data-width-percent] {
+  width: var(--image-width, auto);
+  max-width: 100%;
+}
+.document-editor-input img[data-align="right"] {
+  margin-inline: 0 auto 0 0;
+}
+.document-editor-input img[data-align="left"] {
+  margin-inline: 0 0 0 auto;
+}
+.document-editor-input img[data-align="center"] {
+  margin-inline: auto;
+}
+.document-editor-input td[data-cell-background],
+.document-editor-input th[data-cell-background],
+.document-a4-preview-page td[data-cell-background],
+.document-a4-preview-page th[data-cell-background] {
+  background-color: var(--cell-background, transparent);
+}
+
+/*
+ * Word-style image objects (screen editor + printable page share geometry
+ * via --image-width/--image-align from the node decoration). The preview
+ * page carries inline styles from DocumentEditor; these rules cover the
+ * live ProseMirror DOM and the print clone of that same DOM.
+ */
+.document-editor-input figure,
+.document-a4-preview-page figure {
+  width: var(--image-width, auto);
+  max-width: 100%;
+  margin-block: 0.4em;
+  margin-inline: auto;
+  position: relative;
+}
+.document-editor-input figure img,
+.document-a4-preview-page figure img {
+  width: 100%;
+  margin-block: 0;
+  margin-inline: 0;
+}
+.document-editor-input figure[data-align="right"],
+.document-a4-preview-page figure[data-align="right"] {
+  margin-inline: 0 auto 0 0;
+}
+.document-editor-input figure[data-align="left"],
+.document-a4-preview-page figure[data-align="left"] {
+  margin-inline: 0 0 0 auto;
+}
+.document-editor-input figure figcaption,
+.document-a4-preview-page figure figcaption {
+  text-align: center;
+  font-size: 0.85em;
+  opacity: 0.8;
+  margin-block-start: 0.25em;
+}
+.document-editor-input figure figcaption:empty {
+  display: none;
+}
+/* Selected image outline (Word object selection) — editor only. */
+.document-editor-input img.ProseMirror-selectednode {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+/* 44px touch resize grip rendered by the image widget decoration. */
+.document-image-resize-handle {
+  display: block;
+  margin-inline-start: auto;
+  margin-block-start: 0.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border-radius: 9999px;
+  border: 2px solid var(--ring);
+  background: var(--card);
+  color: var(--ring);
+  touch-action: none;
+  cursor: nwse-resize;
+  z-index: 5;
+  padding: 0;
+}
+.document-image-resize-handle::after {
+  content: "";
+  position: absolute;
+  inset: 0.8rem;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  border-end-end-radius: 0.35rem;
+}
+/* Resizable table column grip (TipTap) stays inside the page box. */
+.document-editor-input .column-resize-handle {
+  width: 0.55rem;
+  min-width: 0.55rem;
+  background: color-mix(in srgb, var(--ring) 55%, transparent);
+  touch-action: none;
+}
+.document-editor-input table.selectedCell::after,
+.document-editor-input table td.selectedCell::after,
+.document-editor-input table th.selectedCell::after {
+  background: color-mix(in srgb, var(--ring) 22%, transparent);
+}
+@media (pointer: coarse) {
+  .word-toolbar-button {
+    width: 2.75rem;
+    height: 2.75rem;
+    min-width: 2.75rem;
+  }
+  .word-toolbar-color {
+    width: 2.75rem;
+    height: 2.75rem;
+    min-width: 2.75rem;
+  }
+  .word-toolbar-select {
+    height: 2.75rem;
+  }
+  .document-editor-input {
+    touch-action: manipulation;
+  }
+  .word-object-panel-button {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+.word-object-panel-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted-foreground);
+  flex-shrink: 0;
+}
+.word-object-text-input {
+  height: 2.25rem;
+  min-width: 7rem;
+  max-width: 11rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  padding-inline: 0.5rem;
+  font-size: 0.85rem;
+}
+.word-object-panel input[type="range"] {
+  min-width: 6rem;
+  accent-color: var(--ring);
+}
+@media (pointer: coarse) {
+  .word-object-text-input {
+    height: 2.75rem;
+  }
+}
 .word-toolbar-select--font {
   min-width: 10rem;
   max-width: 14rem;

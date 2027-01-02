@@ -45,3 +45,22 @@
 ## بوابات كل مرحلة
 `pnpm check` + `pnpm lint` + `pnpm test` + `pnpm build` + `pnpm check:responsive-shell`
 + الاختباران الرسميان (document-studio-editor / responsive-a4-preview) عند المساس بالمحرر/المعاينة.
+
+## Update — Phase 6 completion + image/table touch editing (2027-01-02)
+
+- Phase 6 (print/output) committed as `fdebe1d`: independent watermark
+  text size (`watermarkTextSizePercent` 40–200) separated from the logo
+  scale across schema, repository, router, settings UI (two sliders),
+  preview and print CSS, plus print contrast floor and page-break rules.
+  The live Appwrite column was created (`available`).
+- Image/table touch editing (user request, same aggregate branch):
+  stored image attrs `widthPercent` (10–100), `align`, `caption` and cell
+  `background` round-trip through validation, editor, preview and print;
+  Word-style contextual object panel (size slider, alignment, alt,
+  caption, replace/delete), table tools (rows/columns/merge/split/
+  shading/delete), 44px coarse-pointer targets, a Pointer-Events resize
+  grip bound to the image node position, and a real 412px touch browser
+  acceptance test (`scripts/document-studio-image-table-touch.browser.test.mjs`).
+  Gates: check, lint, 842 unit tests, build, responsive shell, official
+  editor browser test, responsive A4 test and the new touch test all pass.
+- Next: Phase 7 (security audit and data safety), then Phases 8–10.
