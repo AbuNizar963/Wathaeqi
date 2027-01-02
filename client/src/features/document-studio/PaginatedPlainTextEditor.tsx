@@ -1,6 +1,5 @@
 import { Extension, type JSONContent } from "@tiptap/core";
 import { Placeholder } from "@tiptap/extension-placeholder";
-import { Underline } from "@tiptap/extension-underline";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import { useEffect, useRef } from "react";
@@ -203,8 +202,8 @@ export default function PaginatedPlainTextEditor({
           listItem: false,
           listKeymap: false,
           orderedList: false,
+          underline: {},
         }),
-        Underline,
         ParagraphLayoutAttributes,
         Placeholder.configure({ placeholder }),
         DocumentPagePagination,

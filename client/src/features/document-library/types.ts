@@ -1,6 +1,36 @@
 export type PagesPerSheet = 1 | 2 | 4 | 6 | 8;
 export type PrintLayoutMode = "sequential" | "repeat";
 export type PrintOrientation = "portrait" | "landscape";
+/** Physical paper sizes offered by the Word-style page setup. */
+export type PrintPageSize = "A4" | "A5" | "A3" | "Letter" | "Legal";
+
+/** Portrait paper dimensions in millimetres (mirrors the shared page-setup table). */
+export const PRINT_PAGE_DIMENSIONS_MM: Record<
+  PrintPageSize,
+  { widthMm: number; heightMm: number }
+> = {
+  A4: { widthMm: 210, heightMm: 297 },
+  A5: { widthMm: 148, heightMm: 210 },
+  A3: { widthMm: 297, heightMm: 420 },
+  Letter: { widthMm: 215.9, heightMm: 279.4 },
+  Legal: { widthMm: 215.9, heightMm: 355.6 },
+};
+
+/** CSS `@page` size keyword for a paper size (Letter/Legal use explicit mm). */
+export function printPageSizeCss(size: PrintPageSize): string {
+  if (size === "Letter") return "215.9mm 279.4mm";
+  if (size === "Legal") return "215.9mm 355.6mm";
+  return size;
+}
+
+export function normalizePrintPageSize(value?: string): PrintPageSize {
+  return value === "A5" ||
+    value === "A3" ||
+    value === "Letter" ||
+    value === "Legal"
+    ? value
+    : "A4";
+}
 
 /** Physical sheet margins modelled on Microsoft Word's standard presets. */
 export const PRINT_MARGIN_PRESETS = {
@@ -69,6 +99,8 @@ export interface PrintOptions {
   layoutMode?: PrintLayoutMode;
   copiesPerSheet?: PagesPerSheet;
   orientation?: PrintOrientation;
+  /** Physical paper size; defaults to A4 for backward compatibility. */
+  pageSize?: PrintPageSize;
   marginMm: number;
   cutMarginMm?: number;
   headerText: string;

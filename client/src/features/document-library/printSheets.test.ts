@@ -315,3 +315,64 @@ describe("Word-style page numbering", () => {
     expect(html).toContain("ورقة 2 من 2");
   });
 });
+
+describe("Word-style paper size", () => {
+  it("honours A5 portrait sheet size and @page", () => {
+    const html = buildPrintHtml([page(1)], {
+      ...baseOptions,
+      pageSize: "A5",
+      marginMm: 0,
+    });
+    expect(html).toContain("@page { size: A5 portrait; margin: 0; }");
+    expect(html).toContain("width: 148mm;");
+    expect(html).toContain("height: 210mm;");
+  });
+
+  it("honours A3 landscape sheet size and @page", () => {
+    const html = buildPrintHtml([page(1)], {
+      ...baseOptions,
+      pageSize: "A3",
+      orientation: "landscape",
+      marginMm: 0,
+    });
+    expect(html).toContain("@page { size: A3 landscape; margin: 0; }");
+    expect(html).toContain("width: 420mm;");
+    expect(html).toContain("height: 297mm;");
+  });
+
+  it("uses explicit millimetres for Letter and swaps them in landscape", () => {
+    const portrait = buildPrintHtml([page(1)], {
+      ...baseOptions,
+      pageSize: "Letter",
+      marginMm: 0,
+    });
+    expect(portrait).toContain("@page { size: 215.9mm 279.4mm; margin: 0; }");
+    expect(portrait).toContain("width: 215.9mm;");
+    const landscape = buildPrintHtml([page(1)], {
+      ...baseOptions,
+      pageSize: "Legal",
+      orientation: "landscape",
+      marginMm: 0,
+    });
+    expect(landscape).toContain("@page { size: 355.6mm 215.9mm; margin: 0; }");
+    expect(landscape).toContain("width: 355.6mm;");
+  });
+
+  it("falls back to A4 for unknown sizes and sizes single-PDF pages in points", () => {
+    const html = buildPrintHtml([page(1)], {
+      ...baseOptions,
+      // @ts-expect-error runtime guard for untrusted option values
+      pageSize: "Tabloid",
+      marginMm: 0,
+    });
+    expect(html).toContain("@page { size: A4 portrait; margin: 0; }");
+    const pdf = buildSinglePdfPagesHtml(
+      [{ ...page(1), widthPt: 420, heightPt: 595 }],
+      "portrait",
+      "A5"
+    );
+    expect(pdf).toContain("@page pdfpage0 { size: A5 portrait; margin: 0; }");
+    // 148mm at 72dpi = 420pt, 210mm = 595pt.
+    expect(pdf).toContain("width: 420pt; height: 595pt;");
+  });
+});

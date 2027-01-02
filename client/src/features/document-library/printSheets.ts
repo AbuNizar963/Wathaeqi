@@ -11,6 +11,9 @@ import {
   getPrintGridDimensions,
   normalizeCutMarginMm,
   normalizePrintMarginMm,
+  normalizePrintPageSize,
+  PRINT_PAGE_DIMENSIONS_MM,
+  printPageSizeCss,
 } from "./types";
 
 function formatPrintPageNumber(
@@ -116,10 +119,21 @@ function safeImageSource(source: string): string {
 /** Fit one rasterized PDF page on each standard A4 print sheet. */
 export function buildSinglePdfPagesHtml(
   pages: Array<SourcePage & { widthPt: number; heightPt: number }>,
-  orientation: PrintOrientation = "portrait"
+  orientation: PrintOrientation = "portrait",
+  pageSize?: string
 ): string {
-  const pageWidth = orientation === "landscape" ? 842 : 595;
-  const pageHeight = orientation === "landscape" ? 595 : 842;
+  const size = normalizePrintPageSize(pageSize);
+  const dims = PRINT_PAGE_DIMENSIONS_MM[size];
+  const sheetWidthMm =
+    orientation === "landscape" ? dims.heightMm : dims.widthMm;
+  const sheetHeightMm =
+    orientation === "landscape" ? dims.widthMm : dims.heightMm;
+  const pageWidth = Math.round((sheetWidthMm / 25.4) * 72);
+  const pageHeight = Math.round((sheetHeightMm / 25.4) * 72);
+  const pageSizeValue =
+    size === "Letter" || size === "Legal"
+      ? `${sheetWidthMm}mm ${sheetHeightMm}mm`
+      : `${printPageSizeCss(size)} ${orientation}`;
   const rules = pages
     .map((page, index) => {
       if (
@@ -130,7 +144,7 @@ export function buildSinglePdfPagesHtml(
       ) {
         throw new Error("أبعاد صفحة PDF غير صالحة للطباعة");
       }
-      return `@page pdfpage${index} { size: A4 ${orientation}; margin: 0; }
+      return `@page pdfpage${index} { size: ${pageSizeValue}; margin: 0; }
         .page${index} { page: pdfpage${index}; width: ${pageWidth}pt; height: ${pageHeight}pt; }`;
     })
     .join("\n");
@@ -308,6 +322,14 @@ export function buildPrintHtml(
   const orientation: PrintOrientation =
     options.orientation ?? (count === 2 ? "landscape" : "portrait");
   const isLandscape = orientation === "landscape";
+  const paperSize = normalizePrintPageSize(options.pageSize);
+  const paperDims = PRINT_PAGE_DIMENSIONS_MM[paperSize];
+  const sheetWidthMm = isLandscape ? paperDims.heightMm : paperDims.widthMm;
+  const sheetHeightMm = isLandscape ? paperDims.widthMm : paperDims.heightMm;
+  const pageSizeValue =
+    paperSize === "Letter" || paperSize === "Legal"
+      ? `${sheetWidthMm}mm ${sheetHeightMm}mm`
+      : `${printPageSizeCss(paperSize)} ${orientation}`;
   const sheets = buildPrintSheets(pages, mode, count);
   const margin = normalizePrintMarginMm(options.marginMm);
   const cutMarginMm = normalizeCutMarginMm(options.cutMarginMm);
@@ -361,13 +383,13 @@ export function buildPrintHtml(
 <meta charset="utf-8" />
 <title>طباعة الوثيقة</title>
 <style>
-  @page { size: A4 ${orientation}; margin: 0; }
+  @page { size: ${pageSizeValue}; margin: 0; }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; background: #ffffff; }
   body { font-family: "Cairo", "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif; color: #0f172a; }
   .sheet {
-    width: ${isLandscape ? "297mm" : "210mm"};
-    height: ${isLandscape ? "210mm" : "297mm"};
+    width: ${sheetWidthMm}mm;
+    height: ${sheetHeightMm}mm;
     padding: ${margin}mm;
     margin: 0;
     margin-inline: 0;
@@ -466,7 +488,8 @@ export async function openPrintWindow(
   const html = isSinglePdfDocument
     ? buildSinglePdfPagesHtml(
         pages as Array<SourcePage & { widthPt: number; heightPt: number }>,
-        options.orientation
+        options.orientation,
+        options.pageSize
       )
     : buildPrintHtml(pages, options);
 
@@ -476,7 +499,21 @@ export async function openPrintWindow(
   const styleMatch = html.match(/<style>([\s\S]*?)<\/style>/i);
   if (!styleMatch) throw new Error("تعذر تجهيز أنماط الطباعة");
   const css = styleMatch[1] ?? "";
-  const landscape = /size:\s*A4 landscape/.test(css);
+  const paperSize = normalizePrintPageSize(options.pageSize);
+  const paperDims = PRINT_PAGE_DIMENSIONS_MM[paperSize];
+  const resolvedOrientation: PrintOrientation =
+    options.orientation ??
+    ((options.layoutMode ?? "sequential") === "repeat"
+      ? (options.copiesPerSheet ?? 1) === 2
+        ? "landscape"
+        : "portrait"
+      : options.pagesPerSheet === 2
+        ? "landscape"
+        : "portrait");
+  const printWidthMm =
+    resolvedOrientation === "landscape"
+      ? paperDims.heightMm
+      : paperDims.widthMm;
   const urls = new Set(
     pages.map(page => page.src).filter(src => src.startsWith("blob:"))
   );
@@ -492,7 +529,7 @@ export async function openPrintWindow(
     const session = createPrintRoot(
       content.title ?? "طباعة الوثيقة",
       css,
-      landscape ? 297 : 210
+      printWidthMm
     );
     cleanup = session.cleanup;
     session.addCleanup(release);
