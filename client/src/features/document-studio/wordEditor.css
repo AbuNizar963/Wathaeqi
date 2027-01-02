@@ -53,6 +53,66 @@
   font-size: 0.85rem;
 }
 
+.word-toolbar-select--size {
+  max-width: 4.5rem;
+}
+
+.word-toolbar-select--spacing {
+  max-width: 7.5rem;
+}
+
+.word-toolbar-color {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  min-width: 2.25rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.word-toolbar-color:hover {
+  background: var(--accent);
+}
+
+.word-toolbar-color-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.word-toolbar-color-swatch {
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 9999px;
+  border: 2px solid var(--border);
+  pointer-events: none;
+}
+
+.word-toolbar-color-dot {
+  width: 1.35rem;
+  height: 1.35rem;
+  min-width: 1.35rem;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  cursor: pointer;
+}
+
+.word-toolbar-color-dot[aria-pressed="true"] {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.word-toolbar-color-dot:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .word-toolbar-spacer {
   flex: 1 1 auto;
   min-width: 0.5rem;
@@ -187,24 +247,42 @@
     height: 2.5rem;
     min-width: 2.5rem;
   }
+  .word-toolbar-color {
+    width: 2.5rem;
+    height: 2.5rem;
+    min-width: 2.5rem;
+  }
   .word-toolbar-select {
     max-width: 7.5rem;
   }
-  /* Compact ribbon on small screens: tighter gaps, shorter separators and
-     a smaller style select so controls pack on one or two rows. */
+  /* Phone ribbon (Word mobile pattern): one horizontally scrollable row of
+     40px touch targets instead of wrapping into tall stacked rows, so the
+     page stays visible while formatting. Groups never shrink or wrap. */
   .word-toolbar {
-    gap: 0.2rem;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    gap: 0.3rem;
     padding: 0.35rem 0.4rem;
+    touch-action: pan-x pan-y;
+  }
+  .word-toolbar::-webkit-scrollbar {
+    display: none;
   }
   .word-toolbar-group {
     gap: 0.1rem;
+    flex-shrink: 0;
   }
   .word-toolbar-separator {
     height: 1.25rem;
+    flex-shrink: 0;
   }
   .word-toolbar-select {
     max-width: 6.5rem;
     height: 2.5rem;
+    flex-shrink: 0;
   }
   .document-ruler-vertical {
     display: none;
@@ -248,6 +326,93 @@
 .document-a4-preview-page [data-indent-hanging-mm] {
   padding-inline-start: var(--indent-hanging, 0mm);
   text-indent: calc(-1 * var(--indent-hanging, 0mm));
+}
+
+/*
+ * Word paragraph alignment + spacing + per-paragraph font overrides.
+ * The paginated editor stores these as paragraph attrs and renders them as
+ * data-* attributes; the print clone carries the same attributes, so screen
+ * and print resolve identical geometry. Values are data-driven only: the
+ * attr values are validated (enums / numeric ranges / hex color) before
+ * they reach the DOM, never interpolated from free-form stored HTML.
+ */
+.document-editor-input [data-text-align="right"],
+.document-a4-preview-page [data-text-align="right"] {
+  text-align: right;
+}
+.document-editor-input [data-text-align="center"],
+.document-a4-preview-page [data-text-align="center"] {
+  text-align: center;
+}
+.document-editor-input [data-text-align="left"],
+.document-a4-preview-page [data-text-align="left"] {
+  text-align: left;
+}
+.document-editor-input [data-text-align="justify"],
+.document-a4-preview-page [data-text-align="justify"] {
+  text-align: justify;
+}
+.document-editor-input [data-line-height="normal"],
+.document-a4-preview-page [data-line-height="normal"] {
+  line-height: 1.15;
+}
+.document-editor-input [data-line-height="relaxed"],
+.document-a4-preview-page [data-line-height="relaxed"] {
+  line-height: 1.5;
+}
+.document-editor-input [data-line-height="loose"],
+.document-a4-preview-page [data-line-height="loose"] {
+  line-height: 2;
+}
+.document-editor-input [data-space-before-pt],
+.document-a4-preview-page [data-space-before-pt] {
+  margin-block-start: calc(var(--space-before-pt, 0) * 0.3528mm);
+}
+.document-editor-input [data-space-after-pt],
+.document-a4-preview-page [data-space-after-pt] {
+  margin-block-end: calc(var(--space-after-pt, 0) * 0.3528mm);
+}
+.document-editor-input [data-font-size-pt],
+.document-a4-preview-page [data-font-size-pt] {
+  font-size: calc(var(--font-size-pt, 12) * 0.3528mm);
+}
+.document-editor-input [data-font-color],
+.document-a4-preview-page [data-font-color] {
+  color: var(--font-color, inherit);
+}
+
+/*
+ * Word list markers for paragraphs carrying listKind. The marker is a
+ * generated bullet/number in the inline-start margin so the stored text
+ * stays clean and re-exporting never duplicates marker characters.
+ * Numbering uses a CSS counter scoped to the editor/preview surface.
+ */
+.document-editor-input,
+.document-a4-preview-page {
+  counter-reset: word-list-number 0;
+}
+.document-editor-input [data-list-kind="bullet"],
+.document-a4-preview-page [data-list-kind="bullet"] {
+  position: relative;
+  padding-inline-start: 1.5em;
+}
+.document-editor-input [data-list-kind="bullet"]::before,
+.document-a4-preview-page [data-list-kind="bullet"]::before {
+  content: "•";
+  position: absolute;
+  inset-inline-start: 0.4em;
+}
+.document-editor-input [data-list-kind="ordered"],
+.document-a4-preview-page [data-list-kind="ordered"] {
+  position: relative;
+  padding-inline-start: 1.9em;
+  counter-increment: word-list-number;
+}
+.document-editor-input [data-list-kind="ordered"]::before,
+.document-a4-preview-page [data-list-kind="ordered"]::before {
+  content: counter(word-list-number) ".";
+  position: absolute;
+  inset-inline-start: 0.2em;
 }
 
 /* Interactive ruler handles */

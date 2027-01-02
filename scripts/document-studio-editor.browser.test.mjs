@@ -316,6 +316,88 @@ try {
       (await paper.innerText()).includes(line),
       `Missing mission content: ${line}`
     );
+  // Word toolbar must visibly respond: alignment, lists, font size, color,
+  // undo/redo and clear-formatting all change the live editor DOM.
+  const firstBodyParagraph = page
+    .locator(".document-editor-input p")
+    .filter({ hasText: contentLines[0] })
+    .first();
+  await firstBodyParagraph.click();
+  await page.keyboard.press("Home");
+  // ProseMirror reports the caret on selection update; give it a beat so
+  // the toolbar targets the clicked paragraph before formatting.
+  await page.waitForTimeout(500);
+  await page.getByRole("button", { name: "توسيط", exact: true }).click();
+  await page.waitForTimeout(500);
+  assert.equal(
+    await firstBodyParagraph.evaluate(node => getComputedStyle(node).textAlign),
+    "center",
+    "Center alignment button must center the active paragraph."
+  );
+  await page
+    .getByRole("button", { name: "محاذاة لليمين", exact: true })
+    .click();
+  assert.equal(
+    await firstBodyParagraph.evaluate(node => getComputedStyle(node).textAlign),
+    "right",
+    "Right alignment button must right-align the active paragraph."
+  );
+  await page.getByRole("button", { name: "قائمة نقطية", exact: true }).click();
+  assert.equal(
+    await firstBodyParagraph.evaluate(node =>
+      node.getAttribute("data-list-kind")
+    ),
+    "bullet",
+    "Bullet list button must mark the active paragraph as a list item."
+  );
+  await page.getByRole("button", { name: "قائمة مرقمة", exact: true }).click();
+  assert.equal(
+    await firstBodyParagraph.evaluate(node =>
+      node.getAttribute("data-list-kind")
+    ),
+    "ordered",
+    "Numbered list button must mark the active paragraph as numbered."
+  );
+  await page.locator("#word-font-size-select").selectOption("20");
+  assert.equal(
+    await firstBodyParagraph.evaluate(node =>
+      node.getAttribute("data-font-size-pt")
+    ),
+    "20",
+    "Font size control must set the paragraph font size."
+  );
+  await page
+    .getByRole("button", { name: "لون أحمر داكن", exact: true })
+    .click();
+  assert.equal(
+    await firstBodyParagraph.evaluate(node => {
+      const style = getComputedStyle(node).color;
+      return style === "rgb(127, 29, 29)" ? "rgb(127, 29, 29)" : style;
+    }),
+    "rgb(127, 29, 29)",
+    "Quick color button must color the active paragraph."
+  );
+  await page
+    .getByRole("button", { name: "إزالة تنسيق الفقرة", exact: true })
+    .click();
+  assert.equal(
+    await firstBodyParagraph.evaluate(node =>
+      node.getAttribute("data-list-kind")
+    ),
+    null,
+    "Clear paragraph formatting must remove list and font overrides."
+  );
+  // Each toolbar format is its own history step, so a single undo must
+  // restore exactly the formatting that clear-paragraph just removed.
+  await page.getByRole("button", { name: "تراجع", exact: true }).click();
+  await page.waitForTimeout(600);
+  assert.equal(
+    await firstBodyParagraph.evaluate(node =>
+      node.getAttribute("data-list-kind")
+    ),
+    "ordered",
+    "Undo must restore the cleared paragraph formatting."
+  );
   await page
     .getByRole("button", { name: "معاينة الوثيقة", exact: true })
     .click();

@@ -1,3 +1,8 @@
+/** Word-style font size ladder (pt) offered by the toolbar size control. */
+export const DOCUMENT_FONT_SIZES_PT = [
+  8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 54, 60, 72,
+] as const;
+
 /**
  * Convert the platform's point-based font setting to a physical CSS size.
  *
