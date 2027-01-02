@@ -376,9 +376,40 @@
 .document-a4-preview-page [data-font-size-pt] {
   font-size: calc(var(--font-size-pt, 12) * 0.3528mm);
 }
+.document-editor-input [data-font-family],
+.document-a4-preview-page [data-font-family] {
+  font-family: var(--font-family, inherit);
+}
 .document-editor-input [data-font-color],
 .document-a4-preview-page [data-font-color] {
   color: var(--font-color, inherit);
+}
+
+.document-editor-input table,
+.document-a4-preview-page table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-block: 0.4em;
+}
+.document-editor-input th,
+.document-editor-input td,
+.document-a4-preview-page th,
+.document-a4-preview-page td {
+  border: 1px solid currentColor;
+  padding: 0.3em 0.5em;
+  vertical-align: top;
+}
+.document-editor-input img,
+.document-a4-preview-page img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin-block: 0.4em;
+  margin-inline: auto;
+}
+.word-toolbar-select--font {
+  min-width: 10rem;
+  max-width: 14rem;
 }
 
 /*

@@ -297,6 +297,8 @@ export default function DocumentStudioPage() {
           | "undo"
           | "redo"
           | "clearFormatting"
+          | "insertTable"
+          | "insertImage"
       ) => void)
     | null
   >(null);
@@ -687,6 +689,8 @@ export default function DocumentStudioPage() {
               | "undo"
               | "redo"
               | "clearFormatting"
+              | "insertTable"
+              | "insertImage"
           ) => void)
         | null
     ) => {
@@ -806,6 +810,12 @@ export default function DocumentStudioPage() {
         | "redo"
         | "clearFormatting"
     ) => {
+      documentEditorCommandRef.current?.(action);
+    },
+    []
+  );
+  const handleWordInsert = useCallback(
+    (action: "insertTable" | "insertImage") => {
       documentEditorCommandRef.current?.(action);
     },
     []
@@ -2718,6 +2728,7 @@ export default function DocumentStudioPage() {
                                   "Amiri",
                                   "Aref Ruqaa",
                                   "IBM Plex Sans Arabic",
+                                  "Noto Naskh Arabic",
                                   "Cairo",
                                   "Arial",
                                   "Tahoma",
@@ -2729,7 +2740,9 @@ export default function DocumentStudioPage() {
                                       ? "Aref Ruqaa — خط الرقعة"
                                       : font === "Amiri"
                                         ? "Amiri — خط النسخ"
-                                        : font}
+                                        : font === "Noto Naskh Arabic"
+                                          ? "Noto Naskh Arabic — نسخ حديث"
+                                          : font}
                                   </option>
                                 ))}
                               </select>
@@ -2748,7 +2761,7 @@ export default function DocumentStudioPage() {
                                 id="document-typography-size"
                                 type="number"
                                 min={8}
-                                max={36}
+                                max={72}
                                 value={
                                   documentTypography[
                                     typographySectionConfig.size as keyof DocumentTypographySettings
@@ -3210,9 +3223,13 @@ export default function DocumentStudioPage() {
                         paragraphFormatting={activeParagraphFormatting}
                         onParagraphFormat={handleWordParagraphFormat}
                         onInlineFormat={handleWordInlineFormat}
+                        onInsert={handleWordInsert}
                         activeMarks={activeMarks}
                         defaultFontSizePt={
                           documentRenderSettings.documentFontSizePt
+                        }
+                        defaultFontFamily={
+                          documentRenderSettings.documentFontFamily
                         }
                         showRuler={documentPageSetup.showRuler}
                         onToggleRuler={() =>

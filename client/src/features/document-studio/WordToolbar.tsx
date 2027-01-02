@@ -21,11 +21,16 @@ import {
   Strikethrough,
   Underline,
   Undo2,
+  ImagePlus,
+  Table2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { ParagraphFormatting } from "./documentEditorContent";
-import { DOCUMENT_FONT_SIZES_PT } from "./documentTypography";
+import {
+  DOCUMENT_EDITOR_FONTS,
+  DOCUMENT_FONT_SIZES_PT,
+} from "./documentTypography";
 import { DOCUMENT_STYLE_PRESETS } from "./documentPageSetup";
 
 export type WordInlineAction =
@@ -36,6 +41,8 @@ export type WordInlineAction =
   | "undo"
   | "redo"
   | "clearFormatting";
+
+export type WordInsertAction = "insertTable" | "insertImage";
 
 export type WordToolbarProps = {
   editable: boolean;
@@ -49,9 +56,13 @@ export type WordToolbarProps = {
   onPrint: () => void;
   /** Inline marks applied through the editor selection (optional). */
   onInlineFormat?: (action: WordInlineAction) => void;
+  /** Table/image insertion through the editor (optional). */
+  onInsert?: (action: WordInsertAction) => void;
   activeMarks?: ReadonlySet<string>;
   /** Document-wide default font size (pt) for the size control baseline. */
   defaultFontSizePt?: number;
+  /** Document-wide default font family for the font control baseline. */
+  defaultFontFamily?: string;
   className?: string;
 };
 
@@ -94,8 +105,10 @@ export default function WordToolbar({
   showRuler,
   onPrint,
   onInlineFormat,
+  onInsert,
   activeMarks,
   defaultFontSizePt,
+  defaultFontFamily,
   className,
 }: WordToolbarProps) {
   const align = paragraphFormatting?.textAlign;
@@ -105,6 +118,7 @@ export default function WordToolbar({
   const disabled = !editable;
   const currentFontSize = paragraphFormatting?.fontSizePt;
   const fontColor = paragraphFormatting?.fontColor;
+  const currentFontFamily = paragraphFormatting?.fontFamily;
 
   const styleValue =
     DOCUMENT_STYLE_PRESETS.find(
@@ -114,6 +128,7 @@ export default function WordToolbar({
         preset.lineHeight === (lineHeight ?? "normal") &&
         !listKind &&
         !currentFontSize &&
+        !currentFontFamily &&
         !fontColor
     )?.id ?? "custom";
 
@@ -289,6 +304,42 @@ export default function WordToolbar({
         >
           <Strikethrough aria-hidden="true" />
         </Button>
+      </div>
+
+      <span className="word-toolbar-separator" aria-hidden="true" />
+
+      <div className="word-toolbar-group" role="group" aria-label="خط الفقرة">
+        <label className="sr-only" htmlFor="word-font-family-select">
+          خط الفقرة
+        </label>
+        <select
+          id="word-font-family-select"
+          className="word-toolbar-select word-toolbar-select--font"
+          disabled={disabled}
+          value={currentFontFamily ?? defaultFontFamily ?? "Cairo"}
+          style={{
+            fontFamily: currentFontFamily ?? defaultFontFamily ?? "Cairo",
+          }}
+          onChange={event => {
+            const value = event.target.value;
+            onParagraphFormat({
+              fontFamily:
+                defaultFontFamily !== undefined && value === defaultFontFamily
+                  ? undefined
+                  : value,
+            });
+          }}
+        >
+          {DOCUMENT_EDITOR_FONTS.map(font => (
+            <option
+              key={font.value}
+              value={font.value}
+              style={{ fontFamily: font.value }}
+            >
+              {font.label}
+            </option>
+          ))}
+        </select>
       </div>
 
       <span className="word-toolbar-separator" aria-hidden="true" />
@@ -534,11 +585,41 @@ export default function WordToolbar({
               spaceBeforePt: undefined,
               spaceAfterPt: undefined,
               fontSizePt: undefined,
+              fontFamily: undefined,
               fontColor: undefined,
             })
           }
         >
           <Pilcrow aria-hidden="true" />
+        </Button>
+      </div>
+
+      <span className="word-toolbar-separator" aria-hidden="true" />
+
+      <div className="word-toolbar-group" role="group" aria-label="إدراج">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="word-toolbar-button"
+          disabled={disabled || !onInsert}
+          aria-label="إدراج جدول"
+          title="إدراج جدول 3×3"
+          onClick={() => onInsert?.("insertTable")}
+        >
+          <Table2 aria-hidden="true" />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="word-toolbar-button"
+          disabled={disabled || !onInsert}
+          aria-label="إدراج صورة"
+          title="إدراج صورة من الجهاز"
+          onClick={() => onInsert?.("insertImage")}
+        >
+          <ImagePlus aria-hidden="true" />
         </Button>
       </div>
 

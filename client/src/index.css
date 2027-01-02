@@ -72,6 +72,27 @@
   font-display: swap;
   src: url("/fonts/cairo-700.ttf") format("truetype");
 }
+@font-face {
+  font-family: "Aref Ruqaa";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/ArefRuqaa-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Noto Naskh Arabic";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/noto-naskh-arabic-400.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Noto Naskh Arabic";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/noto-naskh-arabic-700.ttf") format("truetype");
+}
 
 :root {
   color-scheme: light;

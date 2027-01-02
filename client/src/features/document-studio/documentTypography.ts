@@ -4,6 +4,41 @@ export const DOCUMENT_FONT_SIZES_PT = [
 ] as const;
 
 /**
+ * Fonts offered by the editor toolbar. `bundled` families ship with the app
+ * (@font-face in index.css) so they render identically in preview, print and
+ * PNG export on every device. System families (Arial/Tahoma/…) depend on the
+ * viewer's installed fonts and are offered for Word fidelity.
+ */
+export const DOCUMENT_EDITOR_FONTS = [
+  { value: "Cairo", label: "Cairo — الافتراضي", bundled: true },
+  {
+    value: "IBM Plex Sans Arabic",
+    label: "IBM Plex Sans Arabic",
+    bundled: true,
+  },
+  { value: "Amiri", label: "Amiri — خط النسخ", bundled: true },
+  {
+    value: "Noto Naskh Arabic",
+    label: "Noto Naskh Arabic — نسخ حديث",
+    bundled: true,
+  },
+  { value: "Aref Ruqaa", label: "Aref Ruqaa — خط الرقعة", bundled: true },
+  { value: "Arial", label: "Arial", bundled: false },
+  { value: "Tahoma", label: "Tahoma", bundled: false },
+  { value: "Traditional Arabic", label: "Traditional Arabic", bundled: false },
+  { value: "Times New Roman", label: "Times New Roman", bundled: false },
+] as const;
+
+export type DocumentEditorFont =
+  (typeof DOCUMENT_EDITOR_FONTS)[number]["value"];
+
+export function isDocumentEditorFont(
+  value: string
+): value is DocumentEditorFont {
+  return DOCUMENT_EDITOR_FONTS.some(font => font.value === value);
+}
+
+/**
  * Convert the platform's point-based font setting to a physical CSS size.
  *
  * Four decimal places retain sub-hundredth-millimetre precision while avoiding
