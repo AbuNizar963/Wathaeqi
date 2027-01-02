@@ -326,9 +326,9 @@ try {
     richRange.setEnd(richText, 24);
     const boldMark = document.createElement("strong");
     richRange.surroundContents(boldMark);
-    const { renderA4Pages, preserveEditorPrintTypography } =
+    const { renderA4Pages } =
       await import("/src/features/document-studio/DocumentStudioPrintDialog.tsx");
-    const { freezeDocumentEditorLineLayout } =
+    const { freezeDocumentEditorLineLayout, preserveEditorPrintTypography } =
       await import("/src/features/document-studio/documentEditorPrintLayout.ts");
     const { getDocumentExportStyle, measureDocumentExportPage } =
       await import("/src/features/document-studio/documentExportLayout.ts");
