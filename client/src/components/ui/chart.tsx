@@ -16,6 +16,19 @@ export type ChartConfig = {
   );
 };
 
+// Only plain CSS color tokens may reach the generated <style> block.
+// Reject anything that could break out of the declaration (braces,
+// semicolons, quotes, url(...), expression(...)) so chart config values
+// can never inject CSS or markup.
+const SAFE_CSS_COLOR =
+  /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{3,20}|(?:rgb|hsl)a?\([0-9.,%\s/]+\)|var\(--[a-zA-Z0-9-]+(?:\s*,\s*[^;{}()]+)?\))$/;
+
+function safeCssColor(value: string | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  return SAFE_CSS_COLOR.test(trimmed) ? trimmed : null;
+}
+
 type ChartContextProps = {
   config: ChartConfig;
 };
@@ -85,9 +98,10 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
 ${prefix} [data-chart=${id}] {
 ${colorConfig
   .map(([key, itemConfig]) => {
-    const color =
+    const color = safeCssColor(
       itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ||
-      itemConfig.color;
+        itemConfig.color
+    );
     return color ? `  --color-${key}: ${color};` : null;
   })
   .join("\n")}

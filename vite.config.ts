@@ -40,7 +40,7 @@ function pdfCMaps(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), jsxLocPlugin(), pdfCMaps()],
+  plugins: [react(), tailwindcss(), jsxLocPlugin(), pdfCMaps(), siteSecurityHeaders()],
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "client", "src"),
@@ -110,3 +110,22 @@ export default defineConfig({
     },
   },
 });
+
+// The Appwrite site is served as static files, so the Express CSP headers
+// in server/app.ts never apply to the page itself. Inject the same
+// production policy as a meta tag at build time (phase 7). frame-ancestors
+// is ignored in meta form (covered by X-Frame-Options where served by the
+// API), so it is omitted here; everything else mirrors server/_core/csp.ts.
+const SITE_CSP_META =
+  "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; img-src 'self' blob: data: https:; font-src 'self' data: https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' https://maps.googleapis.com https://maps.gstatic.com; connect-src 'self' https:";
+
+function siteSecurityHeaders(): Plugin {
+  return {
+    name: "site-security-headers",
+    apply: "build",
+    transformIndexHtml(html) {
+      const meta = `<meta http-equiv="Content-Security-Policy" content="${SITE_CSP_META}">`;
+      return html.replace("</head>", `${meta}</head>`);
+    },
+  };
+}
