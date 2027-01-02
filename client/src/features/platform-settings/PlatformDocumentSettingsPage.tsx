@@ -781,6 +781,7 @@ export default function PlatformDocumentSettingsPage() {
                       <option value="Amiri">Amiri — خط النسخ</option>
                       <option value="Aref Ruqaa">Aref Ruqaa — خط الرقعة</option>
                       <option value="IBM Plex Sans Arabic">IBM Plex Sans Arabic</option>
+                      <option value="Noto Naskh Arabic">Noto Naskh Arabic — نسخ حديث</option>
                       <option value="Cairo">Cairo</option>
                       <option value="Arial">Arial</option>
                       <option value="Tahoma">Tahoma</option>
@@ -892,6 +893,7 @@ export default function PlatformDocumentSettingsPage() {
                       <option value="Amiri">Amiri — خط النسخ</option>
                       <option value="Aref Ruqaa">Aref Ruqaa — خط الرقعة</option>
                       <option value="IBM Plex Sans Arabic">IBM Plex Sans Arabic</option>
+                      <option value="Noto Naskh Arabic">Noto Naskh Arabic — نسخ حديث</option>
                       <option value="Cairo">Cairo</option>
                       <option value="Arial">Arial</option>
                       <option value="Tahoma">Tahoma</option>
@@ -969,6 +971,7 @@ export default function PlatformDocumentSettingsPage() {
                       <option value="Amiri">Amiri — خط النسخ</option>
                       <option value="Aref Ruqaa">Aref Ruqaa — خط الرقعة</option>
                       <option value="IBM Plex Sans Arabic">IBM Plex Sans Arabic</option>
+                      <option value="Noto Naskh Arabic">Noto Naskh Arabic — نسخ حديث</option>
                       <option value="Cairo">Cairo</option>
                       <option value="Arial">Arial</option>
                       <option value="Tahoma">Tahoma</option>
@@ -997,6 +1000,7 @@ export default function PlatformDocumentSettingsPage() {
                       <option value="Amiri">Amiri — خط النسخ</option>
                       <option value="Aref Ruqaa">Aref Ruqaa — خط الرقعة</option>
                       <option value="IBM Plex Sans Arabic">IBM Plex Sans Arabic</option>
+                      <option value="Noto Naskh Arabic">Noto Naskh Arabic — نسخ حديث</option>
                       <option value="Cairo">Cairo</option>
                       <option value="Arial">Arial</option>
                       <option value="Tahoma">Tahoma</option>

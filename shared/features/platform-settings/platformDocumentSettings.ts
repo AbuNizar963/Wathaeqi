@@ -20,6 +20,7 @@ export const DOCUMENT_FONT_FAMILIES = [
   "Amiri",
   "Aref Ruqaa",
   "IBM Plex Sans Arabic",
+  "Noto Naskh Arabic",
   "Cairo",
   "Arial",
   "Tahoma",

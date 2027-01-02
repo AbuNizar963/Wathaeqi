@@ -14,6 +14,8 @@ export type ParagraphFormatting = {
   spaceAfterPt?: number;
   /** Per-paragraph font size override in points; absent = document default. */
   fontSizePt?: number;
+  /** Per-paragraph font family override; absent = document default. */
+  fontFamily?: string;
   /** Per-paragraph font color override (#RRGGBB); absent = document default. */
   fontColor?: string;
   /** Word ruler indents in mm relative to the text area. */
@@ -48,6 +50,7 @@ function hasParagraphAttributes(value: unknown): boolean {
       "spaceBeforePt",
       "spaceAfterPt",
       "fontSizePt",
+      "fontFamily",
       "fontColor",
       "indentFirstLineMm",
       "indentHangingMm",
@@ -84,6 +87,13 @@ function hasParagraphAttributes(value: unknown): boolean {
     value.fontColor === null ||
     (typeof value.fontColor === "string" &&
       /^#[0-9a-fA-F]{6}$/.test(value.fontColor));
+  const fontFamilyOk =
+    value.fontFamily === undefined ||
+    value.fontFamily === null ||
+    (typeof value.fontFamily === "string" &&
+      value.fontFamily.length >= 1 &&
+      value.fontFamily.length <= 64 &&
+      !/[<>"'`;{}]/.test(value.fontFamily));
   const listKindOk =
     value.listKind === undefined ||
     value.listKind === null ||
@@ -125,6 +135,7 @@ function hasParagraphAttributes(value: unknown): boolean {
     spacingOk(value.spaceBeforePt) &&
     spacingOk(value.spaceAfterPt) &&
     fontSizeOk &&
+    fontFamilyOk &&
     fontColorOk &&
     indentOk(value.indentFirstLineMm) &&
     indentOk(value.indentHangingMm) &&
@@ -176,8 +187,7 @@ export function editablePlainText(content: EditorContent): string | null {
     return null;
   }
 
-  const lines: string[] = [];
-  for (const paragraph of content.content) {
+  const paragraphText = (paragraph: unknown): string | null => {
     if (
       !isRecord(paragraph) ||
       paragraph.type !== "paragraph" ||
@@ -210,7 +220,86 @@ export function editablePlainText(content: EditorContent): string | null {
       }
       line += child.text;
     }
-    lines.push(line);
+    return line;
+  };
+  const blockText = (node: unknown): string | null => {
+    if (!isRecord(node)) return null;
+    if (node.type === "paragraph") return paragraphText(node);
+    if (node.type === "image") {
+      if (!hasOnlyKeys(node, ["type", "attrs"])) return null;
+      const attrs = node.attrs;
+      if (!isRecord(attrs) || !hasOnlyKeys(attrs, ["src", "alt", "title"]))
+        return null;
+      if (typeof attrs.src !== "string") return null;
+      if (
+        !attrs.src.startsWith("data:image/") &&
+        !attrs.src.startsWith("https://") &&
+        !attrs.src.startsWith("http://")
+      )
+        return null;
+      if (attrs.src.length > 3000000) return null;
+      if (attrs.alt !== undefined && typeof attrs.alt !== "string") return null;
+      if (
+        attrs.title !== undefined &&
+        attrs.title !== null &&
+        typeof attrs.title !== "string"
+      )
+        return null;
+      return "";
+    }
+    if (node.type === "table") {
+      if (
+        !hasOnlyKeys(node, ["type", "content"]) ||
+        !Array.isArray(node.content)
+      )
+        return null;
+      const rows: string[] = [];
+      for (const row of node.content) {
+        if (
+          !isRecord(row) ||
+          row.type !== "tableRow" ||
+          !hasOnlyKeys(row, ["type", "content"]) ||
+          !Array.isArray(row.content)
+        )
+          return null;
+        const cells: string[] = [];
+        for (const cell of row.content) {
+          if (
+            !isRecord(cell) ||
+            (cell.type !== "tableCell" && cell.type !== "tableHeader")
+          )
+            return null;
+          if (
+            !hasOnlyKeys(cell, ["type", "attrs", "content"]) ||
+            !Array.isArray(cell.content)
+          )
+            return null;
+          if (cell.attrs !== undefined) {
+            if (
+              !isRecord(cell.attrs) ||
+              !hasOnlyKeys(cell.attrs, ["colspan", "rowspan", "colwidth"])
+            )
+              return null;
+          }
+          const cellTexts: string[] = [];
+          for (const child of cell.content) {
+            const text = blockText(child);
+            if (text === null) return null;
+            cellTexts.push(text);
+          }
+          cells.push(cellTexts.join("\n"));
+        }
+        rows.push(cells.join("\t"));
+      }
+      return rows.join("\n");
+    }
+    return null;
+  };
+  const lines: string[] = [];
+  for (const node of content.content) {
+    const text = blockText(node);
+    if (text === null) return null;
+    lines.push(text);
   }
   return lines.join("\n");
 }

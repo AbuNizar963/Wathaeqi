@@ -29,6 +29,7 @@ describe("Document Studio Arabic typography", () => {
         "Amiri",
         "Aref Ruqaa",
         "IBM Plex Sans Arabic",
+        "Noto Naskh Arabic",
       ])
     );
   });

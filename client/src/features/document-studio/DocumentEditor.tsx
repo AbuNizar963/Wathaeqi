@@ -41,6 +41,8 @@ type DocumentEditorProps = {
             | "undo"
             | "redo"
             | "clearFormatting"
+            | "insertTable"
+            | "insertImage"
         ) => void)
       | null
   ) => void;
@@ -210,6 +212,7 @@ function supportsFaithfulPrintPreview(content: EditorContentValue): boolean {
           "spaceBeforePt",
           "spaceAfterPt",
           "fontSizePt",
+          "fontFamily",
           "fontColor",
           "indentFirstLineMm",
           "indentHangingMm",
@@ -259,6 +262,14 @@ function supportsFaithfulPrintPreview(content: EditorContentValue): boolean {
         attrs.fontColor !== undefined &&
         (typeof attrs.fontColor !== "string" ||
           !/^#[0-9a-fA-F]{6}$/.test(String(attrs.fontColor)))
+      )
+        return false;
+      if (
+        attrs.fontFamily !== undefined &&
+        (typeof attrs.fontFamily !== "string" ||
+          attrs.fontFamily.length < 1 ||
+          attrs.fontFamily.length > 64 ||
+          /[<>"'`;{}]/.test(String(attrs.fontFamily)))
       )
         return false;
       for (const key of [
@@ -352,6 +363,52 @@ function supportsFaithfulPrintPreview(content: EditorContentValue): boolean {
         )
       );
     }
+    if (raw.type === "table") {
+      return (
+        hasOnlyKeys(attrs, []) &&
+        children.length > 0 &&
+        children.every(
+          child =>
+            isRecord(child) && child.type === "tableRow" && validBlock(child)
+        )
+      );
+    }
+    if (raw.type === "tableRow") {
+      return (
+        hasOnlyKeys(attrs, []) &&
+        children.length > 0 &&
+        children.every(
+          child =>
+            isRecord(child) &&
+            (child.type === "tableCell" || child.type === "tableHeader") &&
+            validBlock(child)
+        )
+      );
+    }
+    if (raw.type === "tableCell" || raw.type === "tableHeader") {
+      const cellAttrs = attrs as EditorContentValue;
+      return (
+        hasOnlyKeys(cellAttrs, ["colspan", "rowspan", "colwidth"]) &&
+        (cellAttrs.colspan === undefined ||
+          (Number.isInteger(cellAttrs.colspan) &&
+            Number(cellAttrs.colspan) >= 1)) &&
+        (cellAttrs.rowspan === undefined ||
+          (Number.isInteger(cellAttrs.rowspan) &&
+            Number(cellAttrs.rowspan) >= 1)) &&
+        children.every(child => isRecord(child) && validBlock(child))
+      );
+    }
+    if (raw.type === "image") {
+      const imgAttrs = attrs as EditorContentValue;
+      return (
+        hasOnlyKeys(imgAttrs, ["src", "alt", "title"]) &&
+        typeof imgAttrs.src === "string" &&
+        (String(imgAttrs.src).startsWith("data:image/") ||
+          String(imgAttrs.src).startsWith("https://") ||
+          String(imgAttrs.src).startsWith("http://")) &&
+        String(imgAttrs.src).length <= 3000000
+      );
+    }
     return false;
   };
   return (
@@ -405,6 +462,13 @@ function previewBlocks(
         /^#[0-9a-fA-F]{6}$/.test(attrs.fontColor)
           ? attrs.fontColor
           : undefined;
+      const fontFamily =
+        typeof attrs.fontFamily === "string" &&
+        attrs.fontFamily.length >= 1 &&
+        attrs.fontFamily.length <= 64 &&
+        !/[<>"'`;{}]/.test(attrs.fontFamily)
+          ? attrs.fontFamily
+          : undefined;
       return createElement(
         tag,
         {
@@ -437,6 +501,7 @@ function previewBlocks(
             ...(fontSizePt !== undefined
               ? { fontSize: `${(fontSizePt * 25.4) / 72}mm` }
               : {}),
+            ...(fontFamily ? { fontFamily } : {}),
             ...(fontColor ? { color: fontColor } : {}),
             ...(listKind === "bullet"
               ? {
@@ -455,6 +520,7 @@ function previewBlocks(
               : {}),
           },
           ...(listKind ? { "data-list-kind": listKind } : {}),
+          ...(fontFamily ? { "data-font-family": fontFamily } : {}),
           ...(attrs.textAlign ? { "data-text-align": attrs.textAlign } : {}),
         },
         children.length ? children.map(renderInline) : "\u00a0"
@@ -475,6 +541,82 @@ function previewBlocks(
         },
         children.map(renderBlock)
       );
+    }
+    if (node.type === "table") {
+      return createElement(
+        "table",
+        {
+          key: index,
+          style: {
+            ...lineStyle,
+            width: "100%",
+            borderCollapse: "collapse",
+            marginBlock: "0.4em",
+          },
+        },
+        createElement(
+          "tbody",
+          null,
+          children.map((rowRaw, rowIndex) => {
+            const row = rowRaw as EditorContentValue;
+            const cells = (row.content ?? []) as unknown[];
+            return createElement(
+              "tr",
+              { key: rowIndex },
+              cells.map((cellRaw, cellIndex) => {
+                const cell = cellRaw as EditorContentValue;
+                const cellAttrs = (cell.attrs ?? {}) as EditorContentValue;
+                const tag = cell.type === "tableHeader" ? "th" : "td";
+                const colspan =
+                  typeof cellAttrs.colspan === "number" && cellAttrs.colspan > 1
+                    ? cellAttrs.colspan
+                    : undefined;
+                const rowspan =
+                  typeof cellAttrs.rowspan === "number" && cellAttrs.rowspan > 1
+                    ? cellAttrs.rowspan
+                    : undefined;
+                return createElement(
+                  tag,
+                  {
+                    key: cellIndex,
+                    ...(colspan ? { colSpan: colspan } : {}),
+                    ...(rowspan ? { rowSpan: rowspan } : {}),
+                    style: {
+                      border: "1px solid currentColor",
+                      padding: "0.3em 0.5em",
+                      verticalAlign: "top",
+                      ...(tag === "th" ? { fontWeight: 700 } : {}),
+                    },
+                  },
+                  ((cell.content ?? []) as unknown[]).map(renderBlock)
+                );
+              })
+            );
+          })
+        )
+      );
+    }
+    if (node.type === "image") {
+      const src =
+        typeof attrs.src === "string" &&
+        (attrs.src.startsWith("data:image/") ||
+          attrs.src.startsWith("https://") ||
+          attrs.src.startsWith("http://"))
+          ? attrs.src
+          : undefined;
+      if (!src) return createElement("span", { key: index });
+      return createElement("img", {
+        key: index,
+        src,
+        alt: typeof attrs.alt === "string" ? attrs.alt : "",
+        style: {
+          maxWidth: "100%",
+          height: "auto",
+          display: "block",
+          marginBlock: "0.4em",
+          marginInline: "auto",
+        },
+      });
     }
     return createElement(
       node.type === "listItem" ? "li" : "blockquote",

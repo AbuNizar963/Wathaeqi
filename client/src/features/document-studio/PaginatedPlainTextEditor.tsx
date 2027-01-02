@@ -1,5 +1,10 @@
 import { Extension, type JSONContent } from "@tiptap/core";
+import Image from "@tiptap/extension-image";
 import { Placeholder } from "@tiptap/extension-placeholder";
+import { Table } from "@tiptap/extension-table";
+import { TableCell } from "@tiptap/extension-table/cell";
+import { TableHeader } from "@tiptap/extension-table/header";
+import { TableRow } from "@tiptap/extension-table/row";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import { useEffect, useRef } from "react";
@@ -48,6 +53,8 @@ type PaginatedPlainTextEditorProps = {
             | "undo"
             | "redo"
             | "clearFormatting"
+            | "insertTable"
+            | "insertImage"
         ) => void)
       | null
   ) => void;
@@ -145,6 +152,13 @@ function paragraphFormattingAt(
         /^#[0-9a-fA-F]{6}$/.test(attrs.fontColor)
       )
         result.fontColor = attrs.fontColor;
+      if (
+        typeof attrs.fontFamily === "string" &&
+        attrs.fontFamily.length >= 1 &&
+        attrs.fontFamily.length <= 64 &&
+        !/[<>"'`;{}]/.test(attrs.fontFamily)
+      )
+        result.fontFamily = attrs.fontFamily;
       if (attrs.listKind === "bullet" || attrs.listKind === "ordered")
         result.listKind = attrs.listKind;
       if (Array.isArray(attrs.tabStops)) {
@@ -188,35 +202,44 @@ function paragraphFormattingAt(
   return null;
 }
 
+function nodeText(node: JSONContent): string {
+  if (node.type === "hardBreak") return "\n";
+  if (typeof node.text === "string") return node.text;
+  if (node.type === "image") return "";
+  const children = node.content ?? [];
+  if (node.type === "table") {
+    return children.map(row => nodeText(row)).join("\n");
+  }
+  if (node.type === "tableRow") {
+    return children.map(cell => nodeText(cell)).join("\t");
+  }
+  if (node.type === "tableCell" || node.type === "tableHeader") {
+    return children.map(child => nodeText(child)).join("\n");
+  }
+  return children.map(child => nodeText(child)).join("");
+}
+
 export function editorTextFromJson(document: JSONContent): string {
-  return (document.content ?? [])
-    .map(node =>
-      (node.content ?? [])
-        .map(child =>
-          child.type === "hardBreak"
-            ? "\n"
-            : typeof child.text === "string"
-              ? child.text
-              : ""
-        )
-        .join("")
-    )
-    .join("\n");
+  return (document.content ?? []).map(node => nodeText(node)).join("\n");
 }
 
 /** Drop null-valued paragraph attrs so getJSON() output matches stored content shape. */
 function normalizeNullParagraphAttrs(document: JSONContent): JSONContent {
+  const normalizeNode = (node: JSONContent): JSONContent => {
+    const base: JSONContent = Array.isArray(node.content)
+      ? { ...node, content: node.content.map(normalizeNode) }
+      : node;
+    if (!base.attrs || typeof base.attrs !== "object") return base;
+    const attrs = Object.fromEntries(
+      Object.entries(base.attrs).filter(([, value]) => value != null)
+    );
+    return Object.keys(attrs).length
+      ? { ...base, attrs }
+      : { type: base.type, content: base.content };
+  };
   return {
     ...document,
-    content: (document.content ?? []).map(node => {
-      if (!node.attrs || typeof node.attrs !== "object") return node;
-      const attrs = Object.fromEntries(
-        Object.entries(node.attrs).filter(([, value]) => value != null)
-      );
-      return Object.keys(attrs).length
-        ? { ...node, attrs }
-        : { type: node.type, content: node.content };
-    }),
+    content: (document.content ?? []).map(normalizeNode),
   };
 }
 
@@ -280,6 +303,7 @@ function paragraphAttributesTransaction(
       "spaceBeforePt",
       "spaceAfterPt",
       "fontSizePt",
+      "fontFamily",
       "fontColor",
       "indentFirstLineMm",
       "indentHangingMm",
@@ -398,6 +422,22 @@ const ParagraphLayoutAttributes = Extension.create({
             renderHTML: attributes =>
               attributes.fontColor
                 ? { "data-font-color": attributes.fontColor }
+                : {},
+          },
+          fontFamily: {
+            default: null,
+            parseHTML: (element: HTMLElement) => {
+              const value = element.getAttribute("data-font-family");
+              return value &&
+                value.length >= 1 &&
+                value.length <= 64 &&
+                !/[<>"'`;{}]/.test(value)
+                ? value
+                : null;
+            },
+            renderHTML: attributes =>
+              attributes.fontFamily
+                ? { "data-font-family": String(attributes.fontFamily) }
                 : {},
           },
           indentFirstLineMm: {
@@ -524,6 +564,15 @@ const ParagraphLayoutAttributes = Extension.create({
                 /^#[0-9a-fA-F]{6}$/.test(attrs.fontColor)
               )
                 styleParts.push(`--font-color:${attrs.fontColor}`);
+              if (
+                typeof attrs.fontFamily === "string" &&
+                attrs.fontFamily.length >= 1 &&
+                attrs.fontFamily.length <= 64 &&
+                !/[<>"'`;{}]/.test(attrs.fontFamily)
+              )
+                styleParts.push(
+                  `--font-family:${attrs.fontFamily.replace(/"/g, "")}`
+                );
               if (styleParts.length) {
                 decorations.push(
                   Decoration.node(pos, pos + node.nodeSize, {
@@ -584,6 +633,11 @@ export default function PaginatedPlainTextEditor({
           orderedList: false,
           underline: {},
         }),
+        Table.configure({ resizable: false }),
+        TableRow,
+        TableHeader,
+        TableCell,
+        Image.configure({ inline: false, allowBase64: true }),
         ParagraphLayoutAttributes,
         Placeholder.configure({ placeholder }),
         DocumentPagePagination,
@@ -735,6 +789,32 @@ export default function PaginatedPlainTextEditor({
   useEffect(() => {
     if (!editor) return;
     onCommandRegister?.(mark => {
+      if (mark === "insertTable") {
+        editor
+          .chain()
+          .focus()
+          .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+          .run();
+        return;
+      }
+      if (mark === "insertImage") {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = "image/png,image/jpeg,image/webp,image/gif";
+        input.onchange = () => {
+          const file = input.files?.[0];
+          if (!file || file.size > 2_000_000) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const src = String(reader.result ?? "");
+            if (src.startsWith("data:image/"))
+              editor.chain().focus().setImage({ src, alt: file.name }).run();
+          };
+          reader.readAsDataURL(file);
+        };
+        input.click();
+        return;
+      }
       const chain = editor.chain().focus();
       if (mark === "bold") chain.toggleBold();
       else if (mark === "italic") chain.toggleItalic();
