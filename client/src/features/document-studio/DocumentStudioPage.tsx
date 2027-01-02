@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   Archive,
   ArrowRight,
+  Building2,
   CalendarDays,
   Check,
   ChevronDown,
@@ -14,10 +15,12 @@ import {
   PenLine,
   FolderOpen,
   LayoutTemplate,
+  Palette,
   Printer,
   RefreshCw,
   Save,
   Search,
+  Send,
   Settings2,
   Share2,
   Trash2,
@@ -151,11 +154,27 @@ const EMPTY_DOCUMENT_CONTENT: Record<string, unknown> = {
 };
 
 const CATEGORIES = [
-  { value: "general", label: "عام" },
-  { value: "administrative", label: "إداري" },
-  { value: "personnel", label: "شؤون الموظفين" },
-  { value: "correspondence", label: "مراسلات" },
-];
+  {
+    value: "general",
+    label: "عام",
+    description: "وثائق عامة متنوعة لا تنتمي لتصنيف محدد",
+  },
+  {
+    value: "administrative",
+    label: "إداري",
+    description: "قرارات وتعليمات ومهام إدارية داخلية",
+  },
+  {
+    value: "personnel",
+    label: "شؤون الموظفين",
+    description: "وثائق الموظفين والإجازات والانتداب",
+  },
+  {
+    value: "correspondence",
+    label: "مراسلات",
+    description: "خطابات صادرة وواردة للجهات الخارجية",
+  },
+] as const;
 
 function defaultFieldValues(
   fields: DocumentTemplateField[]
@@ -354,6 +373,12 @@ export default function DocumentStudioPage() {
   const [typographySection, setTypographySection] = useState<
     "document" | "recipient" | "signature" | "header"
   >("document");
+  const [creationFieldErrors, setCreationFieldErrors] = useState<{
+    title?: string;
+    date?: string;
+    templateFields?: string[];
+  }>({});
+  const [creationAdvancedOpen, setCreationAdvancedOpen] = useState(false);
 
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(
     null
@@ -578,6 +603,7 @@ export default function DocumentStudioPage() {
     setSelectedTemplateId(selectedDocument.templateId);
     setSelectedTemplateRevision(selectedDocument.templateRevision);
     setDocumentTypography(selectedDocument.documentTypography ?? null);
+    setCreationAdvancedOpen(true);
   }, [selectedDocument]);
 
   const handleDocumentContentChange = useCallback(
@@ -1009,6 +1035,7 @@ export default function DocumentStudioPage() {
     setDocumentTypography(null);
     setTemplateValuesApplied(false);
     setManualTemplateEditing(false);
+    setCreationAdvancedOpen(false);
     setActiveTab("documents");
   }
 
@@ -1027,29 +1054,52 @@ export default function DocumentStudioPage() {
     setDocumentTypography(null);
     setTemplateValuesApplied(false);
     setManualTemplateEditing(false);
+    setCreationAdvancedOpen(false);
     setActiveTab("documents");
   }
 
+  const titleFieldError = documentTitle.trim() ? undefined : "أدخل اسم الوثيقة";
+  const dateFieldError =
+    documentDate.trim() && !parseDocumentDate(documentDate)
+      ? "أدخل تاريخاً صالحاً بصيغة سنة/شهر/يوم، أو اترك الحقل فارغاً"
+      : undefined;
+  const missingTemplateFields = selectedTemplateId
+    ? missingRequiredTemplateFields(documentTemplateFields, documentFieldValues)
+    : [];
+  const missingTemplateFieldKeys = new Set(
+    missingTemplateFields.map(field => field.key)
+  );
+
   function saveDocument() {
-    if (!documentTitle.trim()) {
-      toast.error("أدخل اسم الوثيقة أولاً");
+    const nextErrors: typeof creationFieldErrors = {
+      title: titleFieldError,
+      date: dateFieldError,
+      templateFields: missingTemplateFields.map(field => field.key),
+    };
+    setCreationFieldErrors(nextErrors);
+    if (titleFieldError) {
+      toast.error(titleFieldError);
+      document.getElementById("document-title")?.focus();
       return;
     }
     const validDate = parseDocumentDate(documentDate);
-    if (documentDate.trim() && !validDate) {
-      toast.error("أدخل تاريخاً صالحاً أو اترك الحقل فارغاً");
+    if (dateFieldError) {
+      toast.error(dateFieldError);
+      document.getElementById("document-date")?.focus();
       return;
     }
-    const missingFields = missingRequiredTemplateFields(
-      documentTemplateFields,
-      documentFieldValues
-    );
-    if (selectedTemplateId && missingFields.length > 0) {
+    if (selectedTemplateId && missingTemplateFields.length > 0) {
       toast.error(
-        `أكمل الحقول المطلوبة: ${missingFields
+        `أكمل الحقول المطلوبة: ${missingTemplateFields
           .map(field => field.label)
           .join("، ")}`
       );
+      setCreationAdvancedOpen(true);
+      document
+        .getElementById(
+          `document-template-field-${missingTemplateFields[0].key}`
+        )
+        ?.focus();
       return;
     }
 
@@ -2079,6 +2129,31 @@ export default function DocumentStudioPage() {
                     role="group"
                     aria-label="إجراءات تحرير الوثيقة"
                   >
+                    {isCreatingDocument && !selectedDocument ? (
+                      <p
+                        className="w-full rounded-lg bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground"
+                        aria-live="polite"
+                      >
+                        <span className="font-semibold text-foreground">
+                          معاينة الإعدادات قبل الإنشاء:
+                        </span>{" "}
+                        {documentTitle.trim() || "بدون اسم بعد"} ·{" "}
+                        {
+                          CATEGORIES.find(
+                            category => category.value === documentCategory
+                          )?.label
+                        }
+                        {documentSubject.trim()
+                          ? ` · رقم: ${documentSubject.trim()}`
+                          : " · بدون رقم"}
+                        {documentDate.trim()
+                          ? ` · تاريخ: ${documentDate.trim()}`
+                          : " · بدون تاريخ"}
+                        {selectedTemplateId
+                          ? " · من نموذج جاهز"
+                          : " · وثيقة فارغة"}
+                      </p>
+                    ) : null}
                     <Button
                       type="button"
                       variant="default"
@@ -2087,7 +2162,11 @@ export default function DocumentStudioPage() {
                       disabled={isSavingDocument || !canEditDocument}
                     >
                       <Save className="size-4" aria-hidden="true" />
-                      {isSavingDocument ? "جارٍ الحفظ…" : "حفظ الوثيقة"}
+                      {isSavingDocument
+                        ? "جارٍ الحفظ…"
+                        : selectedDocument
+                          ? "حفظ الوثيقة"
+                          : "إنشاء الوثيقة"}
                     </Button>
                     {selectedDocument ? (
                       <Button
@@ -2134,10 +2213,11 @@ export default function DocumentStudioPage() {
                   >
                     <div className="document-edit-section-heading space-y-1">
                       <h3 id="document-basic-heading" className="font-semibold">
-                        البيانات الأساسية
+                        ١ · البيانات الأساسية
                       </h3>
                       <p className="document-edit-helper text-xs text-muted-foreground">
-                        عنوان واضح وتصنيف مناسب لتسهيل العثور على الوثيقة.
+                        ابدأ بالاسم والتصنيف والرقم والتاريخ؛ هذه الحقول تُحفظ
+                        مع الوثيقة وتظهر في المكتبة والمعاينة.
                       </p>
                     </div>
                     <div className="document-edit-field-grid grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -2146,34 +2226,72 @@ export default function DocumentStudioPage() {
                           htmlFor="document-title"
                           className="text-sm font-medium"
                         >
-                          اسم الوثيقة
+                          اسم الوثيقة{" "}
+                          <span className="text-destructive" aria-hidden="true">
+                            *
+                          </span>
                         </label>
                         <Input
                           id="document-title"
                           required
-                          value={documentTitle}
-                          onChange={event =>
-                            setDocumentTitle(event.target.value)
+                          autoComplete="off"
+                          aria-invalid={Boolean(creationFieldErrors.title)}
+                          aria-describedby={
+                            creationFieldErrors.title
+                              ? "document-title-error"
+                              : undefined
                           }
-                          placeholder="أدخل اسم الوثيقة"
+                          value={documentTitle}
+                          onChange={event => {
+                            setDocumentTitle(event.target.value);
+                            if (event.target.value.trim()) {
+                              setCreationFieldErrors(current => ({
+                                ...current,
+                                title: undefined,
+                              }));
+                            }
+                          }}
+                          placeholder="مثال: أمر مهمة رسمية"
                           disabled={!canEditDocument}
+                          className="min-h-11"
                         />
+                        {creationFieldErrors.title ? (
+                          <p
+                            id="document-title-error"
+                            role="alert"
+                            className="text-xs font-medium text-destructive"
+                          >
+                            {creationFieldErrors.title}
+                          </p>
+                        ) : null}
                       </div>
-                      <div className="space-y-1">
-                        <label
-                          htmlFor="document-category"
+                      <div className="space-y-1 md:col-span-2">
+                        <span
+                          id="document-category-label"
                           className="text-sm font-medium"
                         >
-                          التصنيف
-                        </label>
+                          نوع الوثيقة
+                        </span>
                         <select
                           id="document-category"
+                          aria-labelledby="document-category-label"
                           value={documentCategory}
                           onChange={event =>
                             setDocumentCategory(event.target.value)
                           }
                           disabled={!canEditDocument}
-                          className="h-10 w-full rounded-md border bg-background px-3 text-sm disabled:opacity-60"
+                          style={{
+                            position: "absolute",
+                            width: 1,
+                            height: 1,
+                            margin: -1,
+                            padding: 0,
+                            overflow: "hidden",
+                            clipPath: "inset(50%)",
+                            whiteSpace: "nowrap",
+                            border: 0,
+                          }}
+                          tabIndex={-1}
                         >
                           {CATEGORIES.map(category => (
                             <option key={category.value} value={category.value}>
@@ -2181,6 +2299,65 @@ export default function DocumentStudioPage() {
                             </option>
                           ))}
                         </select>
+                        <div
+                          role="radiogroup"
+                          aria-labelledby="document-category-label"
+                          className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2"
+                        >
+                          {CATEGORIES.map(category => {
+                            const isActive =
+                              documentCategory === category.value;
+                            const CategoryIcon =
+                              category.value === "correspondence"
+                                ? Send
+                                : category.value === "personnel"
+                                  ? FileText
+                                  : category.value === "administrative"
+                                    ? Building2
+                                    : FolderOpen;
+                            return (
+                              <button
+                                key={category.value}
+                                type="button"
+                                role="radio"
+                                aria-checked={isActive}
+                                disabled={!canEditDocument}
+                                onClick={() =>
+                                  setDocumentCategory(category.value)
+                                }
+                                className={`flex min-h-11 flex-col items-start gap-1.5 rounded-xl border p-3 text-right transition-colors disabled:opacity-60 ${
+                                  isActive
+                                    ? "border-primary bg-primary/10 ring-1 ring-primary"
+                                    : "border-border bg-background hover:border-primary/50 hover:bg-muted/50"
+                                }`}
+                              >
+                                <span className="flex w-full items-center justify-between gap-1.5">
+                                  <CategoryIcon
+                                    className={`size-5 shrink-0 ${isActive ? "text-primary" : "text-muted-foreground"}`}
+                                    aria-hidden="true"
+                                  />
+                                  {isActive ? (
+                                    <Check
+                                      className="size-4 shrink-0 text-primary"
+                                      aria-hidden="true"
+                                    />
+                                  ) : (
+                                    <span
+                                      aria-hidden="true"
+                                      className="size-4 shrink-0"
+                                    />
+                                  )}
+                                </span>
+                                <span className="block w-full text-sm font-semibold leading-5 [overflow-wrap:anywhere]">
+                                  {category.label}
+                                </span>
+                                <span className="text-[11px] leading-4 text-muted-foreground">
+                                  {category.description}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
                       <div className="space-y-1">
                         <label
@@ -2197,6 +2374,8 @@ export default function DocumentStudioPage() {
                           }
                           placeholder="أدخل الرقم"
                           disabled={!canEditDocument}
+                          className="min-h-11"
+                          autoComplete="off"
                         />
                       </div>
                       <div className="space-y-1">
@@ -2254,6 +2433,15 @@ export default function DocumentStudioPage() {
                             className="pointer-events-none absolute size-px opacity-0"
                           />
                         </div>
+                        {(creationFieldErrors.date ?? dateFieldError) ? (
+                          <p
+                            id="document-date-error"
+                            role="alert"
+                            className="text-xs font-medium text-destructive"
+                          >
+                            {creationFieldErrors.date ?? dateFieldError}
+                          </p>
+                        ) : null}
                         <p
                           id="document-date-hint"
                           className="document-edit-helper text-xs text-muted-foreground"
@@ -2265,537 +2453,604 @@ export default function DocumentStudioPage() {
                     </div>
                   </section>
 
-                  <section
-                    className="document-edit-section document-edit-formatting rounded-lg border bg-muted/20 p-3"
-                    aria-labelledby="document-formatting-heading"
-                  >
-                    <div className="document-edit-section-heading flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <h3
-                          id="document-formatting-heading"
-                          className="font-semibold"
-                        >
-                          تنسيق هذه الوثيقة
-                        </h3>
-                        <p
-                          id="document-typography-hint"
-                          className="document-edit-helper text-xs text-muted-foreground"
-                        >
-                          عند الإيقاف تستخدم الوثيقة إعدادات المنصة العامة.
-                        </p>
-                      </div>
-                      <div className="document-edit-formatting-toggle flex min-h-11 items-center gap-3">
-                        <label
-                          htmlFor="document-typography-enabled"
-                          className="text-sm font-medium"
-                        >
-                          تخصيص التنسيق
-                        </label>
-                        <Switch
-                          id="document-typography-enabled"
-                          dir="ltr"
-                          className="min-h-0 shrink-0"
-                          aria-describedby="document-typography-hint"
-                          aria-controls="document-typography-fields"
-                          checked={documentTypography !== null}
-                          disabled={!canEditDocument}
-                          onCheckedChange={checked =>
-                            setDocumentTypography(
-                              checked ? effectiveTypography : null
-                            )
-                          }
+                  <div className="rounded-xl border bg-muted/20">
+                    <button
+                      type="button"
+                      className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-right"
+                      aria-expanded={creationAdvancedOpen}
+                      aria-controls="document-creation-advanced"
+                      onClick={() =>
+                        setCreationAdvancedOpen(current => !current)
+                      }
+                    >
+                      <span className="flex items-center gap-2">
+                        <Settings2
+                          className="size-4 shrink-0 text-muted-foreground"
+                          aria-hidden="true"
                         />
-                      </div>
-                    </div>
-                    {documentTypography ? (
-                      <div
-                        id="document-typography-fields"
-                        className="document-edit-field-grid mt-3 grid grid-cols-1 gap-3 md:grid-cols-2"
+                        <span>
+                          <span className="block text-sm font-semibold">
+                            خيارات متقدمة: التنسيق والجهة والتوقيع
+                          </span>
+                          <span className="block text-xs text-muted-foreground">
+                            تُترك افتراضيًا وتُفتح عند الحاجة — لا تؤثر على
+                            البيانات الأساسية أعلاه.
+                          </span>
+                        </span>
+                      </span>
+                      <ChevronDown
+                        className={`size-5 shrink-0 text-muted-foreground transition-transform ${creationAdvancedOpen ? "rotate-180" : ""}`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    <div
+                      id="document-creation-advanced"
+                      className={
+                        creationAdvancedOpen ? "space-y-4 p-3 pt-0" : "hidden"
+                      }
+                    >
+                      <section
+                        className="document-edit-section document-edit-formatting rounded-lg border bg-muted/20 p-3"
+                        aria-labelledby="document-formatting-heading"
                       >
-                        <div className="space-y-1 md:col-span-2">
-                          <label
-                            htmlFor="document-typography-section"
-                            className="text-sm font-medium"
-                          >
-                            القسم
-                          </label>
-                          <select
-                            id="document-typography-section"
-                            value={typographySection}
-                            onChange={event =>
-                              setTypographySection(
-                                event.target.value as typeof typographySection
-                              )
-                            }
-                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                            disabled={!canEditDocument}
-                          >
-                            <option value="document">نص الوثيقة</option>
-                            <option value="recipient">الجهة المستلمة</option>
-                            <option value="signature">التوقيع</option>
-                            <option value="header">رأس الصفحة</option>
-                          </select>
-                        </div>
-                        {typographySection === "document" ? (
-                          <div className="space-y-1 md:col-span-2">
-                            <label
-                              className="text-sm font-medium"
-                              htmlFor="document-line-spacing"
+                        <div className="document-edit-section-heading flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <h3
+                              id="document-formatting-heading"
+                              className="font-semibold"
                             >
-                              تباعد الأسطر لهذه الوثيقة
-                            </label>
-                            <select
-                              id="document-line-spacing"
-                              value={documentRenderSettings.documentLineSpacing}
-                              onChange={event =>
-                                updateTypography(
-                                  "documentLineSpacing",
-                                  Number(event.target.value)
-                                )
-                              }
-                              className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                              disabled={!canEditDocument}
+                              ٢ · تنسيق هذه الوثيقة
+                            </h3>
+                            <p
+                              id="document-typography-hint"
+                              className="document-edit-helper text-xs text-muted-foreground"
                             >
-                              {DOCUMENT_LINE_SPACING_OPTIONS.map(spacing => (
-                                <option key={spacing} value={spacing}>
-                                  {spacing === 1
-                                    ? "مفرد (1.0)"
-                                    : spacing === 1.15
-                                      ? "افتراضي (1.15)"
-                                      : spacing === 1.5
-                                        ? "1.5 سطر"
-                                        : spacing === 2
-                                          ? "مزدوج (2.0)"
-                                          : String(spacing) + " سطر"}
-                                </option>
-                              ))}
-                            </select>
-                            <p className="text-xs text-muted-foreground">
-                              يطبق على هذه الوثيقة فقط، ولا يغيّر التباعد
-                              الافتراضي في إعدادات المنصة.
+                              عند الإيقاف تستخدم الوثيقة إعدادات المنصة العامة.
                             </p>
                           </div>
-                        ) : null}
-                        <div className="space-y-1">
-                          <label
-                            htmlFor="document-typography-family"
-                            className="text-sm font-medium"
-                          >
-                            نوع الخط — {typographySectionConfig.label}
-                          </label>
-                          <select
-                            id="document-typography-family"
-                            value={
-                              documentTypography[
-                                typographySectionConfig.family as keyof DocumentTypographySettings
-                              ] as string
-                            }
-                            onChange={event =>
-                              updateTypography(
-                                typographySectionConfig.family as keyof DocumentTypographySettings,
-                                event.target.value
-                              )
-                            }
-                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                            disabled={!canEditDocument}
-                          >
-                            {[
-                              "Amiri",
-                              "Aref Ruqaa",
-                              "IBM Plex Sans Arabic",
-                              "Cairo",
-                              "Arial",
-                              "Tahoma",
-                              "Traditional Arabic",
-                              "Times New Roman",
-                            ].map(font => (
-                              <option key={font} value={font}>
-                                {font === "Aref Ruqaa"
-                                  ? "Aref Ruqaa — خط الرقعة"
-                                  : font === "Amiri"
-                                    ? "Amiri — خط النسخ"
-                                    : font}
-                              </option>
-                            ))}
-                          </select>
-                          <p className="text-xs text-muted-foreground">
-                            الخطوط العربية مضمّنة؛ الخطوط الأخرى حسب جهازك.
-                          </p>
-                        </div>
-                        <div className="space-y-1">
-                          <label
-                            htmlFor="document-typography-size"
-                            className="text-sm font-medium"
-                          >
-                            حجم الخط (نقطة)
-                          </label>
-                          <Input
-                            id="document-typography-size"
-                            type="number"
-                            min={8}
-                            max={36}
-                            value={
-                              documentTypography[
-                                typographySectionConfig.size as keyof DocumentTypographySettings
-                              ] as number
-                            }
-                            onChange={event =>
-                              updateTypography(
-                                typographySectionConfig.size as keyof DocumentTypographySettings,
-                                Number(event.target.value)
-                              )
-                            }
-                            disabled={!canEditDocument}
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <label
-                            htmlFor="document-typography-weight"
-                            className="text-sm font-medium"
-                          >
-                            سماكة الخط
-                          </label>
-                          <select
-                            id="document-typography-weight"
-                            value={
-                              documentTypography[
-                                typographySectionConfig.weight as keyof DocumentTypographySettings
-                              ] as number
-                            }
-                            onChange={event =>
-                              updateTypography(
-                                typographySectionConfig.weight as keyof DocumentTypographySettings,
-                                Number(event.target.value)
-                              )
-                            }
-                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                            disabled={!canEditDocument}
-                          >
-                            <option value={400}>عادي</option>
-                            <option value={500}>متوسط</option>
-                            <option value={600}>شبه عريض</option>
-                            <option value={700}>عريض</option>
-                            <option value={800}>عريض جدًا</option>
-                          </select>
-                        </div>
-                        <div className="space-y-1">
-                          <DocumentColorControl
-                            id="document-typography-color"
-                            value={
-                              documentTypography[
-                                typographySectionConfig.color as keyof DocumentTypographySettings
-                              ] as string
-                            }
-                            onChange={value =>
-                              updateTypography(
-                                typographySectionConfig.color as keyof DocumentTypographySettings,
-                                value
-                              )
-                            }
-                            disabled={!canEditDocument}
-                          />
-                        </div>
-                      </div>
-                    ) : null}
-                  </section>
-
-                  <section
-                    className="document-edit-section document-edit-recipient space-y-3 rounded-lg border bg-muted/20 p-3"
-                    aria-labelledby="document-recipient-heading"
-                  >
-                    <div className="document-edit-section-heading space-y-1">
-                      <h3
-                        id="document-recipient-heading"
-                        className="font-semibold"
-                      >
-                        الجهة المستلمة والتوقيع
-                      </h3>
-                      <p
-                        id="document-recipient-hint"
-                        className="document-edit-helper text-xs text-muted-foreground"
-                      >
-                        اكتب الجهة أو اختر جهة اتصال محفوظة. ويمكنك أيضاً تخصيص
-                        توقيع هذه الوثيقة بالأسفل؛ وترك الحقول فارغة يعني
-                        استخدام توقيع المنصة الافتراضي.
-                      </p>
-                    </div>
-                    <div className="document-edit-recipient-fields grid grid-cols-1 gap-3">
-                      <div className="space-y-1">
-                        <label
-                          htmlFor="document-recipient-line"
-                          className="text-sm font-medium"
-                        >
-                          الجهة المستلمة / التوجيه
-                        </label>
-                        <Input
-                          id="document-recipient-line"
-                          aria-describedby="document-recipient-hint"
-                          value={documentRecipientLine}
-                          onChange={event =>
-                            setDocumentFieldValues(current => ({
-                              ...current,
-                              [DOCUMENT_RECIPIENT_LINE_KEY]: event.target.value,
-                            }))
-                          }
-                          placeholder={DEFAULT_DOCUMENT_RECIPIENT_PLACEHOLDER}
-                          disabled={!canEditDocument}
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label
-                          htmlFor="document-recipient-contact"
-                          className="text-sm font-medium"
-                        >
-                          اختيار من جهات الاتصال
-                        </label>
-                        <select
-                          id="document-recipient-contact"
-                          aria-label="اختيار جهة مستلمة من جهات الاتصال"
-                          aria-describedby="document-recipient-contact-hint"
-                          className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm text-foreground disabled:opacity-60"
-                          value=""
-                          disabled={
-                            !canEditDocument ||
-                            contactsQuery.isLoading ||
-                            !(contactsQuery.data?.length ?? 0)
-                          }
-                          onChange={event => {
-                            const contact = contactsQuery.data?.find(
-                              item => item.id === event.target.value
-                            );
-                            if (!contact) return;
-                            const prefix =
-                              /^(إلى|الى)\s*/.exec(
-                                documentRecipientLine
-                              )?.[0] ??
-                              (documentRecipientLine.trim() ? "" : "إلى ");
-                            const recipient =
-                              contact.organization?.trim() || contact.name;
-                            setDocumentFieldValues(current => ({
-                              ...current,
-                              [DOCUMENT_RECIPIENT_LINE_KEY]: `${prefix}${recipient}`,
-                            }));
-                          }}
-                        >
-                          <option value="">
-                            {contactsQuery.isLoading
-                              ? "جارٍ تحميل جهات الاتصال..."
-                              : contactsQuery.isError
-                                ? "تعذر تحميل جهات الاتصال"
-                                : contactsQuery.data?.length
-                                  ? "اختر جهة من جهات الاتصال"
-                                  : "لا توجد جهات اتصال محفوظة"}
-                          </option>
-                          {(contactsQuery.data ?? []).map(contact => (
-                            <option key={contact.id} value={contact.id}>
-                              {contact.name}
-                              {contact.organization
-                                ? ` — ${contact.organization}`
-                                : ""}
-                            </option>
-                          ))}
-                        </select>
-                        <p
-                          id="document-recipient-contact-hint"
-                          className="document-edit-helper text-xs text-muted-foreground"
-                        >
-                          {contactsQuery.isError
-                            ? "يمكنك كتابة الجهة يدوياً الآن."
-                            : "اختيار جهة يملأ حقل التوجيه؛ ويمكنك تعديله."}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="document-edit-signer-fields grid grid-cols-1 gap-3 border-t pt-3 sm:grid-cols-2">
-                      <div className="space-y-1">
-                        <label
-                          htmlFor="document-signer-rank"
-                          className="text-sm font-medium"
-                        >
-                          رتبة الموقّع
-                        </label>
-                        <Input
-                          id="document-signer-rank"
-                          aria-describedby="document-signer-hint"
-                          value={
-                            documentFieldValues[DOCUMENT_SIGNER_RANK_KEY] ?? ""
-                          }
-                          onChange={event =>
-                            setDocumentFieldValues(current => ({
-                              ...current,
-                              [DOCUMENT_SIGNER_RANK_KEY]: event.target.value,
-                            }))
-                          }
-                          placeholder="مثال: عميد"
-                          disabled={!canEditDocument}
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label
-                          htmlFor="document-signer-name"
-                          className="text-sm font-medium"
-                        >
-                          اسم الموقّع
-                        </label>
-                        <Input
-                          id="document-signer-name"
-                          aria-describedby="document-signer-hint"
-                          value={
-                            documentFieldValues[DOCUMENT_SIGNER_NAME_KEY] ?? ""
-                          }
-                          onChange={event =>
-                            setDocumentFieldValues(current => ({
-                              ...current,
-                              [DOCUMENT_SIGNER_NAME_KEY]: event.target.value,
-                            }))
-                          }
-                          placeholder="مثال: سارة أحمد"
-                          disabled={!canEditDocument}
-                        />
-                      </div>
-                      <div className="space-y-1 sm:col-span-2">
-                        <label
-                          htmlFor="document-signer-role"
-                          className="text-sm font-medium"
-                        >
-                          صفة الموقّع / الجهة
-                        </label>
-                        <Input
-                          id="document-signer-role"
-                          aria-describedby="document-signer-hint"
-                          value={
-                            documentFieldValues[DOCUMENT_SIGNER_ROLE_KEY] ?? ""
-                          }
-                          onChange={event =>
-                            setDocumentFieldValues(current => ({
-                              ...current,
-                              [DOCUMENT_SIGNER_ROLE_KEY]: event.target.value,
-                            }))
-                          }
-                          placeholder="مثال: رئيس قسم شرطة الشهباء"
-                          disabled={!canEditDocument}
-                        />
-                        <p
-                          id="document-signer-hint"
-                          className="document-edit-helper text-xs text-muted-foreground"
-                        >
-                          تُحفظ هذه القيم مع هذه الوثيقة فقط وتظهر في المعاينة
-                          والطباعة؛ وتركها فارغة يُبقي توقيع المنصة الافتراضي.
-                        </p>
-                      </div>
-                    </div>
-                  </section>
-
-                  {documentTemplateFields.length > 0 && !previewMode ? (
-                    <section
-                      className="document-edit-section document-edit-template-fields space-y-3 rounded-lg border bg-muted/20 p-3 document-studio-no-print"
-                      aria-labelledby="document-template-fields-heading"
-                    >
-                      <div className="document-edit-section-heading flex flex-wrap items-center justify-between gap-2">
-                        <h3
-                          id="document-template-fields-heading"
-                          className="font-semibold"
-                        >
-                          بيانات النموذج
-                        </h3>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={!canEditDocument}
-                          onClick={() => {
-                            setDocumentContent(current =>
-                              applyDocumentTemplateVariables(
-                                applyFieldValues(current, documentFieldValues),
-                                getDocumentSystemVariables()
-                              )
-                            );
-                            setTemplateValuesApplied(true);
-                          }}
-                        >
-                          تطبيق البيانات في النص
-                        </Button>
-                      </div>
-                      <p className="document-edit-helper text-xs text-muted-foreground">
-                        التطبيق يستبدل المفاتيح الموجودة فقط؛ لتغيير قيمة
-                        مستبدلة، أعد إدراج مفتاحها ثم طبّق البيانات.
-                      </p>
-                      <div className="document-edit-field-grid grid grid-cols-1 gap-3 md:grid-cols-2">
-                        {documentTemplateFields.map(field => (
-                          <div key={field.key} className="space-y-1">
+                          <div className="document-edit-formatting-toggle flex min-h-11 items-center gap-3">
                             <label
-                              htmlFor={`document-template-field-${field.key}`}
+                              htmlFor="document-typography-enabled"
                               className="text-sm font-medium"
                             >
-                              {field.label}
-                              {field.required ? " *" : ""}
+                              تخصيص التنسيق
                             </label>
-                            {field.type === "multiline" ? (
-                              <Textarea
-                                id={`document-template-field-${field.key}`}
-                                required={field.required}
-                                rows={3}
-                                value={documentFieldValues[field.key] ?? ""}
-                                onChange={event => {
-                                  setDocumentFieldValues(current => ({
-                                    ...current,
-                                    [field.key]: event.target.value,
-                                  }));
-                                  setTemplateValuesApplied(false);
-                                }}
-                                disabled={!canEditDocument}
-                              />
-                            ) : field.type === "select" ? (
-                              <select
-                                id={`document-template-field-${field.key}`}
-                                required={field.required}
-                                value={
-                                  normalizeTemplateFieldValues(
-                                    [field],
-                                    documentFieldValues
-                                  )[field.key] ?? ""
-                                }
-                                onChange={event => {
-                                  setDocumentFieldValues(current => ({
-                                    ...current,
-                                    [field.key]: event.target.value,
-                                  }));
-                                  setTemplateValuesApplied(false);
-                                }}
-                                disabled={!canEditDocument}
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                            <Switch
+                              id="document-typography-enabled"
+                              dir="ltr"
+                              className="min-h-0 shrink-0"
+                              aria-describedby="document-typography-hint"
+                              aria-controls="document-typography-fields"
+                              checked={documentTypography !== null}
+                              disabled={!canEditDocument}
+                              onCheckedChange={checked =>
+                                setDocumentTypography(
+                                  checked ? effectiveTypography : null
+                                )
+                              }
+                            />
+                          </div>
+                        </div>
+                        {documentTypography ? (
+                          <div
+                            id="document-typography-fields"
+                            className="document-edit-field-grid mt-3 grid grid-cols-1 gap-3 md:grid-cols-2"
+                          >
+                            <div className="space-y-1 md:col-span-2">
+                              <label
+                                htmlFor="document-typography-section"
+                                className="text-sm font-medium"
                               >
-                                <option value="">اختر...</option>
-                                {(field.options ?? []).map(option => (
-                                  <option
-                                    key={option.value}
-                                    value={option.label}
-                                  >
-                                    {option.label}
+                                القسم
+                              </label>
+                              <select
+                                id="document-typography-section"
+                                value={typographySection}
+                                onChange={event =>
+                                  setTypographySection(
+                                    event.target
+                                      .value as typeof typographySection
+                                  )
+                                }
+                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                disabled={!canEditDocument}
+                              >
+                                <option value="document">نص الوثيقة</option>
+                                <option value="recipient">
+                                  الجهة المستلمة
+                                </option>
+                                <option value="signature">التوقيع</option>
+                                <option value="header">رأس الصفحة</option>
+                              </select>
+                            </div>
+                            {typographySection === "document" ? (
+                              <div className="space-y-1 md:col-span-2">
+                                <label
+                                  className="text-sm font-medium"
+                                  htmlFor="document-line-spacing"
+                                >
+                                  تباعد الأسطر لهذه الوثيقة
+                                </label>
+                                <select
+                                  id="document-line-spacing"
+                                  value={
+                                    documentRenderSettings.documentLineSpacing
+                                  }
+                                  onChange={event =>
+                                    updateTypography(
+                                      "documentLineSpacing",
+                                      Number(event.target.value)
+                                    )
+                                  }
+                                  className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                  disabled={!canEditDocument}
+                                >
+                                  {DOCUMENT_LINE_SPACING_OPTIONS.map(
+                                    spacing => (
+                                      <option key={spacing} value={spacing}>
+                                        {spacing === 1
+                                          ? "مفرد (1.0)"
+                                          : spacing === 1.15
+                                            ? "افتراضي (1.15)"
+                                            : spacing === 1.5
+                                              ? "1.5 سطر"
+                                              : spacing === 2
+                                                ? "مزدوج (2.0)"
+                                                : String(spacing) + " سطر"}
+                                      </option>
+                                    )
+                                  )}
+                                </select>
+                                <p className="text-xs text-muted-foreground">
+                                  يطبق على هذه الوثيقة فقط، ولا يغيّر التباعد
+                                  الافتراضي في إعدادات المنصة.
+                                </p>
+                              </div>
+                            ) : null}
+                            <div className="space-y-1">
+                              <label
+                                htmlFor="document-typography-family"
+                                className="text-sm font-medium"
+                              >
+                                نوع الخط — {typographySectionConfig.label}
+                              </label>
+                              <select
+                                id="document-typography-family"
+                                value={
+                                  documentTypography[
+                                    typographySectionConfig.family as keyof DocumentTypographySettings
+                                  ] as string
+                                }
+                                onChange={event =>
+                                  updateTypography(
+                                    typographySectionConfig.family as keyof DocumentTypographySettings,
+                                    event.target.value
+                                  )
+                                }
+                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                disabled={!canEditDocument}
+                              >
+                                {[
+                                  "Amiri",
+                                  "Aref Ruqaa",
+                                  "IBM Plex Sans Arabic",
+                                  "Cairo",
+                                  "Arial",
+                                  "Tahoma",
+                                  "Traditional Arabic",
+                                  "Times New Roman",
+                                ].map(font => (
+                                  <option key={font} value={font}>
+                                    {font === "Aref Ruqaa"
+                                      ? "Aref Ruqaa — خط الرقعة"
+                                      : font === "Amiri"
+                                        ? "Amiri — خط النسخ"
+                                        : font}
                                   </option>
                                 ))}
                               </select>
-                            ) : (
+                              <p className="text-xs text-muted-foreground">
+                                الخطوط العربية مضمّنة؛ الخطوط الأخرى حسب جهازك.
+                              </p>
+                            </div>
+                            <div className="space-y-1">
+                              <label
+                                htmlFor="document-typography-size"
+                                className="text-sm font-medium"
+                              >
+                                حجم الخط (نقطة)
+                              </label>
                               <Input
-                                id={`document-template-field-${field.key}`}
-                                required={field.required}
-                                type="text"
-                                inputMode="text"
-                                value={documentFieldValues[field.key] ?? ""}
-                                onChange={event => {
-                                  setDocumentFieldValues(current => ({
-                                    ...current,
-                                    [field.key]: event.target.value,
-                                  }));
-                                  setTemplateValuesApplied(false);
-                                }}
+                                id="document-typography-size"
+                                type="number"
+                                min={8}
+                                max={36}
+                                value={
+                                  documentTypography[
+                                    typographySectionConfig.size as keyof DocumentTypographySettings
+                                  ] as number
+                                }
+                                onChange={event =>
+                                  updateTypography(
+                                    typographySectionConfig.size as keyof DocumentTypographySettings,
+                                    Number(event.target.value)
+                                  )
+                                }
                                 disabled={!canEditDocument}
                               />
-                            )}
+                            </div>
+                            <div className="space-y-1">
+                              <label
+                                htmlFor="document-typography-weight"
+                                className="text-sm font-medium"
+                              >
+                                سماكة الخط
+                              </label>
+                              <select
+                                id="document-typography-weight"
+                                value={
+                                  documentTypography[
+                                    typographySectionConfig.weight as keyof DocumentTypographySettings
+                                  ] as number
+                                }
+                                onChange={event =>
+                                  updateTypography(
+                                    typographySectionConfig.weight as keyof DocumentTypographySettings,
+                                    Number(event.target.value)
+                                  )
+                                }
+                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                disabled={!canEditDocument}
+                              >
+                                <option value={400}>عادي</option>
+                                <option value={500}>متوسط</option>
+                                <option value={600}>شبه عريض</option>
+                                <option value={700}>عريض</option>
+                                <option value={800}>عريض جدًا</option>
+                              </select>
+                            </div>
+                            <div className="space-y-1">
+                              <DocumentColorControl
+                                id="document-typography-color"
+                                value={
+                                  documentTypography[
+                                    typographySectionConfig.color as keyof DocumentTypographySettings
+                                  ] as string
+                                }
+                                onChange={value =>
+                                  updateTypography(
+                                    typographySectionConfig.color as keyof DocumentTypographySettings,
+                                    value
+                                  )
+                                }
+                                disabled={!canEditDocument}
+                              />
+                            </div>
                           </div>
-                        ))}
-                      </div>
-                    </section>
-                  ) : null}
+                        ) : null}
+                      </section>
+
+                      <section
+                        className="document-edit-section document-edit-recipient space-y-3 rounded-lg border bg-muted/20 p-3"
+                        aria-labelledby="document-recipient-heading"
+                      >
+                        <div className="document-edit-section-heading space-y-1">
+                          <h3
+                            id="document-recipient-heading"
+                            className="font-semibold"
+                          >
+                            ٣ · الجهة المستلمة والتوقيع
+                          </h3>
+                          <p
+                            id="document-recipient-hint"
+                            className="document-edit-helper text-xs text-muted-foreground"
+                          >
+                            اكتب الجهة أو اختر جهة اتصال محفوظة. ويمكنك أيضاً
+                            تخصيص توقيع هذه الوثيقة بالأسفل؛ وترك الحقول فارغة
+                            يعني استخدام توقيع المنصة الافتراضي.
+                          </p>
+                        </div>
+                        <div className="document-edit-recipient-fields grid grid-cols-1 gap-3">
+                          <div className="space-y-1">
+                            <label
+                              htmlFor="document-recipient-line"
+                              className="text-sm font-medium"
+                            >
+                              الجهة المستلمة / التوجيه
+                            </label>
+                            <Input
+                              id="document-recipient-line"
+                              aria-describedby="document-recipient-hint"
+                              value={documentRecipientLine}
+                              onChange={event =>
+                                setDocumentFieldValues(current => ({
+                                  ...current,
+                                  [DOCUMENT_RECIPIENT_LINE_KEY]:
+                                    event.target.value,
+                                }))
+                              }
+                              placeholder={
+                                DEFAULT_DOCUMENT_RECIPIENT_PLACEHOLDER
+                              }
+                              disabled={!canEditDocument}
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label
+                              htmlFor="document-recipient-contact"
+                              className="text-sm font-medium"
+                            >
+                              اختيار من جهات الاتصال
+                            </label>
+                            <select
+                              id="document-recipient-contact"
+                              aria-label="اختيار جهة مستلمة من جهات الاتصال"
+                              aria-describedby="document-recipient-contact-hint"
+                              className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm text-foreground disabled:opacity-60"
+                              value=""
+                              disabled={
+                                !canEditDocument ||
+                                contactsQuery.isLoading ||
+                                !(contactsQuery.data?.length ?? 0)
+                              }
+                              onChange={event => {
+                                const contact = contactsQuery.data?.find(
+                                  item => item.id === event.target.value
+                                );
+                                if (!contact) return;
+                                const prefix =
+                                  /^(إلى|الى)\s*/.exec(
+                                    documentRecipientLine
+                                  )?.[0] ??
+                                  (documentRecipientLine.trim() ? "" : "إلى ");
+                                const recipient =
+                                  contact.organization?.trim() || contact.name;
+                                setDocumentFieldValues(current => ({
+                                  ...current,
+                                  [DOCUMENT_RECIPIENT_LINE_KEY]: `${prefix}${recipient}`,
+                                }));
+                              }}
+                            >
+                              <option value="">
+                                {contactsQuery.isLoading
+                                  ? "جارٍ تحميل جهات الاتصال..."
+                                  : contactsQuery.isError
+                                    ? "تعذر تحميل جهات الاتصال"
+                                    : contactsQuery.data?.length
+                                      ? "اختر جهة من جهات الاتصال"
+                                      : "لا توجد جهات اتصال محفوظة"}
+                              </option>
+                              {(contactsQuery.data ?? []).map(contact => (
+                                <option key={contact.id} value={contact.id}>
+                                  {contact.name}
+                                  {contact.organization
+                                    ? ` — ${contact.organization}`
+                                    : ""}
+                                </option>
+                              ))}
+                            </select>
+                            <p
+                              id="document-recipient-contact-hint"
+                              className="document-edit-helper text-xs text-muted-foreground"
+                            >
+                              {contactsQuery.isError
+                                ? "يمكنك كتابة الجهة يدوياً الآن."
+                                : "اختيار جهة يملأ حقل التوجيه؛ ويمكنك تعديله."}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="document-edit-signer-fields grid grid-cols-1 gap-3 border-t pt-3 sm:grid-cols-2">
+                          <div className="space-y-1">
+                            <label
+                              htmlFor="document-signer-rank"
+                              className="text-sm font-medium"
+                            >
+                              رتبة الموقّع
+                            </label>
+                            <Input
+                              id="document-signer-rank"
+                              aria-describedby="document-signer-hint"
+                              value={
+                                documentFieldValues[DOCUMENT_SIGNER_RANK_KEY] ??
+                                ""
+                              }
+                              onChange={event =>
+                                setDocumentFieldValues(current => ({
+                                  ...current,
+                                  [DOCUMENT_SIGNER_RANK_KEY]:
+                                    event.target.value,
+                                }))
+                              }
+                              placeholder="مثال: عميد"
+                              disabled={!canEditDocument}
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label
+                              htmlFor="document-signer-name"
+                              className="text-sm font-medium"
+                            >
+                              اسم الموقّع
+                            </label>
+                            <Input
+                              id="document-signer-name"
+                              aria-describedby="document-signer-hint"
+                              value={
+                                documentFieldValues[DOCUMENT_SIGNER_NAME_KEY] ??
+                                ""
+                              }
+                              onChange={event =>
+                                setDocumentFieldValues(current => ({
+                                  ...current,
+                                  [DOCUMENT_SIGNER_NAME_KEY]:
+                                    event.target.value,
+                                }))
+                              }
+                              placeholder="مثال: سارة أحمد"
+                              disabled={!canEditDocument}
+                            />
+                          </div>
+                          <div className="space-y-1 sm:col-span-2">
+                            <label
+                              htmlFor="document-signer-role"
+                              className="text-sm font-medium"
+                            >
+                              صفة الموقّع / الجهة
+                            </label>
+                            <Input
+                              id="document-signer-role"
+                              aria-describedby="document-signer-hint"
+                              value={
+                                documentFieldValues[DOCUMENT_SIGNER_ROLE_KEY] ??
+                                ""
+                              }
+                              onChange={event =>
+                                setDocumentFieldValues(current => ({
+                                  ...current,
+                                  [DOCUMENT_SIGNER_ROLE_KEY]:
+                                    event.target.value,
+                                }))
+                              }
+                              placeholder="مثال: رئيس قسم شرطة الشهباء"
+                              disabled={!canEditDocument}
+                            />
+                            <p
+                              id="document-signer-hint"
+                              className="document-edit-helper text-xs text-muted-foreground"
+                            >
+                              تُحفظ هذه القيم مع هذه الوثيقة فقط وتظهر في
+                              المعاينة والطباعة؛ وتركها فارغة يُبقي توقيع المنصة
+                              الافتراضي.
+                            </p>
+                          </div>
+                        </div>
+                      </section>
+
+                      {documentTemplateFields.length > 0 && !previewMode ? (
+                        <section
+                          className="document-edit-section document-edit-template-fields space-y-3 rounded-lg border bg-muted/20 p-3 document-studio-no-print"
+                          aria-labelledby="document-template-fields-heading"
+                        >
+                          <div className="document-edit-section-heading flex flex-wrap items-center justify-between gap-2">
+                            <h3
+                              id="document-template-fields-heading"
+                              className="font-semibold"
+                            >
+                              ٤ · بيانات النموذج
+                            </h3>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={!canEditDocument}
+                              onClick={() => {
+                                setDocumentContent(current =>
+                                  applyDocumentTemplateVariables(
+                                    applyFieldValues(
+                                      current,
+                                      documentFieldValues
+                                    ),
+                                    getDocumentSystemVariables()
+                                  )
+                                );
+                                setTemplateValuesApplied(true);
+                              }}
+                            >
+                              تطبيق البيانات في النص
+                            </Button>
+                          </div>
+                          <p className="document-edit-helper text-xs text-muted-foreground">
+                            التطبيق يستبدل المفاتيح الموجودة فقط؛ لتغيير قيمة
+                            مستبدلة، أعد إدراج مفتاحها ثم طبّق البيانات.
+                          </p>
+                          <div className="document-edit-field-grid grid grid-cols-1 gap-3 md:grid-cols-2">
+                            {documentTemplateFields.map(field => (
+                              <div key={field.key} className="space-y-1">
+                                <label
+                                  htmlFor={`document-template-field-${field.key}`}
+                                  className="text-sm font-medium"
+                                >
+                                  {field.label}
+                                  {field.required ? " *" : ""}
+                                </label>
+                                {missingTemplateFieldKeys.has(field.key) ? (
+                                  <p
+                                    id={`document-template-field-${field.key}-error`}
+                                    role="alert"
+                                    className="text-xs font-medium text-destructive"
+                                  >
+                                    هذا الحقل مطلوب لإكمال النموذج
+                                  </p>
+                                ) : null}
+                                {field.type === "multiline" ? (
+                                  <Textarea
+                                    id={`document-template-field-${field.key}`}
+                                    required={field.required}
+                                    rows={3}
+                                    value={documentFieldValues[field.key] ?? ""}
+                                    onChange={event => {
+                                      setDocumentFieldValues(current => ({
+                                        ...current,
+                                        [field.key]: event.target.value,
+                                      }));
+                                      setTemplateValuesApplied(false);
+                                    }}
+                                    disabled={!canEditDocument}
+                                  />
+                                ) : field.type === "select" ? (
+                                  <select
+                                    id={`document-template-field-${field.key}`}
+                                    required={field.required}
+                                    value={
+                                      normalizeTemplateFieldValues(
+                                        [field],
+                                        documentFieldValues
+                                      )[field.key] ?? ""
+                                    }
+                                    onChange={event => {
+                                      setDocumentFieldValues(current => ({
+                                        ...current,
+                                        [field.key]: event.target.value,
+                                      }));
+                                      setTemplateValuesApplied(false);
+                                    }}
+                                    disabled={!canEditDocument}
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                  >
+                                    <option value="">اختر...</option>
+                                    {(field.options ?? []).map(option => (
+                                      <option
+                                        key={option.value}
+                                        value={option.label}
+                                      >
+                                        {option.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                ) : (
+                                  <Input
+                                    id={`document-template-field-${field.key}`}
+                                    required={field.required}
+                                    type="text"
+                                    inputMode="text"
+                                    value={documentFieldValues[field.key] ?? ""}
+                                    onChange={event => {
+                                      setDocumentFieldValues(current => ({
+                                        ...current,
+                                        [field.key]: event.target.value,
+                                      }));
+                                      setTemplateValuesApplied(false);
+                                    }}
+                                    disabled={!canEditDocument}
+                                  />
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </section>
+                      ) : null}
+                    </div>
+                  </div>
                 </div>
 
                 {selectedDocument?.file ? (
@@ -3382,17 +3637,21 @@ export default function DocumentStudioPage() {
           dir="rtl"
         >
           <DialogHeader>
-            <DialogTitle className="text-right">إنشاء وثيقة</DialogTitle>
+            <DialogTitle className="text-right">كيف تريد البدء؟</DialogTitle>
             <DialogDescription className="text-right">
-              اختر نموذجاً جاهزاً لتعبئة حقوله، أو ابدأ وثيقة فارغة، أو ارفع
-              ملفاً للطباعة.
+              اختر طريقة واحدة — يمكنك دائمًا التراجع والبدء بطريقة أخرى قبل
+              الحفظ.
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-3">
+          <div
+            className="grid gap-2.5"
+            role="group"
+            aria-label="طرق إنشاء الوثيقة"
+          >
             <Button
               type="button"
               variant="outline"
-              className="h-auto w-full justify-start gap-3 p-4 text-right"
+              className="h-auto min-h-16 w-full justify-start gap-3 rounded-2xl p-3.5 text-right active:bg-primary/10"
               onClick={() => {
                 setCreationDialogOpen(false);
                 setActiveTab("templates");
@@ -3400,51 +3659,70 @@ export default function DocumentStudioPage() {
                 setPreviewMode(false);
               }}
             >
-              <LayoutTemplate className="size-5 shrink-0" />
-              <span className="flex-1 text-right">
+              <span
+                className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
+                aria-hidden="true"
+              >
+                <LayoutTemplate className="size-5" />
+              </span>
+              <span className="min-w-0 flex-1 text-right">
                 <span className="block font-semibold">تعبئة نموذج جاهز</span>
-                <span className="mt-1 block text-xs text-muted-foreground">
-                  اختر نموذجاً نشطاً ثم أدخل بيانات حقوله المطلوبة
+                <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
+                  الأسرع للوثائق المتكررة: اختر نموذجًا نشطًا واملأ حقوله
+                  المطلوبة فقط.
                 </span>
               </span>
             </Button>
             <Button
               type="button"
               variant="outline"
-              className="h-auto w-full justify-start gap-3 p-4 text-right"
+              className="h-auto min-h-16 w-full justify-start gap-3 rounded-2xl p-3.5 text-right active:bg-primary/10"
               onClick={() => {
                 setCreationDialogOpen(false);
                 startNewDocument();
               }}
             >
-              <PenLine className="size-5 shrink-0" />
-              <span className="flex-1 text-right">
+              <span
+                className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
+                aria-hidden="true"
+              >
+                <PenLine className="size-5" />
+              </span>
+              <span className="min-w-0 flex-1 text-right">
                 <span className="block font-semibold">وثيقة فارغة</span>
-                <span className="mt-1 block text-xs text-muted-foreground">
-                  افتح صفحة A4 واكتب النص يدوياً من البداية
+                <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
+                  صفحة A4 فارغة تكتب فيها النص بنفسك من البداية.
                 </span>
               </span>
             </Button>
             <Button
               type="button"
               variant="outline"
-              className="h-auto w-full justify-start gap-3 p-4 text-right"
+              className="h-auto min-h-16 w-full justify-start gap-3 rounded-2xl p-3.5 text-right active:bg-primary/10"
               onClick={() => {
                 setCreationDialogOpen(false);
                 setImportDialogOpen(true);
               }}
             >
-              <FileUp className="size-5 shrink-0" />
-              <span className="flex-1 text-right">
+              <span
+                className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
+                aria-hidden="true"
+              >
+                <FileUp className="size-5" />
+              </span>
+              <span className="min-w-0 flex-1 text-right">
                 <span className="block font-semibold">
                   استيراد PDF أو Word أو صورة
                 </span>
-                <span className="mt-1 block text-xs text-muted-foreground">
-                  أرفق ملفاً موجوداً وأنشئ له سجلاً في مكتبة الوثائق
+                <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
+                  أرفق ملفًا موجودًا ليظهر في مكتبة وثائقك كما هو.
                 </span>
               </span>
             </Button>
           </div>
+          <p className="text-center text-[11px] text-muted-foreground">
+            تلميح: النموذج الجاهز يحفظ عليك إعادة كتابة التنسيق في كل مرة.
+          </p>
         </DialogContent>
       </Dialog>
 
