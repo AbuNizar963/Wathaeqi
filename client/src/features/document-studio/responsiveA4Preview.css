@@ -121,7 +121,7 @@
   overflow: hidden;
   border: 0;
   border-radius: 0;
-  background: #0b101d;
+  background: var(--background);
 }
 
 .document-a4-preview--fullscreen .document-a4-preview-toolbar {

@@ -12,6 +12,11 @@ import {
 import "./responsiveA4Preview.css";
 import "./wordEditor.css";
 import DocumentRuler from "./DocumentRuler";
+import DocumentRulerInteractive, {
+  type RulerIndentKind,
+  type RulerMarginSide,
+  type RulerTabStop,
+} from "./DocumentRulerInteractive";
 import { getPagePreviewSizePx } from "./documentPageSetup";
 import { normalizeDocumentPageSetup } from "@/features/platform-settings/normalizePlatformDocumentSettings";
 
@@ -24,6 +29,18 @@ type ResponsiveA4PreviewProps = {
   /** Word-style ruler/grid aids (screen only, never printed). */
   showRuler?: boolean;
   showGrid?: boolean;
+  /** Interactive Word ruler wiring (editing surface only). */
+  rulerInteractive?: boolean;
+  onRulerMarginChange?: (side: RulerMarginSide, valueMm: number) => void;
+  rulerTabStops?: readonly RulerTabStop[];
+  onRulerTabStopsChange?: (stops: RulerTabStop[]) => void;
+  rulerIndentsMm?: {
+    firstLineMm: number;
+    hangingMm: number;
+    leftMm: number;
+    rightMm: number;
+  } | null;
+  onRulerIndentChange?: (kind: RulerIndentKind, valueMm: number) => void;
 };
 
 const MAX_ZOOM = 3;
@@ -90,6 +107,12 @@ export default function ResponsiveA4Preview({
   showControls = false,
   showRuler,
   showGrid,
+  rulerInteractive = false,
+  onRulerMarginChange,
+  rulerTabStops,
+  onRulerTabStopsChange,
+  rulerIndentsMm,
+  onRulerIndentChange,
 }: ResponsiveA4PreviewProps) {
   const previewRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -372,11 +395,25 @@ export default function ResponsiveA4Preview({
         </div>
       ) : null}
       {rulerVisible && settings ? (
-        <DocumentRuler
-          settings={settings}
-          pageWidthPx={previewSize.widthPx}
-          pageHeightPx={previewSize.heightPx}
-        />
+        rulerInteractive ? (
+          <DocumentRulerInteractive
+            settings={settings}
+            pageWidthPx={previewSize.widthPx}
+            pageHeightPx={previewSize.heightPx}
+            interactive
+            onMarginChange={onRulerMarginChange}
+            tabStops={rulerTabStops ?? []}
+            onTabStopsChange={onRulerTabStopsChange}
+            indentsMm={rulerIndentsMm ?? null}
+            onIndentChange={onRulerIndentChange}
+          />
+        ) : (
+          <DocumentRuler
+            settings={settings}
+            pageWidthPx={previewSize.widthPx}
+            pageHeightPx={previewSize.heightPx}
+          />
+        )
       ) : null}
       <div
         ref={viewportRef}

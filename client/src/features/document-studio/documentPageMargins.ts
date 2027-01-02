@@ -1,6 +1,6 @@
 import {
   DEFAULT_PAGE_MARGIN_MM,
-  MAX_PAGE_MARGIN_MM,
+  MAX_DOCUMENT_MARGIN_MM,
   type PlatformDocumentSettings,
 } from "@shared/features/platform-settings/platformDocumentSettings";
 
@@ -27,7 +27,10 @@ function normalizePageMargin(value: unknown): number {
     return millimetersToPoints(DEFAULT_PAGE_MARGIN_MM);
   }
 
-  const millimeters = Math.min(MAX_PAGE_MARGIN_MM, Math.max(0, value));
+  // Per-document margins live in the typography JSON (not Appwrite
+  // columns), so they may reach the Word "Wide" preset (50.8mm). The
+  // platform-settings columns keep their own stricter 35mm bound.
+  const millimeters = Math.min(MAX_DOCUMENT_MARGIN_MM, Math.max(0, value));
   return millimetersToPoints(millimeters);
 }
 
@@ -36,7 +39,7 @@ function normalizePageMarginMm(value: unknown): number {
     return DEFAULT_PAGE_MARGIN_MM;
   }
 
-  return Math.min(MAX_PAGE_MARGIN_MM, Math.max(0, value));
+  return Math.min(MAX_DOCUMENT_MARGIN_MM, Math.max(0, value));
 }
 
 export function getDocumentPageMarginsMm(

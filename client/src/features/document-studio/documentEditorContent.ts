@@ -4,6 +4,16 @@ export type ParagraphFormatting = {
   textAlign?: "right" | "center" | "left" | "justify";
   blockType?: "paragraph" | "heading";
   lineHeight?: "normal" | "relaxed" | "loose";
+  /** Word ruler indents in mm relative to the text area. */
+  indentFirstLineMm?: number;
+  indentHangingMm?: number;
+  indentLeftMm?: number;
+  indentRightMm?: number;
+  /** Word tab stops in mm relative to the left text edge. */
+  tabStops?: {
+    positionMm: number;
+    align: "left" | "center" | "right" | "decimal";
+  }[];
 };
 
 function isRecord(value: unknown): value is EditorContent {
@@ -17,10 +27,40 @@ function hasOnlyKeys(value: EditorContent, keys: string[]): boolean {
 function hasParagraphAttributes(value: unknown): boolean {
   if (
     !isRecord(value) ||
-    !hasOnlyKeys(value, ["textAlign", "blockType", "lineHeight"])
+    !hasOnlyKeys(value, [
+      "textAlign",
+      "blockType",
+      "lineHeight",
+      "indentFirstLineMm",
+      "indentHangingMm",
+      "indentLeftMm",
+      "indentRightMm",
+      "tabStops",
+    ])
   ) {
     return false;
   }
+  const indentOk = (candidate: unknown) =>
+    candidate === undefined ||
+    candidate === null ||
+    (typeof candidate === "number" &&
+      Number.isFinite(candidate) &&
+      candidate >= -50 &&
+      candidate <= 50);
+  const tabStopsOk =
+    value.tabStops === undefined ||
+    value.tabStops === null ||
+    (Array.isArray(value.tabStops) &&
+      value.tabStops.every(
+        stop =>
+          isRecord(stop) &&
+          hasOnlyKeys(stop, ["positionMm", "align"]) &&
+          typeof stop.positionMm === "number" &&
+          Number.isFinite(stop.positionMm) &&
+          stop.positionMm >= -50 &&
+          stop.positionMm <= 200 &&
+          ["left", "center", "right", "decimal"].includes(String(stop.align))
+      ));
   return (
     (value.textAlign === undefined ||
       value.textAlign === null ||
@@ -32,7 +72,12 @@ function hasParagraphAttributes(value: unknown): boolean {
       ["paragraph", "heading"].includes(String(value.blockType))) &&
     (value.lineHeight === undefined ||
       value.lineHeight === null ||
-      ["normal", "relaxed", "loose"].includes(String(value.lineHeight)))
+      ["normal", "relaxed", "loose"].includes(String(value.lineHeight))) &&
+    indentOk(value.indentFirstLineMm) &&
+    indentOk(value.indentHangingMm) &&
+    indentOk(value.indentLeftMm) &&
+    indentOk(value.indentRightMm) &&
+    tabStopsOk
   );
 }
 

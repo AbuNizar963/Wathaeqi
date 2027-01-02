@@ -46,8 +46,25 @@ describe("document page margins", () => {
     });
     expect(margins.top).toBe(millimetersToPoints(5));
     expect(margins.right).toBe(0);
-    expect(margins.bottom).toBe(millimetersToPoints(35));
+    // Per-document margins allow up to 60mm so the Word "Wide" preset
+    // (2 inch = 50.8mm) survives the round trip.
+    expect(margins.bottom).toBe(millimetersToPoints(60));
     expect(margins.left).toBe(millimetersToPoints(8));
+  });
+
+  it("keeps the Word Wide preset side margins (50.8mm)", () => {
+    const margins = getDocumentPageMarginsMm({
+      pageMarginTopMm: 25.4,
+      pageMarginRightMm: 50.8,
+      pageMarginBottomMm: 25.4,
+      pageMarginLeftMm: 50.8,
+    });
+    expect(margins).toEqual({
+      top: 25.4,
+      right: 50.8,
+      bottom: 25.4,
+      left: 50.8,
+    });
   });
 
   it("serializes preview padding in points", () => {

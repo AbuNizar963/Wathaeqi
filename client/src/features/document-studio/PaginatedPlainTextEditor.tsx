@@ -3,6 +3,8 @@ import { Placeholder } from "@tiptap/extension-placeholder";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import { useEffect, useRef } from "react";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { DEFAULT_PLATFORM_DOCUMENT_SETTINGS } from "@shared/features/platform-settings/platformDocumentSettings";
 import { DocumentPagePagination } from "./documentEditorPagination";
 import { documentLineBoxStyle } from "./documentTypography";
@@ -43,6 +45,14 @@ function paragraphFormattingAt(
   textAlign?: "right" | "center" | "left" | "justify";
   blockType?: "paragraph" | "heading";
   lineHeight?: "normal" | "relaxed" | "loose";
+  indentFirstLineMm?: number;
+  indentHangingMm?: number;
+  indentLeftMm?: number;
+  indentRightMm?: number;
+  tabStops?: {
+    positionMm: number;
+    align: "left" | "center" | "right" | "decimal";
+  }[];
 } | null {
   const paragraphs = doc.content ?? [];
   let consumed = 0;
@@ -66,11 +76,49 @@ function paragraphFormattingAt(
         result.blockType = attrs.blockType;
       if (typeof attrs.lineHeight === "string")
         result.lineHeight = attrs.lineHeight;
+      for (const key of [
+        "indentFirstLineMm",
+        "indentHangingMm",
+        "indentLeftMm",
+        "indentRightMm",
+      ] as const) {
+        const value = attrs[key];
+        if (typeof value === "number" && Number.isFinite(value))
+          result[key] = value;
+      }
+      if (Array.isArray(attrs.tabStops)) {
+        const stops: { positionMm: number; align: string }[] = [];
+        for (const stop of attrs.tabStops) {
+          if (
+            !!stop &&
+            typeof stop === "object" &&
+            typeof (stop as { positionMm?: unknown }).positionMm === "number" &&
+            ["left", "center", "right", "decimal"].includes(
+              String((stop as { align?: unknown }).align)
+            )
+          ) {
+            stops.push(stop as { positionMm: number; align: string });
+          }
+        }
+        if (stops.length)
+          result.tabStops = stops.map(stop => ({
+            positionMm: stop.positionMm,
+            align: stop.align as "left" | "center" | "right" | "decimal",
+          }));
+      }
       return Object.keys(result).length
         ? (result as {
             textAlign?: "right" | "center" | "left" | "justify";
             blockType?: "paragraph" | "heading";
             lineHeight?: "normal" | "relaxed" | "loose";
+            indentFirstLineMm?: number;
+            indentHangingMm?: number;
+            indentLeftMm?: number;
+            indentRightMm?: number;
+            tabStops?: {
+              positionMm: number;
+              align: "left" | "center" | "right" | "decimal";
+            }[];
           })
         : null;
     }
@@ -156,8 +204,126 @@ const ParagraphLayoutAttributes = Extension.create({
                 ? { "data-block-type": attributes.blockType }
                 : {},
           },
+          indentFirstLineMm: {
+            default: null,
+            parseHTML: (element: HTMLElement) => {
+              const value = element.getAttribute("data-indent-first-line-mm");
+              const parsed = value === null ? NaN : Number(value);
+              return Number.isFinite(parsed) ? parsed : null;
+            },
+            renderHTML: attributes =>
+              typeof attributes.indentFirstLineMm === "number"
+                ? {
+                    "data-indent-first-line-mm": String(
+                      attributes.indentFirstLineMm
+                    ),
+                  }
+                : {},
+          },
+          indentHangingMm: {
+            default: null,
+            parseHTML: (element: HTMLElement) => {
+              const value = element.getAttribute("data-indent-hanging-mm");
+              const parsed = value === null ? NaN : Number(value);
+              return Number.isFinite(parsed) ? parsed : null;
+            },
+            renderHTML: attributes =>
+              typeof attributes.indentHangingMm === "number"
+                ? {
+                    "data-indent-hanging-mm": String(
+                      attributes.indentHangingMm
+                    ),
+                  }
+                : {},
+          },
+          indentLeftMm: {
+            default: null,
+            parseHTML: (element: HTMLElement) => {
+              const value = element.getAttribute("data-indent-left-mm");
+              const parsed = value === null ? NaN : Number(value);
+              return Number.isFinite(parsed) ? parsed : null;
+            },
+            renderHTML: attributes =>
+              typeof attributes.indentLeftMm === "number"
+                ? {
+                    "data-indent-left-mm": String(attributes.indentLeftMm),
+                  }
+                : {},
+          },
+          indentRightMm: {
+            default: null,
+            parseHTML: (element: HTMLElement) => {
+              const value = element.getAttribute("data-indent-right-mm");
+              const parsed = value === null ? NaN : Number(value);
+              return Number.isFinite(parsed) ? parsed : null;
+            },
+            renderHTML: attributes =>
+              typeof attributes.indentRightMm === "number"
+                ? {
+                    "data-indent-right-mm": String(attributes.indentRightMm),
+                  }
+                : {},
+          },
+          tabStops: {
+            default: null,
+            parseHTML: (element: HTMLElement) => {
+              const value = element.getAttribute("data-tab-stops");
+              if (!value) return null;
+              try {
+                const parsed = JSON.parse(value) as unknown;
+                return Array.isArray(parsed) ? parsed : null;
+              } catch {
+                return null;
+              }
+            },
+            renderHTML: attributes =>
+              Array.isArray(attributes.tabStops) && attributes.tabStops.length
+                ? {
+                    "data-tab-stops": JSON.stringify(attributes.tabStops),
+                  }
+                : {},
+          },
         },
       },
+    ];
+  },
+
+  addProseMirrorPlugins() {
+    const indentKey = new PluginKey("documentParagraphIndents");
+    return [
+      new Plugin({
+        key: indentKey,
+        props: {
+          decorations(state) {
+            const decorations: Decoration[] = [];
+            state.doc.descendants((node, pos) => {
+              if (node.type.name !== "paragraph") return;
+              const attrs = (node.attrs ?? {}) as Record<string, unknown>;
+              const styleParts: string[] = [];
+              const mm = (value: unknown) =>
+                typeof value === "number" && Number.isFinite(value)
+                  ? `${value}mm`
+                  : null;
+              const left = mm(attrs.indentLeftMm);
+              if (left) styleParts.push(`--indent-left:${left}`);
+              const right = mm(attrs.indentRightMm);
+              if (right) styleParts.push(`--indent-right:${right}`);
+              const first = mm(attrs.indentFirstLineMm);
+              if (first) styleParts.push(`--indent-first-line:${first}`);
+              const hanging = mm(attrs.indentHangingMm);
+              if (hanging) styleParts.push(`--indent-hanging:${hanging}`);
+              if (styleParts.length) {
+                decorations.push(
+                  Decoration.node(pos, pos + node.nodeSize, {
+                    style: styleParts.join(";"),
+                  })
+                );
+              }
+            });
+            return DecorationSet.create(state.doc, decorations);
+          },
+        },
+      }),
     ];
   },
 });
@@ -326,7 +492,7 @@ export default function PaginatedPlainTextEditor({
 
   return (
     <div
-      className={`document-plain-editor rounded-xl border border-slate-200 bg-transparent ${containerClassName}`}
+      className={`document-plain-editor rounded-xl border border-border bg-transparent ${containerClassName}`}
       data-document-editor-engine="paginated-prosemirror"
       dir="rtl"
     >

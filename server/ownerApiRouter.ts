@@ -493,6 +493,8 @@ const ownerPlatformDocumentSettingsRouter = router({
             pageNumberStart: z.number().int().min(0).max(999),
             headerDistanceMm: z.number().min(0).max(35),
             footerDistanceMm: z.number().min(0).max(35),
+            // Word binding gutter; optional for settings saved before it.
+            gutterMm: z.number().min(0).max(25).default(0),
             showRuler: z.boolean(),
             showGrid: z.boolean(),
           })
@@ -511,8 +513,10 @@ const ownerPlatformDocumentSettingsRouter = router({
             showPageNumbers: true,
             pageNumberFormat: "arabic" as const,
             pageNumberStart: 1,
-            headerDistanceMm: 12.5,
-            footerDistanceMm: 12.5,
+            // Word default header/footer distance: 0.5 inch = 12.7mm.
+            headerDistanceMm: 12.7,
+            footerDistanceMm: 12.7,
+            gutterMm: 0,
             showRuler: true,
             showGrid: false,
           },

@@ -31,6 +31,7 @@ import {
   DOCUMENT_PAGE_ORIENTATIONS,
   DOCUMENT_PAGE_NUMBER_FORMATS,
   MAX_HEADER_FOOTER_DISTANCE_MM,
+  MAX_GUTTER_MM,
   MAX_PAGE_NUMBER_START,
   type PlatformDocumentSettings,
   type DocumentPageSetupSettings,
@@ -469,6 +470,10 @@ function readDocumentPageSetup(value: unknown): DocumentPageSetupSettings {
     footerDistanceMm: boundedDistance(
       source.footerDistanceMm,
       defaults.footerDistanceMm
+    ),
+    gutterMm: Math.min(
+      boundedDistance(source.gutterMm, defaults.gutterMm),
+      MAX_GUTTER_MM
     ),
     showRuler:
       typeof source.showRuler === "boolean"

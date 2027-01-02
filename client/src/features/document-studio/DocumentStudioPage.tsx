@@ -86,7 +86,7 @@ import {
   type ParagraphFormatting,
 } from "./documentEditorContent";
 import WordToolbar from "./WordToolbar";
-import PageSetupPanel from "./PageSetupPanel";
+import PageSetupPanel, { type PageSetupPanelFrame } from "./PageSetupPanel";
 import { normalizeDocumentPageSetup } from "../platform-settings/normalizePlatformDocumentSettings";
 import {
   isDocumentFormDirty,
@@ -580,7 +580,8 @@ export default function DocumentStudioPage() {
   const handlePageSetupChange = useCallback(
     (
       pageSetup: DocumentTypographySettings["pageSetup"],
-      marginsMm: { top: number; right: number; bottom: number; left: number }
+      marginsMm: { top: number; right: number; bottom: number; left: number },
+      frame?: PageSetupPanelFrame
     ) => {
       setDocumentTypography(current => ({
         ...(current ?? ({} as DocumentTypographySettings)),
@@ -589,6 +590,19 @@ export default function DocumentStudioPage() {
         pageMarginRightMm: marginsMm.right,
         pageMarginBottomMm: marginsMm.bottom,
         pageMarginLeftMm: marginsMm.left,
+        // Per-document page-border overrides; absent fields keep platform values.
+        ...(frame
+          ? {
+              frameStyle: frame.frameStyle,
+              framePosition: frame.framePosition,
+              frameOffsetTopMm: frame.offsetsMm.top,
+              frameOffsetRightMm: frame.offsetsMm.right,
+              frameOffsetBottomMm: frame.offsetsMm.bottom,
+              frameOffsetLeftMm: frame.offsetsMm.left,
+              frameColor: frame.frameColor,
+              frameWidthPt: frame.frameWidthPt,
+            }
+          : {}),
       }));
       setPageSetupOpen(false);
     },
@@ -599,6 +613,54 @@ export default function DocumentStudioPage() {
       documentEditorCommandRef.current?.(mark);
     },
     []
+  );
+
+  // Interactive Word ruler: dragging a margin edge updates the document
+  // typography margins (same persistence path as the page-setup panel),
+  // while indent/tab markers format the active paragraph only.
+  const handleRulerMarginChange = useCallback(
+    (side: "top" | "right" | "bottom" | "left", valueMm: number) => {
+      setDocumentTypography(current => ({
+        ...(current ?? ({} as DocumentTypographySettings)),
+        [side === "top"
+          ? "pageMarginTopMm"
+          : side === "right"
+            ? "pageMarginRightMm"
+            : side === "bottom"
+              ? "pageMarginBottomMm"
+              : "pageMarginLeftMm"]: valueMm,
+      }));
+    },
+    []
+  );
+
+  const handleRulerIndentChange = useCallback(
+    (kind: "firstLine" | "hanging" | "left" | "right", valueMm: number) => {
+      // Pass exactly one key: formatPlainTextParagraph deletes undefined
+      // values, so sending the other indents as undefined would erase them.
+      const patch: ParagraphFormatting =
+        kind === "firstLine"
+          ? { indentFirstLineMm: valueMm }
+          : kind === "hanging"
+            ? { indentHangingMm: valueMm }
+            : kind === "left"
+              ? { indentLeftMm: valueMm }
+              : { indentRightMm: valueMm };
+      handleWordParagraphFormat(patch);
+    },
+    [handleWordParagraphFormat]
+  );
+
+  const handleRulerTabStopsChange = useCallback(
+    (
+      stops: {
+        positionMm: number;
+        align: "left" | "center" | "right" | "decimal";
+      }[]
+    ) => {
+      handleWordParagraphFormat({ tabStops: stops });
+    },
+    [handleWordParagraphFormat]
   );
 
   const handlePageSetupToggle = useCallback(
@@ -1183,6 +1245,31 @@ export default function DocumentStudioPage() {
       : {}),
     ...(documentTypography?.pageMarginLeftMm !== undefined
       ? { pageMarginLeftMm: documentTypography.pageMarginLeftMm }
+      : {}),
+    // Per-document frame overrides win over the platform frame values.
+    ...(documentTypography?.frameStyle !== undefined
+      ? { frameStyle: documentTypography.frameStyle }
+      : {}),
+    ...(documentTypography?.framePosition !== undefined
+      ? { framePosition: documentTypography.framePosition }
+      : {}),
+    ...(documentTypography?.frameOffsetTopMm !== undefined
+      ? { frameOffsetTopMm: documentTypography.frameOffsetTopMm }
+      : {}),
+    ...(documentTypography?.frameOffsetRightMm !== undefined
+      ? { frameOffsetRightMm: documentTypography.frameOffsetRightMm }
+      : {}),
+    ...(documentTypography?.frameOffsetBottomMm !== undefined
+      ? { frameOffsetBottomMm: documentTypography.frameOffsetBottomMm }
+      : {}),
+    ...(documentTypography?.frameOffsetLeftMm !== undefined
+      ? { frameOffsetLeftMm: documentTypography.frameOffsetLeftMm }
+      : {}),
+    ...(documentTypography?.frameColor !== undefined
+      ? { frameColor: documentTypography.frameColor }
+      : {}),
+    ...(documentTypography?.frameWidthPt !== undefined
+      ? { frameWidthPt: documentTypography.frameWidthPt }
       : {}),
   } as any);
   const documentPageSetup = normalizeDocumentPageSetup(
@@ -2713,6 +2800,23 @@ export default function DocumentStudioPage() {
                       showControls
                       showRuler={documentPageSetup.showRuler}
                       showGrid={documentPageSetup.showGrid}
+                      rulerInteractive={
+                        canEditDocument &&
+                        !previewMode &&
+                        (!selectedTemplateId || manualTemplateEditing)
+                      }
+                      onRulerMarginChange={handleRulerMarginChange}
+                      rulerTabStops={activeParagraphFormatting?.tabStops ?? []}
+                      onRulerTabStopsChange={handleRulerTabStopsChange}
+                      rulerIndentsMm={{
+                        firstLineMm:
+                          activeParagraphFormatting?.indentFirstLineMm ?? 0,
+                        hangingMm:
+                          activeParagraphFormatting?.indentHangingMm ?? 0,
+                        leftMm: activeParagraphFormatting?.indentLeftMm ?? 0,
+                        rightMm: activeParagraphFormatting?.indentRightMm ?? 0,
+                      }}
+                      onRulerIndentChange={handleRulerIndentChange}
                     >
                       <DocumentWatermark
                         logoUrl={logoUrl}

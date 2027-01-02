@@ -15,7 +15,12 @@ import {
   MAX_RECIPIENT_FONT_SIZE_PT,
   MAX_SIGNATURE_FONT_SIZE_PT,
   MAX_HEADER_FONT_SIZE_PT,
+  MAX_DOCUMENT_MARGIN_MM,
+  MAX_GUTTER_MM,
   MAX_PAGE_MARGIN_MM,
+  MIN_FRAME_WIDTH_PT,
+  MAX_FRAME_WIDTH_PT,
+  isDocumentFrameStyle,
 } from "../../../shared/features/platform-settings/platformDocumentSettings";
 import type {
   DocumentTemplateField,
@@ -229,16 +234,44 @@ const documentTypographySchema = z
         pageNumberStart: z.number().int().min(0).max(999),
         headerDistanceMm: z.number().min(0).max(35),
         footerDistanceMm: z.number().min(0).max(35),
+        // Word binding gutter; optional for documents saved before it existed.
+        gutterMm: z.number().min(0).max(MAX_GUTTER_MM).default(0),
         showRuler: z.boolean(),
         showGrid: z.boolean(),
       })
       .optional(),
     // Optional per-document margins from the Word Page Setup panel.
     // Absent on legacy documents, which keep the platform margins.
-    pageMarginTopMm: z.number().min(0).max(MAX_PAGE_MARGIN_MM).optional(),
-    pageMarginRightMm: z.number().min(0).max(MAX_PAGE_MARGIN_MM).optional(),
-    pageMarginBottomMm: z.number().min(0).max(MAX_PAGE_MARGIN_MM).optional(),
-    pageMarginLeftMm: z.number().min(0).max(MAX_PAGE_MARGIN_MM).optional(),
+    // Per-document values live in JSON (no Appwrite column bound), so they
+    // allow up to 60mm to cover the Word "Wide" preset (50.8mm).
+    pageMarginTopMm: z.number().min(0).max(MAX_DOCUMENT_MARGIN_MM).optional(),
+    pageMarginRightMm: z.number().min(0).max(MAX_DOCUMENT_MARGIN_MM).optional(),
+    pageMarginBottomMm: z
+      .number()
+      .min(0)
+      .max(MAX_DOCUMENT_MARGIN_MM)
+      .optional(),
+    pageMarginLeftMm: z.number().min(0).max(MAX_DOCUMENT_MARGIN_MM).optional(),
+    // Optional per-document page-border overrides (frame-to-text and
+    // frame-to-page distances). Absent fields keep the platform values.
+    frameStyle: z
+      .string()
+      .refine(isDocumentFrameStyle, "قيمة نمط إطار غير صالحة")
+      .optional(),
+    framePosition: z.enum(["edge", "text"]).optional(),
+    frameOffsetTopMm: z.number().min(0).max(MAX_PAGE_MARGIN_MM).optional(),
+    frameOffsetRightMm: z.number().min(0).max(MAX_PAGE_MARGIN_MM).optional(),
+    frameOffsetBottomMm: z.number().min(0).max(MAX_PAGE_MARGIN_MM).optional(),
+    frameOffsetLeftMm: z.number().min(0).max(MAX_PAGE_MARGIN_MM).optional(),
+    frameColor: z
+      .string()
+      .regex(/^#[0-9A-Fa-f]{6}$/)
+      .optional(),
+    frameWidthPt: z
+      .number()
+      .min(MIN_FRAME_WIDTH_PT)
+      .max(MAX_FRAME_WIDTH_PT)
+      .optional(),
   })
   .nullable()
   .optional();

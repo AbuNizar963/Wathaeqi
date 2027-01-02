@@ -70,6 +70,20 @@ export type DocumentTypographySettings = {
   pageMarginRightMm?: number;
   pageMarginBottomMm?: number;
   pageMarginLeftMm?: number;
+  /**
+   * Optional per-document page-border (frame) overrides mirroring the
+   * platform frame settings, so the studio Page Setup panel can adjust the
+   * frame-to-text / frame-to-page distances per document. Absent fields
+   * keep the platform frame values.
+   */
+  frameStyle?: DocumentFrameStyle;
+  framePosition?: "edge" | "text";
+  frameOffsetTopMm?: number;
+  frameOffsetRightMm?: number;
+  frameOffsetBottomMm?: number;
+  frameOffsetLeftMm?: number;
+  frameColor?: string;
+  frameWidthPt?: number;
 };
 
 export const DOCUMENT_PAGE_SIZES = [
@@ -118,6 +132,11 @@ export type DocumentPageSetupSettings = {
   pageNumberStart: number;
   headerDistanceMm: number;
   footerDistanceMm: number;
+  /**
+   * Word binding gutter (mm): extra space added to the binding edge of
+   * every page so bound copies keep their text clear of the binding.
+   */
+  gutterMm: number;
   showRuler: boolean;
   showGrid: boolean;
 };
@@ -130,13 +149,23 @@ export const DEFAULT_DOCUMENT_PAGE_SETUP: DocumentPageSetupSettings = {
   showPageNumbers: true,
   pageNumberFormat: "arabic",
   pageNumberStart: 1,
-  headerDistanceMm: 12.5,
-  footerDistanceMm: 12.5,
+  // Word default header/footer distance: 0.5 inch = 12.7mm.
+  headerDistanceMm: 12.7,
+  footerDistanceMm: 12.7,
+  gutterMm: 0,
   showRuler: true,
   showGrid: false,
 };
 
 export const MAX_HEADER_FOOTER_DISTANCE_MM = 35;
+/**
+ * Per-document margins (stored inside the document typography JSON, not in
+ * Appwrite columns) may go up to 60mm so the Word presets fit — notably
+ * "Wide" at 2 inch = 50.8mm side margins. Platform settings keep the
+ * stricter MAX_PAGE_MARGIN_MM = 35 column bounds.
+ */
+export const MAX_DOCUMENT_MARGIN_MM = 60;
+export const MAX_GUTTER_MM = 25;
 export const MAX_PAGE_NUMBER_START = 999;
 
 export const REFERENCE_DOCUMENT_LOGO_SIZE = 120;
