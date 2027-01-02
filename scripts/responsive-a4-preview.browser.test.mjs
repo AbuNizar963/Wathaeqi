@@ -135,9 +135,9 @@ try {
       .evaluate(button => getComputedStyle(button).backgroundColor);
     assert.equal(
       saveColor,
-      // Light theme --primary (#0f766e). The button now follows the active
+      // Light theme --primary (#0d6e63). The button now follows the active
       // theme instead of the previously hardcoded dark fill (#2dd4bf).
-      "rgb(15, 118, 110)",
+      "rgb(13, 110, 99)",
       "save uses the theme primary fill"
     );
     const colorValue = await page
@@ -262,9 +262,9 @@ try {
       await dialog.evaluate(
         element => getComputedStyle(element).backgroundColor
       ),
-      // Light theme --background (#f4f7f6). Fullscreen now follows the
+      // Light theme --background (#f3f6f5). Fullscreen now follows the
       // active theme instead of the previously hardcoded dark fill.
-      "rgb(244, 247, 246)",
+      "rgb(243, 246, 245)",
       "fullscreen uses the theme background, never transparent"
     );
     await page.setViewportSize({

@@ -368,11 +368,11 @@ export default function WorkspacePage({
           <section className="relative isolate overflow-hidden rounded-[1.75rem] border border-slate-700/70 bg-[#10262d] px-5 py-6 text-white shadow-xl shadow-slate-950/10 sm:px-7 sm:py-8">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -left-16 -top-24 -z-10 h-64 w-64 rounded-full bg-[#c49a5b]/20 blur-3xl"
+              className="pointer-events-none absolute -left-16 -top-24 -z-10 h-64 w-64 rounded-full bg-[#b3863c]/20 blur-3xl"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-28 right-1/3 -z-10 h-64 w-64 rounded-full bg-[#0f766e]/25 blur-3xl"
+              className="pointer-events-none absolute -bottom-28 right-1/3 -z-10 h-64 w-64 rounded-full bg-[#0d6e63]/25 blur-3xl"
             />
             <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
               <div className="max-w-2xl">
