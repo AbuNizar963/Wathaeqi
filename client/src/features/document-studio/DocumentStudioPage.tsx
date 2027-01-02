@@ -289,6 +289,43 @@ export default function DocumentStudioPage() {
   const documentPageRef = useRef<HTMLDivElement>(null);
   const handledPrintIntentRef = useRef<string | null>(null);
   const hydratedDocumentSnapshotRef = useRef<string | null>(null);
+  /**
+   * One idempotency key per unsaved draft. Retrying a create (for example
+   * after a lost response) reuses the same key so the server returns the
+   * document it already created instead of a duplicate. Cleared when a
+   * draft is opened or successfully saved.
+   */
+  const draftCreationKeyRef = useRef<string | null>(null);
+  const unsavedDocumentChangesRef = useRef(false);
+  useEffect(() => {
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!unsavedDocumentChangesRef.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    return () => window.removeEventListener("beforeunload", warnBeforeUnload);
+  }, []);
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator === "undefined" ? true : navigator.onLine
+  );
+  useEffect(() => {
+    const goOnline = () => setIsOnline(true);
+    const goOffline = () => {
+      setIsOnline(false);
+      if (unsavedDocumentChangesRef.current) {
+        toast.warning(
+          "انقطع الاتصال بالخادم. تعديلاتك الحالية محفوظة في هذه الصفحة فقط؛ أعد المحاولة بعد عودة الاتصال."
+        );
+      }
+    };
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
+    return () => {
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
+    };
+  }, []);
   const [search, setSearch] = useState("");
   const [documentStatusFilter, setDocumentStatusFilter] = useState<
     "all" | "draft" | "issued" | "archived"
@@ -564,6 +601,8 @@ export default function DocumentStudioPage() {
     const snapshotKey = `${selectedDocument.id}:${selectedDocument.updatedAt}`;
     if (hydratedDocumentSnapshotRef.current === snapshotKey) return;
     hydratedDocumentSnapshotRef.current = snapshotKey;
+    draftCreationKeyRef.current = null;
+    unsavedDocumentChangesRef.current = false;
 
     setDocumentTitle(selectedDocument.title);
     setDocumentCategory(selectedDocument.category);
@@ -581,7 +620,10 @@ export default function DocumentStudioPage() {
   }, [selectedDocument]);
 
   const handleDocumentContentChange = useCallback(
-    (content: Record<string, unknown>) => setDocumentContent(content),
+    (content: Record<string, unknown>) => {
+      unsavedDocumentChangesRef.current = true;
+      setDocumentContent(content);
+    },
     []
   );
 
@@ -819,13 +861,21 @@ export default function DocumentStudioPage() {
 
   const createDocumentMutation = trpc.documentStudio.createDocument.useMutation(
     {
-      onSuccess: async saved => {
+      onSuccess: async result => {
+        const saved = result.document;
+        draftCreationKeyRef.current = null;
+        unsavedDocumentChangesRef.current = false;
         await utils.documentStudio.listDocuments.invalidate();
         setSelectedDocumentId(saved.id);
         setSelectedTemplateId(saved.templateId);
         setSelectedTemplateRevision(saved.templateRevision);
         setDocumentTypography(saved.documentTypography ?? null);
         toast.success("تم حفظ الوثيقة");
+        if (result.auditLogRecorded === false) {
+          toast.warning(
+            "حُفظت الوثيقة، لكن تعذر تسجيل العملية في سجل التدقيق."
+          );
+        }
       },
       onError: notifyDocumentOperationError,
     }
@@ -833,7 +883,9 @@ export default function DocumentStudioPage() {
 
   const updateDocumentMutation = trpc.documentStudio.updateDocument.useMutation(
     {
-      onSuccess: async saved => {
+      onSuccess: async result => {
+        const saved = result.document;
+        unsavedDocumentChangesRef.current = false;
         await Promise.all([
           utils.documentStudio.listDocuments.invalidate(),
           utils.documentStudio.listDocumentVersions.invalidate({
@@ -854,6 +906,11 @@ export default function DocumentStudioPage() {
         setTemplateValuesApplied(true);
         setPreviewMode(false);
         toast.success("تم تحديث الوثيقة");
+        if (result.auditLogRecorded === false) {
+          toast.warning(
+            "حُدّثت الوثيقة، لكن تعذر تسجيل العملية في سجل التدقيق."
+          );
+        }
       },
       onError: notifyDocumentOperationError,
     }
@@ -997,6 +1054,8 @@ export default function DocumentStudioPage() {
   function startNewDocument() {
     setIsCreatingDocument(true);
     setSelectedDocumentId(null);
+    draftCreationKeyRef.current = null;
+    unsavedDocumentChangesRef.current = false;
     setSelectedTemplateId(null);
     setSelectedTemplateRevision(null);
     setPreviewMode(false);
@@ -1015,6 +1074,8 @@ export default function DocumentStudioPage() {
   function useTemplate(template: DocumentTemplate) {
     setIsCreatingDocument(true);
     setSelectedDocumentId(null);
+    draftCreationKeyRef.current = null;
+    unsavedDocumentChangesRef.current = false;
     setSelectedTemplateId(template.id);
     setSelectedTemplateRevision(template.revision);
     setPreviewMode(false);
@@ -1093,7 +1154,11 @@ export default function DocumentStudioPage() {
         expectedUpdatedAt: selectedDocument.updatedAt,
       });
     } else {
-      createDocumentMutation.mutate(input);
+      draftCreationKeyRef.current ??= crypto.randomUUID();
+      createDocumentMutation.mutate({
+        ...input,
+        creationIdempotencyKey: draftCreationKeyRef.current,
+      });
     }
   }
 
@@ -2089,6 +2154,25 @@ export default function DocumentStudioPage() {
                       <Save className="size-4" aria-hidden="true" />
                       {isSavingDocument ? "جارٍ الحفظ…" : "حفظ الوثيقة"}
                     </Button>
+                    <span
+                      role="status"
+                      aria-live="polite"
+                      className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-xs font-medium ${
+                        isOnline
+                          ? "text-muted-foreground"
+                          : "bg-destructive/10 text-destructive"
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`size-2 rounded-full ${
+                          isOnline ? "bg-emerald-500" : "bg-destructive"
+                        }`}
+                      />
+                      {isOnline
+                        ? "متصل بالخادم"
+                        : "غير متصل — التعديلات في الصفحة فقط"}
+                    </span>
                     {selectedDocument ? (
                       <Button
                         type="button"
