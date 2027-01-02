@@ -111,6 +111,14 @@ export default function DocumentRulerInteractive({
     indentKind?: RulerIndentKind;
     pointerId: number;
   } | null>(null);
+  // Live guide readout while dragging (like editor-ruler's drag guides):
+  // a vertical/horizontal line plus the current value in mm, shown only
+  // during the gesture and never part of the document.
+  const [dragGuide, setDragGuide] = useState<{
+    axis: "x" | "y";
+    positionPx: number;
+    label: string;
+  } | null>(null);
 
   const mmToPxX = useCallback(
     (mm: number) => (mm / widthMm) * pageWidthPx,
@@ -120,6 +128,8 @@ export default function DocumentRulerInteractive({
     (mm: number) => (mm / heightMm) * pageHeightPx,
     [heightMm, pageHeightPx]
   );
+  const textLeftPx = mmToPxX(margins.left);
+  const textRightPx = mmToPxX(widthMm - margins.right);
   const pxToMmX = useCallback(
     (px: number) => (px / pageWidthPx) * widthMm,
     [pageWidthPx, widthMm]
@@ -144,11 +154,27 @@ export default function DocumentRulerInteractive({
           const value =
             drag.side === "left" ? clampMargin(mm) : clampMargin(widthMm - mm);
           onMarginChange?.(drag.side, value);
+          setDragGuide({
+            axis: "x",
+            positionPx:
+              drag.side === "left"
+                ? mmToPxX(value)
+                : pageWidthPx - mmToPxX(value),
+            label: `${drag.side === "left" ? "هامش أيسر" : "هامش أيمن"} ${value} مم`,
+          });
         } else {
           const mm = pxToMmY(clientY - rect.top);
           const value =
             drag.side === "top" ? clampMargin(mm) : clampMargin(heightMm - mm);
           onMarginChange?.(drag.side, value);
+          setDragGuide({
+            axis: "y",
+            positionPx:
+              drag.side === "top"
+                ? mmToPxY(value)
+                : pageHeightPx - mmToPxY(value),
+            label: `${drag.side === "top" ? "هامش علوي" : "هامش سفلي"} ${value} مم`,
+          });
         }
         return;
       }
@@ -156,16 +182,21 @@ export default function DocumentRulerInteractive({
         const rect = horizontalRef.current?.getBoundingClientRect();
         if (!rect) return;
         const mm = pxToMmX(clientX - rect.left);
+        const positionMm = clampTabPosition(mm - margins.left);
         const next = tabStops.map((stop, index) =>
-          index === drag.tabIndex
-            ? { ...stop, positionMm: clampTabPosition(mm - margins.left) }
-            : stop
+          index === drag.tabIndex ? { ...stop, positionMm } : stop
         );
         // Dragging a tab stop below the ruler removes it, like Word.
         if (clientY - rect.top > 30) {
           onTabStopsChange?.(next.filter((_, i) => i !== drag.tabIndex));
+          setDragGuide(null);
         } else {
           onTabStopsChange?.(next);
+          setDragGuide({
+            axis: "x",
+            positionPx: textLeftPx + mmToPxX(positionMm),
+            label: `تبويب ${positionMm} مم`,
+          });
         }
         return;
       }
@@ -176,17 +207,34 @@ export default function DocumentRulerInteractive({
         const textLeft = margins.left;
         const textRight = widthMm - margins.right;
         if (drag.indentKind === "right") {
-          onIndentChange?.("right", clampIndent(textRight - mm));
+          const value = clampIndent(textRight - mm);
+          onIndentChange?.("right", value);
+          setDragGuide({
+            axis: "x",
+            positionPx: mm,
+            label: `مسافة يمنى ${value} مم`,
+          });
         } else {
-          onIndentChange?.(drag.indentKind, clampIndent(mm - textLeft));
+          const value = clampIndent(mm - textLeft);
+          onIndentChange?.(drag.indentKind, value);
+          setDragGuide({
+            axis: "x",
+            positionPx: mm,
+            label: `مسافة ${value} مم`,
+          });
         }
       }
     },
     [
       widthMm,
       heightMm,
+      pageWidthPx,
+      pageHeightPx,
       margins.left,
       margins.right,
+      mmToPxX,
+      mmToPxY,
+      textLeftPx,
       pxToMmX,
       pxToMmY,
       onMarginChange,
@@ -217,6 +265,7 @@ export default function DocumentRulerInteractive({
   const endDrag = (event: React.PointerEvent) => {
     if (dragRef.current?.pointerId === event.pointerId) {
       dragRef.current = null;
+      setDragGuide(null);
     }
   };
 
@@ -230,6 +279,14 @@ export default function DocumentRulerInteractive({
       } else if (event.key === "ArrowRight") {
         event.preventDefault();
         apply(current + step);
+      } else if (event.key === "Home") {
+        // Word/editor-ruler convention: Home jumps to the minimum, End to
+        // the maximum of the slider range.
+        event.preventDefault();
+        apply(Number.NEGATIVE_INFINITY);
+      } else if (event.key === "End") {
+        event.preventDefault();
+        apply(Number.POSITIVE_INFINITY);
       } else if (delta) {
         apply(current + delta);
       }
@@ -263,8 +320,6 @@ export default function DocumentRulerInteractive({
     verticalTicks.push({ mm, major: mm % 50 === 0 });
   }
 
-  const textLeftPx = mmToPxX(margins.left);
-  const textRightPx = mmToPxX(widthMm - margins.right);
   // State (not a ref) so the selector button glyph/title re-render on click.
   const [tabSelectorIndex, setTabSelectorIndex] = useState(0);
   const selectedTabAlign =
@@ -421,6 +476,40 @@ export default function DocumentRulerInteractive({
             ) : null}
           </span>
         ))}
+        {dragGuide?.axis === "x" ? (
+          <span
+            aria-hidden="true"
+            data-testid="document-ruler-drag-guide"
+            style={{
+              position: "absolute",
+              top: 0,
+              bottom: 0,
+              left: dragGuide.positionPx,
+              width: 1,
+              background: "var(--primary)",
+              opacity: 0.75,
+              pointerEvents: "none",
+              zIndex: 6,
+            }}
+          >
+            <span
+              style={{
+                position: "absolute",
+                top: 1,
+                insetInlineStart: 3,
+                whiteSpace: "nowrap",
+                fontSize: 9,
+                lineHeight: 1,
+                color: "var(--primary)",
+                background: "var(--card)",
+                padding: "1px 3px",
+                borderRadius: 3,
+              }}
+            >
+              {dragGuide.label}
+            </span>
+          </span>
+        ) : null}
         {/* Tab stops (positions are relative to the text area, like Word) */}
         {canEditTabs &&
           tabStops.map((stop, index) => {
@@ -651,6 +740,40 @@ export default function DocumentRulerInteractive({
             }}
           />
         ))}
+        {dragGuide?.axis === "y" ? (
+          <span
+            aria-hidden="true"
+            data-testid="document-ruler-drag-guide-y"
+            style={{
+              position: "absolute",
+              left: 0,
+              right: 0,
+              top: dragGuide.positionPx,
+              height: 1,
+              background: "var(--primary)",
+              opacity: 0.75,
+              pointerEvents: "none",
+              zIndex: 6,
+            }}
+          >
+            <span
+              style={{
+                position: "absolute",
+                insetInlineStart: 3,
+                top: 2,
+                whiteSpace: "nowrap",
+                fontSize: 9,
+                lineHeight: 1,
+                color: "var(--primary)",
+                background: "var(--card)",
+                padding: "1px 3px",
+                borderRadius: 3,
+              }}
+            >
+              {dragGuide.label}
+            </span>
+          </span>
+        ) : null}
       </div>
       {canEditTabs && (
         <button
