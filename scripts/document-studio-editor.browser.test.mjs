@@ -317,6 +317,35 @@ try {
       `Missing mission content: ${line}`
     );
   await page
+    .getByRole("button", { name: "معاينة الوثيقة", exact: true })
+    .click();
+  await page.locator('[data-testid="document-preview-actions"]').waitFor();
+  assert.equal(
+    await page
+      .locator(".document-edit-actions")
+      .evaluate(node => getComputedStyle(node).display),
+    "none",
+    "Preview mode must hide the edit-only header actions."
+  );
+  assert.equal(
+    await page
+      .locator(".document-edit-sections")
+      .evaluate(node => getComputedStyle(node).display),
+    "none",
+    "Preview mode must hide the edit-only form sections."
+  );
+  assert.equal(
+    await page
+      .getByRole("button", { name: "حفظ الوثيقة", exact: true })
+      .isVisible(),
+    false
+  );
+  assert.equal(
+    await page.locator('[data-testid="document-preview-actions"]').isVisible(),
+    true,
+    "Preview actions below the document must stay visible."
+  );
+  await page
     .getByRole("button", { name: "تكبير المعاينة", exact: true })
     .click();
   const zoomedWidth = await page.evaluate(

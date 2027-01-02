@@ -737,6 +737,15 @@ body:has(.document-library-dashboard) {
   line-height: 1.6;
 }
 
+/* Preview mode adds Tailwind's `hidden` utility to the edit-only header
+   actions and edit sections. These rules must win over the display rules
+   below (including the mobile grid) regardless of stylesheet order, or
+   save/preview/back controls would stay visible above the preview. */
+.document-edit-actions.hidden,
+.document-edit-sections.hidden {
+  display: none !important;
+}
+
 .document-edit-actions {
   display: flex;
   flex-wrap: wrap;
