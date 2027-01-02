@@ -3,6 +3,8 @@ import {
   MAX_WATERMARK_OPACITY_PERCENT,
   MIN_WATERMARK_SCALE_PERCENT,
   MAX_WATERMARK_SCALE_PERCENT,
+  MIN_WATERMARK_TEXT_SIZE_PERCENT,
+  MAX_WATERMARK_TEXT_SIZE_PERCENT,
   MAX_HEADER_LOGO_SIZE,
   MIN_HEADER_LOGO_SIZE,
   MAX_HEADER_PADDING_MM,
@@ -44,6 +46,9 @@ export async function loadDocumentSettingsForExport(
       !Number.isInteger(settings.watermarkScalePercent) ||
       settings.watermarkScalePercent < MIN_WATERMARK_SCALE_PERCENT ||
       settings.watermarkScalePercent > MAX_WATERMARK_SCALE_PERCENT ||
+      !Number.isInteger(settings.watermarkTextSizePercent) ||
+      settings.watermarkTextSizePercent < MIN_WATERMARK_TEXT_SIZE_PERCENT ||
+      settings.watermarkTextSizePercent > MAX_WATERMARK_TEXT_SIZE_PERCENT ||
       typeof settings.headerDividerColor !== "string" ||
       !HEX_COLOR_PATTERN.test(settings.headerDividerColor) ||
       !["solid", "double", "dashed", "dotted", "tricolor-stars"].includes(

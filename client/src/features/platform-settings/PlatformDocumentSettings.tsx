@@ -12,6 +12,8 @@ import {
   MAX_WATERMARK_OPACITY_PERCENT,
   MIN_WATERMARK_SCALE_PERCENT,
   MAX_WATERMARK_SCALE_PERCENT,
+  MIN_WATERMARK_TEXT_SIZE_PERCENT,
+  MAX_WATERMARK_TEXT_SIZE_PERCENT,
   MIN_HEADER_LOGO_SIZE,
   MAX_HEADER_LOGO_SIZE,
   type PlatformDocumentSettings,
@@ -195,7 +197,35 @@ export default function PlatformDocumentSettings() {
 
             <label className="block rounded-xl border p-4">
               <span className="flex items-center justify-between gap-3 text-sm font-bold">
-                <span>حجم العلامة المائية</span>
+                <span>حجم نص العلامة الأمنية</span>
+                <output className="tabular-nums">
+                  {values.watermarkTextSizePercent}%
+                </output>
+              </span>
+              <input
+                type="range"
+                min={MIN_WATERMARK_TEXT_SIZE_PERCENT}
+                max={MAX_WATERMARK_TEXT_SIZE_PERCENT}
+                step={5}
+                value={values.watermarkTextSizePercent}
+                onChange={event =>
+                  updateValue(
+                    "watermarkTextSizePercent",
+                    Number(event.target.value)
+                  )
+                }
+                aria-label="حجم نص العلامة الأمنية"
+                className="mt-3 w-full accent-[#10233f]"
+              />
+              <span className="mt-1 flex justify-between text-xs text-muted-foreground">
+                <span>أصغر</span>
+                <span>أكبر</span>
+              </span>
+            </label>
+
+            <label className="block rounded-xl border p-4">
+              <span className="flex items-center justify-between gap-3 text-sm font-bold">
+                <span>حجم شعار العلامة المائية</span>
                 <output className="tabular-nums">
                   {values.watermarkScalePercent}%
                 </output>
@@ -212,7 +242,7 @@ export default function PlatformDocumentSettings() {
                     Number(event.target.value)
                   )
                 }
-                aria-label="حجم العلامة المائية"
+                aria-label="حجم شعار العلامة المائية"
                 className="mt-3 w-full accent-[#10233f]"
               />
               <span className="mt-1 flex justify-between text-xs text-muted-foreground">

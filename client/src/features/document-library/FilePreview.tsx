@@ -20,6 +20,7 @@ import { calculatePdfPreviewScale } from "./pdfPreviewSizing";
 import { appwriteApiUrl } from "@/lib/appwriteApi";
 import { getSessionToken } from "@/lib/sessionToken";
 import { normalizeDocxWatermark } from "./normalizeDocxWatermark";
+import { useConfirmAction } from "@/components/ConfirmActionDialog";
 
 const InternalWordEditor = lazy(
   () => import("@/features/document-studio/InternalWordEditor")
@@ -70,6 +71,7 @@ export default function FilePreview({
   const pdfDocument = useRef<PDFDocumentProxy | null>(null);
   const previewStageRef = useRef<HTMLDivElement>(null);
   const editToggleRef = useRef<HTMLButtonElement>(null);
+  const { confirmAction, confirmDialog } = useConfirmAction();
   const editToggleResizeObserverRef = useRef<ResizeObserver | null>(null);
   const observedWordPageRef = useRef<HTMLElement | null>(null);
   const editToggleLayoutFrameRef = useRef<number | null>(null);
@@ -360,6 +362,7 @@ export default function FilePreview({
         aria-label="معاينة ملف Word"
         dir="rtl"
       >
+        {confirmDialog}
         <div ref={previewStageRef} className="document-word-preview-stage">
           <Suspense fallback={<WordEditorLoading />}>
             <InternalWordEditor
@@ -390,9 +393,11 @@ export default function FilePreview({
                   return false;
                 }
                 if (
-                  !window.confirm(
-                    `سيتم استبدال الملف الأصلي «${fileName}» بالنسخة المعدّلة داخل مستودع وثائقي. هل تريد المتابعة؟`
-                  )
+                  !(await confirmAction({
+                    title: "استبدال الملف الأصلي؟",
+                    description: `سيتم استبدال الملف الأصلي «${fileName}» بالنسخة المعدّلة داخل مستودع وثائقي.`,
+                    confirmLabel: "استبدال وحفظ",
+                  }))
                 ) {
                   return false;
                 }

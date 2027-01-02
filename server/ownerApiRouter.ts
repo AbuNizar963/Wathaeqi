@@ -61,6 +61,8 @@ import {
   MAX_WATERMARK_OPACITY_PERCENT,
   MIN_WATERMARK_SCALE_PERCENT,
   MAX_WATERMARK_SCALE_PERCENT,
+  MIN_WATERMARK_TEXT_SIZE_PERCENT,
+  MAX_WATERMARK_TEXT_SIZE_PERCENT,
   MIN_HEADER_LOGO_SIZE,
   isDocumentFrameStyle,
   type DocumentFrameStyle,
@@ -274,6 +276,12 @@ const ownerPlatformDocumentSettingsRouter = router({
           .int()
           .min(MIN_WATERMARK_SCALE_PERCENT)
           .max(MAX_WATERMARK_SCALE_PERCENT)
+          .default(100),
+        watermarkTextSizePercent: z
+          .number()
+          .int()
+          .min(MIN_WATERMARK_TEXT_SIZE_PERCENT)
+          .max(MAX_WATERMARK_TEXT_SIZE_PERCENT)
           .default(100),
         headerDividerColor: z.string().regex(HEX_COLOR_PATTERN),
         headerDividerStyle: z.enum([

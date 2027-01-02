@@ -46,6 +46,22 @@ describe("document settings for export", () => {
         .watermarkScalePercent
     ).toBe(145);
   });
+
+  it("phase 6: legacy payloads inherit the combined scale as the text size", () => {
+    expect(
+      normalizePlatformDocumentSettings({ watermarkScalePercent: 145 })
+        .watermarkTextSizePercent
+    ).toBe(145);
+  });
+
+  it("phase 6: independent text size wins over the logo scale", () => {
+    const normalized = normalizePlatformDocumentSettings({
+      watermarkScalePercent: 145,
+      watermarkTextSizePercent: 80,
+    });
+    expect(normalized.watermarkScalePercent).toBe(145);
+    expect(normalized.watermarkTextSizePercent).toBe(80);
+  });
   it("accepts defaults explicitly returned by the server", async () => {
     await expect(
       loadDocumentSettingsForExport(async () => ({
@@ -70,6 +86,8 @@ describe("document settings for export", () => {
     { watermarkOpacityPercent: -1 },
     { watermarkOpacityPercent: 61 },
     { watermarkScalePercent: 181 },
+    { watermarkTextSizePercent: 201 },
+    { watermarkTextSizePercent: 39 },
     { watermarkOpacityPercent: 1.5 },
     { headerDividerColor: "red; background:url(javascript:alert(1))" },
     { watermarkText: "   " },

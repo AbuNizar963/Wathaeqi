@@ -210,6 +210,13 @@ export const DEFAULT_PLATFORM_DOCUMENT_SETTINGS = {
   watermarkText: "وزارة الداخلية",
   watermarkOpacityPercent: 20,
   watermarkScalePercent: 100,
+  /**
+   * Independent size of the repeated watermark text pattern (Phase 6).
+   * Historically the single watermarkScalePercent scaled both the text
+   * pattern and the centred logo; the text now has its own control while
+   * watermarkScalePercent keeps scaling the logo only.
+   */
+  watermarkTextSizePercent: 100,
   headerDividerColor: "#b49a55",
   headerDividerStyle: "double" as const,
   headerDividerWidthPt: 2.25,
@@ -270,7 +277,14 @@ export type PlatformDocumentSettings = {
   watermarkText: string;
   /** Opacity percentage for the watermark text and organization-logo layers. */
   watermarkOpacityPercent: number;
+  /** Logo watermark scale percentage (centred emblem layer only). */
   watermarkScalePercent: number;
+  /**
+   * Repeated watermark text size percentage, independent of the logo scale.
+   * Legacy stored rows without this value fall back to watermarkScalePercent
+   * in the repository/normalizer so existing configurations keep rendering.
+   */
+  watermarkTextSizePercent: number;
   headerDividerColor: string;
   headerDividerStyle: DocumentDividerStyle;
   headerDividerWidthPt: number;
@@ -325,6 +339,8 @@ export type PlatformDocumentSettings = {
 export const MAX_WATERMARK_OPACITY_PERCENT = 60;
 export const MIN_WATERMARK_SCALE_PERCENT = 40;
 export const MAX_WATERMARK_SCALE_PERCENT = 180;
+export const MIN_WATERMARK_TEXT_SIZE_PERCENT = 40;
+export const MAX_WATERMARK_TEXT_SIZE_PERCENT = 200;
 export const MIN_HEADER_LOGO_SIZE = 60;
 export const MAX_HEADER_LOGO_SIZE = 240;
 export const MAX_HEADER_PADDING_MM = 30;

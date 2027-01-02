@@ -557,6 +557,11 @@ describe.skipIf(
           .locator(".odx-fileitem")
           .filter({ hasText: "Create a Copy" })
           .click({ timeout: 5_000 });
+        // Saving asks through the shared in-app confirm dialog
+        // (useConfirmAction), not the native window.confirm.
+        await page
+          .getByRole("button", { name: "استبدال وحفظ" })
+          .click({ timeout: 5_000 });
         await page.waitForFunction(
           () => (window as PreviewTestWindow).saveFetchCalls.length === 1,
           undefined,

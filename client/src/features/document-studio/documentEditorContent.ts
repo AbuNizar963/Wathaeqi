@@ -228,7 +228,17 @@ export function editablePlainText(content: EditorContent): string | null {
     if (node.type === "image") {
       if (!hasOnlyKeys(node, ["type", "attrs"])) return null;
       const attrs = node.attrs;
-      if (!isRecord(attrs) || !hasOnlyKeys(attrs, ["src", "alt", "title"]))
+      if (
+        !isRecord(attrs) ||
+        !hasOnlyKeys(attrs, [
+          "src",
+          "alt",
+          "title",
+          "widthPercent",
+          "align",
+          "caption",
+        ])
+      )
         return null;
       if (typeof attrs.src !== "string") return null;
       if (
@@ -243,6 +253,28 @@ export function editablePlainText(content: EditorContent): string | null {
         attrs.title !== undefined &&
         attrs.title !== null &&
         typeof attrs.title !== "string"
+      )
+        return null;
+      // Word-style image sizing/alignment/caption round-trip through the
+      // editable gate with the same bounds the editor and preview enforce.
+      const widthOk =
+        attrs.widthPercent === undefined ||
+        attrs.widthPercent === null ||
+        (typeof attrs.widthPercent === "number" &&
+          Number.isFinite(attrs.widthPercent) &&
+          attrs.widthPercent >= 10 &&
+          attrs.widthPercent <= 100);
+      if (!widthOk) return null;
+      if (
+        attrs.align !== undefined &&
+        attrs.align !== null &&
+        !["right", "center", "left"].includes(String(attrs.align))
+      )
+        return null;
+      if (
+        attrs.caption !== undefined &&
+        attrs.caption !== null &&
+        (typeof attrs.caption !== "string" || attrs.caption.length > 500)
       )
         return null;
       return "";
@@ -277,7 +309,19 @@ export function editablePlainText(content: EditorContent): string | null {
           if (cell.attrs !== undefined) {
             if (
               !isRecord(cell.attrs) ||
-              !hasOnlyKeys(cell.attrs, ["colspan", "rowspan", "colwidth"])
+              !hasOnlyKeys(cell.attrs, [
+                "colspan",
+                "rowspan",
+                "colwidth",
+                "background",
+              ])
+            )
+              return null;
+            const bg = cell.attrs.background;
+            if (
+              bg !== undefined &&
+              bg !== null &&
+              (typeof bg !== "string" || !/^#[0-9a-fA-F]{6}$/.test(bg))
             )
               return null;
           }

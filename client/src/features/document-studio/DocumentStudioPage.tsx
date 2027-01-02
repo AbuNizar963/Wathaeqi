@@ -50,6 +50,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { useConfirmAction } from "@/components/ConfirmActionDialog";
 import { ownerTrpc as trpc } from "@/lib/ownerTrpc";
 import { isLegacyStarterDraft } from "../../../../shared/documentStudio";
 import type {
@@ -101,6 +102,11 @@ import {
   type ParagraphFormatting,
 } from "./documentEditorContent";
 import WordToolbar from "./WordToolbar";
+import type {
+  EditorImageContext,
+  EditorObjectCommand,
+  EditorTableContext,
+} from "./PaginatedPlainTextEditor";
 import PageSetupPanel, { type PageSetupPanelFrame } from "./PageSetupPanel";
 import { normalizeDocumentPageSetup } from "../platform-settings/normalizePlatformDocumentSettings";
 import {
@@ -277,6 +283,7 @@ export default function DocumentStudioPage() {
     };
   }, [previewMode]);
   const [isCreatingDocument, setIsCreatingDocument] = useState(false);
+  const { confirmAction, confirmDialog } = useConfirmAction();
   const [creationDialogOpen, setCreationDialogOpen] = useState(false);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [importPrintOpen, setImportPrintOpen] = useState(false);
@@ -299,6 +306,7 @@ export default function DocumentStudioPage() {
           | "clearFormatting"
           | "insertTable"
           | "insertImage"
+          | EditorObjectCommand
       ) => void)
     | null
   >(null);
@@ -307,6 +315,10 @@ export default function DocumentStudioPage() {
   const [activeMarks, setActiveMarks] = useState<ReadonlySet<string>>(
     () => new Set()
   );
+  const [activeImageContext, setActiveImageContext] =
+    useState<EditorImageContext | null>(null);
+  const [activeTableContext, setActiveTableContext] =
+    useState<EditorTableContext | null>(null);
   const documentPageRef = useRef<HTMLDivElement>(null);
   const handledPrintIntentRef = useRef<string | null>(null);
   const hydratedDocumentSnapshotRef = useRef<string | null>(null);
@@ -677,6 +689,43 @@ export default function DocumentStudioPage() {
     setActiveMarks(marks);
   }, []);
 
+  const handleEditorImageContextChange = useCallback(
+    (context: EditorImageContext | null) => {
+      setActiveImageContext(previous =>
+        previous &&
+        previous.widthPercent === context?.widthPercent &&
+        previous.align === context.align &&
+        previous.alt === context.alt &&
+        previous.caption === context.caption
+          ? previous
+          : context
+      );
+    },
+    []
+  );
+
+  const handleEditorTableContextChange = useCallback(
+    (context: EditorTableContext | null) => {
+      setActiveTableContext(previous =>
+        previous &&
+        context &&
+        previous.canMerge === context.canMerge &&
+        previous.canSplit === context.canSplit &&
+        previous.background === context.background
+          ? previous
+          : context
+      );
+    },
+    []
+  );
+
+  const handleWordObjectCommand = useCallback(
+    (command: EditorObjectCommand) => {
+      documentEditorCommandRef.current?.(command);
+    },
+    []
+  );
+
   const handleEditorCommandRegister = useCallback(
     (
       command:
@@ -691,6 +740,7 @@ export default function DocumentStudioPage() {
               | "clearFormatting"
               | "insertTable"
               | "insertImage"
+              | EditorObjectCommand
           ) => void)
         | null
     ) => {
@@ -1606,6 +1656,7 @@ export default function DocumentStudioPage() {
 
   return (
     <div className="document-studio-shell space-y-4" dir="rtl">
+      {confirmDialog}
       {downloadOperation.progress ? (
         <DocumentOperationProgress
           progress={downloadOperation.progress}
@@ -2011,6 +2062,11 @@ export default function DocumentStudioPage() {
                       20
                     }
                     scalePercent={
+                      platformDocumentSettings.data?.watermarkScalePercent ??
+                      100
+                    }
+                    textSizePercent={
+                      platformDocumentSettings.data?.watermarkTextSizePercent ??
                       platformDocumentSettings.data?.watermarkScalePercent ??
                       100
                     }
@@ -3225,6 +3281,9 @@ export default function DocumentStudioPage() {
                         onInlineFormat={handleWordInlineFormat}
                         onInsert={handleWordInsert}
                         activeMarks={activeMarks}
+                        imageContext={activeImageContext}
+                        tableContext={activeTableContext}
+                        onObjectCommand={handleWordObjectCommand}
                         defaultFontSizePt={
                           documentRenderSettings.documentFontSizePt
                         }
@@ -3313,6 +3372,13 @@ export default function DocumentStudioPage() {
                           platformDocumentSettings.data
                             ?.watermarkScalePercent ?? 100
                         }
+                        textSizePercent={
+                          platformDocumentSettings.data
+                            ?.watermarkTextSizePercent ??
+                          platformDocumentSettings.data
+                            ?.watermarkScalePercent ??
+                          100
+                        }
                         showMinistryText={
                           platformDocumentSettings.data
                             ?.showMinistryWatermarkText ?? true
@@ -3360,6 +3426,8 @@ export default function DocumentStudioPage() {
                             handleEditorParagraphFormatChange
                           }
                           onMarksChange={handleEditorMarksChange}
+                          onImageContextChange={handleEditorImageContextChange}
+                          onTableContextChange={handleEditorTableContextChange}
                           onCommandRegister={handleEditorCommandRegister}
                           editable={
                             canEditDocument &&
@@ -3473,18 +3541,23 @@ export default function DocumentStudioPage() {
                       hasUnsavedChanges={hasUnsavedDocumentChanges}
                       isRestoring={restoreDocumentVersionMutation.isPending}
                       onRestore={version => {
-                        if (
-                          !window.confirm(
-                            `استعادة النسخة ${version}؟ سيُحفظ المحتوى الحالي كنسخة قبل الاستعادة.`
-                          )
-                        ) {
-                          return;
-                        }
-                        restoreDocumentVersionMutation.mutate({
-                          id: selectedDocument.id,
-                          version,
-                          expectedUpdatedAt: selectedDocument.updatedAt,
-                        });
+                        void (async () => {
+                          if (
+                            !(await confirmAction({
+                              title: `استعادة النسخة ${version}؟`,
+                              description:
+                                "سيُحفظ المحتوى الحالي كنسخة قبل الاستعادة.",
+                              confirmLabel: "استعادة",
+                            }))
+                          ) {
+                            return;
+                          }
+                          restoreDocumentVersionMutation.mutate({
+                            id: selectedDocument.id,
+                            version,
+                            expectedUpdatedAt: selectedDocument.updatedAt,
+                          });
+                        })();
                       }}
                     />
                     <DocumentAuditHistory documentId={selectedDocument.id} />
@@ -3630,14 +3703,19 @@ export default function DocumentStudioPage() {
                         className="min-h-12 gap-2"
                         disabled={archiveDocumentMutation.isPending}
                         onClick={() => {
-                          if (
-                            window.confirm("هل تريد نقل الوثيقة إلى الأرشيف؟")
-                          ) {
-                            archiveDocumentMutation.mutate({
-                              id: selectedDocument.id,
-                              expectedUpdatedAt: selectedDocument.updatedAt,
-                            });
-                          }
+                          void (async () => {
+                            if (
+                              await confirmAction({
+                                title: "أرشفة الوثيقة؟",
+                                confirmLabel: "أرشفة",
+                              })
+                            ) {
+                              archiveDocumentMutation.mutate({
+                                id: selectedDocument.id,
+                                expectedUpdatedAt: selectedDocument.updatedAt,
+                              });
+                            }
+                          })();
                         }}
                       >
                         <Archive className="h-4 w-4" />
@@ -3656,16 +3734,21 @@ export default function DocumentStudioPage() {
                           hasUnsavedDocumentChanges
                         }
                         onClick={() => {
-                          if (
-                            window.confirm(
-                              "سيتم تخصيص رقم صادر نهائي للوثيقة. هل تريد المتابعة؟"
-                            )
-                          ) {
-                            issueDocumentMutation.mutate({
-                              id: selectedDocument.id,
-                              expectedUpdatedAt: selectedDocument.updatedAt,
-                            });
-                          }
+                          void (async () => {
+                            if (
+                              await confirmAction({
+                                title: "إصدار الوثيقة؟",
+                                description:
+                                  "سيتم تخصيص رقم صادر نهائي للوثيقة.",
+                                confirmLabel: "إصدار",
+                              })
+                            ) {
+                              issueDocumentMutation.mutate({
+                                id: selectedDocument.id,
+                                expectedUpdatedAt: selectedDocument.updatedAt,
+                              });
+                            }
+                          })();
                         }}
                       >
                         إصدار الوثيقة
@@ -3678,15 +3761,20 @@ export default function DocumentStudioPage() {
                         className="document-view-delete-action min-h-12 gap-2"
                         disabled={deleteDocumentMutation.isPending}
                         onClick={() => {
-                          if (
-                            window.confirm(
-                              "حذف الوثيقة نهائيًا؟ ستُفقد التعديلات غير المحفوظة."
-                            )
-                          ) {
-                            deleteDocumentMutation.mutate({
-                              id: selectedDocument.id,
-                            });
-                          }
+                          void (async () => {
+                            if (
+                              await confirmAction({
+                                title: "حذف الوثيقة نهائيًا؟",
+                                description: "ستُفقد التعديلات غير المحفوظة.",
+                                confirmLabel: "حذف نهائي",
+                                destructive: true,
+                              })
+                            ) {
+                              deleteDocumentMutation.mutate({
+                                id: selectedDocument.id,
+                              });
+                            }
+                          })();
                         }}
                       >
                         <Trash2 className="h-4 w-4" />

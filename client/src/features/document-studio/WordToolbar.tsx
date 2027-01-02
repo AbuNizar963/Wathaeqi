@@ -23,6 +23,16 @@ import {
   Undo2,
   ImagePlus,
   Table2,
+  Columns2,
+  Columns3,
+  Merge,
+  PaintBucket,
+  RefreshCw,
+  Rows2,
+  Rows3,
+  SquareSplitHorizontal,
+  TableProperties,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -32,6 +42,11 @@ import {
   DOCUMENT_FONT_SIZES_PT,
 } from "./documentTypography";
 import { DOCUMENT_STYLE_PRESETS } from "./documentPageSetup";
+import type {
+  EditorImageContext,
+  EditorObjectCommand,
+  EditorTableContext,
+} from "./PaginatedPlainTextEditor";
 
 export type WordInlineAction =
   | "bold"
@@ -63,6 +78,12 @@ export type WordToolbarProps = {
   defaultFontSizePt?: number;
   /** Document-wide default font family for the font control baseline. */
   defaultFontFamily?: string;
+  /** Selected-image context (Word object tools); null hides the panel. */
+  imageContext?: EditorImageContext | null;
+  /** Active-table context (Word table tools); null hides the panel. */
+  tableContext?: EditorTableContext | null;
+  /** Image/table object commands routed to the editor. */
+  onObjectCommand?: (command: EditorObjectCommand) => void;
   className?: string;
 };
 
@@ -109,6 +130,9 @@ export default function WordToolbar({
   activeMarks,
   defaultFontSizePt,
   defaultFontFamily,
+  imageContext,
+  tableContext,
+  onObjectCommand,
   className,
 }: WordToolbarProps) {
   const align = paragraphFormatting?.textAlign;
@@ -669,6 +693,310 @@ export default function WordToolbar({
         <ChevronDown className="size-3" />
         <Plus className="size-3" />
       </span>
+
+      {(imageContext || tableContext) && onObjectCommand ? (
+        <div
+          className="word-object-panel"
+          data-testid="word-object-panel"
+          role="group"
+          aria-label="أدوات الصورة والجدول"
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: "0.35rem",
+            width: "100%",
+            paddingBlockStart: "0.45rem",
+            marginBlockStart: "0.35rem",
+            borderBlockStart: "1px solid var(--border)",
+          }}
+        >
+          {imageContext ? (
+            <>
+              <span className="word-object-panel-label">الصورة:</span>
+              <label className="sr-only" htmlFor="word-image-width">
+                عرض الصورة بالنسبة المئوية
+              </label>
+              <input
+                id="word-image-width"
+                type="range"
+                min={10}
+                max={100}
+                step={5}
+                value={imageContext.widthPercent}
+                disabled={disabled}
+                aria-valuetext={`${imageContext.widthPercent}٪`}
+                onChange={event =>
+                  onObjectCommand({
+                    type: "setImageSize",
+                    widthPercent: Number(event.target.value),
+                  })
+                }
+              />
+              <span aria-hidden="true">{imageContext.widthPercent}٪</span>
+              {(
+                [
+                  {
+                    value: "right" as const,
+                    label: "صورة يمين",
+                    Icon: AlignRight,
+                  },
+                  {
+                    value: "center" as const,
+                    label: "صورة في المنتصف",
+                    Icon: AlignCenter,
+                  },
+                  {
+                    value: "left" as const,
+                    label: "صورة يسار",
+                    Icon: AlignLeft,
+                  },
+                ] as const
+              ).map(({ value, label, Icon }) => (
+                <Button
+                  key={value}
+                  type="button"
+                  variant={imageContext.align === value ? "default" : "ghost"}
+                  size="icon"
+                  className="word-toolbar-button word-object-panel-button"
+                  disabled={disabled}
+                  aria-label={label}
+                  aria-pressed={imageContext.align === value}
+                  title={label}
+                  onClick={() =>
+                    onObjectCommand({ type: "setImageAlign", align: value })
+                  }
+                >
+                  <Icon aria-hidden="true" />
+                </Button>
+              ))}
+              <label className="sr-only" htmlFor="word-image-alt">
+                النص البديل للصورة
+              </label>
+              <input
+                id="word-image-alt"
+                type="text"
+                className="word-object-text-input"
+                placeholder="النص البديل"
+                value={imageContext.alt}
+                disabled={disabled}
+                maxLength={500}
+                onChange={event =>
+                  onObjectCommand({
+                    type: "setImageAlt",
+                    alt: event.target.value,
+                  })
+                }
+              />
+              <label className="sr-only" htmlFor="word-image-caption">
+                تعليق الصورة
+              </label>
+              <input
+                id="word-image-caption"
+                type="text"
+                className="word-object-text-input"
+                placeholder="تعليق أسفل الصورة"
+                value={imageContext.caption}
+                disabled={disabled}
+                maxLength={500}
+                onChange={event =>
+                  onObjectCommand({
+                    type: "setImageCaption",
+                    caption: event.target.value,
+                  })
+                }
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="word-toolbar-button word-object-panel-button"
+                disabled={disabled}
+                aria-label="استبدال الصورة"
+                title="استبدال الصورة"
+                onClick={() => onObjectCommand({ type: "replaceImage" })}
+              >
+                <RefreshCw aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="word-toolbar-button word-object-panel-button"
+                disabled={disabled}
+                aria-label="حذف الصورة"
+                title="حذف الصورة"
+                onClick={() => onObjectCommand({ type: "deleteImage" })}
+              >
+                <Trash2 aria-hidden="true" />
+              </Button>
+            </>
+          ) : null}
+          {tableContext ? (
+            <>
+              <span className="word-object-panel-label">الجدول:</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="word-toolbar-button word-object-panel-button"
+                disabled={disabled}
+                aria-label="إضافة صف فوق"
+                title="إضافة صف فوق"
+                onClick={() => onObjectCommand({ type: "addRowBefore" })}
+              >
+                <Rows2 aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="word-toolbar-button word-object-panel-button"
+                disabled={disabled}
+                aria-label="إضافة صف تحت"
+                title="إضافة صف تحت"
+                onClick={() => onObjectCommand({ type: "addRowAfter" })}
+              >
+                <Rows3 aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="word-toolbar-button word-object-panel-button"
+                disabled={disabled}
+                aria-label="إضافة عمود قبل"
+                title="إضافة عمود قبل"
+                onClick={() => onObjectCommand({ type: "addColumnBefore" })}
+              >
+                <Columns2 aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="word-toolbar-button word-object-panel-button"
+                disabled={disabled}
+                aria-label="إضافة عمود بعد"
+                title="إضافة عمود بعد"
+                onClick={() => onObjectCommand({ type: "addColumnAfter" })}
+              >
+                <Columns3 aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="word-toolbar-button word-object-panel-button"
+                disabled={disabled}
+                aria-label="حذف الصف"
+                title="حذف الصف"
+                onClick={() => onObjectCommand({ type: "deleteRow" })}
+              >
+                <Rows2 aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="word-toolbar-button word-object-panel-button"
+                disabled={disabled}
+                aria-label="حذف العمود"
+                title="حذف العمود"
+                onClick={() => onObjectCommand({ type: "deleteColumn" })}
+              >
+                <Columns2 aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="word-toolbar-button word-object-panel-button"
+                disabled={disabled}
+                aria-label="صف العناوين"
+                aria-pressed={false}
+                title="صف العناوين"
+                onClick={() => onObjectCommand({ type: "toggleHeaderRow" })}
+              >
+                <TableProperties aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="word-toolbar-button word-object-panel-button"
+                disabled={disabled || !tableContext.canMerge}
+                aria-label="دمج الخلايا"
+                title="دمج الخلايا المحددة"
+                onClick={() => onObjectCommand({ type: "mergeCells" })}
+              >
+                <Merge aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="word-toolbar-button word-object-panel-button"
+                disabled={disabled || !tableContext.canSplit}
+                aria-label="تقسيم الخلية"
+                title="تقسيم الخلية"
+                onClick={() => onObjectCommand({ type: "splitCell" })}
+              >
+                <SquareSplitHorizontal aria-hidden="true" />
+              </Button>
+              <label
+                className="word-toolbar-color word-object-panel-button"
+                title="تظليل الخلية"
+                aria-label="تظليل الخلية"
+              >
+                <input
+                  type="color"
+                  className="word-toolbar-color-input"
+                  disabled={disabled}
+                  value={tableContext.background ?? "#f1f5f9"}
+                  aria-label="لون تظليل الخلية"
+                  onChange={event =>
+                    onObjectCommand({
+                      type: "setCellBackground",
+                      background: event.target.value,
+                    })
+                  }
+                />
+                <PaintBucket aria-hidden="true" />
+              </label>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="word-toolbar-button word-object-panel-button"
+                disabled={disabled}
+                aria-label="إزالة تظليل الخلية"
+                title="إزالة تظليل الخلية"
+                onClick={() =>
+                  onObjectCommand({
+                    type: "setCellBackground",
+                    background: null,
+                  })
+                }
+              >
+                <Eraser aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="word-toolbar-button word-object-panel-button"
+                disabled={disabled}
+                aria-label="حذف الجدول"
+                title="حذف الجدول"
+                onClick={() => onObjectCommand({ type: "deleteTable" })}
+              >
+                <Trash2 aria-hidden="true" />
+              </Button>
+            </>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

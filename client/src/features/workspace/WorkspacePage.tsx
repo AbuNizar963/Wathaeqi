@@ -35,6 +35,7 @@ import { trpc as appTrpc } from "@/lib/trpc";
 import { useAuth } from "@/features/auth-session/useAuth";
 import { hasUserManagementMenuAccess } from "@/features/admin/menuAccess";
 import RecentDocumentRow from "./RecentDocumentRow";
+import { useConfirmAction } from "@/components/ConfirmActionDialog";
 
 type WorkspaceSection = "dashboard" | "contacts" | "notifications" | "users";
 
@@ -113,6 +114,7 @@ export default function WorkspacePage({
   const [userForm, setUserForm] = useState<UserForm>(emptyUser);
   const [contactDialogOpen, setContactDialogOpen] = useState(false);
   const [userDialogOpen, setUserDialogOpen] = useState(false);
+  const { confirmAction, confirmDialog } = useConfirmAction();
   const documentsQuery = trpc.documentStudio.listDocuments.useQuery(undefined, {
     enabled: section === "dashboard",
   });
@@ -297,6 +299,7 @@ export default function WorkspacePage({
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5" dir="rtl">
+      {confirmDialog}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
@@ -595,9 +598,18 @@ export default function WorkspacePage({
                       className="min-h-10 text-destructive hover:text-destructive"
                       disabled={mutationPending}
                       onClick={() => {
-                        if (window.confirm("هل تريد حذف جهة الاتصال؟")) {
-                          deleteContact.mutate({ id: item.id });
-                        }
+                        void (async () => {
+                          if (
+                            await confirmAction({
+                              title: "حذف جهة الاتصال؟",
+                              description: `سيتم حذف «${item.name}» نهائيًا.`,
+                              confirmLabel: "حذف",
+                              destructive: true,
+                            })
+                          ) {
+                            deleteContact.mutate({ id: item.id });
+                          }
+                        })();
                       }}
                       aria-label={`حذف ${item.name}`}
                     >
@@ -771,18 +783,24 @@ export default function WorkspacePage({
                         className="min-h-10"
                         disabled={mutationPending}
                         onClick={() => {
-                          if (
-                            window.confirm(
-                              item.isActive
-                                ? "إيقاف حساب هذا المستخدم؟"
-                                : "إعادة تفعيل حساب هذا المستخدم؟"
-                            )
-                          ) {
-                            setUserActive.mutate({
-                              id: Number(item.id),
-                              isActive: !item.isActive,
-                            });
-                          }
+                          void (async () => {
+                            if (
+                              await confirmAction({
+                                title: item.isActive
+                                  ? "إيقاف حساب هذا المستخدم؟"
+                                  : "إعادة تفعيل حساب هذا المستخدم؟",
+                                confirmLabel: item.isActive
+                                  ? "إيقاف الحساب"
+                                  : "إعادة التفعيل",
+                                destructive: item.isActive,
+                              })
+                            ) {
+                              setUserActive.mutate({
+                                id: Number(item.id),
+                                isActive: !item.isActive,
+                              });
+                            }
+                          })();
                         }}
                       >
                         {item.isActive ? "إيقاف الحساب" : "تفعيل الحساب"}

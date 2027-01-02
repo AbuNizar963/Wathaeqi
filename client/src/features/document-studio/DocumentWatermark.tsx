@@ -10,7 +10,10 @@ export type DocumentWatermarkProps = {
   logoUrl: string | null;
   watermarkText: string;
   opacityPercent: number;
+  /** Centred logo scale percent (Phase 6: text has its own control). */
   scalePercent: number;
+  /** Repeated text pattern size percent; defaults to scalePercent. */
+  textSizePercent?: number;
   showMinistryText: boolean;
 };
 
@@ -20,11 +23,13 @@ export default function DocumentWatermark({
   watermarkText,
   opacityPercent,
   scalePercent,
+  textSizePercent,
   showMinistryText,
 }: DocumentWatermarkProps) {
   const watermarkCss = buildDocumentWatermarkCss(
     opacityPercent / 100,
-    scalePercent / 100
+    scalePercent / 100,
+    textSizePercent === undefined ? undefined : textSizePercent / 100
   );
   const layerRef = useRef<HTMLDivElement>(null);
   const [pageMetrics, setPageMetrics] = useState({ count: 1, height: 0 });

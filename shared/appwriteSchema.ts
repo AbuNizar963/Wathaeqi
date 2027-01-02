@@ -710,6 +710,14 @@ export const appwriteSchema: SchemaTable[] = [
         default: 100,
       },
       {
+        key: "watermarkTextSizePercent",
+        type: "integer",
+        required: false,
+        min: 40,
+        max: 200,
+        default: 100,
+      },
+      {
         key: "headerDividerColor",
         type: "varchar",
         size: 7,

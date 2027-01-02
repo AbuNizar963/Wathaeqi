@@ -10,7 +10,12 @@ import { StarterKit } from "@tiptap/starter-kit";
 import { useEffect, useRef } from "react";
 import { closeHistory } from "@tiptap/pm/history";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
-import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
+import {
+  NodeSelection,
+  Plugin,
+  PluginKey,
+  type EditorState,
+} from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { DEFAULT_PLATFORM_DOCUMENT_SETTINGS } from "@shared/features/platform-settings/platformDocumentSettings";
 import { DocumentPagePagination } from "./documentEditorPagination";
@@ -21,6 +26,39 @@ import {
 } from "./documentEditorContent";
 
 type EditorContentValue = Record<string, unknown>;
+
+export type EditorImageContext = {
+  widthPercent: number;
+  align: "right" | "center" | "left";
+  alt: string;
+  caption: string;
+};
+
+export type EditorTableContext = {
+  inTable: boolean;
+  canMerge: boolean;
+  canSplit: boolean;
+  background: string | null;
+};
+
+export type EditorObjectCommand =
+  | { type: "setImageSize"; widthPercent: number }
+  | { type: "setImageAlign"; align: "right" | "center" | "left" }
+  | { type: "setImageAlt"; alt: string }
+  | { type: "setImageCaption"; caption: string }
+  | { type: "replaceImage" }
+  | { type: "deleteImage" }
+  | { type: "addRowBefore" }
+  | { type: "addRowAfter" }
+  | { type: "addColumnBefore" }
+  | { type: "addColumnAfter" }
+  | { type: "deleteRow" }
+  | { type: "deleteColumn" }
+  | { type: "deleteTable" }
+  | { type: "toggleHeaderRow" }
+  | { type: "mergeCells" }
+  | { type: "splitCell" }
+  | { type: "setCellBackground"; background: string | null };
 
 type PaginatedPlainTextEditorProps = {
   content: EditorContentValue;
@@ -42,6 +80,10 @@ type PaginatedPlainTextEditorProps = {
     } | null
   ) => void;
   onMarksChange?: (marks: ReadonlySet<string>) => void;
+  /** Reports the selected image (Word-style object context) or null. */
+  onImageContextChange?: (context: EditorImageContext | null) => void;
+  /** Reports table context for the active cell (Word table tools). */
+  onTableContextChange?: (context: EditorTableContext | null) => void;
   onCommandRegister?: (
     command:
       | ((
@@ -55,6 +97,7 @@ type PaginatedPlainTextEditorProps = {
             | "clearFormatting"
             | "insertTable"
             | "insertImage"
+            | EditorObjectCommand
         ) => void)
       | null
   ) => void;
@@ -219,6 +262,166 @@ function nodeText(node: JSONContent): string {
   return children.map(child => nodeText(child)).join("");
 }
 
+/** Word-style object context: attrs of the selected image node, if any. */
+function imageContextAt(
+  editor: { state: EditorState },
+  json: JSONContent
+): EditorImageContext | null {
+  const selection = editor.state.selection;
+  const from = Math.min(selection.from, selection.to);
+  let found: EditorImageContext | null = null;
+  (editor.state.doc as ProseMirrorNode).descendants((node, pos) => {
+    if (found) return false;
+    if (
+      node.type.name === "image" &&
+      pos <= from &&
+      from <= pos + node.nodeSize
+    ) {
+      const attrs = (node.attrs ?? {}) as Record<string, unknown>;
+      const width =
+        typeof attrs.widthPercent === "number" &&
+        Number.isFinite(attrs.widthPercent)
+          ? Math.min(100, Math.max(10, attrs.widthPercent))
+          : 100;
+      const align =
+        attrs.align === "right" || attrs.align === "left"
+          ? attrs.align
+          : "center";
+      found = {
+        widthPercent: width,
+        align,
+        alt: typeof attrs.alt === "string" ? attrs.alt : "",
+        caption: typeof attrs.caption === "string" ? attrs.caption : "",
+      };
+      return false;
+    }
+    return true;
+  });
+  void json;
+  return found;
+}
+
+/** Table context for the active cell: merge/split availability + shading. */
+function tableContextAt(editor: {
+  state: EditorState;
+  isActive: (name: string) => boolean;
+  can: () => { mergeCells?: () => boolean; splitCell?: () => boolean };
+}): EditorTableContext | null {
+  if (!editor.isActive("table")) return null;
+  const selection = editor.state.selection;
+  let background: string | null = null;
+  editor.state.doc.nodesBetween(
+    Math.min(selection.from, selection.to),
+    Math.max(selection.from, selection.to),
+    (node, pos) => {
+      if (
+        (node.type.name === "tableCell" || node.type.name === "tableHeader") &&
+        pos <= selection.from
+      ) {
+        const value = (node.attrs as Record<string, unknown>).background;
+        background =
+          typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value)
+            ? value
+            : null;
+      }
+      return true;
+    }
+  );
+  const can = editor.can();
+  return {
+    inTable: true,
+    canMerge: Boolean(can.mergeCells?.()),
+    canSplit: Boolean(can.splitCell?.()),
+    background,
+  };
+}
+
+/**
+ * Pointer-driven resize handles for the selected image (Word corner grips).
+ * Uses Pointer Events so mouse, touch and pen share one path; the handle is
+ * a 44px touch target rendered only while the image is selected/active.
+ */
+function installImageResizeHandles(editor: {
+  view: { dom: HTMLElement; dispatch: (tr: never) => void };
+  state: EditorState;
+}): void {
+  const root = editor.view.dom;
+  const onPointerDown = (event: PointerEvent) => {
+    const target = event.target as HTMLElement;
+    if (!target.classList.contains("document-image-resize-handle")) return;
+    // The widget handle sits after the image node in the live editor DOM
+    // (no figure wrapper), so resolve the image as the nearest preceding
+    // sibling, falling back to a figure ancestor for wrapped markup.
+    const figure = target.closest("figure");
+    const img =
+      figure?.querySelector("img") ??
+      (target.previousElementSibling instanceof HTMLImageElement
+        ? target.previousElementSibling
+        : target.parentElement?.querySelector("img"));
+    if (!img) return;
+    const frame = (img as HTMLElement).parentElement ?? img;
+    event.preventDefault();
+    event.stopPropagation();
+    const startX = event.clientX;
+    const container = frame.parentElement;
+    const containerWidth = container?.getBoundingClientRect().width ?? 0;
+    if (containerWidth <= 0) return;
+    const startWidth = img.getBoundingClientRect().width;
+    const rtl = document.dir === "rtl";
+    const move = (moveEvent: PointerEvent) => {
+      const delta = rtl
+        ? startX - moveEvent.clientX
+        : moveEvent.clientX - startX;
+      const percent = Math.min(
+        100,
+        Math.max(10, Math.round(((startWidth + delta) / containerWidth) * 100))
+      );
+      img.style.width = `${percent}%`;
+      target.dataset.liveWidth = String(percent);
+    };
+    const up = () => {
+      document.removeEventListener("pointermove", move);
+      document.removeEventListener("pointerup", up);
+      document.removeEventListener("pointercancel", up);
+      const percent = Number(target.dataset.liveWidth ?? "");
+      delete target.dataset.liveWidth;
+      img.style.width = "";
+      if (!Number.isFinite(percent) || percent < 10 || percent > 100) return;
+      const state = editor.state;
+      const selection = state.selection;
+      // Prefer the node position recorded on the handle at creation time;
+      // fall back to the selection only when the handle has no position.
+      let pos = Number(target.dataset.imagePos ?? -1);
+      if (!Number.isInteger(pos) || pos < 0) pos = -1;
+      if (pos >= 0 && state.doc.nodeAt(pos)?.type.name !== "image") pos = -1;
+      if (pos < 0) {
+        state.doc.descendants((node, nodePos) => {
+          if (
+            pos < 0 &&
+            node.type.name === "image" &&
+            nodePos <= selection.from &&
+            selection.from <= nodePos + node.nodeSize
+          )
+            pos = nodePos;
+          return pos < 0;
+        });
+      }
+      if (pos < 0) return;
+      const node = state.doc.nodeAt(pos);
+      if (!node) return;
+      const tr = state.tr.setNodeMarkup(pos, undefined, {
+        ...node.attrs,
+        widthPercent: percent,
+      });
+      editor.view.dispatch(tr as never);
+    };
+    document.addEventListener("pointermove", move);
+    document.addEventListener("pointerup", up);
+    document.addEventListener("pointercancel", up);
+  };
+  root.addEventListener("pointerdown", onPointerDown, true);
+}
+
 export function editorTextFromJson(document: JSONContent): string {
   return (document.content ?? []).map(node => nodeText(node)).join("\n");
 }
@@ -241,6 +444,44 @@ function normalizeNullParagraphAttrs(document: JSONContent): JSONContent {
     ...document,
     content: (document.content ?? []).map(normalizeNode),
   };
+}
+
+/**
+ * Semantic JSON equality for editor content: object key order is ignored
+ * (ProseMirror re-serializes attrs in schema order while stored content
+ * keeps authoring order), arrays stay order-sensitive. Comparing raw
+ * JSON.stringify output treated that key reordering as a user edit and
+ * wrote the editor's display content back over the stored document.
+ */
+function editorContentEquals(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((item, index) => editorContentEquals(item, b[index]))
+    );
+  }
+  if (
+    a !== null &&
+    b !== null &&
+    typeof a === "object" &&
+    typeof b === "object"
+  ) {
+    const aKeys = Object.keys(a as Record<string, unknown>);
+    const bKeys = Object.keys(b as Record<string, unknown>);
+    return (
+      aKeys.length === bKeys.length &&
+      aKeys.every(key =>
+        editorContentEquals(
+          (a as Record<string, unknown>)[key],
+          (b as Record<string, unknown>)[key]
+        )
+      )
+    );
+  }
+  return false;
 }
 
 function editorDocumentFromContent(
@@ -276,6 +517,17 @@ function paragraphAttributesTransaction(
   const currentParagraphs = doc.content.toJSON() as JSONContent[];
   const nextParagraphs = next.content ?? [];
   if (currentParagraphs.length !== nextParagraphs.length) return null;
+  // Only paragraphs carry managed layout attrs. Images/tables between
+  // paragraphs must be skipped with their own counter, otherwise the
+  // index alignment below mixes paragraph attrs into object nodes.
+  const nextParagraphIndexByTopIndex: number[] = [];
+  let paragraphCursor = 0;
+  for (const node of nextParagraphs) {
+    nextParagraphIndexByTopIndex.push(
+      node.type === "paragraph" ? paragraphCursor : -1
+    );
+    if (node.type === "paragraph") paragraphCursor += 1;
+  }
   for (let index = 0; index < currentParagraphs.length; index += 1) {
     if (
       editorTextFromJson({ content: [currentParagraphs[index]] }) !==
@@ -286,10 +538,13 @@ function paragraphAttributesTransaction(
   const tr = state.tr;
   let position = 0;
   doc.forEach((node, offset) => {
-    const nextAttrs = (nextParagraphs[position]?.attrs ?? {}) as Record<
-      string,
-      unknown
-    >;
+    const paragraphIndex = nextParagraphIndexByTopIndex[position] ?? -1;
+    position += 1;
+    if (paragraphIndex < 0 || node.type.name !== "paragraph") return;
+    const nextParagraph = nextParagraphs.filter(
+      item => item.type === "paragraph"
+    )[paragraphIndex];
+    const nextAttrs = (nextParagraph?.attrs ?? {}) as Record<string, unknown>;
     // Stored content is authoritative for every managed paragraph attr:
     // an attr missing from the next shape was cleared (e.g. the toolbar's
     // clear-formatting action) and must be deleted, not merged back.
@@ -321,12 +576,195 @@ function paragraphAttributesTransaction(
       if (merged[key] == null) delete merged[key];
     }
     tr.setNodeMarkup(offset, null, merged, node.marks);
-    position += 1;
   });
   // closeHistory forces this transaction into its own undo group even when
   // toolbar actions follow each other within the 500ms grouping window.
   return closeHistory(tr);
 }
+
+/**
+ * Word-style image attrs: widthPercent (10-100), align and caption persist
+ * in the stored JSON beside src/alt/title. Rendered as data-* attributes so
+ * the print clone resolves identical geometry via wordEditor.css.
+ */
+const ImageObjectAttributes = Extension.create({
+  name: "documentImageObjectAttributes",
+
+  addGlobalAttributes() {
+    return [
+      {
+        types: ["image"],
+        attributes: {
+          widthPercent: {
+            default: null,
+            parseHTML: (element: HTMLElement) => {
+              const value = element.getAttribute("data-width-percent");
+              const parsed = value === null ? NaN : Number(value);
+              return Number.isFinite(parsed) && parsed >= 10 && parsed <= 100
+                ? parsed
+                : null;
+            },
+            renderHTML: attributes =>
+              typeof attributes.widthPercent === "number"
+                ? { "data-width-percent": String(attributes.widthPercent) }
+                : {},
+          },
+          align: {
+            default: null,
+            parseHTML: (element: HTMLElement) => {
+              const value = element.getAttribute("data-align");
+              return value === "right" || value === "center" || value === "left"
+                ? value
+                : null;
+            },
+            renderHTML: attributes =>
+              attributes.align
+                ? { "data-align": String(attributes.align) }
+                : {},
+          },
+          caption: {
+            default: null,
+            parseHTML: (element: HTMLElement) => {
+              const value = element.getAttribute("data-caption");
+              return value && value.length <= 500 ? value : null;
+            },
+            renderHTML: attributes =>
+              attributes.caption
+                ? { "data-caption": String(attributes.caption) }
+                : {},
+          },
+        },
+      },
+    ];
+  },
+
+  addProseMirrorPlugins() {
+    const key = new PluginKey("documentImageObjectHandles");
+    return [
+      new Plugin({
+        key,
+        props: {
+          decorations(state) {
+            const decorations: Decoration[] = [];
+            const selection = state.selection;
+            const from = Math.min(selection.from, selection.to);
+            state.doc.descendants((node, pos) => {
+              if (node.type.name !== "image") return;
+              const attrs = (node.attrs ?? {}) as Record<string, unknown>;
+              const styleParts: string[] = [];
+              const width =
+                typeof attrs.widthPercent === "number" &&
+                Number.isFinite(attrs.widthPercent)
+                  ? Math.min(100, Math.max(10, attrs.widthPercent))
+                  : null;
+              if (width) styleParts.push(`--image-width:${width}%`);
+              const align =
+                attrs.align === "right" ||
+                attrs.align === "center" ||
+                attrs.align === "left"
+                  ? attrs.align
+                  : null;
+              if (align) styleParts.push(`--image-align:${align}`);
+              if (styleParts.length) {
+                decorations.push(
+                  Decoration.node(pos, pos + node.nodeSize, {
+                    style: styleParts.join(";"),
+                  })
+                );
+              }
+              const selected = pos <= from && from <= pos + node.nodeSize;
+              if (selected) {
+                decorations.push(
+                  Decoration.widget(
+                    pos + node.nodeSize,
+                    () => {
+                      const handle = document.createElement("button");
+                      handle.type = "button";
+                      handle.className = "document-image-resize-handle";
+                      handle.setAttribute(
+                        "aria-label",
+                        "تغيير حجم الصورة بالسحب"
+                      );
+                      handle.title = "اسحب لتغيير حجم الصورة";
+                      handle.dataset.role = "image-resize-handle";
+                      handle.dataset.imagePos = String(pos);
+                      return handle;
+                    },
+                    { side: 1, key: `image-handle-${pos}` }
+                  )
+                );
+              }
+            });
+            return DecorationSet.create(state.doc, decorations);
+          },
+        },
+      }),
+    ];
+  },
+});
+
+/**
+ * Cell shading: persist `background` (#RRGGBB) on table cells. TipTap's
+ * cell schema does not declare it, so setCellAttribute alone would drop
+ * the value on save; this global attribute round-trips it as a data-*
+ * attribute and the preview/print layer reads the same stored value.
+ */
+const TableCellBackgroundAttributes = Extension.create({
+  name: "documentTableCellBackground",
+  addGlobalAttributes() {
+    return [
+      {
+        types: ["tableCell", "tableHeader"],
+        attributes: {
+          background: {
+            default: null,
+            parseHTML: (element: HTMLElement) => {
+              const value = element.getAttribute("data-cell-background");
+              return value && /^#[0-9a-fA-F]{6}$/.test(value) ? value : null;
+            },
+            renderHTML: attributes =>
+              typeof attributes.background === "string" &&
+              /^#[0-9a-fA-F]{6}$/.test(attributes.background)
+                ? { "data-cell-background": attributes.background }
+                : {},
+          },
+        },
+      },
+    ];
+  },
+  addProseMirrorPlugins() {
+    const key = new PluginKey("documentTableCellBackground");
+    return [
+      new Plugin({
+        key,
+        props: {
+          decorations(state) {
+            const decorations: Decoration[] = [];
+            state.doc.descendants((node, pos) => {
+              if (
+                node.type.name !== "tableCell" &&
+                node.type.name !== "tableHeader"
+              )
+                return;
+              const value = (node.attrs as Record<string, unknown>).background;
+              if (
+                typeof value === "string" &&
+                /^#[0-9a-fA-F]{6}$/.test(value)
+              ) {
+                decorations.push(
+                  Decoration.node(pos, pos + node.nodeSize, {
+                    style: `--cell-background:${value}`,
+                  })
+                );
+              }
+            });
+            return DecorationSet.create(state.doc, decorations);
+          },
+        },
+      }),
+    ];
+  },
+});
 
 const ParagraphLayoutAttributes = Extension.create({
   name: "documentParagraphLayoutAttributes",
@@ -601,6 +1039,8 @@ export default function PaginatedPlainTextEditor({
   onSelectionChange,
   onParagraphFormatChange,
   onMarksChange,
+  onImageContextChange,
+  onTableContextChange,
   onCommandRegister,
 }: PaginatedPlainTextEditorProps) {
   const contentRef = useRef(content);
@@ -633,11 +1073,13 @@ export default function PaginatedPlainTextEditor({
           orderedList: false,
           underline: {},
         }),
-        Table.configure({ resizable: false }),
+        Table.configure({ resizable: true, handleWidth: 10 }),
         TableRow,
         TableHeader,
         TableCell,
+        TableCellBackgroundAttributes,
         Image.configure({ inline: false, allowBase64: true }),
+        ImageObjectAttributes,
         ParagraphLayoutAttributes,
         Placeholder.configure({ placeholder }),
         DocumentPagePagination,
@@ -651,6 +1093,19 @@ export default function PaginatedPlainTextEditor({
           dir: "rtl",
           "aria-label": "نص الوثيقة",
           "aria-readonly": editable ? "false" : "true",
+        },
+        handleClickOn(view, pos) {
+          const node = view.state.doc.nodeAt(pos);
+          if (node?.type.name === "image") {
+            view.dispatch(
+              view.state.tr.setSelection(
+                NodeSelection.create(view.state.doc, pos)
+              )
+            );
+            view.focus();
+            return true;
+          }
+          return false;
         },
       },
       onSelectionUpdate: ({ editor: currentEditor }) => {
@@ -668,6 +1123,8 @@ export default function PaginatedPlainTextEditor({
           if (currentEditor.isActive(name)) marks.add(name);
         }
         onMarksChange?.(marks);
+        onImageContextChange?.(imageContextAt(currentEditor, json));
+        onTableContextChange?.(tableContextAt(currentEditor));
       },
       onUpdate: ({ editor: currentEditor }) => {
         // Report cursor/paragraph/marks for the Word toolbar even when the
@@ -686,6 +1143,8 @@ export default function PaginatedPlainTextEditor({
           if (currentEditor.isActive(name)) marks.add(name);
         }
         onMarksChange?.(marks);
+        onImageContextChange?.(imageContextAt(currentEditor, json));
+        onTableContextChange?.(tableContextAt(currentEditor));
         // The initial content sync (and every attribute sync below) must
         // not become an undo step: the user cannot "undo" the document
         // they just opened, and toolbar formats must stay single steps.
@@ -704,13 +1163,37 @@ export default function PaginatedPlainTextEditor({
         const normalizedEditorJson = normalizeNullParagraphAttrs(
           currentEditor.getJSON()
         );
+        // Compare normalized shapes on BOTH sides. The raw stored content
+        // may omit null attrs (and may legitimately be longer than the
+        // editor's display content, e.g. a structural leading paragraph
+        // hidden below a separate recipient line). Comparing raw `previous`
+        // against normalized editor JSON made the very first selection
+        // update look like a real edit, so the shortened display content
+        // was written back over the stored document and the opening
+        // structural paragraph was lost. Normalizing `previous` too keeps
+        // serialization differences from masquerading as edits, while true
+        // attribute-only changes (image/table attrs) still differ after
+        // normalization and fall through to the report below.
+        const normalizedPrevious =
+          previous.type === "doc" && Array.isArray(previous.content)
+            ? normalizeNullParagraphAttrs(previous as JSONContent)
+            : previous;
         const normalizedCurrentText = editorTextFromJson(normalizedEditorJson);
         const previousText =
           previous.type === "legacy-text" && typeof previous.text === "string"
             ? previous.text
             : editablePlainText(previous);
         if (previousText === null || previousText === normalizedCurrentText)
-          return;
+          // Attribute-only edits (image width/align/caption, cell shading)
+          // keep the same plain text. Only skip when the normalized JSON
+          // is also identical; otherwise fall through so the change is
+          // reported to the parent instead of being reverted by the
+          // external sync effect.
+          if (
+            previousText !== null &&
+            editorContentEquals(normalizedPrevious, normalizedEditorJson)
+          )
+            return;
         if (previous.type === "legacy-text") {
           onChangeRef.current({ ...previous, text: normalizedCurrentText });
           return;
@@ -720,7 +1203,7 @@ export default function PaginatedPlainTextEditor({
         // normalization differences (e.g. empty attrs added by StarterKit)
         // make every keystroke look like a change, re-render the parent,
         // and reset the editor content while typing.
-        if (JSON.stringify(previous) === JSON.stringify(normalizedEditorJson))
+        if (editorContentEquals(normalizedPrevious, normalizedEditorJson))
           return;
         // Preserve inline marks (bold/italic/underline/strike) stored in the
         // editor JSON; plain-text reconstruction would silently drop them.
@@ -786,6 +1269,12 @@ export default function PaginatedPlainTextEditor({
     editor?.setEditable(editable);
   }, [editable, editor]);
 
+  // Word corner grips: one pointer listener drives mouse/touch/pen drags.
+  useEffect(() => {
+    if (!editor) return;
+    installImageResizeHandles(editor as never);
+  }, [editor]);
+
   useEffect(() => {
     if (!editor) return;
     onCommandRegister?.(mark => {
@@ -813,6 +1302,132 @@ export default function PaginatedPlainTextEditor({
           reader.readAsDataURL(file);
         };
         input.click();
+        return;
+      }
+      if (mark !== null && typeof mark === "object") {
+        const runImageCommand = (patch: Record<string, unknown>) => {
+          const state = editor.state;
+          const selection = state.selection;
+          const from = Math.min(selection.from, selection.to);
+          let pos = -1;
+          state.doc.descendants((node, nodePos) => {
+            if (
+              pos < 0 &&
+              node.type.name === "image" &&
+              nodePos <= from &&
+              from <= nodePos + node.nodeSize
+            )
+              pos = nodePos;
+            return pos < 0;
+          });
+          if (pos < 0) return;
+          const node = state.doc.nodeAt(pos);
+          if (!node) return;
+          const attrs = { ...node.attrs, ...patch } as Record<string, unknown>;
+          for (const key of Object.keys(attrs)) {
+            if (attrs[key] == null) delete attrs[key];
+          }
+          editor.view.dispatch(state.tr.setNodeMarkup(pos, undefined, attrs));
+        };
+        switch (mark.type) {
+          case "setImageSize":
+            runImageCommand({
+              widthPercent: Math.min(
+                100,
+                Math.max(10, Math.round(mark.widthPercent))
+              ),
+            });
+            return;
+          case "setImageAlign":
+            runImageCommand({ align: mark.align });
+            return;
+          case "setImageAlt":
+            runImageCommand({ alt: mark.alt.slice(0, 500) });
+            return;
+          case "setImageCaption":
+            runImageCommand({
+              caption: mark.caption.trim() ? mark.caption.slice(0, 500) : null,
+            });
+            return;
+          case "deleteImage": {
+            const state = editor.state;
+            const selection = state.selection;
+            const from = Math.min(selection.from, selection.to);
+            let pos = -1;
+            state.doc.descendants((node, nodePos) => {
+              if (
+                pos < 0 &&
+                node.type.name === "image" &&
+                nodePos <= from &&
+                from <= nodePos + node.nodeSize
+              )
+                pos = nodePos;
+              return pos < 0;
+            });
+            if (pos >= 0) editor.view.dispatch(state.tr.delete(pos, pos + 1));
+            return;
+          }
+          case "replaceImage": {
+            const input = document.createElement("input");
+            input.type = "file";
+            input.accept = "image/png,image/jpeg,image/webp,image/gif";
+            input.onchange = () => {
+              const file = input.files?.[0];
+              if (!file || file.size > 2_000_000) return;
+              const reader = new FileReader();
+              reader.onload = () => {
+                const src = String(reader.result ?? "");
+                if (src.startsWith("data:image/"))
+                  runImageCommand({ src, alt: file.name });
+              };
+              reader.readAsDataURL(file);
+            };
+            input.click();
+            return;
+          }
+          case "addRowBefore":
+            editor.chain().focus().addRowBefore().run();
+            return;
+          case "addRowAfter":
+            editor.chain().focus().addRowAfter().run();
+            return;
+          case "addColumnBefore":
+            editor.chain().focus().addColumnBefore().run();
+            return;
+          case "addColumnAfter":
+            editor.chain().focus().addColumnAfter().run();
+            return;
+          case "deleteRow":
+            editor.chain().focus().deleteRow().run();
+            return;
+          case "deleteColumn":
+            editor.chain().focus().deleteColumn().run();
+            return;
+          case "deleteTable":
+            editor.chain().focus().deleteTable().run();
+            return;
+          case "toggleHeaderRow":
+            editor.chain().focus().toggleHeaderRow().run();
+            return;
+          case "mergeCells":
+            editor.chain().focus().mergeCells().run();
+            return;
+          case "splitCell":
+            editor.chain().focus().splitCell().run();
+            return;
+          case "setCellBackground":
+            editor
+              .chain()
+              .focus()
+              .setCellAttribute(
+                "background",
+                mark.background && /^#[0-9a-fA-F]{6}$/.test(mark.background)
+                  ? mark.background
+                  : null
+              )
+              .run();
+            return;
+        }
         return;
       }
       const chain = editor.chain().focus();

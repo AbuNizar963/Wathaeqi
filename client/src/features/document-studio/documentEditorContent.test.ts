@@ -718,4 +718,84 @@ describe("template substitutions", () => {
     };
     expect(updatePlainTextDocument(doc, "عريض ومائل")).toEqual(doc);
   });
+
+  it("round-trips Word-style image size, alignment and caption attrs", () => {
+    const doc = {
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "قبل" }] },
+        {
+          type: "image",
+          attrs: {
+            src: "data:image/png;base64,AAAA",
+            alt: "شعار",
+            widthPercent: 45,
+            align: "right",
+            caption: "الشعار الرسمي",
+          },
+        },
+        { type: "paragraph", content: [{ type: "text", text: "بعد" }] },
+      ],
+    };
+    expect(editablePlainText(doc)).toBe("قبل\n\nبعد");
+  });
+
+  it("rejects out-of-range image attrs from the editable gate", () => {
+    for (const attrs of [
+      { widthPercent: 5 },
+      { widthPercent: 150 },
+      { widthPercent: "45" },
+      { align: "justify" },
+      { align: "middle" },
+      { caption: "x".repeat(501) },
+      { caption: 42 },
+    ]) {
+      const doc = {
+        type: "doc",
+        content: [
+          {
+            type: "image",
+            attrs: { src: "data:image/png;base64,AAAA", ...attrs },
+          },
+        ],
+      };
+      expect(editablePlainText(doc)).toBeNull();
+    }
+  });
+
+  it("round-trips table cell shading through the editable gate", () => {
+    const doc = {
+      type: "doc",
+      content: [
+        {
+          type: "table",
+          content: [
+            {
+              type: "tableRow",
+              content: [
+                {
+                  type: "tableHeader",
+                  attrs: { background: "#DBEAFE", colspan: 2 },
+                  content: [
+                    {
+                      type: "paragraph",
+                      content: [{ type: "text", text: "عنوان" }],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    expect(editablePlainText(doc)).toBe("عنوان");
+    for (const background of ["red", "#12345", "#GGGGGG", 12]) {
+      const bad = structuredClone(doc);
+      (
+        bad.content[0].content[0].content[0].attrs as Record<string, unknown>
+      ).background = background;
+      expect(editablePlainText(bad)).toBeNull();
+    }
+  });
 });

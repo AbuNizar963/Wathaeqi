@@ -221,6 +221,15 @@ export function normalizePlatformDocumentSettings(
       source.watermarkScalePercent,
       defaults.watermarkScalePercent
     ),
+    // Phase 6: independent text size. Legacy payloads without it inherit the
+    // historical combined scale so existing documents render unchanged.
+    watermarkTextSizePercent: safeNumber(
+      source.watermarkTextSizePercent,
+      safeNumber(
+        source.watermarkScalePercent,
+        defaults.watermarkTextSizePercent
+      )
+    ),
     headerDividerColor: safeHexColor(
       source.headerDividerColor,
       defaults.headerDividerColor
