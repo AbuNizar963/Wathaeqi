@@ -58,6 +58,35 @@ export function getBoundedDocumentPrintPixelRatio(
   return Math.min(targetRatio, areaRatio, edgeRatio);
 }
 
+/**
+ * Ratio for PNG downloads captured in the browser. Desktop keeps the full
+ * 600 DPI budget, but phones cap canvas backing stores far lower (Chrome on
+ * Android throws or truncates around 16 MP), so mobile uses the same safe
+ * 12 MP budget as the print path. A4 stays crisp at 300 DPI on phones.
+ */
+export function getBoundedPngDownloadPixelRatio(
+  width: number,
+  height: number,
+  isMobile: boolean
+): number {
+  if (!isMobile) {
+    return getBoundedPixelRatio(width, height, DEFAULT_PRINT_PIXEL_RATIO);
+  }
+  if (
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    width <= 0 ||
+    height <= 0
+  ) {
+    return DEFAULT_DOCUMENT_PRINT_PIXEL_RATIO;
+  }
+  return getBoundedDocumentPrintPixelRatio(
+    width,
+    height,
+    DEFAULT_DOCUMENT_PRINT_PIXEL_RATIO
+  );
+}
+
 export function canvasToPngObjectUrl(
   canvas: HTMLCanvasElement
 ): Promise<string> {
