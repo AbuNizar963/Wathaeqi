@@ -3,6 +3,7 @@ import {
   Archive,
   ArrowUpDown,
   File,
+  FileSearch,
   FileText,
   HardDrive,
   MoreHorizontal,
@@ -16,6 +17,13 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import type { OfficialDocument } from "../../../../shared/documentStudio";
 
@@ -701,9 +709,18 @@ export default function DocumentStudioLibraryDashboard({
           </Button>
         </Card>
       ) : sortedDocuments.length === 0 ? (
-        <Card className="p-8 text-center text-sm text-muted-foreground">
-          لا توجد وثائق مطابقة للبحث أو التصفية الحالية.
-        </Card>
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <FileSearch />
+            </EmptyMedia>
+            <EmptyTitle>لا توجد وثائق مطابقة</EmptyTitle>
+            <EmptyDescription>
+              لا توجد وثائق مطابقة للبحث أو التصفية الحالية. جرّب تعديل عبارة
+              البحث أو إعادة تعيين عوامل التصفية.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <div className="space-y-2.5">
           {sortedDocuments.map(document => {

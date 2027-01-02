@@ -703,7 +703,7 @@ export default function DocumentEditor({
           className={
             faithful
               ? "document-editor-warning sr-only"
-              : "document-editor-warning mb-3 text-sm text-amber-800"
+              : "document-editor-warning mb-3 text-sm text-warning"
           }
         >
           {faithful

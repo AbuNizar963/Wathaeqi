@@ -144,10 +144,7 @@ export default function DocumentVersionHistory({
             </div>
           )}
           {hasUnsavedChanges ? (
-            <p
-              className="px-2 pt-2 text-xs text-amber-700 dark:text-amber-300"
-              role="status"
-            >
+            <p className="px-2 pt-2 text-xs text-warning" role="status">
               احفظ التغييرات الحالية أو ألغها قبل استعادة نسخة سابقة.
             </p>
           ) : !canRestore && versions.length > 0 ? (

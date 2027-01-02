@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => {
     deactivateDocumentTemplate: vi.fn(),
     listOfficialDocuments: vi.fn(),
     getOfficialDocument: vi.fn(),
+    findOfficialDocumentByCreationKey: vi.fn(),
     createOfficialDocument: vi.fn(),
     deleteOfficialDocument: vi.fn(),
     updateOfficialDocument: vi.fn(),
@@ -217,6 +218,7 @@ describe("document studio authorization and API", () => {
     });
     mocks.listOfficialDocuments.mockResolvedValue([document]);
     mocks.getOfficialDocument.mockResolvedValue(document);
+    mocks.findOfficialDocumentByCreationKey.mockResolvedValue(null);
     mocks.createOfficialDocument.mockResolvedValue(document);
     mocks.updateOfficialDocument.mockResolvedValue(document);
     mocks.archiveOfficialDocument.mockResolvedValue({
@@ -437,11 +439,16 @@ describe("document studio authorization and API", () => {
         documentDate: "٢٠٢٦/  /",
       })
     );
-    expect(result.file).toMatchObject({
+    expect(result.document.file).toMatchObject({
       fileName: uploadedFileName,
       pageCount: 0,
     });
-    expect(result.file).not.toHaveProperty("storageKey");
+    expect(result.document.file).not.toHaveProperty("storageKey");
+    expect(result).not.toHaveProperty("file");
+    expect(result.auditLogRecorded).toBe(true);
+    expect(dbMocks.writeAuditLog).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "document.created" })
+    );
   });
 
   it("rejects another owner's storage key before accessing Storage", async () => {
@@ -1197,5 +1204,92 @@ describe("document studio authorization and API", () => {
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     expect(mocks.listOfficialDocuments).not.toHaveBeenCalled();
     expect(mocks.createDocumentTemplate).not.toHaveBeenCalled();
+  });
+
+  it("returns the previously created document for a retried creation key without duplicating it", async () => {
+    const creationKey = "phase2-retry-key-0001";
+    mocks.findOfficialDocumentByCreationKey.mockResolvedValueOnce({
+      ...document,
+      creationIdempotencyKey: creationKey,
+    });
+    const caller = documentStudioRouter.createCaller(context());
+
+    const result = await caller.createDocument({
+      ...documentInput,
+      creationIdempotencyKey: creationKey,
+    });
+
+    expect(mocks.findOfficialDocumentByCreationKey).toHaveBeenCalledWith(
+      ownerId,
+      creationKey
+    );
+    expect(mocks.createOfficialDocument).not.toHaveBeenCalled();
+    expect(result.deduplicated).toBe(true);
+    expect(result.document.id).toBe(document.id);
+    expect(result.document).not.toHaveProperty("creationIdempotencyKey");
+  });
+
+  it("passes the creation key to the repository on a first create", async () => {
+    const creationKey = "phase2-first-create-key";
+    const caller = documentStudioRouter.createCaller(context());
+
+    const result = await caller.createDocument({
+      ...documentInput,
+      creationIdempotencyKey: creationKey,
+    });
+
+    expect(mocks.createOfficialDocument).toHaveBeenCalledWith(
+      ownerId,
+      expect.objectContaining({ creationIdempotencyKey: creationKey })
+    );
+    expect(result.deduplicated).toBe(false);
+    expect(result.auditLogRecorded).toBe(true);
+  });
+
+  it("reports creation success separately from an audit-log failure", async () => {
+    const logError = vi.spyOn(console, "error").mockImplementation(() => {});
+    dbMocks.writeAuditLog.mockRejectedValueOnce(new Error("audit unavailable"));
+    const caller = documentStudioRouter.createCaller(context());
+
+    try {
+      const result = await caller.createDocument({ ...documentInput });
+      expect(mocks.createOfficialDocument).toHaveBeenCalledOnce();
+      expect(result.document.id).toBe(document.id);
+      expect(result.auditLogRecorded).toBe(false);
+    } finally {
+      logError.mockRestore();
+    }
+  });
+
+  it("reports update success separately from an audit-log failure", async () => {
+    const logError = vi.spyOn(console, "error").mockImplementation(() => {});
+    dbMocks.writeAuditLog.mockRejectedValueOnce(new Error("audit unavailable"));
+    const caller = documentStudioRouter.createCaller(context());
+
+    try {
+      const result = await caller.updateDocument({
+        ...documentInput,
+        id: document.id,
+        expectedUpdatedAt: timestamp,
+      });
+      expect(mocks.updateOfficialDocument).toHaveBeenCalledOnce();
+      expect(result.document.id).toBe(document.id);
+      expect(result.auditLogRecorded).toBe(false);
+    } finally {
+      logError.mockRestore();
+    }
+  });
+
+  it("reports print recording success separately from an audit-log failure", async () => {
+    const logError = vi.spyOn(console, "error").mockImplementation(() => {});
+    dbMocks.writeAuditLog.mockRejectedValueOnce(new Error("audit unavailable"));
+    const caller = documentStudioRouter.createCaller(context());
+
+    try {
+      const result = await caller.recordPrint({ id: document.id });
+      expect(result).toEqual({ success: true, auditLogRecorded: false });
+    } finally {
+      logError.mockRestore();
+    }
   });
 });

@@ -154,6 +154,40 @@ describe("Document Studio Appwrite content codecs", () => {
     expect(restored.subject).toBe(" ");
   });
 
+  it("round-trips the creation idempotency key and omits blank keys", () => {
+    const base = {
+      content: { type: "doc", content: [] },
+      organizationId: "org-1",
+      templateFieldsSnapshot: [],
+      subject: "",
+      fieldValues: {},
+      serialNumber: 0,
+      serialCode: "",
+      documentDate: "2026-12-06T00:00:00.000Z",
+      status: "draft" as const,
+      file: null,
+      templateId: null,
+      templateRevision: null,
+      issuedAt: null,
+      archivedAt: null,
+    };
+
+    const withKey = decodeOfficialDocumentStorageContent(
+      encodeOfficialDocumentStorageContent({
+        ...base,
+        creationIdempotencyKey: "retry-key-1234",
+      }),
+      "2026-12-06T00:00:00.000Z"
+    );
+    expect(withKey.creationIdempotencyKey).toBe("retry-key-1234");
+
+    const withoutKey = decodeOfficialDocumentStorageContent(
+      encodeOfficialDocumentStorageContent({ ...base }),
+      "2026-12-06T00:00:00.000Z"
+    );
+    expect(withoutKey.creationIdempotencyKey).toBeUndefined();
+  });
+
   it("preserves existing HTML documents without rewriting them", () => {
     const legacyHtml = '<p dir="rtl">وثيقة محفوظة</p>';
     const restored = decodeOfficialDocumentStorageContent(

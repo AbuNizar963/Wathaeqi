@@ -1,5 +1,16 @@
 export function getDocumentOperationErrorNotice(error: unknown) {
   const message = error instanceof Error ? error.message : "تعذر إكمال العملية";
+  const httpStatus =
+    error && typeof error === "object" && "data" in error
+      ? (error as { data?: { httpStatus?: unknown } }).data?.httpStatus
+      : undefined;
+  if (httpStatus === 401) {
+    return {
+      title: "انتهت جلستك",
+      description:
+        "سجّل الدخول مجدداً ثم تحقق من قائمة الوثائق قبل إعادة المحاولة؛ تعديلاتك الحالية باقية في هذه الصفحة ولم تُفقد.",
+    };
+  }
   const isConnectionFailure =
     error instanceof TypeError ||
     /fetch|network|load failed|timeout|timed out/i.test(message);

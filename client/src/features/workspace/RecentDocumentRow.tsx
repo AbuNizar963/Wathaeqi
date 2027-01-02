@@ -21,10 +21,10 @@ export default function RecentDocumentRow({
 }) {
   const statusClassName =
     document.status === "issued"
-      ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+      ? "border-success/20 bg-success-tint text-success"
       : document.status === "archived"
-        ? "border-indigo-500/20 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300"
-        : "border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-300";
+        ? "border-info/20 bg-info-tint text-info"
+        : "border-warning/20 bg-warning-tint text-warning";
   const statusLabel =
     document.status === "issued"
       ? "صادرة"

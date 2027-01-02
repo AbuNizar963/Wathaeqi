@@ -34,6 +34,7 @@ import {
   createOfficialDocument,
   deactivateDocumentTemplate,
   deleteOfficialDocument,
+  findOfficialDocumentByCreationKey,
   getDocumentTemplate,
   getOfficialDocument,
   issueOfficialDocument,
@@ -305,6 +306,12 @@ const documentWriteSchema = z.object({
   templateId: z.string().min(1).max(36).nullable().optional(),
   templateRevision: z.number().int().positive().nullable().optional(),
   documentTypography: documentTypographySchema,
+  /**
+   * Optional client-generated key for idempotent creation. The client keeps
+   * one key per unsaved draft and reuses it on retries so a lost response
+   * cannot create a duplicate document.
+   */
+  creationIdempotencyKey: z.string().trim().min(8).max(120).optional(),
 });
 
 function throwIfNotFound(message: string): never {
@@ -329,7 +336,7 @@ type ClientDocument = Omit<OfficialDocument, "file"> & {
 };
 
 function toClientDocument(document: OfficialDocument): ClientDocument {
-  const { file, ...rest } = document;
+  const { file, creationIdempotencyKey: _creationKey, ...rest } = document;
   if (!file) return { ...rest, file: null };
   const { storageKey: _storageKey, ...publicFile } = file;
   return { ...rest, file: publicFile };
@@ -761,10 +768,34 @@ export const documentStudioRouter = router({
           pageCount: input.pageCount,
         },
       });
-      return toClientDocument(created);
+      const auditLogRecorded = await recordAuditEvent(
+        {
+          ...getRequestAuditContext(ctx.req),
+          actorUserId: ctx.user.id,
+          actorName: ctx.user.name ?? ctx.user.email ?? "مستخدم",
+          actorRole: ctx.user.role,
+          organizationId: scope.organizationId,
+          action: "document.created",
+          entityType: "document",
+          entityId: created.id,
+          metadata: {
+            title: created.title,
+            category: created.category,
+            fileName: input.fileName,
+            uploaded: true,
+          },
+          afterState: { status: created.status, title: created.title },
+        },
+        "Uploaded document creation"
+      );
+      return {
+        document: toClientDocument(created),
+        auditLogRecorded,
+      };
     }),
 
   getFileUrl: authenticatedProcedure
+
     .input(z.object({ id: z.string().min(1).max(36) }))
     .query(async ({ ctx, input }) => {
       const document = await getOfficialDocument(ctx.user.authUserId, input.id);
@@ -851,6 +882,19 @@ export const documentStudioRouter = router({
   createDocument: authenticatedProcedure
     .input(documentWriteSchema)
     .mutation(async ({ ctx, input }) => {
+      const creationKey = input.creationIdempotencyKey?.trim() ?? "";
+      if (creationKey) {
+        const existing = await findOfficialDocumentByCreationKey(
+          ctx.user.authUserId,
+          creationKey
+        );
+        if (existing) {
+          return {
+            document: toClientDocument(existing),
+            deduplicated: true as const,
+          };
+        }
+      }
       const snapshot = await resolveTemplateSnapshot(
         ctx.user.authUserId,
         input.templateId,
@@ -870,20 +914,28 @@ export const documentStudioRouter = router({
         ...(input.documentTypography
           ? { documentTypography: input.documentTypography }
           : {}),
+        ...(creationKey ? { creationIdempotencyKey: creationKey } : {}),
       });
-      await writeAuditLog({
-        ...getRequestAuditContext(ctx.req),
-        actorUserId: ctx.user.id,
-        actorName: ctx.user.name ?? ctx.user.email ?? "مستخدم",
-        actorRole: ctx.user.role,
-        organizationId: scope.organizationId,
-        action: "document.created",
-        entityType: "document",
-        entityId: saved.id,
-        metadata: { title: saved.title, category: saved.category },
-        afterState: { status: saved.status, title: saved.title },
-      });
-      return toClientDocument(saved);
+      const auditLogRecorded = await recordAuditEvent(
+        {
+          ...getRequestAuditContext(ctx.req),
+          actorUserId: ctx.user.id,
+          actorName: ctx.user.name ?? ctx.user.email ?? "مستخدم",
+          actorRole: ctx.user.role,
+          organizationId: scope.organizationId,
+          action: "document.created",
+          entityType: "document",
+          entityId: saved.id,
+          metadata: { title: saved.title, category: saved.category },
+          afterState: { status: saved.status, title: saved.title },
+        },
+        "Document creation"
+      );
+      return {
+        document: toClientDocument(saved),
+        auditLogRecorded,
+        deduplicated: false as const,
+      };
     }),
 
   updateDocument: authenticatedProcedure
@@ -951,20 +1003,29 @@ export const documentStudioRouter = router({
           }
         );
         if (!saved) throwIfNotFound("الوثيقة غير موجودة");
-        await writeAuditLog({
-          ...getRequestAuditContext(ctx.req),
-          actorUserId: ctx.user.id,
-          actorName: ctx.user.name ?? ctx.user.email ?? "مستخدم",
-          actorRole: ctx.user.role,
-          organizationId: saved.organizationId ?? undefined,
-          action: "document.updated",
-          entityType: "document",
-          entityId: saved.id,
-          metadata: { title: saved.title, category: saved.category },
-          beforeState: { title: existing.title, category: existing.category },
-          afterState: { title: saved.title, category: saved.category },
-        });
-        return toClientDocument(saved);
+        const auditLogRecorded = await recordAuditEvent(
+          {
+            ...getRequestAuditContext(ctx.req),
+            actorUserId: ctx.user.id,
+            actorName: ctx.user.name ?? ctx.user.email ?? "مستخدم",
+            actorRole: ctx.user.role,
+            organizationId: saved.organizationId ?? undefined,
+            action: "document.updated",
+            entityType: "document",
+            entityId: saved.id,
+            metadata: { title: saved.title, category: saved.category },
+            beforeState: {
+              title: existing.title,
+              category: existing.category,
+            },
+            afterState: { title: saved.title, category: saved.category },
+          },
+          "Document update"
+        );
+        return {
+          document: toClientDocument(saved),
+          auditLogRecorded,
+        };
       } catch (error) {
         throwConflict(error);
       }
@@ -976,22 +1037,25 @@ export const documentStudioRouter = router({
       const document = await getOfficialDocument(ctx.user.authUserId, input.id);
       if (!document) throwIfNotFound("الوثيقة غير موجودة");
       await assertDocumentOrganizationAccess(ctx.user, document);
-      await writeAuditLog({
-        ...getRequestAuditContext(ctx.req),
-        actorUserId: ctx.user.id,
-        actorName: ctx.user.name ?? ctx.user.email ?? "مستخدم",
-        actorRole: ctx.user.role,
-        organizationId: document.organizationId ?? undefined,
-        action: "document.print",
-        entityType: "document",
-        entityId: document.id,
-        metadata: {
-          title: document.title,
-          status: document.status,
-          serialCode: document.serialCode,
+      const auditLogRecorded = await recordAuditEvent(
+        {
+          ...getRequestAuditContext(ctx.req),
+          actorUserId: ctx.user.id,
+          actorName: ctx.user.name ?? ctx.user.email ?? "مستخدم",
+          actorRole: ctx.user.role,
+          organizationId: document.organizationId ?? undefined,
+          action: "document.print",
+          entityType: "document",
+          entityId: document.id,
+          metadata: {
+            title: document.title,
+            status: document.status,
+            serialCode: document.serialCode,
+          },
         },
-      });
-      return { success: true as const };
+        "Document print"
+      );
+      return { success: true as const, auditLogRecorded };
     }),
 
   archiveDocument: authenticatedProcedure

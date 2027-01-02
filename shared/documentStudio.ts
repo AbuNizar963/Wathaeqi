@@ -91,6 +91,11 @@ export interface OfficialDocument {
   updatedAt: string;
   issuedAt: string | null;
   archivedAt: string | null;
+  /**
+   * Server-only creation idempotency key (never sent to clients). Present
+   * only on documents created through the idempotent create path.
+   */
+  creationIdempotencyKey?: string;
 }
 
 const LEGACY_STARTER_DRAFT_HTML =
@@ -295,6 +300,12 @@ export interface DecodedOfficialDocumentContent {
   documentTypography?: DocumentTypographySettings | null;
   issuedAt: string | null;
   archivedAt: string | null;
+  /**
+   * Client-generated key stored only at creation time so a retried create
+   * after a lost response returns the same document instead of a duplicate.
+   * Absent on documents created before idempotent creation existed.
+   */
+  creationIdempotencyKey?: string;
 }
 
 /**
@@ -320,6 +331,7 @@ export function encodeOfficialDocumentStorageContent(
     | "documentTypography"
     | "issuedAt"
     | "archivedAt"
+    | "creationIdempotencyKey"
   >,
   versions: readonly DocumentVersionSnapshot[] = []
 ): string {
@@ -340,6 +352,10 @@ export function encodeOfficialDocumentStorageContent(
     documentTypography: document.documentTypography,
     issuedAt: document.issuedAt,
     archivedAt: document.archivedAt,
+    ...(typeof document.creationIdempotencyKey === "string" &&
+    document.creationIdempotencyKey.trim().length > 0
+      ? { creationIdempotencyKey: document.creationIdempotencyKey }
+      : {}),
     versions: versions.slice(-20),
   });
 }
@@ -434,6 +450,10 @@ export function decodeOfficialDocumentStorageContent(
       issuedAt: typeof parsed.issuedAt === "string" ? parsed.issuedAt : null,
       archivedAt:
         typeof parsed.archivedAt === "string" ? parsed.archivedAt : null,
+      ...(typeof parsed.creationIdempotencyKey === "string" &&
+      parsed.creationIdempotencyKey.trim().length > 0
+        ? { creationIdempotencyKey: parsed.creationIdempotencyKey }
+        : {}),
     };
   }
 
