@@ -802,4 +802,174 @@ describe.skipIf(
       await browser.close();
     }
   }, 60_000);
+
+  it("does not stretch editor or watermark text on a full document page", async () => {
+    const bundle = await build({
+      entryPoints: [
+        resolve("client/src/features/document-studio/documentActions.ts"),
+      ],
+      bundle: true,
+      write: false,
+      format: "iife",
+      globalName: "documentActionsTest",
+      platform: "browser",
+      define: {
+        "import.meta.env": JSON.stringify({ VITE_APPWRITE_API_URL: "" }),
+      },
+    });
+    const browser = await chromium.launch({
+      executablePath:
+        chromiumPath ?? (await sparticuzChromium.executablePath()),
+      headless: true,
+      args: ["--no-sandbox"],
+    });
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1440, height: 1000 },
+      });
+      const amiriFont = readFileSync(
+        resolve("client/public/fonts/amiri-regular.ttf")
+      ).toString("base64");
+      const ruqaaFont = readFileSync(
+        resolve("client/public/fonts/ArefRuqaa-Regular.ttf")
+      ).toString("base64");
+      const pageWidth = (210 / 25.4) * 96;
+      const pageHeight = pageWidth * (297 / 210);
+      const paragraphs = Array.from(
+        { length: 13 },
+        (_, index) =>
+          `<p>فقرة اختبارية رقم ${index + 1} بنص عربي واضح لقياس ارتفاع السطر في الصورة المنزلة</p>`
+      ).join("");
+      const watermarkRows = Array.from(
+        { length: 33 },
+        () =>
+          `<div class="watermark-text-row"><span>وزارة الداخلية</span><span>وزارة الداخلية</span><span>وزارة الداخلية</span></div>`
+      ).join("");
+      await page.setContent(`<!doctype html><html lang="ar" dir="rtl"><head><style>
+        @font-face {
+          font-family: Amiri;
+          font-style: normal;
+          font-weight: 400;
+          src: url(data:font/ttf;base64,${amiriFont}) format("truetype");
+        }
+        @font-face {
+          font-family: "Aref Ruqaa";
+          font-style: normal;
+          font-weight: 400;
+          src: url(data:font/ttf;base64,${ruqaaFont}) format("truetype");
+        }
+        html, body { margin: 0; }
+        .document-a4-page {
+          position: relative;
+          box-sizing: border-box;
+          width: ${pageWidth}px;
+          height: ${pageHeight}px;
+          padding: 18.8976px;
+          background: white;
+          color: #0f172a;
+          font-family: Amiri, serif;
+          font-size: 24px;
+          line-height: 36px;
+        }
+        .page-watermark {
+          position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+        }
+        .watermark-text-pattern {
+          position: absolute; inset: 9px 12px 11px;
+          display: flex; flex-direction: column;
+          justify-content: space-between; overflow: hidden;
+        }
+        .watermark-text-row { display: flex; flex: 0 0 auto; width: max-content; gap: 23px; }
+        .watermark-text-row span {
+          transform: scale(0.65); transform-origin: center;
+          font-size: 17.33px; line-height: 1; white-space: nowrap;
+          font-family: "Aref Ruqaa", serif; color: rgba(15, 23, 42, 0.55);
+        }
+        .document-editor-input p { margin: 0 0 12px; line-height: inherit; }
+        .document-editor-print-copy { display: none; }
+      </style></head><body>
+        <div class="document-a4-page">
+          <div class="page-watermark"><div class="watermark-text-pattern">${watermarkRows}</div></div>
+          <div class="document-editor-input tiptap ProseMirror document-page-aware-input">${paragraphs}</div>
+          <div class="document-editor-print-copy">${paragraphs}</div>
+        </div>
+      </body></html>`);
+      await page.evaluate(() => document.fonts.ready);
+      await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
+      const output = await page.evaluate(async () => {
+        let exported: Blob | null = null;
+        URL.createObjectURL = blob => {
+          if (blob instanceof Blob) exported = blob;
+          return "blob:test";
+        };
+        URL.revokeObjectURL = () => undefined;
+        HTMLAnchorElement.prototype.click = () => undefined;
+        await (
+          window as unknown as {
+            documentActionsTest: {
+              downloadA4PageAsPng: (
+                element: HTMLElement,
+                fileName: string
+              ) => Promise<void>;
+            };
+          }
+        ).documentActionsTest.downloadA4PageAsPng(
+          document.querySelector<HTMLElement>(".document-a4-page")!,
+          "distortion-fixture.png"
+        );
+        if (!exported) throw new Error("PNG was not downloaded");
+        const bitmap = await createImageBitmap(exported);
+        const canvas = document.createElement("canvas");
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        if (!context) throw new Error("Unable to inspect exported PNG.");
+        context.drawImage(bitmap, 0, 0);
+        // Measure the central text column only, so decorative frame lines
+        // near the edges cannot masquerade as a stretched text band.
+        const x0 = Math.floor(bitmap.width * 0.1);
+        const x1 = Math.floor(bitmap.width * 0.9);
+        const image = context.getImageData(0, 0, bitmap.width, bitmap.height);
+        const bandHeights: number[] = [];
+        let current = 0;
+        for (let y = 0; y < bitmap.height; y += 1) {
+          let dark = 0;
+          for (let x = x0; x < x1; x += 7) {
+            const offset = (y * bitmap.width + x) * 4;
+            const luminance =
+              (image.data[offset]! +
+                image.data[offset + 1]! +
+                image.data[offset + 2]!) /
+              3;
+            if (luminance < 110) dark += 1;
+          }
+          if (dark > 3) {
+            current += 1;
+          } else if (current > 0) {
+            bandHeights.push(current);
+            current = 0;
+          }
+        }
+        if (current > 0) bandHeights.push(current);
+        const sorted = [...bandHeights].sort((a, b) => a - b);
+        return {
+          width: bitmap.width,
+          height: bitmap.height,
+          bandCount: bandHeights.length,
+          medianBandHeight: sorted[Math.floor(sorted.length / 2)] ?? 0,
+          maxBandHeight: Math.max(0, ...bandHeights),
+        };
+      });
+      expect(output.width).toBeGreaterThan(4000);
+      expect(output.height).toBeGreaterThan(5000);
+      // Stretched text merges every line into one band spanning most of the
+      // page; healthy exports keep many separate bands with line-sized
+      // heights (36 CSS px at ~6.25x is about 225 raster px).
+      expect(output.bandCount).toBeGreaterThan(10);
+      expect(output.maxBandHeight).toBeLessThan(output.height * 0.5);
+      expect(output.medianBandHeight).toBeLessThan(400);
+    } finally {
+      await browser.close();
+    }
+  }, 120_000);
 });
