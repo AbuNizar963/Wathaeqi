@@ -446,6 +446,44 @@ function normalizeNullParagraphAttrs(document: JSONContent): JSONContent {
   };
 }
 
+/**
+ * Semantic JSON equality for editor content: object key order is ignored
+ * (ProseMirror re-serializes attrs in schema order while stored content
+ * keeps authoring order), arrays stay order-sensitive. Comparing raw
+ * JSON.stringify output treated that key reordering as a user edit and
+ * wrote the editor's display content back over the stored document.
+ */
+function editorContentEquals(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((item, index) => editorContentEquals(item, b[index]))
+    );
+  }
+  if (
+    a !== null &&
+    b !== null &&
+    typeof a === "object" &&
+    typeof b === "object"
+  ) {
+    const aKeys = Object.keys(a as Record<string, unknown>);
+    const bKeys = Object.keys(b as Record<string, unknown>);
+    return (
+      aKeys.length === bKeys.length &&
+      aKeys.every(key =>
+        editorContentEquals(
+          (a as Record<string, unknown>)[key],
+          (b as Record<string, unknown>)[key]
+        )
+      )
+    );
+  }
+  return false;
+}
+
 function editorDocumentFromContent(
   content: EditorContentValue,
   text: string
@@ -1125,6 +1163,21 @@ export default function PaginatedPlainTextEditor({
         const normalizedEditorJson = normalizeNullParagraphAttrs(
           currentEditor.getJSON()
         );
+        // Compare normalized shapes on BOTH sides. The raw stored content
+        // may omit null attrs (and may legitimately be longer than the
+        // editor's display content, e.g. a structural leading paragraph
+        // hidden below a separate recipient line). Comparing raw `previous`
+        // against normalized editor JSON made the very first selection
+        // update look like a real edit, so the shortened display content
+        // was written back over the stored document and the opening
+        // structural paragraph was lost. Normalizing `previous` too keeps
+        // serialization differences from masquerading as edits, while true
+        // attribute-only changes (image/table attrs) still differ after
+        // normalization and fall through to the report below.
+        const normalizedPrevious =
+          previous.type === "doc" && Array.isArray(previous.content)
+            ? normalizeNullParagraphAttrs(previous as JSONContent)
+            : previous;
         const normalizedCurrentText = editorTextFromJson(normalizedEditorJson);
         const previousText =
           previous.type === "legacy-text" && typeof previous.text === "string"
@@ -1138,7 +1191,7 @@ export default function PaginatedPlainTextEditor({
           // external sync effect.
           if (
             previousText !== null &&
-            JSON.stringify(previous) === JSON.stringify(normalizedEditorJson)
+            editorContentEquals(normalizedPrevious, normalizedEditorJson)
           )
             return;
         if (previous.type === "legacy-text") {
@@ -1150,7 +1203,7 @@ export default function PaginatedPlainTextEditor({
         // normalization differences (e.g. empty attrs added by StarterKit)
         // make every keystroke look like a change, re-render the parent,
         // and reset the editor content while typing.
-        if (JSON.stringify(previous) === JSON.stringify(normalizedEditorJson))
+        if (editorContentEquals(normalizedPrevious, normalizedEditorJson))
           return;
         // Preserve inline marks (bold/italic/underline/strike) stored in the
         // editor JSON; plain-text reconstruction would silently drop them.
