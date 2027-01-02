@@ -5,7 +5,11 @@ import {
   DEFAULT_PRINT_PIXEL_RATIO,
   getBoundedPixelRatio,
 } from "./renderQuality";
-import { normalizeDocxLayout } from "./normalizeDocxImages";
+import {
+  normalizeDocxLayout,
+  promoteDocxWatermarks,
+} from "./normalizeDocxImages";
+import { normalizeDocxWatermark } from "./normalizeDocxWatermark";
 
 const RENDER_SCALE = DEFAULT_PRINT_PIXEL_RATIO;
 const MAX_PAGES = 300;
@@ -97,6 +101,7 @@ async function renderWordPages(
     );
     await window.document.fonts?.ready;
     normalizeDocxLayout(host);
+    promoteDocxWatermarks(host);
     let sections = Array.from(
       host.querySelectorAll<HTMLElement>("section.docx")
     );
@@ -171,7 +176,11 @@ export async function renderDocumentPages(options: {
   if (kind === "image") return renderImagePage(options.url);
   const response = await fetch(options.url, { credentials: "omit" });
   if (!response.ok) throw new Error("تعذر تنزيل الملف من التخزين");
-  const buffer = await response.arrayBuffer();
+  const fetchedBuffer = await response.arrayBuffer();
+  const buffer =
+    kind === "word"
+      ? await normalizeDocxWatermark(fetchedBuffer).catch(() => fetchedBuffer)
+      : fetchedBuffer;
   if (kind === "pdf") return renderPdfPages(buffer, options.onProgress);
   return renderWordPages(buffer, options.onProgress);
 }

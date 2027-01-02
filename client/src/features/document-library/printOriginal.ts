@@ -19,7 +19,11 @@ import {
   type DocumentOperationOptions,
 } from "../document-progress/documentProgress";
 import { canvasToPngObjectUrl, getBoundedPixelRatio } from "./renderQuality";
-import { normalizeDocxLayout } from "./normalizeDocxImages";
+import {
+  normalizeDocxLayout,
+  promoteDocxWatermarks,
+} from "./normalizeDocxImages";
+import { normalizeDocxWatermark } from "./normalizeDocxWatermark";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.mjs?url";
 
 export async function openOriginalPrintWindow(
@@ -250,7 +254,12 @@ export async function openOriginalPrintWindow(
       return;
     }
 
-    const buffer = await fileBlob.arrayBuffer();
+    const fetchedBuffer = await fileBlob.arrayBuffer();
+    // docx-preview cannot draw a header text watermark (v:textpath); the
+    // normalizer rewrites it as a centred picture watermark first.
+    const buffer = await normalizeDocxWatermark(fetchedBuffer).catch(
+      () => fetchedBuffer
+    );
     throwIfAborted(options.signal);
     options.onProgress?.({
       phase: "render",
@@ -302,6 +311,7 @@ export async function openOriginalPrintWindow(
     });
     await document.fonts?.ready;
     normalizeDocxLayout(host);
+    promoteDocxWatermarks(host);
     for (const style of host.querySelectorAll("style"))
       style.textContent = scopePrintCss(style.textContent ?? "");
     await waitForPrintAssets(wordSession.root, options);
