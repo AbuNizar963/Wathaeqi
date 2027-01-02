@@ -319,7 +319,7 @@ export default function FilePreview({
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-6 py-16 text-center">
-        <FileWarning className="size-8 text-amber-600" />
+        <FileWarning className="size-8 text-warning" />
         <p className="text-sm font-medium">تعذر عرض المعاينة</p>
         <p className="max-w-sm text-xs text-muted-foreground">{error}</p>
       </div>
@@ -450,7 +450,7 @@ export default function FilePreview({
         </div>
         {internalEditorSaving ? (
           <p
-            className="border-t bg-blue-50 px-3 py-2 text-sm text-blue-800"
+            className="border-t bg-info-tint px-3 py-2 text-sm text-info"
             role="status"
           >
             جارٍ حفظ النسخة المعدّلة داخل مستودع الوثائق…
@@ -459,7 +459,7 @@ export default function FilePreview({
         {internalEditorError ? (
           <p
             role="alert"
-            className="border-t bg-red-50 px-3 py-2 text-sm text-red-800"
+            className="border-t bg-destructive-tint px-3 py-2 text-sm text-destructive"
           >
             {internalEditorError}
           </p>
@@ -467,7 +467,7 @@ export default function FilePreview({
         {internalEditorSuccess ? (
           <p
             role="status"
-            className="border-t bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
+            className="border-t bg-success-tint px-3 py-2 text-sm text-success"
           >
             {internalEditorSuccess}
           </p>

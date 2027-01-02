@@ -15,6 +15,13 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { ownerTrpc as trpc } from "@/lib/ownerTrpc";
 
@@ -235,13 +242,17 @@ export default function AuditLogPage() {
           </Button>
         </Card>
       ) : events.length === 0 ? (
-        <Card className="space-y-2 border-dashed p-10 text-center">
-          <History className="mx-auto h-8 w-8 text-muted-foreground" />
-          <p className="font-semibold">لا توجد حركات مطابقة</p>
-          <p className="text-sm text-muted-foreground">
-            ستظهر هنا العمليات الجديدة التي ينفذها المستخدمون.
-          </p>
-        </Card>
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <History />
+            </EmptyMedia>
+            <EmptyTitle>لا توجد حركات مطابقة</EmptyTitle>
+            <EmptyDescription>
+              ستظهر هنا العمليات الجديدة التي ينفذها المستخدمون.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <div className="space-y-3">
           {events.map(event => {
