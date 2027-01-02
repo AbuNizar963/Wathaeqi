@@ -2014,6 +2014,11 @@ export default function DocumentStudioPage() {
                       platformDocumentSettings.data?.watermarkScalePercent ??
                       100
                     }
+                    textSizePercent={
+                      platformDocumentSettings.data?.watermarkTextSizePercent ??
+                      platformDocumentSettings.data?.watermarkScalePercent ??
+                      100
+                    }
                     showMinistryText={
                       platformDocumentSettings.data
                         ?.showMinistryWatermarkText ?? true
@@ -3312,6 +3317,13 @@ export default function DocumentStudioPage() {
                         scalePercent={
                           platformDocumentSettings.data
                             ?.watermarkScalePercent ?? 100
+                        }
+                        textSizePercent={
+                          platformDocumentSettings.data
+                            ?.watermarkTextSizePercent ??
+                          platformDocumentSettings.data
+                            ?.watermarkScalePercent ??
+                          100
                         }
                         showMinistryText={
                           platformDocumentSettings.data

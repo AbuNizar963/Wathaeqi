@@ -133,6 +133,7 @@ export default function PlatformDocumentPreview({
           watermarkText={settings.watermarkText}
           opacityPercent={settings.watermarkOpacityPercent}
           scalePercent={settings.watermarkScalePercent}
+          textSizePercent={settings.watermarkTextSizePercent}
           showMinistryText={settings.showMinistryWatermarkText}
         />
         <DocumentLetterhead

@@ -6,6 +6,8 @@ import {
   MAX_WATERMARK_OPACITY_PERCENT,
   MIN_WATERMARK_SCALE_PERCENT,
   MAX_WATERMARK_SCALE_PERCENT,
+  MIN_WATERMARK_TEXT_SIZE_PERCENT,
+  MAX_WATERMARK_TEXT_SIZE_PERCENT,
   MAX_HEADER_LOGO_SIZE,
   MIN_HEADER_LOGO_SIZE,
   MAX_HEADER_PADDING_MM,
@@ -85,6 +87,7 @@ const SETTINGS_DATA_KEYS = [
   "showMinistryWatermarkText",
   "watermarkOpacityPercent",
   "watermarkScalePercent",
+  "watermarkTextSizePercent",
   "headerDividerColor",
   "headerDividerStyle",
   "headerDividerWidthPt",
@@ -190,6 +193,19 @@ function mapPlatformDocumentSettings(
       Number(row.watermarkScalePercent) <= MAX_WATERMARK_SCALE_PERCENT
         ? Number(row.watermarkScalePercent)
         : DEFAULT_PLATFORM_DOCUMENT_SETTINGS.watermarkScalePercent,
+    // Phase 6: legacy rows predating the independent text-size column keep
+    // their historical combined scale for the text pattern.
+    watermarkTextSizePercent:
+      Number.isInteger(Number(row.watermarkTextSizePercent)) &&
+      Number(row.watermarkTextSizePercent) >= MIN_WATERMARK_TEXT_SIZE_PERCENT &&
+      Number(row.watermarkTextSizePercent) <= MAX_WATERMARK_TEXT_SIZE_PERCENT
+        ? Number(row.watermarkTextSizePercent)
+        : Number.isInteger(Number(row.watermarkScalePercent)) &&
+            Number(row.watermarkScalePercent) >=
+              MIN_WATERMARK_TEXT_SIZE_PERCENT &&
+            Number(row.watermarkScalePercent) <= MAX_WATERMARK_TEXT_SIZE_PERCENT
+          ? Number(row.watermarkScalePercent)
+          : DEFAULT_PLATFORM_DOCUMENT_SETTINGS.watermarkTextSizePercent,
     headerDividerColor:
       typeof storedColor === "string" && HEX_COLOR_PATTERN.test(storedColor)
         ? storedColor

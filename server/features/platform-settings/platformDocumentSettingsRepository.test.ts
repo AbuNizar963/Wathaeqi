@@ -108,6 +108,10 @@ describe("platform document settings nullable Appwrite columns", () => {
       "watermarkScalePercent",
       DEFAULT_PLATFORM_DOCUMENT_SETTINGS.watermarkScalePercent,
     ],
+    [
+      "watermarkTextSizePercent",
+      DEFAULT_PLATFORM_DOCUMENT_SETTINGS.watermarkTextSizePercent,
+    ],
     ["pageMarginRightMm", DEFAULT_PLATFORM_DOCUMENT_SETTINGS.pageMarginRightMm],
     [
       "pageMarginBottomMm",

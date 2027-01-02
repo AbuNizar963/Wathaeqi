@@ -28,6 +28,8 @@ import {
   MAX_WATERMARK_OPACITY_PERCENT,
   MIN_WATERMARK_SCALE_PERCENT,
   MAX_WATERMARK_SCALE_PERCENT,
+  MIN_WATERMARK_TEXT_SIZE_PERCENT,
+  MAX_WATERMARK_TEXT_SIZE_PERCENT,
   MAX_PAGE_MARGIN_MM,
   MAX_DOCUMENT_FONT_SIZE_PT,
   MAX_RECIPIENT_FONT_SIZE_PT,
@@ -577,8 +579,40 @@ export default function PlatformDocumentSettingsPage() {
               </section>
               <section className="space-y-3 rounded-lg bg-muted/30 p-3">
                 <div className="flex items-center justify-between gap-3">
+                  <label htmlFor="watermark-text-size" className="font-semibold">
+                    حجم نص العلامة الأمنية
+                  </label>
+                  <output
+                    htmlFor="watermark-text-size"
+                    className="font-semibold tabular-nums"
+                  >
+                    {values.watermarkTextSizePercent}%
+                  </output>
+                </div>
+                <input
+                  id="watermark-text-size"
+                  type="range"
+                  min={MIN_WATERMARK_TEXT_SIZE_PERCENT}
+                  max={MAX_WATERMARK_TEXT_SIZE_PERCENT}
+                  step={5}
+                  value={values.watermarkTextSizePercent}
+                  onChange={event =>
+                    updateValue(
+                      "watermarkTextSizePercent",
+                      Number(event.target.value)
+                    )
+                  }
+                  className="w-full accent-primary"
+                />
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>أصغر</span>
+                  <span>أكبر</span>
+                </div>
+              </section>
+              <section className="space-y-3 rounded-lg bg-muted/30 p-3">
+                <div className="flex items-center justify-between gap-3">
                   <label htmlFor="watermark-scale" className="font-semibold">
-                    حجم العلامة المائية
+                    حجم شعار العلامة المائية
                   </label>
                   <output
                     htmlFor="watermark-scale"
