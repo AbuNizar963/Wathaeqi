@@ -46,7 +46,7 @@ import {
   measureDocumentExportPage,
 } from "./documentExportLayout";
 import {
-  getDocumentPageMarginsMm,
+  getEffectiveDocumentPageMarginsMm,
   getDocumentPagePaddingMm,
 } from "./documentPageMargins";
 import type { PlatformDocumentSettings } from "@shared/features/platform-settings/platformDocumentSettings";
@@ -874,7 +874,9 @@ export default function DocumentStudioPrintDialog({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const operation = useDocumentProgress();
-  const pageMarginsMm = getDocumentPageMarginsMm(settings);
+  // Display the same effective margins used for padding: with a page frame
+  // they include the guaranteed frame-to-text clearance, exactly as printed.
+  const pageMarginsMm = getEffectiveDocumentPageMarginsMm(settings);
 
   const handleLayoutModeChange = (value: PrintLayoutMode) => {
     setLayoutMode(value);

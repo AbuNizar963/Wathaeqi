@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   Archive,
+  ArrowRight,
   CalendarDays,
   Download,
   Eye,
@@ -10,7 +11,6 @@ import {
   PenLine,
   FolderOpen,
   LayoutTemplate,
-  MoreHorizontal,
   Printer,
   RefreshCw,
   Save,
@@ -33,12 +33,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -86,7 +80,7 @@ import {
   type ParagraphFormatting,
 } from "./documentEditorContent";
 import WordToolbar from "./WordToolbar";
-import PageSetupPanel from "./PageSetupPanel";
+import PageSetupPanel, { type PageSetupPanelFrame } from "./PageSetupPanel";
 import { normalizeDocumentPageSetup } from "../platform-settings/normalizePlatformDocumentSettings";
 import {
   isDocumentFormDirty,
@@ -580,7 +574,8 @@ export default function DocumentStudioPage() {
   const handlePageSetupChange = useCallback(
     (
       pageSetup: DocumentTypographySettings["pageSetup"],
-      marginsMm: { top: number; right: number; bottom: number; left: number }
+      marginsMm: { top: number; right: number; bottom: number; left: number },
+      frame?: PageSetupPanelFrame
     ) => {
       setDocumentTypography(current => ({
         ...(current ?? ({} as DocumentTypographySettings)),
@@ -589,6 +584,19 @@ export default function DocumentStudioPage() {
         pageMarginRightMm: marginsMm.right,
         pageMarginBottomMm: marginsMm.bottom,
         pageMarginLeftMm: marginsMm.left,
+        // Per-document page-border overrides; absent fields keep platform values.
+        ...(frame
+          ? {
+              frameStyle: frame.frameStyle,
+              framePosition: frame.framePosition,
+              frameOffsetTopMm: frame.offsetsMm.top,
+              frameOffsetRightMm: frame.offsetsMm.right,
+              frameOffsetBottomMm: frame.offsetsMm.bottom,
+              frameOffsetLeftMm: frame.offsetsMm.left,
+              frameColor: frame.frameColor,
+              frameWidthPt: frame.frameWidthPt,
+            }
+          : {}),
       }));
       setPageSetupOpen(false);
     },
@@ -599,6 +607,54 @@ export default function DocumentStudioPage() {
       documentEditorCommandRef.current?.(mark);
     },
     []
+  );
+
+  // Interactive Word ruler: dragging a margin edge updates the document
+  // typography margins (same persistence path as the page-setup panel),
+  // while indent/tab markers format the active paragraph only.
+  const handleRulerMarginChange = useCallback(
+    (side: "top" | "right" | "bottom" | "left", valueMm: number) => {
+      setDocumentTypography(current => ({
+        ...(current ?? ({} as DocumentTypographySettings)),
+        [side === "top"
+          ? "pageMarginTopMm"
+          : side === "right"
+            ? "pageMarginRightMm"
+            : side === "bottom"
+              ? "pageMarginBottomMm"
+              : "pageMarginLeftMm"]: valueMm,
+      }));
+    },
+    []
+  );
+
+  const handleRulerIndentChange = useCallback(
+    (kind: "firstLine" | "hanging" | "left" | "right", valueMm: number) => {
+      // Pass exactly one key: formatPlainTextParagraph deletes undefined
+      // values, so sending the other indents as undefined would erase them.
+      const patch: ParagraphFormatting =
+        kind === "firstLine"
+          ? { indentFirstLineMm: valueMm }
+          : kind === "hanging"
+            ? { indentHangingMm: valueMm }
+            : kind === "left"
+              ? { indentLeftMm: valueMm }
+              : { indentRightMm: valueMm };
+      handleWordParagraphFormat(patch);
+    },
+    [handleWordParagraphFormat]
+  );
+
+  const handleRulerTabStopsChange = useCallback(
+    (
+      stops: {
+        positionMm: number;
+        align: "left" | "center" | "right" | "decimal";
+      }[]
+    ) => {
+      handleWordParagraphFormat({ tabStops: stops });
+    },
+    [handleWordParagraphFormat]
   );
 
   const handlePageSetupToggle = useCallback(
@@ -1184,6 +1240,31 @@ export default function DocumentStudioPage() {
     ...(documentTypography?.pageMarginLeftMm !== undefined
       ? { pageMarginLeftMm: documentTypography.pageMarginLeftMm }
       : {}),
+    // Per-document frame overrides win over the platform frame values.
+    ...(documentTypography?.frameStyle !== undefined
+      ? { frameStyle: documentTypography.frameStyle }
+      : {}),
+    ...(documentTypography?.framePosition !== undefined
+      ? { framePosition: documentTypography.framePosition }
+      : {}),
+    ...(documentTypography?.frameOffsetTopMm !== undefined
+      ? { frameOffsetTopMm: documentTypography.frameOffsetTopMm }
+      : {}),
+    ...(documentTypography?.frameOffsetRightMm !== undefined
+      ? { frameOffsetRightMm: documentTypography.frameOffsetRightMm }
+      : {}),
+    ...(documentTypography?.frameOffsetBottomMm !== undefined
+      ? { frameOffsetBottomMm: documentTypography.frameOffsetBottomMm }
+      : {}),
+    ...(documentTypography?.frameOffsetLeftMm !== undefined
+      ? { frameOffsetLeftMm: documentTypography.frameOffsetLeftMm }
+      : {}),
+    ...(documentTypography?.frameColor !== undefined
+      ? { frameColor: documentTypography.frameColor }
+      : {}),
+    ...(documentTypography?.frameWidthPt !== undefined
+      ? { frameWidthPt: documentTypography.frameWidthPt }
+      : {}),
   } as any);
   const documentPageSetup = normalizeDocumentPageSetup(
     documentTypography?.pageSetup ?? documentRenderSettings.pageSetup
@@ -1744,7 +1825,7 @@ export default function DocumentStudioPage() {
                   </div>
                 ) : null}
                 <div
-                  className={`document-edit-toolbar document-studio-editor-heading document-view-heading flex flex-col gap-4 document-studio-no-print ${
+                  className={`document-edit-toolbar document-studio-editor-heading document-view-heading flex flex-col gap-2 document-studio-no-print ${
                     previewMode ? "document-view-heading-preview" : ""
                   }`}
                 >
@@ -1799,7 +1880,7 @@ export default function DocumentStudioPage() {
                       </div>
                     </div>
                     {!previewMode ? (
-                      <div className="document-edit-metadata mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                      <div className="document-edit-metadata mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                         {selectedDocument ? (
                           <>
                             <span>
@@ -1864,38 +1945,6 @@ export default function DocumentStudioPage() {
                       <Save className="size-4" aria-hidden="true" />
                       {isSavingDocument ? "جارٍ الحفظ…" : "حفظ الوثيقة"}
                     </Button>
-                    {selectedDocument?.status === "draft" &&
-                    activeTab === "documents" &&
-                    canIssueDocuments ? (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        className="document-edit-issue min-h-11"
-                        disabled={
-                          issueDocumentMutation.isPending || isSavingDocument
-                        }
-                        onClick={() => {
-                          if (hasUnsavedDocumentChanges) {
-                            toast.error(
-                              "احفظ التعديلات أولاً قبل إصدار الوثيقة"
-                            );
-                            return;
-                          }
-                          if (
-                            window.confirm(
-                              "سيتم تخصيص رقم صادر نهائي للوثيقة. هل تريد المتابعة؟"
-                            )
-                          ) {
-                            issueDocumentMutation.mutate({
-                              id: selectedDocument.id,
-                              expectedUpdatedAt: selectedDocument.updatedAt,
-                            });
-                          }
-                        }}
-                      >
-                        إصدار الوثيقة
-                      </Button>
-                    ) : null}
                     {selectedDocument ? (
                       <Button
                         type="button"
@@ -1907,10 +1956,12 @@ export default function DocumentStudioPage() {
                         معاينة الوثيقة
                       </Button>
                     ) : null}
+                    {/* Issue/archive/delete live only below the document
+                        (preview actions) to avoid duplicated controls. */}
                     <Button
                       type="button"
                       variant="outline"
-                      className="document-edit-back min-h-11"
+                      className="document-edit-back min-h-11 shrink-0"
                       onClick={() => {
                         setSelectedDocumentId(null);
                         setIsCreatingDocument(false);
@@ -1922,72 +1973,9 @@ export default function DocumentStudioPage() {
                         );
                       }}
                     >
-                      <FolderOpen className="size-4" aria-hidden="true" />
-                      قائمة الوثائق
+                      <ArrowRight className="size-4" aria-hidden="true" />
+                      رجوع
                     </Button>
-                    {selectedDocument?.status === "issued" &&
-                    activeTab === "documents" ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="min-h-11"
-                        disabled={archiveDocumentMutation.isPending}
-                        onClick={() => {
-                          if (
-                            window.confirm("هل تريد نقل الوثيقة إلى الأرشيف؟")
-                          ) {
-                            archiveDocumentMutation.mutate({
-                              id: selectedDocument.id,
-                              expectedUpdatedAt: selectedDocument.updatedAt,
-                            });
-                          }
-                        }}
-                      >
-                        <Archive className="ml-2 h-4 w-4" />
-                        أرشفة
-                      </Button>
-                    ) : null}
-                    {selectedDocument?.status === "draft" ? (
-                      <DropdownMenu dir="rtl">
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            className="document-edit-more size-11"
-                            aria-label="المزيد من إجراءات الوثيقة"
-                            disabled={deleteDocumentMutation.isPending}
-                          >
-                            <MoreHorizontal
-                              className="size-5"
-                              aria-hidden="true"
-                            />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            variant="destructive"
-                            disabled={deleteDocumentMutation.isPending}
-                            onSelect={() => {
-                              if (
-                                window.confirm(
-                                  "حذف الوثيقة نهائيًا؟ ستُفقد التعديلات غير المحفوظة."
-                                )
-                              ) {
-                                deleteDocumentMutation.mutate({
-                                  id: selectedDocument.id,
-                                });
-                              }
-                            }}
-                          >
-                            <Trash2 className="size-4" aria-hidden="true" />
-                            {deleteDocumentMutation.isPending
-                              ? "جارٍ الحذف…"
-                              : "حذف الوثيقة"}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    ) : null}
                   </div>
                 </div>
 
@@ -2713,6 +2701,23 @@ export default function DocumentStudioPage() {
                       showControls
                       showRuler={documentPageSetup.showRuler}
                       showGrid={documentPageSetup.showGrid}
+                      rulerInteractive={
+                        canEditDocument &&
+                        !previewMode &&
+                        (!selectedTemplateId || manualTemplateEditing)
+                      }
+                      onRulerMarginChange={handleRulerMarginChange}
+                      rulerTabStops={activeParagraphFormatting?.tabStops ?? []}
+                      onRulerTabStopsChange={handleRulerTabStopsChange}
+                      rulerIndentsMm={{
+                        firstLineMm:
+                          activeParagraphFormatting?.indentFirstLineMm ?? 0,
+                        hangingMm:
+                          activeParagraphFormatting?.indentHangingMm ?? 0,
+                        leftMm: activeParagraphFormatting?.indentLeftMm ?? 0,
+                        rightMm: activeParagraphFormatting?.indentRightMm ?? 0,
+                      }}
+                      onRulerIndentChange={handleRulerIndentChange}
                     >
                       <DocumentWatermark
                         logoUrl={logoUrl}

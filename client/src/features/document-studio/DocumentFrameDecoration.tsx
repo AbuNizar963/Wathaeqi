@@ -276,6 +276,9 @@ export default function DocumentFrameDecoration({
   const halfStroke = strokeWidth / 2;
   const insetFor = (textMarginMm: number, offsetMm: number) => {
     const offsetPx = offsetMm * pageUnitsPerMm;
+    // The visible gap is measured to the inner edge of the stroke:
+    // centerline inset minus half a stroke puts that edge exactly
+    // `offsetMm` away from the text area (or from the sheet edge).
     const centerlineInset =
       framePosition === "edge"
         ? offsetPx + halfStroke

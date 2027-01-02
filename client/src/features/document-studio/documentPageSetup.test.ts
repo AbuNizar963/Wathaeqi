@@ -4,10 +4,12 @@ import {
   getEffectivePageMarginsMm,
   getPageDimensionsMm,
   getPagePreviewSizePx,
+  PAGE_SETUP_PRESET_HEADER_FOOTER_MM,
   shouldShowHeaderFooter,
   toRoman,
 } from "./documentPageSetup";
 import { DEFAULT_DOCUMENT_PAGE_SETUP } from "@shared/features/platform-settings/platformDocumentSettings";
+import { normalizeDocumentPageSetup } from "@/features/platform-settings/normalizePlatformDocumentSettings";
 
 const baseSettings = {
   pageMarginTopMm: 10,
@@ -102,6 +104,52 @@ describe("getEffectivePageMarginsMm", () => {
     expect(getEffectivePageMarginsMm(mirrored, 0).right).toBe(20);
     expect(getEffectivePageMarginsMm(mirrored, 1).right).toBe(30);
     expect(getEffectivePageMarginsMm(mirrored, 1).left).toBe(20);
+  });
+  it("adds the binding gutter to the binding edge", () => {
+    const withGutter = {
+      ...baseSettings,
+      pageSetup: { ...DEFAULT_DOCUMENT_PAGE_SETUP, gutterMm: 6 },
+    };
+    // Non-mirrored: gutter lands on the right (binding) edge of every page.
+    expect(getEffectivePageMarginsMm(withGutter, 0)).toEqual({
+      top: 10,
+      right: 26,
+      bottom: 10,
+      left: 30,
+    });
+    expect(getEffectivePageMarginsMm(withGutter, 1).right).toBe(26);
+    // Mirrored: the binding edge alternates with the inside edge.
+    const mirroredGutter = {
+      ...baseSettings,
+      pageSetup: {
+        ...DEFAULT_DOCUMENT_PAGE_SETUP,
+        mirrorMargins: true,
+        gutterMm: 6,
+      },
+    };
+    expect(getEffectivePageMarginsMm(mirroredGutter, 0).right).toBe(26);
+    expect(getEffectivePageMarginsMm(mirroredGutter, 1).left).toBe(26);
+  });
+});
+
+describe("Word preset header/footer distances", () => {
+  it("pairs Narrow with 0.25 inch and the rest with 0.5 inch", () => {
+    expect(PAGE_SETUP_PRESET_HEADER_FOOTER_MM.narrow).toEqual({
+      header: 6.35,
+      footer: 6.35,
+    });
+    for (const preset of ["normal", "moderate", "wide", "mirror"] as const) {
+      expect(PAGE_SETUP_PRESET_HEADER_FOOTER_MM[preset]).toEqual({
+        header: 12.7,
+        footer: 12.7,
+      });
+    }
+  });
+  it("normalizes the gutter with a safe Word default", () => {
+    expect(normalizeDocumentPageSetup({}).gutterMm).toBe(0);
+    expect(normalizeDocumentPageSetup({ gutterMm: 6 }).gutterMm).toBe(6);
+    expect(normalizeDocumentPageSetup({ gutterMm: 999 }).gutterMm).toBe(25);
+    expect(normalizeDocumentPageSetup({}).headerDistanceMm).toBe(12.7);
   });
 });
 

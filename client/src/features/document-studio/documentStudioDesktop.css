@@ -390,22 +390,28 @@ body:has(.document-library-dashboard) {
   }
 }
 
-/* Standalone document viewer: dark glass surface inspired by the mobile reference. */
+/*
+ * Standalone document viewer surface. Follows the app theme (light by
+ * default, dark under .dark, and the resolved theme when the preference is
+ * "system") through the shared CSS variables, so the viewer cards respect
+ * the same light/dark/auto choice as the rest of the app. The printable
+ * paper inside stays white in both themes, exactly like Word.
+ */
 .document-view-glass-card {
-  --document-glass-border: rgba(130, 244, 228, 0.22);
+  --document-glass-border: var(--border);
   position: relative;
   overflow: hidden;
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  border: 1px solid var(--border);
   border-radius: 1.35rem;
   background:
     radial-gradient(
       ellipse at 92% 78%,
-      rgba(0, 217, 181, 0.1),
+      color-mix(in srgb, var(--primary) 10%, transparent),
       transparent 34%
     ),
-    linear-gradient(145deg, rgba(20, 33, 49, 0.98), rgba(11, 16, 29, 0.99));
-  color: #e7f0f7;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+    var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 18px 48px var(--shadow-color, rgb(0 0 0 / 0.18));
 }
 .document-view-glass-card.is-preview-mode {
   display: flex;
@@ -417,15 +423,15 @@ body:has(.document-library-dashboard) {
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 0.6rem;
-  min-height: 3rem;
+  min-height: 2.5rem;
 }
 .document-view-back {
   justify-self: start;
-  border: 1px solid rgba(0, 217, 181, 0.35);
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
   border-radius: 999px;
-  background: rgba(15, 35, 48, 0.78);
-  color: #baf7ed;
-  box-shadow: inset 0 0 18px rgba(0, 217, 181, 0.08);
+  background: var(--accent);
+  color: var(--accent-foreground);
+  box-shadow: inset 0 0 18px color-mix(in srgb, var(--primary) 8%, transparent);
 }
 .document-view-topbar-title {
   display: flex;
@@ -434,10 +440,10 @@ body:has(.document-library-dashboard) {
   gap: 0.5rem;
   white-space: nowrap;
   font-weight: 750;
-  color: #f1f8fb;
+  color: var(--foreground);
 }
 .document-view-topbar-title svg {
-  color: #67e8d4;
+  color: var(--primary);
 }
 .document-view-topbar-tools {
   display: flex;
@@ -454,31 +460,27 @@ body:has(.document-library-dashboard) {
   border-radius: 999px;
   background: linear-gradient(
     135deg,
-    rgba(0, 217, 181, 0.16),
-    rgba(14, 165, 233, 0.14)
+    color-mix(in srgb, var(--primary) 18%, transparent),
+    color-mix(in srgb, var(--ring) 14%, transparent)
   );
-  color: #baf7ed;
-  box-shadow: inset 0 0 16px rgba(0, 217, 181, 0.06);
+  color: var(--accent-foreground);
+  box-shadow: inset 0 0 16px color-mix(in srgb, var(--primary) 6%, transparent);
   white-space: nowrap;
 }
 .document-view-fullscreen-button svg {
-  color: #67e8d4;
+  color: var(--primary);
 }
 .document-view-heading-preview {
   display: block;
-  padding: 1rem;
+  padding: 0.65rem 0.85rem;
   border: 1px solid var(--document-glass-border);
   border-radius: 1.1rem;
-  background: linear-gradient(
-    120deg,
-    rgba(30, 52, 67, 0.92),
-    rgba(19, 34, 49, 0.92)
-  );
-  box-shadow: inset 0 0 20px rgba(0, 217, 181, 0.035);
+  background: var(--muted);
+  box-shadow: inset 0 0 20px color-mix(in srgb, var(--primary) 4%, transparent);
 }
 .document-view-heading-preview h2 {
   overflow-wrap: anywhere;
-  color: #f8fafc;
+  color: var(--foreground);
   font-size: clamp(1.05rem, 3.5vw, 1.45rem);
   line-height: 1.6;
 }
@@ -496,8 +498,8 @@ body:has(.document-library-dashboard) {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.2rem 0.55rem;
-  margin-top: 0.75rem;
-  color: #9fb3c5;
+  margin-top: 0.35rem;
+  color: var(--muted-foreground);
   font-size: 0.72rem;
   line-height: 1.8;
 }
@@ -506,14 +508,14 @@ body:has(.document-library-dashboard) {
 }
 .document-view-metadata b,
 .document-view-metadata bdi {
-  color: #dce8f1;
+  color: var(--foreground);
   font-weight: 650;
   direction: ltr;
   unicode-bidi: isolate;
   font-variant-numeric: tabular-nums;
 }
 .document-view-metadata i {
-  color: rgba(103, 232, 212, 0.75);
+  color: var(--primary);
   font-style: normal;
 }
 .document-view-preview-panel {
@@ -535,13 +537,13 @@ body:has(.document-library-dashboard) {
 .document-view-page-count {
   align-self: center;
   width: fit-content;
-  margin-top: 0.7rem;
-  padding: 0.55rem 1rem;
-  border: 1px solid rgba(203, 213, 225, 0.18);
+  margin-top: 0.35rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--border);
   border-radius: 0.75rem;
-  background: rgba(39, 49, 63, 0.94);
-  color: #f8fafc;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 8px 24px var(--shadow-color, rgb(0 0 0 / 0.16));
   font-size: 0.8rem;
   backdrop-filter: blur(14px);
 }
@@ -552,44 +554,40 @@ body:has(.document-library-dashboard) {
 .document-view-actions {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.6rem;
-  padding: 1rem;
-  border: 1px solid rgba(103, 232, 212, 0.28);
+  padding: 0.75rem;
+  border: 1px solid var(--border);
   border-radius: 1.1rem;
-  background: rgba(24, 39, 54, 0.78);
-  box-shadow: inset 0 0 18px rgba(0, 217, 181, 0.035);
+  background: var(--muted);
+  box-shadow: inset 0 0 18px color-mix(in srgb, var(--primary) 4%, transparent);
 }
 .document-view-actions button {
   min-width: 0;
   min-height: 2.8rem;
-  border: 1px solid rgba(148, 163, 184, 0.25);
+  border: 1px solid var(--border);
   border-radius: 0.8rem;
-  background: rgba(148, 163, 184, 0.12);
-  color: #e2e8f0;
+  background: var(--card);
+  color: var(--card-foreground);
   white-space: normal;
   line-height: 1.35;
 }
 .document-view-actions button:hover {
-  border-color: rgba(0, 217, 181, 0.48);
-  background: rgba(0, 217, 181, 0.12);
+  border-color: var(--ring);
+  background: var(--accent);
 }
 .document-view-actions .document-view-issue-action {
   grid-column: 1 / -1;
   grid-row: 1;
   min-height: 3rem;
-  border-color: rgba(0, 217, 181, 0.65);
-  background: linear-gradient(110deg, #00bfa5, #0ea5e9);
-  color: #062b2b;
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-weight: 800;
-  box-shadow: 0 8px 22px rgba(0, 217, 181, 0.16);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--primary) 22%, transparent);
 }
 .document-view-actions .document-view-delete-action {
-  border-color: rgba(251, 113, 133, 0.58);
-  background: linear-gradient(
-    135deg,
-    rgba(190, 55, 79, 0.32),
-    rgba(127, 29, 48, 0.28)
-  );
-  color: #ffe1e7;
+  border-color: var(--destructive);
+  background: color-mix(in srgb, var(--destructive) 14%, var(--card));
+  color: var(--destructive);
 }
 .document-view-fullscreen {
   position: fixed !important;
@@ -598,7 +596,7 @@ body:has(.document-library-dashboard) {
   z-index: 80;
   overflow-y: auto;
   padding: 1rem !important;
-  background: #0b101d;
+  background: var(--background);
 }
 .document-view-fullscreen .document-view-preview-panel {
   flex: 1;
@@ -619,7 +617,7 @@ body:has(.document-library-dashboard) {
     padding-inline: 0.65rem;
   }
   .document-view-heading-preview {
-    padding: 0.8rem;
+    padding: 0.55rem 0.7rem;
   }
   .document-view-metadata {
     gap: 0.2rem 0.35rem;
@@ -637,11 +635,11 @@ body:has(.document-library-dashboard) {
     font-size: 0.84rem;
   }
   .document-view-page-count {
-    margin-top: 0.55rem;
-    padding: 0.45rem 0.8rem;
+    margin-top: 0.3rem;
+    padding: 0.35rem 0.7rem;
   }
   .document-view-actions {
-    padding: 0.7rem;
+    padding: 0.6rem;
     gap: 0.45rem;
   }
   .document-view-actions button {
@@ -668,7 +666,11 @@ body:has(.document-library-dashboard) {
   }
 }
 
-/* Edit-only dark layers. Never target the printable document descendants. */
+/*
+ * Edit-only layers. Never target the printable document descendants.
+ * These surfaces follow the app theme variables so they respect the
+ * light / dark / system choice like every other card in the app.
+ */
 .document-edit-toolbar,
 .document-edit-actions,
 .document-edit-section,
@@ -681,16 +683,16 @@ body:has(.document-library-dashboard) {
 
 .document-studio-editor-card > .document-edit-toolbar,
 .document-edit-section {
-  padding: 1rem;
-  border: 1px solid rgba(203, 213, 225, 0.17);
+  padding: 0.75rem;
+  border: 1px solid var(--border);
   border-radius: 1rem;
-  background: linear-gradient(135deg, #1a283b, #121d2d);
-  color: #e2e8f0;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 8px 24px var(--shadow-color, rgb(0 0 0 / 0.1));
 }
 
 .document-edit-toolbar {
-  gap: 0.85rem;
+  gap: 0.5rem;
 }
 
 .document-edit-toolbar > *,
@@ -702,7 +704,7 @@ body:has(.document-library-dashboard) {
 .document-edit-toolbar h2,
 .document-edit-section h3,
 .document-edit-section label {
-  color: #f1f5f9;
+  color: var(--foreground);
 }
 
 .document-edit-metadata {
@@ -710,7 +712,7 @@ body:has(.document-library-dashboard) {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem 0.65rem;
-  color: #aebed0;
+  color: var(--muted-foreground);
   font-size: 0.75rem;
   line-height: 1.8;
 }
@@ -727,10 +729,10 @@ body:has(.document-library-dashboard) {
   align-items: center;
   gap: 0.4rem;
   padding: 0.35rem 0.65rem;
-  border: 1px solid rgba(203, 213, 225, 0.18);
+  border: 1px solid var(--border);
   border-radius: 0.65rem;
-  background: #101b2b;
-  color: #cbd5e1;
+  background: var(--muted);
+  color: var(--muted-foreground);
   font-size: 0.75rem;
   line-height: 1.6;
 }
@@ -756,28 +758,43 @@ body:has(.document-library-dashboard) {
 .document-edit-actions > button {
   flex: 1 1 8rem;
   block-size: auto;
-  padding-block: 0.65rem;
+  padding-block: 0.5rem;
   padding-inline: 0.8rem;
-  border: 1px solid rgba(203, 213, 225, 0.23);
-  background: #28374b;
-  color: #e2e8f0;
+  border: 1px solid var(--border);
+  background: var(--muted);
+  color: var(--foreground);
 }
 
 .document-edit-actions > button:hover:not(:disabled) {
-  border-color: rgba(94, 234, 212, 0.5);
-  background: #32485c;
+  border-color: var(--ring);
+  background: var(--accent);
+}
+
+/* On narrow screens the save button keeps the full row while preview and
+   back share the next row at 44px touch height, with no empty track. */
+@media (max-width: 767px) {
+  .document-edit-actions > .document-edit-save {
+    flex-basis: 100%;
+  }
+  .document-edit-actions > .document-edit-preview,
+  .document-edit-actions > .document-edit-back {
+    flex: 1 1 0;
+  }
+  .document-view-glass-card.is-preview-mode {
+    gap: 0.55rem;
+  }
 }
 
 .document-edit-actions > .document-edit-save {
-  border-color: #2dd4bf;
-  background: #2dd4bf;
-  color: #062f2c;
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-weight: 750;
 }
 
 .document-edit-actions > .document-edit-save:hover:not(:disabled) {
-  border-color: #5eead4;
-  background: #5eead4;
+  border-color: var(--ring);
+  background: var(--ring);
 }
 
 .document-edit-section input:not([type="color"]):not([aria-hidden="true"]),
@@ -787,16 +804,16 @@ body:has(.document-library-dashboard) {
   min-inline-size: 0;
   max-inline-size: 100%;
   min-block-size: 44px;
-  border-color: rgba(203, 213, 225, 0.23);
-  background: #101b2b;
-  color: #e2e8f0;
-  color-scheme: dark;
+  border-color: var(--input);
+  background: var(--background);
+  color: var(--foreground);
+  color-scheme: light dark;
 }
 
 .document-edit-color-value {
   min-inline-size: 0;
-  border-color: rgba(203, 213, 225, 0.23);
-  background: #101b2b;
+  border-color: var(--input);
+  background: var(--background);
 }
 
 .document-edit-color-value input[type="color"] {
@@ -805,27 +822,27 @@ body:has(.document-library-dashboard) {
   min-inline-size: 44px;
   block-size: 44px;
   min-block-size: 44px;
-  border-color: rgba(203, 213, 225, 0.23);
-  background: #18283b;
+  border-color: var(--input);
+  background: var(--muted);
 }
 
 .document-edit-color-value output {
   flex: 1 1 auto;
   min-inline-size: 0;
-  color: #e2e8f0;
+  color: var(--foreground);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
 .document-edit-color-choices button {
-  border-color: rgba(203, 213, 225, 0.23);
-  background: #1c2b3f;
+  border-color: var(--input);
+  background: var(--muted);
 }
 
 .document-edit-color-choices button[aria-pressed="true"] {
-  border-color: #5eead4;
-  background: #244842;
-  box-shadow: inset 0 0 0 1px #5eead4;
+  border-color: var(--ring);
+  background: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--ring);
 }
 
 .document-edit-formatting-toggle [role="switch"] {
@@ -847,16 +864,16 @@ body:has(.document-library-dashboard) {
 
 .document-edit-section input::placeholder,
 .document-edit-section textarea::placeholder {
-  color: #91a3b9;
+  color: var(--muted-foreground);
 }
 
 .document-edit-section .text-muted-foreground {
-  color: #aebed0;
+  color: var(--muted-foreground);
 }
 
 .document-edit-toolbar button:focus-visible,
 .document-edit-section :is(button, input, select, textarea):focus-visible {
-  outline: 2px solid #5eead4;
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 

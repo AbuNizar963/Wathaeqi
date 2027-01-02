@@ -67,6 +67,8 @@
 }
 
 .document-ruler {
+  /* Anchor for the absolutely-positioned tab-selector button. */
+  position: relative;
   display: flex;
   align-items: stretch;
   max-width: 100%;
@@ -112,6 +114,20 @@
   font-weight: 700;
   font-size: 1rem;
   margin: 0;
+}
+
+.page-setup-subtitle {
+  font-weight: 700;
+  font-size: 0.95rem;
+  margin: 0.25rem 0 0;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+}
+
+.page-setup-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
 }
 
 .page-setup-grid {
@@ -174,6 +190,22 @@
   .word-toolbar-select {
     max-width: 7.5rem;
   }
+  /* Compact ribbon on small screens: tighter gaps, shorter separators and
+     a smaller style select so controls pack on one or two rows. */
+  .word-toolbar {
+    gap: 0.2rem;
+    padding: 0.35rem 0.4rem;
+  }
+  .word-toolbar-group {
+    gap: 0.1rem;
+  }
+  .word-toolbar-separator {
+    height: 1.25rem;
+  }
+  .word-toolbar-select {
+    max-width: 6.5rem;
+    height: 2.5rem;
+  }
   .document-ruler-vertical {
     display: none;
   }
@@ -188,4 +220,44 @@
   .document-a4-page--with-grid {
     background-image: none !important;
   }
+}
+
+/*
+ * Word paragraph indents (screen editor and printable page).
+ * Values arrive as --indent-* CSS variables (in mm) set from the TipTap
+ * paragraph attrs by the editor decoration, so every browser and the
+ * print clone resolve the same geometry. RTL: inline-start is the right
+ * edge, matching Word Arabic.
+ */
+.document-editor-input [data-indent-left-mm],
+.document-a4-preview-page [data-indent-left-mm] {
+  margin-inline-start: var(--indent-left, 0mm);
+}
+
+.document-editor-input [data-indent-right-mm],
+.document-a4-preview-page [data-indent-right-mm] {
+  margin-inline-end: var(--indent-right, 0mm);
+}
+
+.document-editor-input [data-indent-first-line-mm],
+.document-a4-preview-page [data-indent-first-line-mm] {
+  text-indent: var(--indent-first-line, 0mm);
+}
+
+.document-editor-input [data-indent-hanging-mm],
+.document-a4-preview-page [data-indent-hanging-mm] {
+  padding-inline-start: var(--indent-hanging, 0mm);
+  text-indent: calc(-1 * var(--indent-hanging, 0mm));
+}
+
+/* Interactive ruler handles */
+.document-ruler-tab-stop:focus-visible,
+.document-ruler-horizontal [role="slider"]:focus-visible,
+.document-ruler-vertical [role="slider"]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.document-ruler-margin[role="slider"]:hover {
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
 }

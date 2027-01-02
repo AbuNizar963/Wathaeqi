@@ -9,7 +9,7 @@ import {
   type DocumentOperationOptions,
 } from "../document-progress/documentProgress";
 import {
-  getDocumentPageMarginsMm,
+  getEffectiveDocumentPageMarginsMm,
   type DocumentPageMarginsMm,
 } from "./documentPageMargins";
 import type { PlatformDocumentSettings } from "@shared/features/platform-settings/platformDocumentSettings";
@@ -222,7 +222,7 @@ export function buildDocumentStudioVectorPrintCss(
   const pageHeightMm = orientation === "landscape" ? 210 : 297;
   const maxVerticalMarginMm = pageHeightMm - MIN_PRINTABLE_CONTENT_HEIGHT_MM;
   const configuredMargins = options.documentSettings
-    ? getDocumentPageMarginsMm(options.documentSettings)
+    ? getEffectiveDocumentPageMarginsMm(options.documentSettings)
     : undefined;
   const margins = {
     top: normalizeMargin(
@@ -804,7 +804,7 @@ export async function printDocumentStudioVectorDocument(
     orientation,
     undefined,
     options.documentSettings
-      ? getDocumentPageMarginsMm(options.documentSettings)
+      ? getEffectiveDocumentPageMarginsMm(options.documentSettings)
       : undefined
   );
   const pageContentWidthMm = getDocumentStudioPrintPageContentWidthMm(
@@ -852,7 +852,7 @@ export async function printDocumentStudioVectorDocument(
         orientation,
         { header: measuredHeaderHeight, footer: footerHeight },
         options.documentSettings
-          ? getDocumentPageMarginsMm(options.documentSettings)
+          ? getEffectiveDocumentPageMarginsMm(options.documentSettings)
           : undefined
       );
       const pageMargins = {

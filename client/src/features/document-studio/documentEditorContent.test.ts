@@ -5,6 +5,7 @@ import PaginatedPlainTextEditor from "./PaginatedPlainTextEditor";
 import {
   applyFieldValues,
   contentForSave,
+  editablePlainText,
   formatPlainTextParagraph,
   updatePlainTextDocument,
   withoutOneLeadingEmptyParagraph,
@@ -360,6 +361,58 @@ describe("Document Studio paragraph alignment", () => {
     expect(
       paragraphs.map(paragraph => paragraph.props.style?.textAlign)
     ).toEqual(["justify", "right", "right"]);
+  });
+});
+
+describe("Word ruler paragraph indents and tab stops", () => {
+  const indentedDoc = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        attrs: {
+          indentFirstLineMm: 7.5,
+          indentHangingMm: -5,
+          indentLeftMm: 10,
+          indentRightMm: 12,
+          tabStops: [
+            { positionMm: 40, align: "left" },
+            { positionMm: 80.5, align: "decimal" },
+          ],
+        },
+        content: [{ type: "text", text: "فقرة ممسوحة" }],
+      },
+    ],
+  };
+
+  it("keeps indented/tabbed paragraphs editable", () => {
+    expect(editablePlainText(indentedDoc)).toBe("فقرة ممسوحة");
+  });
+
+  it("rejects out-of-range indents and tab stops", () => {
+    const badIndent = structuredClone(indentedDoc);
+    (badIndent.content[0]!.attrs as Record<string, unknown>).indentLeftMm = 80;
+    expect(editablePlainText(badIndent)).toBeNull();
+    const badTab = structuredClone(indentedDoc);
+    (badTab.content[0]!.attrs as Record<string, unknown>).tabStops = [
+      { positionMm: 300, align: "left" },
+    ];
+    expect(editablePlainText(badTab)).toBeNull();
+  });
+
+  it("applies one indent without erasing the others", () => {
+    const updated = formatPlainTextParagraph(indentedDoc, "فقرة ممسوحة", 3, {
+      indentLeftMm: 15,
+    }) as typeof indentedDoc;
+    expect(updated.content[0]!.attrs).toMatchObject({
+      indentFirstLineMm: 7.5,
+      indentLeftMm: 15,
+      indentRightMm: 12,
+      tabStops: [
+        { positionMm: 40, align: "left" },
+        { positionMm: 80.5, align: "decimal" },
+      ],
+    });
   });
 });
 

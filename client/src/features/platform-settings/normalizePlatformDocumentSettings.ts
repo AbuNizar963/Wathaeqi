@@ -20,6 +20,7 @@ import {
   MAX_HEADER_LOGO_SIZE,
   MIN_HEADER_LOGO_SIZE,
   MAX_HEADER_FOOTER_DISTANCE_MM,
+  MAX_GUTTER_MM,
   MAX_PAGE_NUMBER_START,
   isDocumentFrameStyle,
   type DocumentTextRow,
@@ -112,6 +113,11 @@ function safeDistanceMm(value: unknown, fallback: number): number {
   return Math.max(0, Math.min(MAX_HEADER_FOOTER_DISTANCE_MM, number));
 }
 
+function safeGutterMm(value: unknown, fallback: number): number {
+  const number = safeNumber(value, fallback);
+  return Math.max(0, Math.min(MAX_GUTTER_MM, number));
+}
+
 export function normalizeDocumentPageSetup(
   input: unknown
 ): DocumentPageSetupSettings {
@@ -157,6 +163,7 @@ export function normalizeDocumentPageSetup(
       source.footerDistanceMm,
       defaults.footerDistanceMm
     ),
+    gutterMm: safeGutterMm(source.gutterMm, defaults.gutterMm),
     showRuler: safeBoolean(source.showRuler, defaults.showRuler),
     showGrid: safeBoolean(source.showGrid, defaults.showGrid),
   };
@@ -324,7 +331,12 @@ export function normalizePlatformDocumentSettings(
       safeNumber(source.frameOffsetMm, defaults.frameOffsetLeftMm)
     ),
     frameColor: safeHexColor(source.frameColor, defaults.frameColor),
-    frameWidthPt: safeNumber(source.frameWidthPt, defaults.frameWidthPt),
+    // Guard against zero/negative widths (e.g. partial per-document frame
+    // overrides) so the border always renders with a visible stroke.
+    frameWidthPt: Math.max(
+      0.5,
+      Math.min(4, safeNumber(source.frameWidthPt, defaults.frameWidthPt))
+    ),
     documentFontFamily: safeFontFamily(
       source.documentFontFamily,
       defaults.documentFontFamily

@@ -17,6 +17,30 @@ export const PAGE_SETUP_PRESETS_MM = {
 
 export type PageSetupPresetId = keyof typeof PAGE_SETUP_PRESETS_MM;
 
+/**
+ * Header/footer distances (mm) paired with each Word margin preset.
+ * Word defaults: 0.5" (12.7mm) for Normal/Moderate/Wide/Mirror and
+ * 0.25" (6.35mm) for Narrow.
+ */
+export const PAGE_SETUP_PRESET_HEADER_FOOTER_MM: Record<
+  PageSetupPresetId,
+  { header: number; footer: number }
+> = {
+  normal: { header: 12.7, footer: 12.7 },
+  narrow: { header: 6.35, footer: 6.35 },
+  moderate: { header: 12.7, footer: 12.7 },
+  wide: { header: 12.7, footer: 12.7 },
+  mirror: { header: 12.7, footer: 12.7 },
+};
+
+/** Arabic labels for the four physical edges used by the page-setup UI. */
+export const PAGE_EDGE_LABELS = {
+  top: "علوي",
+  right: "أيمن",
+  bottom: "سفلي",
+  left: "أيسر",
+} as const;
+
 export function getPageDimensionsMm(
   setup: Pick<DocumentPageSetupSettings, "pageSize" | "orientation">
 ): { widthMm: number; heightMm: number } {
@@ -105,10 +129,20 @@ export function getEffectivePageMarginsMm(
     bottom: settings.pageMarginBottomMm,
     left: settings.pageMarginLeftMm,
   };
-  if (!setup.mirrorMargins) return base;
-  return pageIndex % 2 === 0
-    ? base
-    : { ...base, right: base.left, left: base.right };
+  const mirrored =
+    setup.mirrorMargins && pageIndex % 2 === 1
+      ? { ...base, right: base.left, left: base.right }
+      : base;
+  // Word gutter: extra space on the binding (inner) edge. In this RTL
+  // reading order the binding edge is the right edge on odd pages and the
+  // left edge on even pages when margins are mirrored; otherwise the
+  // right edge (first-page binding side) receives the gutter.
+  const gutter = setup.gutterMm ?? 0;
+  if (!gutter) return mirrored;
+  if (setup.mirrorMargins && pageIndex % 2 === 1) {
+    return { ...mirrored, left: mirrored.left + gutter };
+  }
+  return { ...mirrored, right: mirrored.right + gutter };
 }
 
 export function shouldShowHeaderFooter(

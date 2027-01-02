@@ -135,8 +135,10 @@ try {
       .evaluate(button => getComputedStyle(button).backgroundColor);
     assert.equal(
       saveColor,
-      "rgb(45, 212, 191)",
-      "save uses a solid primary fill"
+      // Light theme --primary (#0f766e). The button now follows the active
+      // theme instead of the previously hardcoded dark fill (#2dd4bf).
+      "rgb(15, 118, 110)",
+      "save uses the theme primary fill"
     );
     const colorValue = await page
       .locator(".document-edit-color-value")
@@ -260,8 +262,10 @@ try {
       await dialog.evaluate(
         element => getComputedStyle(element).backgroundColor
       ),
-      "rgb(11, 16, 29)",
-      "standalone viewer styles cannot make fullscreen transparent"
+      // Light theme --background (#f4f7f6). Fullscreen now follows the
+      // active theme instead of the previously hardcoded dark fill.
+      "rgb(244, 247, 246)",
+      "fullscreen uses the theme background, never transparent"
     );
     await page.setViewportSize({
       width: viewport.width + 36,

@@ -12,6 +12,11 @@ import {
 import "./responsiveA4Preview.css";
 import "./wordEditor.css";
 import DocumentRuler from "./DocumentRuler";
+import DocumentRulerInteractive, {
+  type RulerIndentKind,
+  type RulerMarginSide,
+  type RulerTabStop,
+} from "./DocumentRulerInteractive";
 import { getPagePreviewSizePx } from "./documentPageSetup";
 import { normalizeDocumentPageSetup } from "@/features/platform-settings/normalizePlatformDocumentSettings";
 
@@ -24,6 +29,18 @@ type ResponsiveA4PreviewProps = {
   /** Word-style ruler/grid aids (screen only, never printed). */
   showRuler?: boolean;
   showGrid?: boolean;
+  /** Interactive Word ruler wiring (editing surface only). */
+  rulerInteractive?: boolean;
+  onRulerMarginChange?: (side: RulerMarginSide, valueMm: number) => void;
+  rulerTabStops?: readonly RulerTabStop[];
+  onRulerTabStopsChange?: (stops: RulerTabStop[]) => void;
+  rulerIndentsMm?: {
+    firstLineMm: number;
+    hangingMm: number;
+    leftMm: number;
+    rightMm: number;
+  } | null;
+  onRulerIndentChange?: (kind: RulerIndentKind, valueMm: number) => void;
 };
 
 const MAX_ZOOM = 3;
@@ -90,6 +107,12 @@ export default function ResponsiveA4Preview({
   showControls = false,
   showRuler,
   showGrid,
+  rulerInteractive = false,
+  onRulerMarginChange,
+  rulerTabStops,
+  onRulerTabStopsChange,
+  rulerIndentsMm,
+  onRulerIndentChange,
 }: ResponsiveA4PreviewProps) {
   const previewRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -291,6 +314,9 @@ export default function ResponsiveA4Preview({
     viewportRef.current?.scrollTo({ left: 0, top: 0 });
   };
   const pagePadding = getDocumentPagePaddingMm(settings);
+  // The frame is drawn at its configured absolute position from the raw
+  // margins; only the text padding grows (see getDocumentPagePaddingMm)
+  // until the frame-to-text clearance is wide enough, like Word.
   const legacyFrameOffset = settings?.frameOffsetMm ?? 2;
   const pageSetup = normalizeDocumentPageSetup(settings?.pageSetup);
   const previewSize = getPagePreviewSizePx(pageSetup);
@@ -372,11 +398,25 @@ export default function ResponsiveA4Preview({
         </div>
       ) : null}
       {rulerVisible && settings ? (
-        <DocumentRuler
-          settings={settings}
-          pageWidthPx={previewSize.widthPx}
-          pageHeightPx={previewSize.heightPx}
-        />
+        rulerInteractive ? (
+          <DocumentRulerInteractive
+            settings={settings}
+            pageWidthPx={previewSize.widthPx}
+            pageHeightPx={previewSize.heightPx}
+            interactive
+            onMarginChange={onRulerMarginChange}
+            tabStops={rulerTabStops ?? []}
+            onTabStopsChange={onRulerTabStopsChange}
+            indentsMm={rulerIndentsMm ?? null}
+            onIndentChange={onRulerIndentChange}
+          />
+        ) : (
+          <DocumentRuler
+            settings={settings}
+            pageWidthPx={previewSize.widthPx}
+            pageHeightPx={previewSize.heightPx}
+          />
+        )
       ) : null}
       <div
         ref={viewportRef}
