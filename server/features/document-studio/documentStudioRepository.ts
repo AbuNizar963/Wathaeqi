@@ -57,6 +57,8 @@ export type DocumentWriteInput = {
   templateFieldsSnapshot: DocumentTemplateField[];
   documentTypography?: OfficialDocument["documentTypography"];
   file?: UploadedDocumentFile | null;
+  /** Client-generated key that makes a retried create return this document. */
+  creationIdempotencyKey?: string;
 };
 
 function rowData(row: AppwriteRow): Record<string, unknown> {
@@ -155,6 +157,9 @@ function mapDocumentRow(row: AppwriteRow): OfficialDocument {
     updatedAt: rowUpdatedAt(row, data),
     issuedAt: decoded.issuedAt,
     archivedAt: decoded.archivedAt,
+    ...(decoded.creationIdempotencyKey
+      ? { creationIdempotencyKey: decoded.creationIdempotencyKey }
+      : {}),
   };
 }
 
@@ -370,6 +375,36 @@ export async function getOfficialDocument(
   return mapDocumentRow(row);
 }
 
+/**
+ * Finds the document previously created with the given client idempotency
+ * key for this owner. The key lives inside the stored JSON envelope (the
+ * documents table has no dedicated column), so this scans the owner's
+ * most recent rows and matches the decoded key. Returns null when no
+ * document carries the key.
+ */
+export async function findOfficialDocumentByCreationKey(
+  ownerId: string,
+  creationIdempotencyKey: string
+): Promise<OfficialDocument | null> {
+  const key = creationIdempotencyKey.trim();
+  if (!key) return null;
+  const result = await getAppwriteTablesDB().listRows({
+    databaseId: getAppwriteDatabaseId(),
+    tableId: DOCUMENTS_TABLE_ID,
+    queries: [
+      Query.equal("ownerId", ownerId),
+      Query.orderDesc("updatedAt"),
+      Query.limit(MAX_ROWS),
+    ],
+    total: false,
+  });
+  for (const row of result.rows as AppwriteRow[]) {
+    const document = mapDocumentRow(row);
+    if (document.creationIdempotencyKey === key) return document;
+  }
+  return null;
+}
+
 export async function createOfficialDocument(
   ownerId: string,
   input: DocumentWriteInput,
@@ -401,6 +436,9 @@ export async function createOfficialDocument(
         documentTypography: input.documentTypography ?? null,
         issuedAt: null,
         archivedAt: null,
+        ...(input.creationIdempotencyKey
+          ? { creationIdempotencyKey: input.creationIdempotencyKey }
+          : {}),
       }),
     },
   });
