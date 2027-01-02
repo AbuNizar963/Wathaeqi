@@ -50,6 +50,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { useConfirmAction } from "@/components/ConfirmActionDialog";
 import { ownerTrpc as trpc } from "@/lib/ownerTrpc";
 import { isLegacyStarterDraft } from "../../../../shared/documentStudio";
 import type {
@@ -282,6 +283,7 @@ export default function DocumentStudioPage() {
     };
   }, [previewMode]);
   const [isCreatingDocument, setIsCreatingDocument] = useState(false);
+  const { confirmAction, confirmDialog } = useConfirmAction();
   const [creationDialogOpen, setCreationDialogOpen] = useState(false);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [importPrintOpen, setImportPrintOpen] = useState(false);
@@ -1654,6 +1656,7 @@ export default function DocumentStudioPage() {
 
   return (
     <div className="document-studio-shell space-y-4" dir="rtl">
+      {confirmDialog}
       {downloadOperation.progress ? (
         <DocumentOperationProgress
           progress={downloadOperation.progress}
@@ -3538,18 +3541,23 @@ export default function DocumentStudioPage() {
                       hasUnsavedChanges={hasUnsavedDocumentChanges}
                       isRestoring={restoreDocumentVersionMutation.isPending}
                       onRestore={version => {
-                        if (
-                          !window.confirm(
-                            `استعادة النسخة ${version}؟ سيُحفظ المحتوى الحالي كنسخة قبل الاستعادة.`
-                          )
-                        ) {
-                          return;
-                        }
-                        restoreDocumentVersionMutation.mutate({
-                          id: selectedDocument.id,
-                          version,
-                          expectedUpdatedAt: selectedDocument.updatedAt,
-                        });
+                        void (async () => {
+                          if (
+                            !(await confirmAction({
+                              title: `استعادة النسخة ${version}؟`,
+                              description:
+                                "سيُحفظ المحتوى الحالي كنسخة قبل الاستعادة.",
+                              confirmLabel: "استعادة",
+                            }))
+                          ) {
+                            return;
+                          }
+                          restoreDocumentVersionMutation.mutate({
+                            id: selectedDocument.id,
+                            version,
+                            expectedUpdatedAt: selectedDocument.updatedAt,
+                          });
+                        })();
                       }}
                     />
                     <DocumentAuditHistory documentId={selectedDocument.id} />
@@ -3695,14 +3703,19 @@ export default function DocumentStudioPage() {
                         className="min-h-12 gap-2"
                         disabled={archiveDocumentMutation.isPending}
                         onClick={() => {
-                          if (
-                            window.confirm("هل تريد نقل الوثيقة إلى الأرشيف؟")
-                          ) {
-                            archiveDocumentMutation.mutate({
-                              id: selectedDocument.id,
-                              expectedUpdatedAt: selectedDocument.updatedAt,
-                            });
-                          }
+                          void (async () => {
+                            if (
+                              await confirmAction({
+                                title: "أرشفة الوثيقة؟",
+                                confirmLabel: "أرشفة",
+                              })
+                            ) {
+                              archiveDocumentMutation.mutate({
+                                id: selectedDocument.id,
+                                expectedUpdatedAt: selectedDocument.updatedAt,
+                              });
+                            }
+                          })();
                         }}
                       >
                         <Archive className="h-4 w-4" />
@@ -3721,16 +3734,21 @@ export default function DocumentStudioPage() {
                           hasUnsavedDocumentChanges
                         }
                         onClick={() => {
-                          if (
-                            window.confirm(
-                              "سيتم تخصيص رقم صادر نهائي للوثيقة. هل تريد المتابعة؟"
-                            )
-                          ) {
-                            issueDocumentMutation.mutate({
-                              id: selectedDocument.id,
-                              expectedUpdatedAt: selectedDocument.updatedAt,
-                            });
-                          }
+                          void (async () => {
+                            if (
+                              await confirmAction({
+                                title: "إصدار الوثيقة؟",
+                                description:
+                                  "سيتم تخصيص رقم صادر نهائي للوثيقة.",
+                                confirmLabel: "إصدار",
+                              })
+                            ) {
+                              issueDocumentMutation.mutate({
+                                id: selectedDocument.id,
+                                expectedUpdatedAt: selectedDocument.updatedAt,
+                              });
+                            }
+                          })();
                         }}
                       >
                         إصدار الوثيقة
@@ -3743,15 +3761,20 @@ export default function DocumentStudioPage() {
                         className="document-view-delete-action min-h-12 gap-2"
                         disabled={deleteDocumentMutation.isPending}
                         onClick={() => {
-                          if (
-                            window.confirm(
-                              "حذف الوثيقة نهائيًا؟ ستُفقد التعديلات غير المحفوظة."
-                            )
-                          ) {
-                            deleteDocumentMutation.mutate({
-                              id: selectedDocument.id,
-                            });
-                          }
+                          void (async () => {
+                            if (
+                              await confirmAction({
+                                title: "حذف الوثيقة نهائيًا؟",
+                                description: "ستُفقد التعديلات غير المحفوظة.",
+                                confirmLabel: "حذف نهائي",
+                                destructive: true,
+                              })
+                            ) {
+                              deleteDocumentMutation.mutate({
+                                id: selectedDocument.id,
+                              });
+                            }
+                          })();
                         }}
                       >
                         <Trash2 className="h-4 w-4" />

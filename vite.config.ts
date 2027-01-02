@@ -40,7 +40,13 @@ function pdfCMaps(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), jsxLocPlugin(), pdfCMaps(), siteSecurityHeaders()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    jsxLocPlugin(),
+    pdfCMaps(),
+    siteSecurityHeaders(),
+  ],
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "client", "src"),

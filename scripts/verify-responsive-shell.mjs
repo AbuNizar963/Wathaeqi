@@ -496,7 +496,9 @@ assert(
     !workspacePage.includes("documentsQuery.data?.length ?? 0") &&
     documentStudio.includes("onCreate={() => setCreationDialogOpen(true)}") &&
     documentLibraryDashboard.includes("onClick={onCreate}") &&
-    filePreview.includes("window.confirm("),
+    filePreview.includes("useConfirmAction") &&
+    !filePreview.includes("window.confirm(") &&
+    !workspacePage.includes("window.confirm("),
   "The mobile dashboard and document workspace must not duplicate global create/navigation actions or repeat a preview button."
 );
 
