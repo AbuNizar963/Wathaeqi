@@ -398,6 +398,39 @@ try {
     "ordered",
     "Undo must restore the cleared paragraph formatting."
   );
+  // Per-document signer fields must override the platform signature live,
+  // and clearing them must fall back to the platform default.
+  const signatureBlock = page.locator(
+    '[data-testid="document-signature-block"]'
+  );
+  const defaultSignatureText = await signatureBlock.innerText();
+  await page.locator("#document-signer-rank").fill("عميد");
+  await page.locator("#document-signer-name").fill("سارة أحمد");
+  await page.locator("#document-signer-role").fill("مدير إدارة الشؤون");
+  await page.waitForTimeout(400);
+  const customSignatureText = await signatureBlock.innerText();
+  assert.ok(
+    customSignatureText.includes("عميد سارة أحمد"),
+    `Custom signer name must appear in the signature block: ${customSignatureText}`
+  );
+  assert.ok(
+    customSignatureText.includes("مدير إدارة الشؤون"),
+    `Custom signer role must appear in the signature block: ${customSignatureText}`
+  );
+  assert.ok(
+    customSignatureText.indexOf("عميد سارة أحمد") <
+      customSignatureText.indexOf("مدير إدارة الشؤون"),
+    "Signer name must render above the signer role."
+  );
+  await page.locator("#document-signer-rank").fill("");
+  await page.locator("#document-signer-name").fill("");
+  await page.locator("#document-signer-role").fill("");
+  await page.waitForTimeout(400);
+  assert.equal(
+    await signatureBlock.innerText(),
+    defaultSignatureText,
+    "Clearing signer fields must restore the platform default signature."
+  );
   await page
     .getByRole("button", { name: "معاينة الوثيقة", exact: true })
     .click();

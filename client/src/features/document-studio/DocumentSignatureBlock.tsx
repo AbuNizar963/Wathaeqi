@@ -11,6 +11,8 @@ export type DocumentSignatureBlockProps = {
   chiefRank: string;
   chiefName: string;
   settings?: PlatformDocumentSettings;
+  signerLine?: string;
+  roleLine?: string;
 };
 
 function isUnitRoleLine(value: string): boolean {
@@ -24,27 +26,38 @@ function isRankLine(value: string): boolean {
 }
 
 /**
- * Renders the signatory first and the organizational role second, using the
- * legacy-field normalizer so stored settings cannot reverse the printed order.
+ * Renders the signatory first and the organizational role second.
+ * Per-document signer/role overrides (when non-empty after trimming) take
+ * precedence; otherwise the platform letterhead settings are used, with the
+ * legacy-field normalizer guarding against a reversed printed order.
  */
 export default function DocumentSignatureBlock({
   settings,
+  signerLine,
+  roleLine,
 }: DocumentSignatureBlockProps) {
   const normalizedSettings = normalizePlatformDocumentSettings(settings);
-  const firstLine = [
+  const customSignerLine = (signerLine ?? "").trim();
+  const customRoleLine = (roleLine ?? "").trim();
+  const settingsSignerLine = [
     normalizedSettings.headerTitle.trim(),
     normalizedSettings.headerSubtitle.trim(),
   ]
     .filter(Boolean)
     .join(" ");
-  const secondLine = [
+  const settingsRoleLine = [
     normalizedSettings.headerChiefRank.trim(),
     normalizedSettings.headerChiefName.trim(),
   ]
     .filter(Boolean)
     .join(" ");
+  const firstLine = customSignerLine || settingsSignerLine;
+  const secondLine = customRoleLine || settingsRoleLine;
   const reversedLegacyOrder =
-    isUnitRoleLine(firstLine) && isRankLine(secondLine);
+    !customSignerLine &&
+    !customRoleLine &&
+    isUnitRoleLine(firstLine) &&
+    isRankLine(secondLine);
   const lines = reversedLegacyOrder
     ? [secondLine, firstLine]
     : [firstLine, secondLine];
