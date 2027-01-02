@@ -19,6 +19,7 @@ import { fileKind } from "./types";
 import { calculatePdfPreviewScale } from "./pdfPreviewSizing";
 import { appwriteApiUrl } from "@/lib/appwriteApi";
 import { getSessionToken } from "@/lib/sessionToken";
+import { normalizeDocxWatermark } from "./normalizeDocxWatermark";
 
 const InternalWordEditor = lazy(
   () => import("@/features/document-studio/InternalWordEditor")
@@ -244,7 +245,14 @@ export default function FilePreview({
         try {
           const response = await fetch(url, { credentials: "omit" });
           if (!response.ok) throw new Error("تعذر تنزيل الملف");
-          const source = new Uint8Array(await response.arrayBuffer());
+          const fetched = await response.arrayBuffer();
+          // Turn a header text watermark (v:textpath / WordArt) into the
+          // picture form the embedded editor centres on every page; files
+          // without one pass through unchanged.
+          const normalized = await normalizeDocxWatermark(fetched).catch(
+            () => fetched
+          );
+          const source = new Uint8Array(normalized);
           if (!cancelled) setInternalEditorSource(source);
         } catch (previewError) {
           if (!cancelled) {
