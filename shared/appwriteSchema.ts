@@ -1085,6 +1085,13 @@ export const appwriteSchema: SchemaTable[] = [
         required: false,
         default: "#0f172a",
       },
+      {
+        key: "pageSetup",
+        type: "text",
+        required: false,
+        description:
+          "Word-style page setup (size, orientation, mirror margins, numbering) stored as JSON.",
+      },
     ],
     indexes: [
       {

@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_PLATFORM_DOCUMENT_SETTINGS } from "../../../shared/features/platform-settings/platformDocumentSettings";
+import {
+  DEFAULT_DOCUMENT_PAGE_SETUP,
+  DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+} from "../../../shared/features/platform-settings/platformDocumentSettings";
 
 const mocks = vi.hoisted(() => ({
   listRows: vi.fn(),
@@ -255,5 +258,86 @@ describe("platform document settings nullable Appwrite columns", () => {
     const payload = mocks.updateRow.mock.calls[0][0].data;
     expect(payload).not.toHaveProperty("documentDateFormat");
     expect(payload).toHaveProperty("watermarkText");
+  });
+
+  it("serializes pageSetup as JSON text instead of sending a nested object", async () => {
+    const { updatePlatformDocumentSettings } =
+      await import("./platformDocumentSettingsRepository");
+    const stored = { ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS } as Record<
+      string,
+      unknown
+    >;
+    stored.id = 1;
+    stored.updatedAt = new Date().toISOString();
+    stored.pageSetup = JSON.stringify(DEFAULT_DOCUMENT_PAGE_SETUP);
+    mocks.listRows.mockResolvedValue({ rows: [{ $id: "1", data: stored }] });
+    mocks.updateRow.mockResolvedValue({
+      $id: "1",
+      data: { ...stored, updatedAt: new Date().toISOString() },
+    });
+
+    const customSetup = {
+      ...DEFAULT_DOCUMENT_PAGE_SETUP,
+      pageSize: "Letter" as const,
+      orientation: "landscape" as const,
+      showGrid: true,
+    };
+    await updatePlatformDocumentSettings(
+      { ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS, pageSetup: customSetup },
+      7
+    );
+
+    const payload = mocks.updateRow.mock.calls[0][0].data;
+    expect(typeof payload.pageSetup).toBe("string");
+    expect(JSON.parse(payload.pageSetup)).toMatchObject({
+      pageSize: "Letter",
+      orientation: "landscape",
+      showGrid: true,
+    });
+  });
+
+  it("reads a stored pageSetup JSON string and falls back safely on corrupt data", async () => {
+    mocks.listRows.mockResolvedValue({
+      rows: [
+        {
+          $id: "1",
+          data: {
+            ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+            pageSetup: JSON.stringify({
+              ...DEFAULT_DOCUMENT_PAGE_SETUP,
+              pageSize: "A3",
+              pageNumberFormat: "roman-upper",
+              pageNumberStart: 5000,
+            }),
+            updatedAt: null,
+          },
+        },
+      ],
+    });
+
+    await expect(getPlatformDocumentSettings()).resolves.toMatchObject({
+      pageSetup: {
+        pageSize: "A3",
+        pageNumberFormat: "roman-upper",
+        pageNumberStart: 999,
+      },
+    });
+
+    mocks.listRows.mockResolvedValue({
+      rows: [
+        {
+          $id: "1",
+          data: {
+            ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+            pageSetup: "{not-json",
+            updatedAt: null,
+          },
+        },
+      ],
+    });
+
+    await expect(getPlatformDocumentSettings()).resolves.toMatchObject({
+      pageSetup: DEFAULT_DOCUMENT_PAGE_SETUP,
+    });
   });
 });
