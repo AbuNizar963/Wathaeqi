@@ -2,6 +2,13 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "@/lib/toast";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { organizationTypeLabels } from "@/lib/uiLabels";
 import {
@@ -623,9 +630,17 @@ export default function OwnerUserManagement({
               </div>
             </div>
           ) : visibleGroups.length === 0 ? (
-            <p className="rounded-2xl border border-dashed py-12 text-center text-sm text-muted-foreground">
-              لا توجد حسابات مطابقة لعبارة البحث.
-            </p>
+            <Empty className="border">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Users />
+                </EmptyMedia>
+                <EmptyTitle>لا توجد حسابات مطابقة</EmptyTitle>
+                <EmptyDescription>
+                  لا توجد حسابات مطابقة لعبارة البحث الحالية.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : (
             <div className="grid gap-4 xl:grid-cols-2">
               {visibleGroups.map(group => {

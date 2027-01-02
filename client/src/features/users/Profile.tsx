@@ -114,7 +114,7 @@ export default function Profile() {
       className="mx-auto w-full max-w-5xl space-y-6 p-4 pb-12 sm:p-6"
     >
       {profile.mustChangePassword && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-7 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+        <div className="rounded-xl border border-warning/30 bg-warning-tint p-4 text-sm leading-7 text-warning">
           هذه كلمة مرور مؤقتة للحساب الرئيسي للجهة. يجب تغييرها قبل متابعة
           العمل.
         </div>
@@ -231,7 +231,7 @@ export default function Profile() {
       <Card className="border-border/70 shadow-sm">
         <CardHeader>
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-success-tint text-success">
               <ShieldCheck className="h-6 w-6" />
             </div>
             <div>

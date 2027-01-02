@@ -4,6 +4,13 @@ import { useIsMobile } from "@/hooks/useMobile";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { ownerTrpc as trpc } from "@/lib/ownerTrpc";
 
 const ACTION_LABELS: Record<string, string> = {
@@ -124,9 +131,19 @@ export default function DocumentAuditHistory({
               </Button>
             </Card>
           ) : events.length === 0 ? (
-            <p className="py-3 text-center text-sm text-muted-foreground">
-              لا توجد حركات مسجلة لهذه الوثيقة بعد.
-            </p>
+            <Empty className="py-3">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <History />
+                </EmptyMedia>
+                <EmptyTitle className="text-base">
+                  لا توجد حركات مسجلة بعد
+                </EmptyTitle>
+                <EmptyDescription>
+                  لا توجد حركات مسجلة لهذه الوثيقة بعد.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : (
             <div className="max-h-64 space-y-2 overflow-y-auto overscroll-contain">
               {events.map(event => (

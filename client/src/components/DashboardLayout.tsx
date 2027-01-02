@@ -333,7 +333,7 @@ function TemporaryPasswordDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-foreground/60 p-4 backdrop-blur-sm"
       dir="rtl"
     >
       <form
@@ -345,7 +345,7 @@ function TemporaryPasswordDialog({
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-300">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-warning-tint text-warning">
               <ShieldCheck className="h-6 w-6" />
             </span>
             <div>
@@ -735,10 +735,10 @@ function DashboardLayoutContent({
                 </h1>
               </div>
               <span
-                className={`app-header-status hidden shrink-0 items-center gap-1.5 rounded-full px-2 py-1 text-[10px] font-semibold xl:flex ${online ? "bg-emerald-500/10 text-emerald-600" : "bg-amber-500/15 text-amber-700 dark:text-amber-300"}`}
+                className={`app-header-status hidden shrink-0 items-center gap-1.5 rounded-full px-2 py-1 text-[10px] font-semibold xl:flex ${online ? "bg-success-tint text-success" : "bg-warning-tint text-warning"}`}
               >
                 <span
-                  className={`h-1.5 w-1.5 rounded-full ${online ? "animate-pulse bg-emerald-500" : "bg-amber-500"}`}
+                  className={`h-1.5 w-1.5 rounded-full ${online ? "animate-pulse bg-success" : "bg-warning"}`}
                 />
                 {online ? "النظام متصل" : "وضع عدم الاتصال"}
               </span>
@@ -821,7 +821,7 @@ function DashboardLayoutContent({
           {!online ? (
             <div
               role="status"
-              className="mb-4 flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-100"
+              className="mb-4 flex items-start gap-3 rounded-2xl border border-warning/30 bg-warning-tint px-4 py-3 text-sm text-warning"
               dir="rtl"
             >
               <WifiOff className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />

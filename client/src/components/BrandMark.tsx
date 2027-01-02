@@ -43,7 +43,7 @@ export function BrandMark({
             <span className="truncate">وثائقي</span>
             <span
               dir="ltr"
-              className="shrink-0 text-[9px] font-semibold tracking-[0.12em] text-emerald-600 dark:text-teal-300"
+              className="shrink-0 text-[9px] font-semibold tracking-[0.12em] text-brand-accent"
             >
               Wathaeqi
             </span>
