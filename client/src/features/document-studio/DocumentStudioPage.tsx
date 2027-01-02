@@ -107,7 +107,11 @@ import {
   documentFileUrl,
   downloadA4PageAsPng,
   downloadDocumentFile,
+  getStoredPngDownloadQuality,
+  preloadHtmlToImage,
   shareDocument,
+  storePngDownloadQuality,
+  type PngDownloadQuality,
 } from "./documentActions";
 
 const FilePreview = lazy(() => import("../document-library/FilePreview"));
@@ -221,6 +225,27 @@ export default function DocumentStudioPage() {
     workspaceTabFromSearch(window.location.search)
   );
   const [previewMode, setPreviewMode] = useState(false);
+  const [pngDownloadQuality, setPngDownloadQuality] =
+    useState<PngDownloadQuality>(() => getStoredPngDownloadQuality());
+  useEffect(() => {
+    if (!previewMode) return;
+    // Warm the raster library during idle preview time so the first
+    // download click never pays its download/parse cost.
+    let idleId: number | undefined;
+    let timerId: ReturnType<typeof setTimeout> | undefined;
+    if ("requestIdleCallback" in window) {
+      idleId = window.requestIdleCallback(() => preloadHtmlToImage(), {
+        timeout: 4000,
+      });
+    } else {
+      timerId = setTimeout(() => preloadHtmlToImage(), 800);
+    }
+    return () => {
+      if (idleId !== undefined && "cancelIdleCallback" in window)
+        window.cancelIdleCallback(idleId);
+      if (timerId !== undefined) clearTimeout(timerId);
+    };
+  }, [previewMode]);
   const [isCreatingDocument, setIsCreatingDocument] = useState(false);
   const [creationDialogOpen, setCreationDialogOpen] = useState(false);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
@@ -1083,7 +1108,12 @@ export default function DocumentStudioPage() {
         .trim();
       const page = documentPageRef.current;
       await downloadOperation.run(options =>
-        downloadA4PageAsPng(page, `${baseName || "وثيقة"}.png`, options)
+        downloadA4PageAsPng(
+          page,
+          `${baseName || "وثيقة"}.png`,
+          options,
+          getStoredPngDownloadQuality()
+        )
       );
       toast.success("بدأ تنزيل الوثيقة كصورة PNG عالية الجودة");
     } catch (downloadError) {
@@ -1439,16 +1469,11 @@ export default function DocumentStudioPage() {
   return (
     <div className="document-studio-shell space-y-4" dir="rtl">
       {downloadOperation.progress ? (
-        <div className="mb-3 w-full max-w-lg rounded-2xl border bg-card p-3 shadow-sm">
-          <DocumentOperationProgress progress={downloadOperation.progress} />
-          <Button
-            className="mt-2"
-            variant="outline"
-            onClick={downloadOperation.cancel}
-          >
-            إلغاء التنزيل
-          </Button>
-        </div>
+        <DocumentOperationProgress
+          progress={downloadOperation.progress}
+          onCancel={downloadOperation.cancel}
+          cancelLabel="إلغاء التنزيل"
+        />
       ) : null}
       {activeTab === "templates" && !selectedDocument ? (
         <div className="document-page-header document-studio-header document-studio-no-print">
@@ -3218,6 +3243,31 @@ export default function DocumentStudioPage() {
                         <Trash2 className="h-4 w-4" />
                         حذف الوثيقة
                       </Button>
+                    ) : null}
+                    {!selectedDocument.file ? (
+                      <div className="document-studio-no-print col-span-full mt-1 flex flex-wrap items-center gap-2 text-sm">
+                        <label
+                          htmlFor="png-download-quality"
+                          className="text-muted-foreground"
+                        >
+                          جودة صورة التنزيل
+                        </label>
+                        <select
+                          id="png-download-quality"
+                          className="min-h-10 rounded-md border bg-background px-2"
+                          value={pngDownloadQuality}
+                          onChange={event => {
+                            const next = event.target
+                              .value as PngDownloadQuality;
+                            setPngDownloadQuality(next);
+                            storePngDownloadQuality(next);
+                          }}
+                        >
+                          <option value="auto">تلقائي (حسب قدرة الجهاز)</option>
+                          <option value="high">عالية — أبطأ</option>
+                          <option value="fast">سريعة — للأجهزة الضعيفة</option>
+                        </select>
+                      </div>
                     ) : null}
                   </div>
                 ) : null}

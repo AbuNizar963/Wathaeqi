@@ -9,6 +9,8 @@ import {
   getBoundedDocumentPrintPixelRatio,
   getBoundedPngDownloadPixelRatio,
   getBoundedPixelRatio,
+  classifyDeviceRasterTier,
+  getMobilePngPixelRatioForTier,
 } from "./renderQuality";
 
 describe("document raster quality limits", () => {
@@ -91,6 +93,36 @@ describe("document raster quality limits", () => {
     );
     expect(getBoundedPngDownloadPixelRatio(Number.NaN, 100, true)).toBe(
       DEFAULT_DOCUMENT_PRINT_PIXEL_RATIO
+    );
+  });
+
+  it("classifies weak devices from memory and cores", () => {
+    expect(
+      classifyDeviceRasterTier({ deviceMemory: 2, hardwareConcurrency: 8 })
+    ).toBe("weak");
+    expect(
+      classifyDeviceRasterTier({ deviceMemory: 8, hardwareConcurrency: 4 })
+    ).toBe("weak");
+    expect(
+      classifyDeviceRasterTier({ deviceMemory: 4, hardwareConcurrency: 8 })
+    ).toBe("medium");
+    expect(
+      classifyDeviceRasterTier({ deviceMemory: 8, hardwareConcurrency: 8 })
+    ).toBe("strong");
+    expect(classifyDeviceRasterTier({})).toBe("strong");
+  });
+
+  it("bounds weak-tier A4 raster to the 4 MP budget", () => {
+    const ratio = getMobilePngPixelRatioForTier(794, 1123, "weak");
+    expect(ratio).toBeLessThanOrEqual(2);
+    expect(794 * ratio * (1123 * ratio)).toBeLessThanOrEqual(4_000_000);
+  });
+
+  it("keeps medium tier below the strong ratio", () => {
+    const ratio = getMobilePngPixelRatioForTier(794, 1123, "medium");
+    expect(ratio).toBeLessThan(DEFAULT_DOCUMENT_PRINT_PIXEL_RATIO);
+    expect(794 * ratio * (1123 * ratio)).toBeLessThanOrEqual(
+      MAX_DOCUMENT_PRINT_PIXELS
     );
   });
 });
