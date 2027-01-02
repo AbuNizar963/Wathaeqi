@@ -19,6 +19,23 @@ function render(settings: PlatformDocumentSettings): string {
   );
 }
 
+function renderWithOverrides(
+  settings: PlatformDocumentSettings,
+  overrides: { signerLine?: string; roleLine?: string }
+): string {
+  return renderToStaticMarkup(
+    <DocumentSignatureBlock
+      organizationName="قسم شرطة الشهباء"
+      unitName="وحدة افتراضية"
+      chiefRank="رتبة افتراضية"
+      chiefName="مسؤول افتراضي"
+      settings={settings}
+      signerLine={overrides.signerLine}
+      roleLine={overrides.roleLine}
+    />
+  );
+}
+
 describe("DocumentSignatureBlock", () => {
   it("renders the signer name above the organizational role", () => {
     const markup = render({
@@ -115,4 +132,39 @@ describe("DocumentSignatureBlock", () => {
       expect(markup).not.toContain("leading-[1.7]");
     }
   );
+
+  it("prefers per-document signer and role over the platform settings", () => {
+    const markup = renderWithOverrides(DEFAULT_PLATFORM_DOCUMENT_SETTINGS, {
+      signerLine: "عميد سارة أحمد",
+      roleLine: "مدير إدارة الشؤون العامة",
+    });
+    const signerIndex = markup.indexOf("عميد سارة أحمد");
+    const roleIndex = markup.indexOf("مدير إدارة الشؤون العامة");
+
+    expect(signerIndex).toBeGreaterThan(-1);
+    expect(roleIndex).toBeGreaterThan(signerIndex);
+    expect(markup).not.toContain("المقدم غسان صالح كنو");
+    expect(markup).not.toContain("رئيس قسم شرطة الشهباء");
+    expect(markup.match(/<p /g)).toHaveLength(2);
+  });
+
+  it("falls back per line when only one override is provided", () => {
+    const markup = renderWithOverrides(DEFAULT_PLATFORM_DOCUMENT_SETTINGS, {
+      signerLine: "عميد سارة أحمد",
+    });
+
+    expect(markup).toContain("عميد سارة أحمد");
+    expect(markup).toContain("رئيس قسم شرطة الشهباء");
+    expect(markup).not.toContain("المقدم غسان صالح كنو");
+  });
+
+  it("ignores whitespace-only overrides and keeps the defaults", () => {
+    const markup = renderWithOverrides(DEFAULT_PLATFORM_DOCUMENT_SETTINGS, {
+      signerLine: "   ",
+      roleLine: "",
+    });
+
+    expect(markup).toContain("المقدم غسان صالح كنو");
+    expect(markup).toContain("رئيس قسم شرطة الشهباء");
+  });
 });

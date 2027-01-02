@@ -73,6 +73,13 @@ import {
   withDocumentRecipientLine,
 } from "./documentRecipient";
 import {
+  DOCUMENT_SIGNER_NAME_KEY,
+  DOCUMENT_SIGNER_RANK_KEY,
+  DOCUMENT_SIGNER_ROLE_KEY,
+  getDocumentSignatureFields,
+  withDocumentSignatureFields,
+} from "./documentSignature";
+import {
   applyFieldValues,
   contentForSave,
   editablePlainText,
@@ -1027,7 +1034,11 @@ export default function DocumentStudioPage() {
         getDocumentSystemVariables()
       ),
       fieldValues: withDocumentRecipientLine(
-        normalizedFieldValues,
+        withDocumentSignatureFields(normalizedFieldValues, {
+          rank: documentFieldValues[DOCUMENT_SIGNER_RANK_KEY] ?? "",
+          name: documentFieldValues[DOCUMENT_SIGNER_NAME_KEY] ?? "",
+          role: documentFieldValues[DOCUMENT_SIGNER_ROLE_KEY] ?? "",
+        }),
         documentRecipientLine
       ),
       documentDate:
@@ -1308,6 +1319,8 @@ export default function DocumentStudioPage() {
       })
     : false;
   const documentRecipientLine = getDocumentRecipientLine(documentFieldValues);
+  const documentSignatureFields =
+    getDocumentSignatureFields(documentFieldValues);
   const effectiveTypography = documentTypography
     ? documentTypography
     : normalizePlatformDocumentSettings(platformDocumentSettings.data);
@@ -1864,6 +1877,8 @@ export default function DocumentStudioPage() {
                     chiefRank={settings?.unitChiefRank ?? ""}
                     chiefName={settings?.unitChiefName ?? ""}
                     settings={documentRenderSettings}
+                    signerLine={documentSignatureFields.signerLine}
+                    roleLine={documentSignatureFields.roleLine}
                   />
                 </ResponsiveA4Preview>
               </Card>
@@ -2455,13 +2470,15 @@ export default function DocumentStudioPage() {
                         id="document-recipient-heading"
                         className="font-semibold"
                       >
-                        الجهة المستلمة
+                        الجهة المستلمة والتوقيع
                       </h3>
                       <p
                         id="document-recipient-hint"
                         className="document-edit-helper text-xs text-muted-foreground"
                       >
-                        اكتب الجهة أو اختر جهة اتصال محفوظة.
+                        اكتب الجهة أو اختر جهة اتصال محفوظة. ويمكنك أيضاً تخصيص
+                        توقيع هذه الوثيقة بالأسفل؛ وترك الحقول فارغة يعني
+                        استخدام توقيع المنصة الافتراضي.
                       </p>
                     </div>
                     <div className="document-edit-recipient-fields grid grid-cols-1 gap-3">
@@ -2547,6 +2564,84 @@ export default function DocumentStudioPage() {
                           {contactsQuery.isError
                             ? "يمكنك كتابة الجهة يدوياً الآن."
                             : "اختيار جهة يملأ حقل التوجيه؛ ويمكنك تعديله."}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="document-edit-signer-fields grid grid-cols-1 gap-3 border-t pt-3 sm:grid-cols-2">
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="document-signer-rank"
+                          className="text-sm font-medium"
+                        >
+                          رتبة الموقّع
+                        </label>
+                        <Input
+                          id="document-signer-rank"
+                          aria-describedby="document-signer-hint"
+                          value={
+                            documentFieldValues[DOCUMENT_SIGNER_RANK_KEY] ?? ""
+                          }
+                          onChange={event =>
+                            setDocumentFieldValues(current => ({
+                              ...current,
+                              [DOCUMENT_SIGNER_RANK_KEY]: event.target.value,
+                            }))
+                          }
+                          placeholder="مثال: عميد"
+                          disabled={!canEditDocument}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="document-signer-name"
+                          className="text-sm font-medium"
+                        >
+                          اسم الموقّع
+                        </label>
+                        <Input
+                          id="document-signer-name"
+                          aria-describedby="document-signer-hint"
+                          value={
+                            documentFieldValues[DOCUMENT_SIGNER_NAME_KEY] ?? ""
+                          }
+                          onChange={event =>
+                            setDocumentFieldValues(current => ({
+                              ...current,
+                              [DOCUMENT_SIGNER_NAME_KEY]: event.target.value,
+                            }))
+                          }
+                          placeholder="مثال: سارة أحمد"
+                          disabled={!canEditDocument}
+                        />
+                      </div>
+                      <div className="space-y-1 sm:col-span-2">
+                        <label
+                          htmlFor="document-signer-role"
+                          className="text-sm font-medium"
+                        >
+                          صفة الموقّع / الجهة
+                        </label>
+                        <Input
+                          id="document-signer-role"
+                          aria-describedby="document-signer-hint"
+                          value={
+                            documentFieldValues[DOCUMENT_SIGNER_ROLE_KEY] ?? ""
+                          }
+                          onChange={event =>
+                            setDocumentFieldValues(current => ({
+                              ...current,
+                              [DOCUMENT_SIGNER_ROLE_KEY]: event.target.value,
+                            }))
+                          }
+                          placeholder="مثال: رئيس قسم شرطة الشهباء"
+                          disabled={!canEditDocument}
+                        />
+                        <p
+                          id="document-signer-hint"
+                          className="document-edit-helper text-xs text-muted-foreground"
+                        >
+                          تُحفظ هذه القيم مع هذه الوثيقة فقط وتظهر في المعاينة
+                          والطباعة؛ وتركها فارغة يُبقي توقيع المنصة الافتراضي.
                         </p>
                       </div>
                     </div>
@@ -2889,6 +2984,8 @@ export default function DocumentStudioPage() {
                           chiefRank={settings?.unitChiefRank ?? ""}
                           chiefName={settings?.unitChiefName ?? ""}
                           settings={documentRenderSettings}
+                          signerLine={documentSignatureFields.signerLine}
+                          roleLine={documentSignatureFields.roleLine}
                         />
                       </div>
                       <footer
