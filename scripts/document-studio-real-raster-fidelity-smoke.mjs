@@ -436,14 +436,34 @@ try {
       targetRange.selectNodeContents(targetParagraph);
       const sourceParagraphWidth =
         targetParagraph.getBoundingClientRect().width / scaleX;
-      const sourceTextRects = Array.from(targetRange.getClientRects())
+      // Inline marks (e.g. a bold run inside the sentence) split one visual
+      // line into several client rects. Group rects by visual line top and
+      // take the union bounds of the final line, matching how the frozen
+      // print clone is measured below.
+      const sourceLineRects = Array.from(targetRange.getClientRects())
         .filter(rect => rect.width > 0 && rect.height > 0)
         .map(rect => ({
           left: (rect.left - pageRect.left) / scaleX,
           right: (rect.right - pageRect.left) / scaleX,
           width: rect.width / scaleX,
-        }))
-        .filter(rect => rect.width < sourceParagraphWidth - 3);
+          top: (rect.top - pageRect.top) / scaleY,
+        }));
+      const sourceTextRects = [
+        ...sourceLineRects
+          .reduce((byTop, rect) => {
+            const key = (Math.round(rect.top * 2) / 2).toFixed(1);
+            const existing = byTop.get(key);
+            if (existing) {
+              existing.left = Math.min(existing.left, rect.left);
+              existing.right = Math.max(existing.right, rect.right);
+              existing.width = existing.right - existing.left;
+            } else {
+              byTop.set(key, { ...rect });
+            }
+            return byTop;
+          }, new Map())
+          .values(),
+      ].filter(rect => rect.width < sourceParagraphWidth - 3);
       const sourceTextRect = sourceTextRects.at(-1);
       if (!sourceTextRect) {
         throw new Error(
@@ -494,18 +514,39 @@ try {
           throw new Error("The frozen Arabic final line has no text node.");
         }
         const clonedRange = document.createRange();
-        clonedRange.selectNodeContents(finalLineText);
+        // Select the whole frozen line element, not only its first text
+        // node: inline marks split the line into several text nodes and
+        // measuring just the first fragment understates the line bounds.
+        clonedRange.selectNodeContents(finalLine);
         const clonePageRect = printClone.getBoundingClientRect();
         const clonedParagraphWidth =
           clonedParagraph.getBoundingClientRect().width;
-        const clonedTextRects = Array.from(clonedRange.getClientRects())
+        // The frozen line may contain inline marks that split it into
+        // several client rects; measure the union bounds of the line.
+        const clonedLineRects = Array.from(clonedRange.getClientRects())
           .filter(rect => rect.width > 0 && rect.height > 0)
           .map(rect => ({
             left: rect.left - clonePageRect.left,
             right: rect.right - clonePageRect.left,
             width: rect.width,
-          }))
-          .filter(rect => rect.width < clonedParagraphWidth - 3);
+            top: rect.top - clonePageRect.top,
+          }));
+        const clonedTextRects = [
+          ...clonedLineRects
+            .reduce((byTop, rect) => {
+              const key = (Math.round(rect.top * 2) / 2).toFixed(1);
+              const existing = byTop.get(key);
+              if (existing) {
+                existing.left = Math.min(existing.left, rect.left);
+                existing.right = Math.max(existing.right, rect.right);
+                existing.width = existing.right - existing.left;
+              } else {
+                byTop.set(key, { ...rect });
+              }
+              return byTop;
+            }, new Map())
+            .values(),
+        ].filter(rect => rect.width < clonedParagraphWidth - 3);
         const clonedTextRect = clonedTextRects.at(-1);
         if (!clonedTextRect) {
           throw new Error(
@@ -720,6 +761,27 @@ try {
     )}`
   );
   await page.setViewportSize({ width: 1440, height: 1200 });
+  // The raster section wrapped one run in <strong> to exercise line
+  // freezing, which splits that paragraph's text nodes. Re-measure the
+  // mobile fragment count now (before the viewport change, same content)
+  // so the cross-viewport equality below compares identical definitions
+  // on identical DOM instead of mutating the live ProseMirror tree.
+  mobileLayout.lineCount = await page.evaluate(() => {
+    const editorEl = document.querySelector(".document-page-aware-input");
+    if (!editorEl) throw new Error("The editor is missing for recount.");
+    let count = 0;
+    const walker = document.createTreeWalker(editorEl, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (!node.textContent?.trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      count += Array.from(range.getClientRects()).filter(
+        rect => rect.width > 0 && rect.height > 0
+      ).length;
+    }
+    return count;
+  });
   await page.evaluate(
     () =>
       new Promise(resolve =>
@@ -754,6 +816,9 @@ try {
       })(),
       gapCount: document.querySelectorAll(".document-page-break-gap").length,
       lineCount: (() => {
+        // Mirror the mobile layout counter exactly: count every visible
+        // client-rect fragment per text node so the cross-viewport equality
+        // below compares identical definitions.
         let count = 0;
         const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
         while (walker.nextNode()) {

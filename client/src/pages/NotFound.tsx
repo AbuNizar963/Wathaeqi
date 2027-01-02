@@ -11,7 +11,10 @@ export default function NotFound() {
   };
 
   return (
-    <div className="min-h-dvh w-full flex items-center justify-center bg-background px-4 text-foreground">
+    <div
+      dir="rtl"
+      className="min-h-dvh w-full flex items-center justify-center bg-background px-4 text-foreground"
+    >
       <Card className="w-full max-w-lg shadow-lg border-border/70 bg-card/90 backdrop-blur-sm">
         <CardContent className="pt-8 pb-8 text-center">
           <div className="flex justify-center mb-6">
@@ -24,13 +27,13 @@ export default function NotFound() {
           <h1 className="text-4xl font-bold text-foreground mb-2">404</h1>
 
           <h2 className="text-xl font-semibold text-foreground/90 mb-4">
-            Page Not Found
+            الصفحة غير موجودة
           </h2>
 
           <p className="text-muted-foreground mb-8 leading-relaxed">
-            Sorry, the page you are looking for doesn't exist.
+            عذراً، الصفحة التي تبحث عنها غير موجودة.
             <br />
-            It may have been moved or deleted.
+            ربما نُقلت أو حُذفت.
           </p>
 
           <div
@@ -41,8 +44,8 @@ export default function NotFound() {
               onClick={handleGoHome}
               className="px-6 py-2.5 rounded-lg transition-all duration-200 shadow-md hover:shadow-lg"
             >
-              <Home className="w-4 h-4 mr-2" />
-              Go Home
+              <Home className="w-4 h-4 ml-2" />
+              العودة إلى الرئيسية
             </Button>
           </div>
         </CardContent>

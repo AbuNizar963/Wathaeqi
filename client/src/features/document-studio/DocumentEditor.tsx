@@ -20,6 +20,18 @@ type DocumentEditorProps = {
   containerClassName?: string;
   hasSeparateRecipientLine?: boolean;
   textStyle?: CSSProperties;
+  onCursorChange?: (position: number) => void;
+  onParagraphFormatChange?: (
+    formatting: {
+      textAlign?: "right" | "center" | "left" | "justify";
+      blockType?: "paragraph" | "heading";
+      lineHeight?: "normal" | "relaxed" | "loose";
+    } | null
+  ) => void;
+  onMarksChange?: (marks: ReadonlySet<string>) => void;
+  onCommandRegister?: (
+    command: ((mark: "bold" | "italic" | "underline" | "strike") => void) | null
+  ) => void;
 };
 
 function collectText(value: unknown): string {
@@ -346,6 +358,10 @@ export default function DocumentEditor({
   containerClassName = "",
   hasSeparateRecipientLine = false,
   textStyle,
+  onCursorChange,
+  onParagraphFormatChange,
+  onMarksChange,
+  onCommandRegister,
 }: DocumentEditorProps) {
   // Some templates duplicate the standalone recipient line as their first
   // empty body paragraph. Hide only that structural block, never user spacing.
@@ -361,6 +377,10 @@ export default function DocumentEditor({
         content={displayContent}
         text={plainText}
         onChange={onChange}
+        onCursorChange={onCursorChange}
+        onParagraphFormatChange={onParagraphFormatChange}
+        onMarksChange={onMarksChange}
+        onCommandRegister={onCommandRegister}
         editable={editable}
         placeholder={placeholder}
         containerClassName={containerClassName}

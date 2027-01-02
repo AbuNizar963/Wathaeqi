@@ -30,7 +30,7 @@ function formatSerialForDisplay(serial: string | undefined): string {
 /**
  * A4 document header shared by preview, printing and PNG export.
  * Side heading rows and the logo share one three-column line, matching the
- * telegram reference. Signatory text remains below the document body.
+ * document reference. Signatory text remains below the document body.
  */
 export default function DocumentLetterhead({
   logoUrl,

@@ -56,7 +56,88 @@ export type DocumentTypographySettings = {
   headerFontSizePt: number;
   headerFontWeight: number;
   headerFontColor: string;
+  /**
+   * Optional Word-style page setup. Absent on legacy documents, which keep
+   * the platform defaults (A4 portrait, platform margins/frames).
+   */
+  pageSetup?: DocumentPageSetupSettings;
+  /**
+   * Optional per-document page margins (mm). Absent on legacy documents,
+   * which keep the platform margins. Mirrored from the Word Page Setup
+   * panel so a document's margins travel with its typography payload.
+   */
+  pageMarginTopMm?: number;
+  pageMarginRightMm?: number;
+  pageMarginBottomMm?: number;
+  pageMarginLeftMm?: number;
 };
+
+export const DOCUMENT_PAGE_SIZES = [
+  "A4",
+  "A5",
+  "A3",
+  "Letter",
+  "Legal",
+] as const;
+export type DocumentPageSize = (typeof DOCUMENT_PAGE_SIZES)[number];
+
+export const DOCUMENT_PAGE_ORIENTATIONS = ["portrait", "landscape"] as const;
+export type DocumentPageOrientation =
+  (typeof DOCUMENT_PAGE_ORIENTATIONS)[number];
+
+export const DOCUMENT_PAGE_NUMBER_FORMATS = [
+  "arabic",
+  "roman-lower",
+  "roman-upper",
+  "none",
+] as const;
+export type DocumentPageNumberFormat =
+  (typeof DOCUMENT_PAGE_NUMBER_FORMATS)[number];
+
+/** Physical page dimensions in millimetres (width × height, portrait). */
+export const DOCUMENT_PAGE_DIMENSIONS_MM: Record<
+  DocumentPageSize,
+  { widthMm: number; heightMm: number }
+> = {
+  A4: { widthMm: 210, heightMm: 297 },
+  A5: { widthMm: 148, heightMm: 210 },
+  A3: { widthMm: 297, heightMm: 420 },
+  Letter: { widthMm: 215.9, heightMm: 279.4 },
+  Legal: { widthMm: 215.9, heightMm: 355.6 },
+};
+
+export type DocumentPageSetupSettings = {
+  pageSize: DocumentPageSize;
+  orientation: DocumentPageOrientation;
+  /** Mirrors every margin (Word "mirror margins"). */
+  mirrorMargins: boolean;
+  /** Different first page: header/footer rows do not render on page 1. */
+  differentFirstPage: boolean;
+  showPageNumbers: boolean;
+  pageNumberFormat: DocumentPageNumberFormat;
+  pageNumberStart: number;
+  headerDistanceMm: number;
+  footerDistanceMm: number;
+  showRuler: boolean;
+  showGrid: boolean;
+};
+
+export const DEFAULT_DOCUMENT_PAGE_SETUP: DocumentPageSetupSettings = {
+  pageSize: "A4",
+  orientation: "portrait",
+  mirrorMargins: false,
+  differentFirstPage: false,
+  showPageNumbers: true,
+  pageNumberFormat: "arabic",
+  pageNumberStart: 1,
+  headerDistanceMm: 12.5,
+  footerDistanceMm: 12.5,
+  showRuler: true,
+  showGrid: false,
+};
+
+export const MAX_HEADER_FOOTER_DISTANCE_MM = 35;
+export const MAX_PAGE_NUMBER_START = 999;
 
 export const REFERENCE_DOCUMENT_LOGO_SIZE = 120;
 export const DEFAULT_PAGE_MARGIN_MM = 5;
@@ -148,6 +229,7 @@ export const DEFAULT_PLATFORM_DOCUMENT_SETTINGS = {
   headerFontWeight: 600 as const,
   headerFontColor: "#0f172a",
   showVerificationQr: true,
+  pageSetup: { ...DEFAULT_DOCUMENT_PAGE_SETUP },
 } as const;
 
 export type DocumentHeaderAlignment = "spread" | "center" | "right";
@@ -206,6 +288,7 @@ export type PlatformDocumentSettings = {
   headerFontWeight: DocumentFontWeight;
   headerFontColor: string;
   showVerificationQr: boolean;
+  pageSetup: DocumentPageSetupSettings;
   updatedAt?: string | Date | null;
 };
 

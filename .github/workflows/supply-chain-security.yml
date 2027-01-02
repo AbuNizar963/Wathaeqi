@@ -2,9 +2,9 @@ name: Supply Chain Security
 
 on:
   push:
-    branches: ["main", "flutter-mobile-app"]
+    branches: ["main"]
   pull_request:
-    branches: ["main", "flutter-mobile-app"]
+    branches: ["**"]
   schedule:
     - cron: "41 4 * * 1"
   workflow_dispatch:

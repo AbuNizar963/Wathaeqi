@@ -10,6 +10,10 @@ import {
   getDocumentPreviewPageHeight,
 } from "./documentPageLayout";
 import "./responsiveA4Preview.css";
+import "./wordEditor.css";
+import DocumentRuler from "./DocumentRuler";
+import { getPagePreviewSizePx } from "./documentPageSetup";
+import { normalizeDocumentPageSetup } from "@/features/platform-settings/normalizePlatformDocumentSettings";
 
 type ResponsiveA4PreviewProps = {
   children: ReactNode;
@@ -17,6 +21,9 @@ type ResponsiveA4PreviewProps = {
   settings?: PlatformDocumentSettings;
   /** Editor-only presentation controls; other preview consumers stay unchanged. */
   showControls?: boolean;
+  /** Word-style ruler/grid aids (screen only, never printed). */
+  showRuler?: boolean;
+  showGrid?: boolean;
 };
 
 const MAX_ZOOM = 3;
@@ -81,6 +88,8 @@ export default function ResponsiveA4Preview({
   pageRef,
   settings,
   showControls = false,
+  showRuler,
+  showGrid,
 }: ResponsiveA4PreviewProps) {
   const previewRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -283,6 +292,10 @@ export default function ResponsiveA4Preview({
   };
   const pagePadding = getDocumentPagePaddingMm(settings);
   const legacyFrameOffset = settings?.frameOffsetMm ?? 2;
+  const pageSetup = normalizeDocumentPageSetup(settings?.pageSetup);
+  const previewSize = getPagePreviewSizePx(pageSetup);
+  const rulerVisible = showRuler ?? pageSetup.showRuler;
+  const gridVisible = showGrid ?? pageSetup.showGrid;
   return (
     <div
       ref={previewRef}
@@ -358,6 +371,13 @@ export default function ResponsiveA4Preview({
           </button>
         </div>
       ) : null}
+      {rulerVisible && settings ? (
+        <DocumentRuler
+          settings={settings}
+          pageWidthPx={previewSize.widthPx}
+          pageHeightPx={previewSize.heightPx}
+        />
+      ) : null}
       <div
         ref={viewportRef}
         className="document-a4-preview-scrollport"
@@ -374,11 +394,12 @@ export default function ResponsiveA4Preview({
         >
           <div
             ref={internalPageRef}
-            className="document-a4-page document-a4-preview-page"
+            className={`document-a4-page document-a4-preview-page${gridVisible ? " document-a4-page--with-grid" : ""}`}
+            data-document-grid={gridVisible ? "true" : undefined}
             dir="rtl"
             style={{
-              width: A4_PREVIEW_WIDTH,
-              minWidth: A4_PREVIEW_WIDTH,
+              width: previewSize.widthPx,
+              minWidth: previewSize.widthPx,
               maxWidth: "none",
               minHeight: layout.pageHeight,
               position: "absolute",

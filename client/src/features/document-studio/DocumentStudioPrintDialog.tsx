@@ -49,6 +49,7 @@ import {
   getDocumentPagePaddingMm,
 } from "./documentPageMargins";
 import type { PlatformDocumentSettings } from "@shared/features/platform-settings/platformDocumentSettings";
+import { normalizeDocumentPageSetup } from "../platform-settings/normalizePlatformDocumentSettings";
 
 const DOCUMENT_MARGIN_LABELS = [
   { key: "top", label: "أعلى" },
@@ -897,9 +898,10 @@ export default function DocumentStudioPrintDialog({
     setCopiesPerSheet(2);
     setOrientation("portrait");
     setCutMarginMm(DEFAULT_CUT_MARGIN_MM);
-    setShowPageNumbers(false);
+    const setup = normalizeDocumentPageSetup(settings?.pageSetup);
+    setShowPageNumbers(setup.showPageNumbers);
     setShowCutMarks(DEFAULT_SHOW_CUT_MARKS);
-  }, [open, title]);
+  }, [open, title, settings?.pageSetup]);
 
   useEffect(() => {
     if (!open || !pageElement) return;
@@ -923,6 +925,7 @@ export default function DocumentStudioPrintDialog({
           settings
         );
         await onBeforePrint?.();
+        const setup = normalizeDocumentPageSetup(settings?.pageSetup);
         await openPrintWindow({
           ...progressOptions,
           title,
@@ -934,10 +937,13 @@ export default function DocumentStudioPrintDialog({
             orientation,
             marginMm: 0,
             headerText: "",
-            footerText: "",
-            showPageNumbers,
+            footerText: "صفحة {page} من {pages}",
+            showPageNumbers: showPageNumbers && setup.showPageNumbers,
             cutMarginMm,
             showCutMarks,
+            pageNumberFormat: setup.pageNumberFormat,
+            pageNumberStart: setup.pageNumberStart,
+            differentFirstPage: setup.differentFirstPage,
           },
         });
       });

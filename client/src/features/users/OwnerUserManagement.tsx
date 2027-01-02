@@ -475,7 +475,7 @@ export default function OwnerUserManagement({
                   minLength={3}
                   maxLength={120}
                   required
-                  placeholder="officer01"
+                  placeholder="user01"
                 />
                 <span className="text-xs font-normal text-muted-foreground">
                   أحرف إنجليزية وأرقام ونقطة وشرطة فقط.

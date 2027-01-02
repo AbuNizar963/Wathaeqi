@@ -26,7 +26,14 @@ import {
   MIN_HEADER_FONT_SIZE_PT,
   MAX_HEADER_FONT_SIZE_PT,
   isDocumentFrameStyle,
+  DEFAULT_DOCUMENT_PAGE_SETUP,
+  DOCUMENT_PAGE_SIZES,
+  DOCUMENT_PAGE_ORIENTATIONS,
+  DOCUMENT_PAGE_NUMBER_FORMATS,
+  MAX_HEADER_FOOTER_DISTANCE_MM,
+  MAX_PAGE_NUMBER_START,
   type PlatformDocumentSettings,
+  type DocumentPageSetupSettings,
   type DocumentTextRow,
 } from "../../../shared/features/platform-settings/platformDocumentSettings";
 import {
@@ -131,6 +138,7 @@ const SETTINGS_DATA_KEYS = [
   "headerFontSizePt",
   "headerFontWeight",
   "headerFontColor",
+  "pageSetup",
 ] as const;
 
 function rowData(row: AppwriteRow): Record<string, unknown> {
@@ -394,9 +402,82 @@ function mapPlatformDocumentSettings(
       typeof row.showVerificationQr === "boolean"
         ? row.showVerificationQr
         : DEFAULT_PLATFORM_DOCUMENT_SETTINGS.showVerificationQr,
+    pageSetup: readDocumentPageSetup(row.pageSetup),
     updatedAt: row.updatedAt
       ? new Date(String(row.updatedAt)).toISOString()
       : null,
+  };
+}
+
+function readDocumentPageSetup(value: unknown): DocumentPageSetupSettings {
+  const defaults = DEFAULT_DOCUMENT_PAGE_SETUP;
+  let parsed: unknown = value;
+  if (typeof value === "string") {
+    try {
+      parsed = JSON.parse(value) as unknown;
+    } catch {
+      return { ...defaults };
+    }
+  }
+  const source =
+    parsed !== null && typeof parsed === "object"
+      ? (parsed as Partial<DocumentPageSetupSettings>)
+      : {};
+  const boundedDistance = (distance: unknown, fallback: number): number => {
+    const number = Number(distance);
+    return Number.isFinite(number) && number >= 0
+      ? Math.min(number, MAX_HEADER_FOOTER_DISTANCE_MM)
+      : fallback;
+  };
+  const storedStart = Math.round(Number(source.pageNumberStart));
+  return {
+    pageSize: DOCUMENT_PAGE_SIZES.includes(
+      source.pageSize as DocumentPageSetupSettings["pageSize"]
+    )
+      ? (source.pageSize as DocumentPageSetupSettings["pageSize"])
+      : defaults.pageSize,
+    orientation: DOCUMENT_PAGE_ORIENTATIONS.includes(
+      source.orientation as DocumentPageSetupSettings["orientation"]
+    )
+      ? (source.orientation as DocumentPageSetupSettings["orientation"])
+      : defaults.orientation,
+    mirrorMargins:
+      typeof source.mirrorMargins === "boolean"
+        ? source.mirrorMargins
+        : defaults.mirrorMargins,
+    differentFirstPage:
+      typeof source.differentFirstPage === "boolean"
+        ? source.differentFirstPage
+        : defaults.differentFirstPage,
+    showPageNumbers:
+      typeof source.showPageNumbers === "boolean"
+        ? source.showPageNumbers
+        : defaults.showPageNumbers,
+    pageNumberFormat: DOCUMENT_PAGE_NUMBER_FORMATS.includes(
+      source.pageNumberFormat as DocumentPageSetupSettings["pageNumberFormat"]
+    )
+      ? (source.pageNumberFormat as DocumentPageSetupSettings["pageNumberFormat"])
+      : defaults.pageNumberFormat,
+    pageNumberStart:
+      Number.isFinite(storedStart) && storedStart >= 0
+        ? Math.min(storedStart, MAX_PAGE_NUMBER_START)
+        : defaults.pageNumberStart,
+    headerDistanceMm: boundedDistance(
+      source.headerDistanceMm,
+      defaults.headerDistanceMm
+    ),
+    footerDistanceMm: boundedDistance(
+      source.footerDistanceMm,
+      defaults.footerDistanceMm
+    ),
+    showRuler:
+      typeof source.showRuler === "boolean"
+        ? source.showRuler
+        : defaults.showRuler,
+    showGrid:
+      typeof source.showGrid === "boolean"
+        ? source.showGrid
+        : defaults.showGrid,
   };
 }
 
@@ -502,10 +583,15 @@ export async function updatePlatformDocumentSettings(
   updatedByUserId: number
 ): Promise<PlatformDocumentSettings> {
   const now = new Date().toISOString();
-  const { pageHeaderRows, pageFooterRows, ...scalarValues } = values;
+  const { pageHeaderRows, pageFooterRows, pageSetup, ...scalarValues } = values;
   const data = {
     id: 1,
     ...scalarValues,
+    // pageSetup is a nested object in the API contract. Appwrite columns are
+    // scalar, so persist it as JSON text; sending the raw object is rejected
+    // by Appwrite ("Invalid document structure") whenever the column exists,
+    // and silently dropped values would lose the owner's page setup.
+    pageSetup: JSON.stringify(readDocumentPageSetup(pageSetup)),
     pageMarginTopMmExact: values.pageMarginTopMm,
     pageMarginRightMmExact: values.pageMarginRightMm,
     pageMarginBottomMmExact: values.pageMarginBottomMm,

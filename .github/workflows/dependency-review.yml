@@ -2,12 +2,13 @@ name: Dependency Review
 
 on:
   pull_request:
-    branches: ["main", "flutter-mobile-app"]
+    branches: ["**"]
     paths:
       - "package.json"
       - "pnpm-lock.yaml"
       - "mobile/pubspec.yaml"
       - "mobile/pubspec.lock"
+      - "mcp/**"
       - ".github/workflows/**"
       - ".github/dependabot.yml"
   workflow_dispatch:

@@ -477,10 +477,48 @@ const ownerPlatformDocumentSettingsRouter = router({
           .default(600),
         headerFontColor: z.string().regex(HEX_COLOR_PATTERN).default("#0f172a"),
         showVerificationQr: z.boolean(),
+        pageSetup: z
+          .object({
+            pageSize: z.enum(["A4", "A5", "A3", "Letter", "Legal"]),
+            orientation: z.enum(["portrait", "landscape"]),
+            mirrorMargins: z.boolean(),
+            differentFirstPage: z.boolean(),
+            showPageNumbers: z.boolean(),
+            pageNumberFormat: z.enum([
+              "arabic",
+              "roman-lower",
+              "roman-upper",
+              "none",
+            ]),
+            pageNumberStart: z.number().int().min(0).max(999),
+            headerDistanceMm: z.number().min(0).max(35),
+            footerDistanceMm: z.number().min(0).max(35),
+            showRuler: z.boolean(),
+            showGrid: z.boolean(),
+          })
+          .optional(),
       })
     )
     .mutation(async ({ ctx, input }) => {
-      const saved = await updatePlatformDocumentSettings(input, ctx.user.id);
+      const saved = await updatePlatformDocumentSettings(
+        {
+          ...input,
+          pageSetup: input.pageSetup ?? {
+            pageSize: "A4" as const,
+            orientation: "portrait" as const,
+            mirrorMargins: false,
+            differentFirstPage: false,
+            showPageNumbers: true,
+            pageNumberFormat: "arabic" as const,
+            pageNumberStart: 1,
+            headerDistanceMm: 12.5,
+            footerDistanceMm: 12.5,
+            showRuler: true,
+            showGrid: false,
+          },
+        },
+        ctx.user.id
+      );
       await writeAuditLog({
         ...getRequestAuditContext(ctx.req),
         actorUserId: ctx.user.id,

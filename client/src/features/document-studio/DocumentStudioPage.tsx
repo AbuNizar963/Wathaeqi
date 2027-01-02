@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Save,
   Search,
+  Settings2,
   Share2,
   Trash2,
 } from "lucide-react";
@@ -77,7 +78,16 @@ import {
   getDocumentRecipientLine,
   withDocumentRecipientLine,
 } from "./documentRecipient";
-import { applyFieldValues, contentForSave } from "./documentEditorContent";
+import {
+  applyFieldValues,
+  contentForSave,
+  editablePlainText,
+  formatPlainTextParagraph,
+  type ParagraphFormatting,
+} from "./documentEditorContent";
+import WordToolbar from "./WordToolbar";
+import PageSetupPanel from "./PageSetupPanel";
+import { normalizeDocumentPageSetup } from "../platform-settings/normalizePlatformDocumentSettings";
 import {
   isDocumentFormDirty,
   missingRequiredTemplateFields,
@@ -215,6 +225,16 @@ export default function DocumentStudioPage() {
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [importPrintOpen, setImportPrintOpen] = useState(false);
   const [nativePrintOpen, setNativePrintOpen] = useState(false);
+  const [pageSetupOpen, setPageSetupOpen] = useState(false);
+  const documentCursorRef = useRef(0);
+  const documentEditorCommandRef = useRef<
+    ((mark: "bold" | "italic" | "underline" | "strike") => void) | null
+  >(null);
+  const [activeParagraphFormatting, setActiveParagraphFormatting] =
+    useState<ParagraphFormatting | null>(null);
+  const [activeMarks, setActiveMarks] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
   const documentPageRef = useRef<HTMLDivElement>(null);
   const handledPrintIntentRef = useRef<string | null>(null);
   const hydratedDocumentSnapshotRef = useRef<string | null>(null);
@@ -513,6 +533,90 @@ export default function DocumentStudioPage() {
     (content: Record<string, unknown>) => setDocumentContent(content),
     []
   );
+
+  const handleEditorCursorChange = useCallback((position: number) => {
+    documentCursorRef.current = position;
+  }, []);
+
+  const handleEditorParagraphFormatChange = useCallback(
+    (formatting: ParagraphFormatting | null) => {
+      setActiveParagraphFormatting(formatting);
+    },
+    []
+  );
+
+  const handleEditorMarksChange = useCallback((marks: ReadonlySet<string>) => {
+    setActiveMarks(marks);
+  }, []);
+
+  const handleEditorCommandRegister = useCallback(
+    (
+      command:
+        ((mark: "bold" | "italic" | "underline" | "strike") => void) | null
+    ) => {
+      documentEditorCommandRef.current = command;
+    },
+    []
+  );
+
+  const handleWordParagraphFormat = useCallback(
+    (formatting: ParagraphFormatting) => {
+      setDocumentContent(current => {
+        const text =
+          editablePlainText(current) ??
+          (current.type === "legacy-text" && typeof current.text === "string"
+            ? current.text
+            : "");
+        const cursor = Math.min(
+          Math.max(0, documentCursorRef.current),
+          text.length
+        );
+        return formatPlainTextParagraph(current, text, cursor, formatting);
+      });
+    },
+    []
+  );
+
+  const handlePageSetupChange = useCallback(
+    (
+      pageSetup: DocumentTypographySettings["pageSetup"],
+      marginsMm: { top: number; right: number; bottom: number; left: number }
+    ) => {
+      setDocumentTypography(current => ({
+        ...(current ?? ({} as DocumentTypographySettings)),
+        pageSetup,
+        pageMarginTopMm: marginsMm.top,
+        pageMarginRightMm: marginsMm.right,
+        pageMarginBottomMm: marginsMm.bottom,
+        pageMarginLeftMm: marginsMm.left,
+      }));
+      setPageSetupOpen(false);
+    },
+    []
+  );
+  const handleWordInlineFormat = useCallback(
+    (mark: "bold" | "italic" | "underline" | "strike") => {
+      documentEditorCommandRef.current?.(mark);
+    },
+    []
+  );
+
+  const handlePageSetupToggle = useCallback(
+    (patch: Partial<NonNullable<DocumentTypographySettings["pageSetup"]>>) => {
+      setDocumentTypography(current => {
+        const base = (current ?? {}) as DocumentTypographySettings;
+        const merged = normalizeDocumentPageSetup(
+          base.pageSetup ?? platformDocumentSettings.data?.pageSetup
+        );
+        return {
+          ...base,
+          pageSetup: normalizeDocumentPageSetup({ ...merged, ...patch }),
+        } as DocumentTypographySettings;
+      });
+    },
+    [platformDocumentSettings.data?.pageSetup]
+  );
+
   const handleTemplateContentChange = useCallback(
     (content: Record<string, unknown>) => setTemplateContent(content),
     []
@@ -1063,7 +1167,27 @@ export default function DocumentStudioPage() {
   const documentRenderSettings = normalizePlatformDocumentSettings({
     ...platformDocumentSettings.data,
     ...(documentTypography ?? {}),
+    ...(documentTypography?.pageSetup
+      ? { pageSetup: documentTypography.pageSetup }
+      : platformDocumentSettings.data?.pageSetup
+        ? { pageSetup: platformDocumentSettings.data.pageSetup }
+        : {}),
+    ...(documentTypography?.pageMarginTopMm !== undefined
+      ? { pageMarginTopMm: documentTypography.pageMarginTopMm }
+      : {}),
+    ...(documentTypography?.pageMarginRightMm !== undefined
+      ? { pageMarginRightMm: documentTypography.pageMarginRightMm }
+      : {}),
+    ...(documentTypography?.pageMarginBottomMm !== undefined
+      ? { pageMarginBottomMm: documentTypography.pageMarginBottomMm }
+      : {}),
+    ...(documentTypography?.pageMarginLeftMm !== undefined
+      ? { pageMarginLeftMm: documentTypography.pageMarginLeftMm }
+      : {}),
   } as any);
+  const documentPageSetup = normalizeDocumentPageSetup(
+    documentTypography?.pageSetup ?? documentRenderSettings.pageSetup
+  );
   // prettier-ignore
   const documentFontStyle = {
     fontFamily: effectiveTypography.documentFontFamily,
@@ -2525,10 +2649,70 @@ export default function DocumentStudioPage() {
                         </Button>
                       </div>
                     ) : null}
+                    <div className="mb-3 space-y-3">
+                      <WordToolbar
+                        editable={
+                          canEditDocument &&
+                          !previewMode &&
+                          (!selectedTemplateId || manualTemplateEditing)
+                        }
+                        paragraphFormatting={activeParagraphFormatting}
+                        onParagraphFormat={handleWordParagraphFormat}
+                        onInlineFormat={handleWordInlineFormat}
+                        activeMarks={activeMarks}
+                        showRuler={documentPageSetup.showRuler}
+                        onToggleRuler={() =>
+                          handlePageSetupToggle({
+                            showRuler: !documentPageSetup.showRuler,
+                          })
+                        }
+                        showGrid={documentPageSetup.showGrid}
+                        onToggleGrid={() =>
+                          handlePageSetupToggle({
+                            showGrid: !documentPageSetup.showGrid,
+                          })
+                        }
+                        onPrint={() => setNativePrintOpen(true)}
+                      />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setPageSetupOpen(open => !open)}
+                          aria-expanded={pageSetupOpen}
+                          aria-controls="document-page-setup-panel"
+                        >
+                          <Settings2 className="ml-2 size-4" />
+                          إعداد الصفحة (Word)
+                        </Button>
+                        <span className="text-xs text-muted-foreground">
+                          {documentPageSetup.pageSize} ·{" "}
+                          {documentPageSetup.orientation === "landscape"
+                            ? "أفقي"
+                            : "عمودي"}
+                          {" · "}الهوامش:{" "}
+                          {documentRenderSettings.pageMarginTopMm}/
+                          {documentRenderSettings.pageMarginRightMm}/
+                          {documentRenderSettings.pageMarginBottomMm}/
+                          {documentRenderSettings.pageMarginLeftMm} مم
+                        </span>
+                      </div>
+                      {pageSetupOpen ? (
+                        <div id="document-page-setup-panel">
+                          <PageSetupPanel
+                            settings={documentRenderSettings}
+                            onChange={handlePageSetupChange}
+                          />
+                        </div>
+                      ) : null}
+                    </div>
                     <ResponsiveA4Preview
                       pageRef={documentPageRef}
                       settings={documentRenderSettings}
                       showControls
+                      showRuler={documentPageSetup.showRuler}
+                      showGrid={documentPageSetup.showGrid}
                     >
                       <DocumentWatermark
                         logoUrl={logoUrl}
@@ -2582,6 +2766,12 @@ export default function DocumentStudioPage() {
                         <DocumentEditor
                           content={documentPreviewContent}
                           onChange={handleDocumentContentChange}
+                          onCursorChange={handleEditorCursorChange}
+                          onParagraphFormatChange={
+                            handleEditorParagraphFormatChange
+                          }
+                          onMarksChange={handleEditorMarksChange}
+                          onCommandRegister={handleEditorCommandRegister}
                           editable={
                             canEditDocument &&
                             !previewMode &&

@@ -67,6 +67,19 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (!id.includes("node_modules")) return;
+          // Heavy, rarely-needed vendors stay in their own lazy chunks so
+          // the initial shell does not pay for PDF/DOCX rendering. The
+          // vendor Word editor (@wathaeqi/open-docx-editor) is workspace
+          // code, not node_modules, and remains a lazy route chunk.
+          if (id.includes("pdfjs-dist")) return "pdf-vendor";
+          if (id.includes("docx-preview") || id.includes("jszip"))
+            return "docx-vendor";
+          if (
+            id.includes("@tiptap/extension-table") ||
+            id.includes("@tiptap/extension-text-align") ||
+            id.includes("@tiptap/extension-underline")
+          )
+            return "editor-vendor";
           if (
             /[/\\]node_modules[/\\](?:react|react-dom|scheduler)(?:[@/\\]|$)/.test(
               id
