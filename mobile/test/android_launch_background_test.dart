@@ -19,7 +19,9 @@ void main() {
     ];
 
     test('no android:drawable attribute carries a raw hex color', () {
-      final rawColorDrawable = RegExp(r'android:drawable\s*=\s*"#[0-9A-Fa-f]+"');
+      final rawColorDrawable = RegExp(
+        r'android:drawable\s*=\s*"#[0-9A-Fa-f]+"',
+      );
 
       for (final path in launchBackgrounds) {
         final file = File(path);
