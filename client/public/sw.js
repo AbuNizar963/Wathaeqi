@@ -1,4 +1,4 @@
-const CACHE_NAME = "wathaeqi-shell-v18";
+const CACHE_NAME = "wathaeqi-shell-v19";
 const APP_BASE_URL = new URL("./", self.location.href);
 const APP_BASE_PATH = APP_BASE_URL.pathname;
 

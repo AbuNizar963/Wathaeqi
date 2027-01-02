@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check, LoaderCircle, X } from "lucide-react";
 import type { DocumentProgress } from "./documentProgress";
 
 export function overallDocumentPercent(progress: DocumentProgress): number {
@@ -53,20 +53,34 @@ export default function DocumentOperationProgress({
             ),
       }))
     : [];
+  const complete = percent >= 100;
 
   const body = (
-    <>
-      <div className="flex items-center justify-between gap-3">
+    <div className="space-y-3">
+      <div className="flex items-center gap-3">
+        <span
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm"
+          aria-hidden="true"
+        >
+          {complete ? (
+            <Check className="h-5 w-5" strokeWidth={2.6} />
+          ) : (
+            <LoaderCircle
+              className="h-5 w-5 animate-spin motion-reduce:animate-none"
+              strokeWidth={2.2}
+            />
+          )}
+        </span>
         <p
           role="status"
           aria-live="polite"
-          className="min-w-0 truncate text-muted-foreground"
+          className="min-w-0 flex-1 truncate text-sm font-semibold leading-6 text-foreground"
         >
           {progress.message}
         </p>
         <span
           dir="ltr"
-          className="shrink-0 font-semibold tabular-nums text-primary"
+          className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-sm font-bold tabular-nums text-primary"
         >
           {percent}%
         </span>
@@ -78,28 +92,29 @@ export default function DocumentOperationProgress({
         aria-valuemax={100}
         aria-valuenow={percent}
         aria-valuetext={`${progress.message} — ${percent}% — ${caption}${measurement ? ` — ${measurement}` : ""}`}
-        className="h-2.5 overflow-hidden rounded-full bg-primary/10"
+        className="h-2 overflow-hidden rounded-full bg-muted"
       >
         <div
-          className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
+          className="h-full rounded-full bg-gradient-to-l from-primary to-brand-gold transition-[width] duration-300 motion-reduce:transition-none"
           style={{ width: `${percent}%` }}
         />
       </div>
       {showStages ? (
-        <ol className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] leading-4">
+        <ol className="flex flex-wrap gap-1.5">
           {stages.map(stage => (
             <li
               key={stage.label}
               className={
                 stage.done
-                  ? "flex items-center gap-1 font-medium text-foreground"
-                  : "flex items-center gap-1 text-muted-foreground/70"
+                  ? "inline-flex items-center gap-1 rounded-full bg-primary px-2 py-1 text-[11px] font-semibold leading-4 text-primary-foreground"
+                  : "inline-flex items-center gap-1 rounded-full bg-muted px-2 py-1 text-[11px] leading-4 text-muted-foreground"
               }
               aria-current={stage.current ? "step" : undefined}
             >
               {stage.done ? (
                 <Check
-                  className="h-3 w-3 shrink-0 text-primary"
+                  className="h-3 w-3 shrink-0"
+                  strokeWidth={3}
                   aria-hidden="true"
                 />
               ) : null}
@@ -108,29 +123,30 @@ export default function DocumentOperationProgress({
           ))}
         </ol>
       ) : null}
-      <p className="text-xs leading-5 text-muted-foreground">
-        {caption}
-        {measurement ? ` — ${measurement}` : ""}
-      </p>
-      {onCancel ? (
-        <div className="flex justify-center pt-1">
+      <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0 flex-1 text-[11px] leading-4 text-muted-foreground">
+          {caption}
+          {measurement ? ` — ${measurement}` : ""}
+        </p>
+        {onCancel ? (
           <button
             type="button"
             onClick={onCancel}
-            className="inline-flex min-h-10 items-center justify-center rounded-md border bg-background px-4 text-sm font-medium hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-border bg-background px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
+            <X className="h-4 w-4" aria-hidden="true" />
             {cancelLabel}
           </button>
-        </div>
-      ) : null}
-    </>
+        ) : null}
+      </div>
+    </div>
   );
 
   if (variant === "card") {
     return (
       <div
         dir="rtl"
-        className="space-y-2 rounded-lg border bg-muted/30 px-3 py-3 text-sm"
+        className="rounded-2xl border border-border bg-card px-4 py-3.5 text-sm shadow-sm"
       >
         {body}
       </div>
@@ -139,9 +155,9 @@ export default function DocumentOperationProgress({
   return (
     <div
       dir="rtl"
-      className="fixed inset-x-0 bottom-0 z-50 border-t bg-card/95 shadow-[0_-4px_24px_rgba(0,0,0,0.12)] backdrop-blur"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4"
     >
-      <div className="mx-auto w-full max-w-3xl space-y-2 px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-sm">
+      <div className="pointer-events-auto mx-auto w-full max-w-3xl rounded-2xl border border-border bg-card px-4 py-3.5 text-sm shadow-[0_-6px_32px_var(--shadow-color)]">
         {body}
       </div>
     </div>

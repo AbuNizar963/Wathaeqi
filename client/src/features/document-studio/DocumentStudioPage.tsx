@@ -3,11 +3,14 @@ import {
   Archive,
   ArrowRight,
   CalendarDays,
+  Check,
+  ChevronDown,
   Download,
   Eye,
   FilePlus2,
   FileText,
   FileUp,
+  ImageDown,
   PenLine,
   FolderOpen,
   LayoutTemplate,
@@ -18,6 +21,7 @@ import {
   Settings2,
   Share2,
   Trash2,
+  Zap,
 } from "lucide-react";
 import { lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
@@ -33,6 +37,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -1086,7 +1097,9 @@ export default function DocumentStudioPage() {
     }
   }
 
-  async function downloadSelectedDocument() {
+  async function downloadSelectedDocument(
+    quality: PngDownloadQuality = getStoredPngDownloadQuality()
+  ) {
     if (!selectedDocument) return;
     try {
       if (selectedDocument.file) {
@@ -1112,7 +1125,7 @@ export default function DocumentStudioPage() {
           page,
           `${baseName || "وثيقة"}.png`,
           options,
-          getStoredPngDownloadQuality()
+          quality
         )
       );
       toast.success("بدأ تنزيل الوثيقة كصورة PNG عالية الجودة");
@@ -3127,18 +3140,98 @@ export default function DocumentStudioPage() {
                     aria-label="إجراءات الوثيقة"
                     data-testid="document-preview-actions"
                   >
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="min-h-12 gap-2"
-                      disabled={Boolean(
-                        selectedDocument.file && !importedFileUrlQuery.data?.url
-                      )}
-                      onClick={downloadSelectedDocument}
-                    >
-                      <Download className="h-4 w-4" />
-                      تنزيل
-                    </Button>
+                    {selectedDocument.file ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="min-h-12 gap-2"
+                        disabled={!importedFileUrlQuery.data?.url}
+                        onClick={() => void downloadSelectedDocument()}
+                      >
+                        <Download className="h-4 w-4" />
+                        تنزيل
+                      </Button>
+                    ) : (
+                      <DropdownMenu dir="rtl">
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="min-h-12 gap-2"
+                            aria-haspopup="menu"
+                          >
+                            <ImageDown className="h-4 w-4" />
+                            تنزيل
+                            <ChevronDown
+                              className="h-3.5 w-3.5 opacity-60"
+                              aria-hidden="true"
+                            />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                          align="start"
+                          sideOffset={8}
+                          className="w-72 rounded-2xl border-border/70 bg-popover p-2 shadow-xl"
+                        >
+                          <DropdownMenuLabel className="px-2 pb-1 pt-1 text-xs font-semibold text-muted-foreground">
+                            جودة صورة PNG
+                          </DropdownMenuLabel>
+                          {(
+                            [
+                              {
+                                value: "auto",
+                                title: "تلقائي",
+                                hint: "حسب قدرة الجهاز — متوازن",
+                                Icon: Zap,
+                              },
+                              {
+                                value: "high",
+                                title: "عالية",
+                                hint: "أدق تفاصيل — أبطأ قليلاً",
+                                Icon: ImageDown,
+                              },
+                              {
+                                value: "fast",
+                                title: "سريعة",
+                                hint: "للأجهزة الضعيفة — أخف حجماً",
+                                Icon: Download,
+                              },
+                            ] as const
+                          ).map(option => (
+                            <DropdownMenuItem
+                              key={option.value}
+                              className="min-h-12 cursor-pointer gap-3 rounded-xl px-3 py-2 focus:bg-accent"
+                              onSelect={() => {
+                                setPngDownloadQuality(option.value);
+                                storePngDownloadQuality(option.value);
+                                void downloadSelectedDocument(option.value);
+                              }}
+                            >
+                              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                                <option.Icon
+                                  className="h-4 w-4"
+                                  aria-hidden="true"
+                                />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-sm font-semibold leading-5">
+                                  {option.title}
+                                </span>
+                                <span className="block text-xs leading-4 text-muted-foreground">
+                                  {option.hint}
+                                </span>
+                              </span>
+                              {pngDownloadQuality === option.value ? (
+                                <Check
+                                  className="h-4 w-4 shrink-0 text-primary"
+                                  aria-label="المحفوظة حالياً"
+                                />
+                              ) : null}
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
                     <Button
                       type="button"
                       variant="outline"
@@ -3243,31 +3336,6 @@ export default function DocumentStudioPage() {
                         <Trash2 className="h-4 w-4" />
                         حذف الوثيقة
                       </Button>
-                    ) : null}
-                    {!selectedDocument.file ? (
-                      <div className="document-studio-no-print col-span-full mt-1 flex flex-wrap items-center gap-2 text-sm">
-                        <label
-                          htmlFor="png-download-quality"
-                          className="text-muted-foreground"
-                        >
-                          جودة صورة التنزيل
-                        </label>
-                        <select
-                          id="png-download-quality"
-                          className="min-h-10 rounded-md border bg-background px-2"
-                          value={pngDownloadQuality}
-                          onChange={event => {
-                            const next = event.target
-                              .value as PngDownloadQuality;
-                            setPngDownloadQuality(next);
-                            storePngDownloadQuality(next);
-                          }}
-                        >
-                          <option value="auto">تلقائي (حسب قدرة الجهاز)</option>
-                          <option value="high">عالية — أبطأ</option>
-                          <option value="fast">سريعة — للأجهزة الضعيفة</option>
-                        </select>
-                      </div>
                     ) : null}
                   </div>
                 ) : null}

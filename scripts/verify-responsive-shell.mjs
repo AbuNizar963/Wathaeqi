@@ -263,13 +263,13 @@ assert(
 assert(
   appRoutes.includes('ThemeProvider defaultTheme="light" switchable') &&
     (await readProjectFile("client/src/index.css")).includes(
-      "--background: #f4f7f6"
+      "--background: #f3f6f5"
     ) &&
     (await readProjectFile("client/src/index.css")).includes(
-      "--card: #152832"
+      "--card: #12222b"
     ) &&
     (await readProjectFile("client/src/index.css")).includes(
-      "--primary: #0f766e"
+      "--primary: #0d6e63"
     ),
   "The crisp light theme must be the initial preference while remaining switchable."
 );
@@ -294,10 +294,13 @@ assert(
 );
 
 assert(
-  globalStyles.includes("--success: #0b6f59") &&
-    globalStyles.includes("--warning: #8a5a1f") &&
-    globalStyles.includes("--info: #2e6fae") &&
-    globalStyles.includes("--ring: #0f766e"),
+  globalStyles.includes("--success: #067647") &&
+    globalStyles.includes("--warning: #b54708") &&
+    globalStyles.includes("--info: #175cd3") &&
+    globalStyles.includes("--ring: #0d6e63") &&
+    globalStyles.includes("--toast-success-surface:") &&
+    globalStyles.includes("--toast-error-surface:") &&
+    !globalStyles.includes("backdrop-filter: blur(12px)"),
   "Semantic status colors and focus indicators must retain the shared accessible palette."
 );
 
