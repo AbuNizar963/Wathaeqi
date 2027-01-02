@@ -190,6 +190,22 @@
   .word-toolbar-select {
     max-width: 7.5rem;
   }
+  /* Compact ribbon on small screens: tighter gaps, shorter separators and
+     a smaller style select so controls pack on one or two rows. */
+  .word-toolbar {
+    gap: 0.2rem;
+    padding: 0.35rem 0.4rem;
+  }
+  .word-toolbar-group {
+    gap: 0.1rem;
+  }
+  .word-toolbar-separator {
+    height: 1.25rem;
+  }
+  .word-toolbar-select {
+    max-width: 6.5rem;
+    height: 2.5rem;
+  }
   .document-ruler-vertical {
     display: none;
   }

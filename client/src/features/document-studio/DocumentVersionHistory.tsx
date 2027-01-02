@@ -36,7 +36,7 @@ export default function DocumentVersionHistory({
       data-testid="document-version-history"
       className="min-w-0 overflow-hidden rounded-xl border border-border/80 bg-card/70"
     >
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 p-3 sm:px-4">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-4">
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <History
@@ -51,9 +51,7 @@ export default function DocumentVersionHistory({
                 ? "جارٍ التحميل"
                 : errorMessage
                   ? "غير متاح"
-                  : expanded
-                    ? versions.length
-                    : "مطوي"}
+                  : versions.length}
             </Badge>
           </div>
         </div>
@@ -70,7 +68,6 @@ export default function DocumentVersionHistory({
           data-testid="document-version-history-toggle"
           onClick={() => onExpandedChange(!expanded)}
         >
-          {expanded ? "إخفاء السجل" : "عرض السجل"}
           {expanded ? (
             <ChevronUp className="size-4" aria-hidden="true" />
           ) : (
@@ -89,7 +86,7 @@ export default function DocumentVersionHistory({
         >
           {isLoading ? (
             <p
-              className="px-2 py-3 text-sm text-muted-foreground"
+              className="px-2 py-2 text-sm text-muted-foreground"
               role="status"
             >
               جارٍ تحميل سجل الإصدارات...
@@ -112,7 +109,7 @@ export default function DocumentVersionHistory({
                   key={version.version}
                   data-testid="document-version-row"
                   dir="rtl"
-                  className="document-version-history-row grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-muted/40 px-2 py-2 sm:px-3"
+                  className="document-version-history-row grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-muted/40 px-2 py-1.5 sm:px-3"
                 >
                   <div className="min-w-0">
                     <p className="break-words text-sm font-medium leading-5">

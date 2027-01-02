@@ -5,6 +5,7 @@ import {
   getDocumentPageMarginsPt,
   getDocumentPagePaddingMm,
   getDocumentPagePaddingPt,
+  getEffectiveDocumentPageMarginsMm,
   millimetersToPoints,
 } from "./documentPageMargins";
 
@@ -100,5 +101,91 @@ describe("document page margins", () => {
         pageMarginLeftMm: 23.25,
       })
     ).toEqual({ top: 7, right: 11.5, bottom: 19, left: 23.25 });
+  });
+
+  it("guarantees a 6 mm frame-to-text clearance with live 5 mm margins", () => {
+    const settings = {
+      ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+      frameStyle: "box" as const,
+      framePosition: "text" as const,
+      frameOffsetMm: 2,
+      frameOffsetTopMm: 2,
+      frameOffsetRightMm: 2,
+      frameOffsetBottomMm: 2,
+      frameOffsetLeftMm: 2,
+      pageMarginTopMm: 5,
+      pageMarginRightMm: 5,
+      pageMarginBottomMm: 5,
+      pageMarginLeftMm: 5,
+    };
+    // Frame inner edge at 3mm from the sheet; text moves to 9mm so the
+    // visible gap is exactly the 6mm minimum, like Word page borders.
+    expect(getEffectiveDocumentPageMarginsMm(settings)).toEqual({
+      top: 9,
+      right: 9,
+      bottom: 9,
+      left: 9,
+    });
+    expect(getDocumentPagePaddingMm(settings)).toBe(
+      "9.000000mm 9.000000mm 9.000000mm 9.000000mm"
+    );
+  });
+
+  it("keeps configured margins untouched without a frame or with enough clearance", () => {
+    const base = {
+      ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+      frameOffsetMm: 2,
+      frameOffsetTopMm: 2,
+      frameOffsetRightMm: 2,
+      frameOffsetBottomMm: 2,
+      frameOffsetLeftMm: 2,
+      pageMarginTopMm: 5,
+      pageMarginRightMm: 5,
+      pageMarginBottomMm: 5,
+      pageMarginLeftMm: 5,
+    };
+    expect(
+      getEffectiveDocumentPageMarginsMm({ ...base, frameStyle: "none" })
+    ).toEqual({ top: 5, right: 5, bottom: 5, left: 5 });
+    expect(
+      getEffectiveDocumentPageMarginsMm({
+        ...base,
+        frameStyle: "box",
+        pageMarginTopMm: 25.4,
+        pageMarginRightMm: 25.4,
+        pageMarginBottomMm: 25.4,
+        pageMarginLeftMm: 25.4,
+      })
+    ).toEqual({ top: 29.4, right: 29.4, bottom: 29.4, left: 29.4 });
+    // A partial settings object without a frame style keeps raw margins.
+    expect(
+      getEffectiveDocumentPageMarginsMm({
+        pageMarginTopMm: 7,
+        pageMarginRightMm: 11.5,
+        pageMarginBottomMm: 19,
+        pageMarginLeftMm: 23.25,
+      })
+    ).toEqual({ top: 7, right: 11.5, bottom: 19, left: 23.25 });
+  });
+
+  it("applies the clearance from the paper edge for edge-measured frames", () => {
+    const margins = getEffectiveDocumentPageMarginsMm({
+      ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+      frameStyle: "box",
+      framePosition: "edge",
+      frameOffsetMm: 2,
+      frameOffsetTopMm: 2,
+      frameOffsetRightMm: 2,
+      frameOffsetBottomMm: 2,
+      frameOffsetLeftMm: 2,
+      pageMarginTopMm: 5,
+      pageMarginRightMm: 5,
+      pageMarginBottomMm: 5,
+      pageMarginLeftMm: 5,
+    });
+    // Frame inner edge at 2mm from the sheet edge; text starts 6mm beyond
+    // the full stroke (2mm offset + 1pt stroke + 6mm clearance).
+    expect(margins.top).toBeCloseTo(2 + 25.4 / 72 + 6, 10);
+    expect(margins.left).toBeCloseTo(2 + 25.4 / 72 + 6, 10);
   });
 });

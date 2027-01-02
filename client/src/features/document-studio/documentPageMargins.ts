@@ -1,6 +1,7 @@
 import {
   DEFAULT_PAGE_MARGIN_MM,
   MAX_DOCUMENT_MARGIN_MM,
+  getWordDocumentFrameStyle,
   type PlatformDocumentSettings,
 } from "@shared/features/platform-settings/platformDocumentSettings";
 
@@ -17,6 +18,90 @@ export type DocumentPageMarginsMm = {
   bottom: number;
   left: number;
 };
+
+/**
+ * Word keeps a visible breathing room between the page border and the first
+ * line of text. With the platform's 5mm margins and a 2mm frame offset the
+ * raw gap is only ~2mm, so the letterhead looks glued to the frame. Every
+ * side that actually carries a border therefore guarantees at least this
+ * clearance between the outer edge of the frame stroke and the text area.
+ */
+export const MIN_FRAME_TEXT_CLEARANCE_MM = 6;
+
+function normalizeFrameOffsetMm(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.min(35, Math.max(0, value))
+    : 2;
+}
+
+/**
+ * Effective text margins for preview and print: when a page frame is drawn,
+ * each side's text margin grows (only if needed) so the frame-to-text gap
+ * reaches {@link MIN_FRAME_TEXT_CLEARANCE_MM}. The frame itself is drawn
+ * from the same effective margins in `DocumentFrameDecoration`, which keeps
+ * preview and printed output identical. Documents without a frame keep
+ * their exact configured margins.
+ */
+export function getEffectiveDocumentPageMarginsMm(
+  settings?: Partial<PlatformDocumentSettings> | null
+): DocumentPageMarginsMm {
+  const margins = getDocumentPageMarginsMm(settings);
+  // Preview treats a missing frame style as "none"; keep the same meaning
+  // here so partial settings objects never grow phantom clearances. The
+  // frame stays at its configured absolute position and only the text
+  // area moves inward until the gap is wide enough.
+  if (
+    settings?.frameStyle == null ||
+    getWordDocumentFrameStyle(settings.frameStyle) === "none"
+  ) {
+    return margins;
+  }
+  const position = settings?.framePosition === "edge" ? "edge" : "text";
+  const frameWidthMm =
+    (typeof settings?.frameWidthPt === "number" &&
+    Number.isFinite(settings.frameWidthPt) &&
+    settings.frameWidthPt > 0
+      ? settings.frameWidthPt
+      : 1) *
+    (25.4 / 72);
+  const legacyOffsetMm = normalizeFrameOffsetMm(settings?.frameOffsetMm);
+  const ensureClearance = (marginMm: number, offsetMm: number): number => {
+    const frameInsetMm =
+      position === "edge"
+        ? offsetMm + frameWidthMm
+        : Math.max(
+            0,
+            // Outer stroke edge measured from the sheet edge (the frame
+            // centerline sits half a stroke inside it).
+            marginMm - offsetMm
+          );
+    const gapMm = marginMm - frameInsetMm;
+    return gapMm >= MIN_FRAME_TEXT_CLEARANCE_MM
+      ? marginMm
+      : Math.min(
+          MAX_DOCUMENT_MARGIN_MM,
+          frameInsetMm + MIN_FRAME_TEXT_CLEARANCE_MM
+        );
+  };
+  return {
+    top: ensureClearance(
+      margins.top,
+      normalizeFrameOffsetMm(settings?.frameOffsetTopMm ?? legacyOffsetMm)
+    ),
+    right: ensureClearance(
+      margins.right,
+      normalizeFrameOffsetMm(settings?.frameOffsetRightMm ?? legacyOffsetMm)
+    ),
+    bottom: ensureClearance(
+      margins.bottom,
+      normalizeFrameOffsetMm(settings?.frameOffsetBottomMm ?? legacyOffsetMm)
+    ),
+    left: ensureClearance(
+      margins.left,
+      normalizeFrameOffsetMm(settings?.frameOffsetLeftMm ?? legacyOffsetMm)
+    ),
+  };
+}
 
 export function millimetersToPoints(value: number): number {
   return (value * 72) / 25.4;
@@ -89,7 +174,7 @@ export function getDocumentPagePaddingPt(
 export function getDocumentPagePaddingMm(
   settings?: Partial<PlatformDocumentSettings> | null
 ): string {
-  const margins = getDocumentPageMarginsMm(settings);
+  const margins = getEffectiveDocumentPageMarginsMm(settings);
   return [margins.top, margins.right, margins.bottom, margins.left]
     .map(value => `${value.toFixed(6)}mm`)
     .join(" ");

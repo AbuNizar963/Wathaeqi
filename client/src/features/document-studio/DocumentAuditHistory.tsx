@@ -52,7 +52,7 @@ export default function DocumentAuditHistory({
       data-testid="document-audit-history"
       className="min-w-0 overflow-hidden rounded-xl border border-border/80 bg-card/70"
     >
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 p-3 sm:px-4">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-4">
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <History
@@ -81,7 +81,6 @@ export default function DocumentAuditHistory({
           aria-label={expanded ? "إخفاء سجل التدقيق" : "عرض سجل التدقيق"}
           onClick={() => setExpanded(value => !value)}
         >
-          {expanded ? "إخفاء السجل" : "عرض السجل"}
           {expanded ? (
             <ChevronUp className="size-4" aria-hidden="true" />
           ) : (
@@ -95,11 +94,11 @@ export default function DocumentAuditHistory({
           id={panelId}
           role="region"
           aria-labelledby={headingId}
-          className="space-y-2 border-t border-border/70 px-3 py-3"
+          className="space-y-2 border-t border-border/70 px-3 py-2"
         >
           {query.isLoading ? (
             <p
-              className="py-3 text-center text-sm text-muted-foreground"
+              className="py-2 text-center text-sm text-muted-foreground"
               role="status"
             >
               جارٍ تحميل سجل التدقيق...
@@ -133,7 +132,7 @@ export default function DocumentAuditHistory({
               {events.map(event => (
                 <article
                   key={event.id}
-                  className="rounded-lg bg-muted/40 px-3 py-2.5"
+                  className="rounded-lg bg-muted/40 px-3 py-1.5"
                   dir="rtl"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">

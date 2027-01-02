@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   Archive,
+  ArrowRight,
   CalendarDays,
   Download,
   Eye,
@@ -10,7 +11,6 @@ import {
   PenLine,
   FolderOpen,
   LayoutTemplate,
-  MoreHorizontal,
   Printer,
   RefreshCw,
   Save,
@@ -33,12 +33,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -1831,7 +1825,7 @@ export default function DocumentStudioPage() {
                   </div>
                 ) : null}
                 <div
-                  className={`document-edit-toolbar document-studio-editor-heading document-view-heading flex flex-col gap-4 document-studio-no-print ${
+                  className={`document-edit-toolbar document-studio-editor-heading document-view-heading flex flex-col gap-2 document-studio-no-print ${
                     previewMode ? "document-view-heading-preview" : ""
                   }`}
                 >
@@ -1886,7 +1880,7 @@ export default function DocumentStudioPage() {
                       </div>
                     </div>
                     {!previewMode ? (
-                      <div className="document-edit-metadata mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                      <div className="document-edit-metadata mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                         {selectedDocument ? (
                           <>
                             <span>
@@ -1951,38 +1945,6 @@ export default function DocumentStudioPage() {
                       <Save className="size-4" aria-hidden="true" />
                       {isSavingDocument ? "جارٍ الحفظ…" : "حفظ الوثيقة"}
                     </Button>
-                    {selectedDocument?.status === "draft" &&
-                    activeTab === "documents" &&
-                    canIssueDocuments ? (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        className="document-edit-issue min-h-11"
-                        disabled={
-                          issueDocumentMutation.isPending || isSavingDocument
-                        }
-                        onClick={() => {
-                          if (hasUnsavedDocumentChanges) {
-                            toast.error(
-                              "احفظ التعديلات أولاً قبل إصدار الوثيقة"
-                            );
-                            return;
-                          }
-                          if (
-                            window.confirm(
-                              "سيتم تخصيص رقم صادر نهائي للوثيقة. هل تريد المتابعة؟"
-                            )
-                          ) {
-                            issueDocumentMutation.mutate({
-                              id: selectedDocument.id,
-                              expectedUpdatedAt: selectedDocument.updatedAt,
-                            });
-                          }
-                        }}
-                      >
-                        إصدار الوثيقة
-                      </Button>
-                    ) : null}
                     {selectedDocument ? (
                       <Button
                         type="button"
@@ -1994,10 +1956,12 @@ export default function DocumentStudioPage() {
                         معاينة الوثيقة
                       </Button>
                     ) : null}
+                    {/* Issue/archive/delete live only below the document
+                        (preview actions) to avoid duplicated controls. */}
                     <Button
                       type="button"
                       variant="outline"
-                      className="document-edit-back min-h-11"
+                      className="document-edit-back min-h-11 shrink-0"
                       onClick={() => {
                         setSelectedDocumentId(null);
                         setIsCreatingDocument(false);
@@ -2009,72 +1973,9 @@ export default function DocumentStudioPage() {
                         );
                       }}
                     >
-                      <FolderOpen className="size-4" aria-hidden="true" />
-                      قائمة الوثائق
+                      <ArrowRight className="size-4" aria-hidden="true" />
+                      رجوع
                     </Button>
-                    {selectedDocument?.status === "issued" &&
-                    activeTab === "documents" ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="min-h-11"
-                        disabled={archiveDocumentMutation.isPending}
-                        onClick={() => {
-                          if (
-                            window.confirm("هل تريد نقل الوثيقة إلى الأرشيف؟")
-                          ) {
-                            archiveDocumentMutation.mutate({
-                              id: selectedDocument.id,
-                              expectedUpdatedAt: selectedDocument.updatedAt,
-                            });
-                          }
-                        }}
-                      >
-                        <Archive className="ml-2 h-4 w-4" />
-                        أرشفة
-                      </Button>
-                    ) : null}
-                    {selectedDocument?.status === "draft" ? (
-                      <DropdownMenu dir="rtl">
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            className="document-edit-more size-11"
-                            aria-label="المزيد من إجراءات الوثيقة"
-                            disabled={deleteDocumentMutation.isPending}
-                          >
-                            <MoreHorizontal
-                              className="size-5"
-                              aria-hidden="true"
-                            />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            variant="destructive"
-                            disabled={deleteDocumentMutation.isPending}
-                            onSelect={() => {
-                              if (
-                                window.confirm(
-                                  "حذف الوثيقة نهائيًا؟ ستُفقد التعديلات غير المحفوظة."
-                                )
-                              ) {
-                                deleteDocumentMutation.mutate({
-                                  id: selectedDocument.id,
-                                });
-                              }
-                            }}
-                          >
-                            <Trash2 className="size-4" aria-hidden="true" />
-                            {deleteDocumentMutation.isPending
-                              ? "جارٍ الحذف…"
-                              : "حذف الوثيقة"}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    ) : null}
                   </div>
                 </div>
 

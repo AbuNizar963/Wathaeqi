@@ -314,6 +314,9 @@ export default function ResponsiveA4Preview({
     viewportRef.current?.scrollTo({ left: 0, top: 0 });
   };
   const pagePadding = getDocumentPagePaddingMm(settings);
+  // The frame is drawn at its configured absolute position from the raw
+  // margins; only the text padding grows (see getDocumentPagePaddingMm)
+  // until the frame-to-text clearance is wide enough, like Word.
   const legacyFrameOffset = settings?.frameOffsetMm ?? 2;
   const pageSetup = normalizeDocumentPageSetup(settings?.pageSetup);
   const previewSize = getPagePreviewSizePx(pageSetup);

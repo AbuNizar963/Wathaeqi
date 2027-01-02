@@ -119,6 +119,36 @@ describe("ResponsiveA4Preview", () => {
     expect(markup).toMatch(/y="27\.13/);
   });
 
+  it("keeps at least 6 mm between the frame stroke and the text with live 5 mm margins", () => {
+    const markup = renderToStaticMarkup(
+      <ResponsiveA4Preview
+        settings={{
+          ...DEFAULT_PLATFORM_DOCUMENT_SETTINGS,
+          frameStyle: "box",
+          framePosition: "text",
+          frameOffsetMm: 2,
+          frameOffsetTopMm: 2,
+          frameOffsetRightMm: 2,
+          frameOffsetBottomMm: 2,
+          frameOffsetLeftMm: 2,
+          pageMarginTopMm: 5,
+          pageMarginRightMm: 5,
+          pageMarginBottomMm: 5,
+          pageMarginLeftMm: 5,
+        }}
+      >
+        <p>محتوى الوثيقة</p>
+      </ResponsiveA4Preview>
+    );
+
+    // Frame inner edge sits 2mm inside the 5mm margin (at 3mm); the text
+    // padding grows to 9mm so the visible frame-to-text gap is 6mm.
+    expect(markup).toContain(
+      "padding:9.000000mm 9.000000mm 9.000000mm 9.000000mm"
+    );
+    expect(markup).toMatch(/data-document-frame-insets="10\.67/);
+  });
+
   it("maps physical landscape offsets to the rotated portrait SVG axes", () => {
     expect(
       mapLandscapeFrameInsetsToPortrait({
