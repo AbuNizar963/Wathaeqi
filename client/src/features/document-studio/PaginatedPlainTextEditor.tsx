@@ -3,7 +3,9 @@ import { Placeholder } from "@tiptap/extension-placeholder";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import { useEffect, useRef } from "react";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { closeHistory } from "@tiptap/pm/history";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { DEFAULT_PLATFORM_DOCUMENT_SETTINGS } from "@shared/features/platform-settings/platformDocumentSettings";
 import { DocumentPagePagination } from "./documentEditorPagination";
@@ -25,6 +27,8 @@ type PaginatedPlainTextEditorProps = {
   textStyle?: React.CSSProperties;
   /** Reports the plain-text cursor offset so the Word toolbar can target the active paragraph. */
   onCursorChange?: (position: number) => void;
+  /** Reports the current selection range in plain-text offsets (Word-style). */
+  onSelectionChange?: (range: { from: number; to: number }) => void;
   onParagraphFormatChange?: (
     formatting: {
       textAlign?: "right" | "center" | "left" | "justify";
@@ -34,9 +38,55 @@ type PaginatedPlainTextEditorProps = {
   ) => void;
   onMarksChange?: (marks: ReadonlySet<string>) => void;
   onCommandRegister?: (
-    command: ((mark: "bold" | "italic" | "underline" | "strike") => void) | null
+    command:
+      | ((
+          action:
+            | "bold"
+            | "italic"
+            | "underline"
+            | "strike"
+            | "undo"
+            | "redo"
+            | "clearFormatting"
+        ) => void)
+      | null
   ) => void;
 };
+
+/**
+ * Convert a ProseMirror document position to a plain-text offset.
+ * `doc.slice(0, pos).content.size` counts paragraph boundary tokens, so it
+ * drifts by one per preceding paragraph versus the plain-text model used
+ * by formatPlainTextParagraph (paragraphs joined by single "\n"). Counting
+ * only text (hardBreak = 1) plus one separator per completed paragraph
+ * keeps cursor/selection offsets aligned with the stored text.
+ */
+function textOffsetAtPosition(doc: JSONContent, position: number): number {
+  const paragraphs = doc.content ?? [];
+  let remaining = position;
+  let offset = 0;
+  for (const node of paragraphs) {
+    // Paragraph opening token.
+    if (remaining <= 1) return offset;
+    remaining -= 1;
+    for (const child of node.content ?? []) {
+      const size =
+        child.type === "hardBreak"
+          ? 1
+          : typeof child.text === "string"
+            ? child.text.length
+            : 0;
+      if (remaining <= size) return offset + remaining;
+      remaining -= size;
+      offset += size;
+    }
+    // Paragraph closing token, then the "\n" separator in plain text.
+    if (remaining <= 1) return offset;
+    remaining -= 1;
+    offset += 1;
+  }
+  return offset;
+}
 
 function paragraphFormattingAt(
   doc: JSONContent,
@@ -81,11 +131,22 @@ function paragraphFormattingAt(
         "indentHangingMm",
         "indentLeftMm",
         "indentRightMm",
+        "spaceBeforePt",
+        "spaceAfterPt",
+        "fontSizePt",
+        "listStart",
       ] as const) {
         const value = attrs[key];
         if (typeof value === "number" && Number.isFinite(value))
           result[key] = value;
       }
+      if (
+        typeof attrs.fontColor === "string" &&
+        /^#[0-9a-fA-F]{6}$/.test(attrs.fontColor)
+      )
+        result.fontColor = attrs.fontColor;
+      if (attrs.listKind === "bullet" || attrs.listKind === "ordered")
+        result.listKind = attrs.listKind;
       if (Array.isArray(attrs.tabStops)) {
         const stops: { positionMm: number; align: string }[] = [];
         for (const stop of attrs.tabStops) {
@@ -172,6 +233,77 @@ function editorDocumentFromContent(
   ) as JSONContent;
 }
 
+/**
+ * Build one history-isolated ProseMirror transaction that rewrites only the
+ * paragraph attributes (alignment, lists, spacing, font) from the stored
+ * content. Word toolbar formatting arrives from outside the editor as
+ * React state; pushing it through a full setContent replacement merges
+ * rapid external steps into one history group, so a single undo jumps
+ * several formats at once (and can even empty the paragraph). A
+ * setNodeMarkup transaction per toolbar action keeps every format its own
+ * undo step, exactly like Word. Returns null when the text itself differs
+ * or the paragraph shapes do not line up, so the caller falls back to the
+ * full content sync.
+ */
+function paragraphAttributesTransaction(
+  state: EditorState,
+  next: JSONContent
+): ReturnType<typeof closeHistory> | null {
+  const doc = state.doc;
+  const currentParagraphs = doc.content.toJSON() as JSONContent[];
+  const nextParagraphs = next.content ?? [];
+  if (currentParagraphs.length !== nextParagraphs.length) return null;
+  for (let index = 0; index < currentParagraphs.length; index += 1) {
+    if (
+      editorTextFromJson({ content: [currentParagraphs[index]] }) !==
+      editorTextFromJson({ content: [nextParagraphs[index]] })
+    )
+      return null;
+  }
+  const tr = state.tr;
+  let position = 0;
+  doc.forEach((node, offset) => {
+    const nextAttrs = (nextParagraphs[position]?.attrs ?? {}) as Record<
+      string,
+      unknown
+    >;
+    // Stored content is authoritative for every managed paragraph attr:
+    // an attr missing from the next shape was cleared (e.g. the toolbar's
+    // clear-formatting action) and must be deleted, not merged back.
+    // Unmanaged attrs keep their current editor value.
+    const managed = new Set([
+      "textAlign",
+      "blockType",
+      "lineHeight",
+      "listKind",
+      "listStart",
+      "spaceBeforePt",
+      "spaceAfterPt",
+      "fontSizePt",
+      "fontColor",
+      "indentFirstLineMm",
+      "indentHangingMm",
+      "indentLeftMm",
+      "indentRightMm",
+      "tabStops",
+    ]);
+    const merged: Record<string, unknown> = { ...nextAttrs };
+    for (const [key, value] of Object.entries(
+      node.attrs as Record<string, unknown>
+    )) {
+      if (!managed.has(key) && !(key in merged)) merged[key] = value;
+    }
+    for (const key of Object.keys(merged)) {
+      if (merged[key] == null) delete merged[key];
+    }
+    tr.setNodeMarkup(offset, null, merged, node.marks);
+    position += 1;
+  });
+  // closeHistory forces this transaction into its own undo group even when
+  // toolbar actions follow each other within the 500ms grouping window.
+  return closeHistory(tr);
+}
+
 const ParagraphLayoutAttributes = Extension.create({
   name: "documentParagraphLayoutAttributes",
 
@@ -202,6 +334,70 @@ const ParagraphLayoutAttributes = Extension.create({
             renderHTML: attributes =>
               attributes.blockType
                 ? { "data-block-type": attributes.blockType }
+                : {},
+          },
+          listKind: {
+            default: null,
+            parseHTML: element => element.getAttribute("data-list-kind"),
+            renderHTML: attributes =>
+              attributes.listKind
+                ? { "data-list-kind": attributes.listKind }
+                : {},
+          },
+          listStart: {
+            default: null,
+            parseHTML: (element: HTMLElement) => {
+              const value = element.getAttribute("data-list-start");
+              const parsed = value === null ? NaN : Number(value);
+              return Number.isInteger(parsed) && parsed >= 1 ? parsed : null;
+            },
+            renderHTML: attributes =>
+              typeof attributes.listStart === "number"
+                ? { "data-list-start": String(attributes.listStart) }
+                : {},
+          },
+          spaceBeforePt: {
+            default: null,
+            parseHTML: (element: HTMLElement) => {
+              const value = element.getAttribute("data-space-before-pt");
+              const parsed = value === null ? NaN : Number(value);
+              return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+            },
+            renderHTML: attributes =>
+              typeof attributes.spaceBeforePt === "number"
+                ? { "data-space-before-pt": String(attributes.spaceBeforePt) }
+                : {},
+          },
+          spaceAfterPt: {
+            default: null,
+            parseHTML: (element: HTMLElement) => {
+              const value = element.getAttribute("data-space-after-pt");
+              const parsed = value === null ? NaN : Number(value);
+              return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+            },
+            renderHTML: attributes =>
+              typeof attributes.spaceAfterPt === "number"
+                ? { "data-space-after-pt": String(attributes.spaceAfterPt) }
+                : {},
+          },
+          fontSizePt: {
+            default: null,
+            parseHTML: (element: HTMLElement) => {
+              const value = element.getAttribute("data-font-size-pt");
+              const parsed = value === null ? NaN : Number(value);
+              return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+            },
+            renderHTML: attributes =>
+              typeof attributes.fontSizePt === "number"
+                ? { "data-font-size-pt": String(attributes.fontSizePt) }
+                : {},
+          },
+          fontColor: {
+            default: null,
+            parseHTML: element => element.getAttribute("data-font-color"),
+            renderHTML: attributes =>
+              attributes.fontColor
+                ? { "data-font-color": attributes.fontColor }
                 : {},
           },
           indentFirstLineMm: {
@@ -312,6 +508,22 @@ const ParagraphLayoutAttributes = Extension.create({
               if (first) styleParts.push(`--indent-first-line:${first}`);
               const hanging = mm(attrs.indentHangingMm);
               if (hanging) styleParts.push(`--indent-hanging:${hanging}`);
+              const num = (value: unknown) =>
+                typeof value === "number" && Number.isFinite(value)
+                  ? String(value)
+                  : null;
+              const spaceBefore = num(attrs.spaceBeforePt);
+              if (spaceBefore)
+                styleParts.push(`--space-before-pt:${spaceBefore}`);
+              const spaceAfter = num(attrs.spaceAfterPt);
+              if (spaceAfter) styleParts.push(`--space-after-pt:${spaceAfter}`);
+              const fontSize = num(attrs.fontSizePt);
+              if (fontSize) styleParts.push(`--font-size-pt:${fontSize}`);
+              if (
+                typeof attrs.fontColor === "string" &&
+                /^#[0-9a-fA-F]{6}$/.test(attrs.fontColor)
+              )
+                styleParts.push(`--font-color:${attrs.fontColor}`);
               if (styleParts.length) {
                 decorations.push(
                   Decoration.node(pos, pos + node.nodeSize, {
@@ -337,6 +549,7 @@ export default function PaginatedPlainTextEditor({
   containerClassName,
   textStyle,
   onCursorChange,
+  onSelectionChange,
   onParagraphFormatChange,
   onMarksChange,
   onCommandRegister,
@@ -344,6 +557,7 @@ export default function PaginatedPlainTextEditor({
   const contentRef = useRef(content);
   const onChangeRef = useRef(onChange);
   const hasSynchronizedInitialContent = useRef(false);
+  const applyingExternalSyncRef = useRef(false);
   const lineSpacing =
     Number(textStyle?.lineHeight) ||
     DEFAULT_PLATFORM_DOCUMENT_SETTINGS.documentLineSpacing;
@@ -388,16 +602,13 @@ export default function PaginatedPlainTextEditor({
       onSelectionUpdate: ({ editor: currentEditor }) => {
         const selection = currentEditor.state.selection;
         const from = Math.min(selection.from, selection.to);
-        let textOffset = from;
-        try {
-          textOffset = currentEditor.state.doc.slice(0, from).content.size;
-        } catch {
-          textOffset = from;
-        }
+        const to = Math.max(selection.from, selection.to);
+        const json = currentEditor.getJSON();
+        const textOffset = textOffsetAtPosition(json, from);
+        const textEnd = textOffsetAtPosition(json, to);
         onCursorChange?.(textOffset);
-        onParagraphFormatChange?.(
-          paragraphFormattingAt(currentEditor.getJSON(), textOffset)
-        );
+        onSelectionChange?.({ from: textOffset, to: textEnd });
+        onParagraphFormatChange?.(paragraphFormattingAt(json, textOffset));
         const marks = new Set<string>();
         for (const name of ["bold", "italic", "underline", "strike"] as const) {
           if (currentEditor.isActive(name)) marks.add(name);
@@ -409,23 +620,26 @@ export default function PaginatedPlainTextEditor({
         // text itself is unchanged (selection-only moves).
         const selection = currentEditor.state.selection;
         const from = Math.min(selection.from, selection.to);
-        let textOffset = 0;
-        try {
-          const before = currentEditor.state.doc.slice(0, from);
-          textOffset = before.content.size;
-        } catch {
-          textOffset = from;
-        }
+        const to = Math.max(selection.from, selection.to);
+        const json = currentEditor.getJSON();
+        const textOffset = textOffsetAtPosition(json, from);
+        const textEnd = textOffsetAtPosition(json, to);
         onCursorChange?.(textOffset);
-        onParagraphFormatChange?.(
-          paragraphFormattingAt(currentEditor.getJSON(), textOffset)
-        );
+        onSelectionChange?.({ from: textOffset, to: textEnd });
+        onParagraphFormatChange?.(paragraphFormattingAt(json, textOffset));
         const marks = new Set<string>();
         for (const name of ["bold", "italic", "underline", "strike"] as const) {
           if (currentEditor.isActive(name)) marks.add(name);
         }
         onMarksChange?.(marks);
-        if (!hasSynchronizedInitialContent.current) return;
+        // The initial content sync (and every attribute sync below) must
+        // not become an undo step: the user cannot "undo" the document
+        // they just opened, and toolbar formats must stay single steps.
+        if (
+          !hasSynchronizedInitialContent.current ||
+          applyingExternalSyncRef.current
+        )
+          return;
         const currentText = editorTextFromJson(currentEditor.getJSON());
         const previous = contentRef.current;
         // StarterKit serializes unset paragraph attrs as explicit nulls in
@@ -465,10 +679,51 @@ export default function PaginatedPlainTextEditor({
   useEffect(() => {
     if (!editor) return;
     const currentText = editorTextFromJson(editor.getJSON());
-    if (currentText !== text) {
-      editor.commands.setContent(editorDocumentFromContent(content, text), {
-        emitUpdate: false,
-      });
+    // Attribute-only changes (Word toolbar alignment/list/font) keep the
+    // same plain text, so comparing text alone would silently drop them.
+    // Compare the normalized JSON shape as well and re-apply content when
+    // either differs, preserving the caret position across the update.
+    const normalizedCurrent = JSON.stringify(
+      normalizeNullParagraphAttrs(editor.getJSON())
+    );
+    const nextDocument = editorDocumentFromContent(content, text);
+    const normalizedNext = JSON.stringify(
+      normalizeNullParagraphAttrs(nextDocument)
+    );
+    if (currentText === text && normalizedCurrent !== normalizedNext) {
+      // Attribute-only external change: apply paragraph attrs as real
+      // history-isolated transactions so each toolbar format undoes alone.
+      const transaction = paragraphAttributesTransaction(
+        editor.state,
+        normalizeNullParagraphAttrs(nextDocument)
+      );
+      if (transaction) {
+        applyingExternalSyncRef.current = true;
+        try {
+          editor.view.dispatch(transaction);
+        } finally {
+          applyingExternalSyncRef.current = false;
+        }
+        hasSynchronizedInitialContent.current = true;
+        return;
+      }
+    }
+    if (currentText !== text || normalizedCurrent !== normalizedNext) {
+      const selection = editor.state.selection;
+      applyingExternalSyncRef.current = true;
+      try {
+        editor.commands.setContent(nextDocument, { emitUpdate: false });
+      } finally {
+        applyingExternalSyncRef.current = false;
+      }
+      try {
+        editor.commands.setTextSelection({
+          from: selection.from,
+          to: selection.to,
+        });
+      } catch {
+        // Caret restore is best-effort; a clamped selection is acceptable.
+      }
     }
     hasSynchronizedInitialContent.current = true;
   }, [content, editor, text]);
@@ -484,7 +739,10 @@ export default function PaginatedPlainTextEditor({
       if (mark === "bold") chain.toggleBold();
       else if (mark === "italic") chain.toggleItalic();
       else if (mark === "underline") chain.toggleUnderline();
-      else chain.toggleStrike();
+      else if (mark === "strike") chain.toggleStrike();
+      else if (mark === "undo") chain.undo();
+      else if (mark === "redo") chain.redo();
+      else if (mark === "clearFormatting") chain.unsetAllMarks();
       chain.run();
     });
     return () => onCommandRegister?.(null);

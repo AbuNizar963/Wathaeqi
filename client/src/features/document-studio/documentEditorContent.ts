@@ -4,6 +4,18 @@ export type ParagraphFormatting = {
   textAlign?: "right" | "center" | "left" | "justify";
   blockType?: "paragraph" | "heading";
   lineHeight?: "normal" | "relaxed" | "loose";
+  /** Word list kind for this paragraph: bullet/numbered markers are rendered
+   * from this attr so the plain paginated editor stays the single owner. */
+  listKind?: "bullet" | "ordered";
+  /** Numbering restart for an ordered paragraph (Word "continue/restart"). */
+  listStart?: number;
+  /** Paragraph spacing in points (Word قبل/بعد الفقرة). */
+  spaceBeforePt?: number;
+  spaceAfterPt?: number;
+  /** Per-paragraph font size override in points; absent = document default. */
+  fontSizePt?: number;
+  /** Per-paragraph font color override (#RRGGBB); absent = document default. */
+  fontColor?: string;
   /** Word ruler indents in mm relative to the text area. */
   indentFirstLineMm?: number;
   indentHangingMm?: number;
@@ -31,6 +43,12 @@ function hasParagraphAttributes(value: unknown): boolean {
       "textAlign",
       "blockType",
       "lineHeight",
+      "listKind",
+      "listStart",
+      "spaceBeforePt",
+      "spaceAfterPt",
+      "fontSizePt",
+      "fontColor",
       "indentFirstLineMm",
       "indentHangingMm",
       "indentLeftMm",
@@ -47,6 +65,35 @@ function hasParagraphAttributes(value: unknown): boolean {
       Number.isFinite(candidate) &&
       candidate >= -50 &&
       candidate <= 50);
+  const spacingOk = (candidate: unknown) =>
+    candidate === undefined ||
+    candidate === null ||
+    (typeof candidate === "number" &&
+      Number.isFinite(candidate) &&
+      candidate >= 0 &&
+      candidate <= 72);
+  const fontSizeOk =
+    value.fontSizePt === undefined ||
+    value.fontSizePt === null ||
+    (typeof value.fontSizePt === "number" &&
+      Number.isFinite(value.fontSizePt) &&
+      value.fontSizePt >= 8 &&
+      value.fontSizePt <= 72);
+  const fontColorOk =
+    value.fontColor === undefined ||
+    value.fontColor === null ||
+    (typeof value.fontColor === "string" &&
+      /^#[0-9a-fA-F]{6}$/.test(value.fontColor));
+  const listKindOk =
+    value.listKind === undefined ||
+    value.listKind === null ||
+    ["bullet", "ordered"].includes(String(value.listKind));
+  const listStartOk =
+    value.listStart === undefined ||
+    value.listStart === null ||
+    (Number.isInteger(value.listStart) &&
+      Number(value.listStart) >= 1 &&
+      Number(value.listStart) <= 999);
   const tabStopsOk =
     value.tabStops === undefined ||
     value.tabStops === null ||
@@ -73,6 +120,12 @@ function hasParagraphAttributes(value: unknown): boolean {
     (value.lineHeight === undefined ||
       value.lineHeight === null ||
       ["normal", "relaxed", "loose"].includes(String(value.lineHeight))) &&
+    listKindOk &&
+    listStartOk &&
+    spacingOk(value.spaceBeforePt) &&
+    spacingOk(value.spaceAfterPt) &&
+    fontSizeOk &&
+    fontColorOk &&
     indentOk(value.indentFirstLineMm) &&
     indentOk(value.indentHangingMm) &&
     indentOk(value.indentLeftMm) &&
@@ -224,44 +277,104 @@ export function updatePlainTextDocument(
     ...next,
     content: (next.content as unknown[]).map((node, index) => {
       const oldNode = previousParagraphs[index];
-      if (!isRecord(node) || !isRecord(oldNode) || !isRecord(oldNode.attrs)) {
+      if (!isRecord(node) || !isRecord(oldNode)) {
         return node;
       }
-      return { ...node, attrs: oldNode.attrs };
+      // Rebuilding from plain text must not silently drop paragraph attrs
+      // or inline marks (bold/italic/underline/strike): when the paragraph
+      // text is unchanged, keep the previous node verbatim; otherwise carry
+      // its attrs forward onto the rebuilt node.
+      const previousChildren = Array.isArray(oldNode.content)
+        ? (oldNode.content as unknown[])
+        : [];
+      const previousText = previousChildren
+        .map(child =>
+          isRecord(child) && child.type === "hardBreak"
+            ? "\n"
+            : isRecord(child) && typeof child.text === "string"
+              ? child.text
+              : ""
+        )
+        .join("");
+      const nextChildren = Array.isArray(node.content)
+        ? (node.content as unknown[])
+        : [];
+      const nextText = nextChildren
+        .map(child =>
+          isRecord(child) && typeof child.text === "string" ? child.text : ""
+        )
+        .join("");
+      if (previousText === nextText) return oldNode;
+      return isRecord(oldNode.attrs) && Object.keys(oldNode.attrs).length
+        ? { ...node, attrs: oldNode.attrs }
+        : node;
     }),
   };
 }
 
-/** Apply lightweight paragraph formatting without introducing a heavy editor. */
+/** Paragraph indexes touched by a [from, to] plain-text selection range. */
+function paragraphIndexesInRange(
+  text: string,
+  from: number,
+  to: number,
+  paragraphCount: number
+): Set<number> {
+  const start = Math.min(Math.max(0, from), text.length);
+  const end = Math.min(Math.max(start, to), text.length);
+  const first = Math.min(
+    paragraphCount - 1,
+    Math.max(0, text.slice(0, start).split("\n").length - 1)
+  );
+  if (end <= start) return new Set([first]);
+  const last = Math.min(
+    paragraphCount - 1,
+    Math.max(0, text.slice(0, end).split("\n").length - 1)
+  );
+  const indexes = new Set<number>();
+  for (let index = first; index <= last; index += 1) indexes.add(index);
+  return indexes;
+}
+
+/**
+ * Apply lightweight paragraph formatting without introducing a heavy editor.
+ * `selection` optionally targets every paragraph intersecting the range
+ * (Word formats all selected paragraphs); without it only the cursor
+ * paragraph is formatted, matching the previous behaviour.
+ */
 export function formatPlainTextParagraph(
   content: EditorContent,
   text: string,
   cursorPosition: number,
-  formatting: ParagraphFormatting
+  formatting: ParagraphFormatting,
+  selection?: { from: number; to: number }
 ): EditorContent {
   const editable = editablePlainText(content);
   const base = editable === null ? plainTextDocument(text) : content;
   if (base.type !== "doc" || !Array.isArray(base.content)) return base;
 
-  const beforeCursor = text.slice(0, Math.max(0, cursorPosition));
-  const paragraphIndex = Math.min(
-    base.content.length - 1,
-    Math.max(0, beforeCursor.split("\n").length - 1)
-  );
+  const targets = selection
+    ? paragraphIndexesInRange(
+        text,
+        selection.from,
+        selection.to,
+        base.content.length
+      )
+    : paragraphIndexesInRange(
+        text,
+        cursorPosition,
+        cursorPosition,
+        base.content.length
+      );
   return {
     ...base,
     content: base.content.map((node, index) => {
-      if (
-        !isRecord(node) ||
-        node.type !== "paragraph" ||
-        index !== paragraphIndex
-      ) {
+      if (!isRecord(node) || node.type !== "paragraph" || !targets.has(index)) {
         return node;
       }
       const previous = isRecord(node.attrs) ? node.attrs : {};
       const attrs = { ...previous, ...formatting } as Record<string, unknown>;
       Object.keys(attrs).forEach(key => {
-        if (attrs[key] === undefined) delete attrs[key];
+        if (attrs[key] === undefined || attrs[key] === null) delete attrs[key];
       });
       return Object.keys(attrs).length
         ? { ...node, attrs }

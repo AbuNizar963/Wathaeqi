@@ -221,8 +221,22 @@ export default function DocumentStudioPage() {
   const [nativePrintOpen, setNativePrintOpen] = useState(false);
   const [pageSetupOpen, setPageSetupOpen] = useState(false);
   const documentCursorRef = useRef(0);
+  const documentSelectionRef = useRef<{ from: number; to: number }>({
+    from: 0,
+    to: 0,
+  });
   const documentEditorCommandRef = useRef<
-    ((mark: "bold" | "italic" | "underline" | "strike") => void) | null
+    | ((
+        action:
+          | "bold"
+          | "italic"
+          | "underline"
+          | "strike"
+          | "undo"
+          | "redo"
+          | "clearFormatting"
+      ) => void)
+    | null
   >(null);
   const [activeParagraphFormatting, setActiveParagraphFormatting] =
     useState<ParagraphFormatting | null>(null);
@@ -532,6 +546,13 @@ export default function DocumentStudioPage() {
     documentCursorRef.current = position;
   }, []);
 
+  const handleEditorSelectionChange = useCallback(
+    (range: { from: number; to: number }) => {
+      documentSelectionRef.current = range;
+    },
+    []
+  );
+
   const handleEditorParagraphFormatChange = useCallback(
     (formatting: ParagraphFormatting | null) => {
       setActiveParagraphFormatting(formatting);
@@ -546,7 +567,17 @@ export default function DocumentStudioPage() {
   const handleEditorCommandRegister = useCallback(
     (
       command:
-        ((mark: "bold" | "italic" | "underline" | "strike") => void) | null
+        | ((
+            action:
+              | "bold"
+              | "italic"
+              | "underline"
+              | "strike"
+              | "undo"
+              | "redo"
+              | "clearFormatting"
+          ) => void)
+        | null
     ) => {
       documentEditorCommandRef.current = command;
     },
@@ -561,11 +592,62 @@ export default function DocumentStudioPage() {
           (current.type === "legacy-text" && typeof current.text === "string"
             ? current.text
             : "");
+        const selection = documentSelectionRef.current;
+        const from = Math.min(Math.max(0, selection.from), text.length);
+        const to = Math.min(Math.max(from, selection.to), text.length);
         const cursor = Math.min(
           Math.max(0, documentCursorRef.current),
           text.length
         );
-        return formatPlainTextParagraph(current, text, cursor, formatting);
+        const formatted = formatPlainTextParagraph(
+          current,
+          text,
+          cursor,
+          formatting,
+          to > from ? { from, to } : undefined
+        );
+        // Word numbering: toggling a paragraph into/out of an ordered list
+        // renumbers following ordered paragraphs in the same run, so markers
+        // never show gaps or duplicates.
+        if (
+          !("listKind" in formatting) ||
+          formatted.type !== "doc" ||
+          !Array.isArray(formatted.content)
+        ) {
+          return formatted;
+        }
+        let counter = 0;
+        let changed = false;
+        const content = (formatted.content as unknown[]).map(node => {
+          if (
+            !node ||
+            typeof node !== "object" ||
+            Array.isArray(node) ||
+            (node as { type?: unknown }).type !== "paragraph"
+          ) {
+            counter = 0;
+            return node;
+          }
+          const record = node as Record<string, unknown>;
+          const attrs = {
+            ...((record.attrs ?? {}) as Record<string, unknown>),
+          };
+          if (attrs.listKind === "ordered") {
+            counter += 1;
+            if (attrs.listStart !== counter) changed = true;
+            attrs.listStart = counter;
+          } else {
+            counter = 0;
+            if ("listStart" in attrs) changed = true;
+            delete attrs.listStart;
+          }
+          if (!changed && Object.keys(attrs).length === 0 && !record.attrs)
+            return node;
+          return Object.keys(attrs).length === 0
+            ? { ...record, attrs: undefined }
+            : { ...record, attrs };
+        });
+        return changed ? { ...formatted, content } : formatted;
       });
     },
     []
@@ -603,8 +685,17 @@ export default function DocumentStudioPage() {
     []
   );
   const handleWordInlineFormat = useCallback(
-    (mark: "bold" | "italic" | "underline" | "strike") => {
-      documentEditorCommandRef.current?.(mark);
+    (
+      action:
+        | "bold"
+        | "italic"
+        | "underline"
+        | "strike"
+        | "undo"
+        | "redo"
+        | "clearFormatting"
+    ) => {
+      documentEditorCommandRef.current?.(action);
     },
     []
   );
@@ -2648,6 +2739,9 @@ export default function DocumentStudioPage() {
                         onParagraphFormat={handleWordParagraphFormat}
                         onInlineFormat={handleWordInlineFormat}
                         activeMarks={activeMarks}
+                        defaultFontSizePt={
+                          documentRenderSettings.documentFontSizePt
+                        }
                         showRuler={documentPageSetup.showRuler}
                         onToggleRuler={() =>
                           handlePageSetupToggle({
@@ -2772,6 +2866,7 @@ export default function DocumentStudioPage() {
                           content={documentPreviewContent}
                           onChange={handleDocumentContentChange}
                           onCursorChange={handleEditorCursorChange}
+                          onSelectionChange={handleEditorSelectionChange}
                           onParagraphFormatChange={
                             handleEditorParagraphFormatChange
                           }

@@ -279,4 +279,55 @@ describe("DocumentEditor", () => {
       })
     ).toBe("قبل\nبعد");
   });
+
+  it("renders list, spacing, font size and color attrs on the structured path", () => {
+    // A heading node keeps this content on the structured (non-editable)
+    // preview path while the paragraphs carry the new attrs.
+    const content = {
+      type: "doc",
+      content: [
+        {
+          type: "heading",
+          attrs: { level: 2 },
+          content: [{ type: "text", text: "عنوان" }],
+        },
+        {
+          type: "paragraph",
+          attrs: {
+            textAlign: "center",
+            listKind: "bullet",
+            spaceBeforePt: 6,
+            spaceAfterPt: 12,
+            fontSizePt: 16,
+            fontColor: "#7F1D1D",
+            indentLeftMm: 5,
+          },
+          content: [{ type: "text", text: "عنصر منسق" }],
+        },
+        {
+          type: "paragraph",
+          attrs: { listKind: "ordered", listStart: 3 },
+          content: [{ type: "text", text: "عنصر مرقم" }],
+        },
+      ],
+    };
+    const markup = renderToStaticMarkup(
+      <DocumentEditor
+        content={content}
+        onChange={() => undefined}
+        editable={false}
+      />
+    );
+    expect(markup).toContain(
+      'data-document-editor-print-fidelity="structured-text"'
+    );
+    expect(markup).toContain('data-list-kind="bullet"');
+    expect(markup).toContain('data-list-kind="ordered"');
+    expect(markup).toContain("color:#7F1D1D");
+    // 16pt = 5.6444mm, 6pt before = 2.1167mm, 12pt after = 4.2333mm.
+    expect(markup).toContain("font-size:5.644444444444444mm");
+    expect(markup).toContain("margin-block-start:2.1166666666666663mm");
+    expect(markup).toContain("margin-block-end:4.2333333333333325mm");
+    expect(markup).toContain("margin-inline-start:5mm");
+  });
 });

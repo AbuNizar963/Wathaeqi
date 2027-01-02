@@ -588,4 +588,134 @@ describe("template substitutions", () => {
       ],
     });
   });
+
+  it("stores list, spacing, font size and color attrs on the paragraph", () => {
+    const doc = {
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "عنصر" }] },
+      ],
+    };
+    const formatted = formatPlainTextParagraph(doc, "عنصر", 2, {
+      listKind: "ordered",
+      listStart: 1,
+      spaceBeforePt: 6,
+      spaceAfterPt: 12,
+      fontSizePt: 16,
+      fontColor: "#7F1D1D",
+    });
+    expect(formatted).toEqual({
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          attrs: {
+            listKind: "ordered",
+            listStart: 1,
+            spaceBeforePt: 6,
+            spaceAfterPt: 12,
+            fontSizePt: 16,
+            fontColor: "#7F1D1D",
+          },
+          content: [{ type: "text", text: "عنصر" }],
+        },
+      ],
+    });
+    // The new attrs round-trip through the editable-text gate: content
+    // carrying them must remain editable, not fall back to safe preview.
+    expect(editablePlainText(formatted)).toBe("عنصر");
+    // Clearing with undefined/null removes them (Word clear-formatting).
+    const cleared = formatPlainTextParagraph(formatted, "عنصر", 2, {
+      listKind: undefined,
+      fontSizePt: undefined,
+      fontColor: undefined,
+    });
+    expect(cleared).toEqual({
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          attrs: { listStart: 1, spaceBeforePt: 6, spaceAfterPt: 12 },
+          content: [{ type: "text", text: "عنصر" }],
+        },
+      ],
+    });
+  });
+
+  it("rejects out-of-range font and spacing attrs from the editable gate", () => {
+    for (const attrs of [
+      { fontSizePt: 4 },
+      { fontSizePt: 200 },
+      { fontColor: "red" },
+      { fontColor: "#12345" },
+      { spaceBeforePt: -1 },
+      { spaceAfterPt: 999 },
+      { listKind: "roman" },
+      { listStart: 0 },
+    ]) {
+      const doc = {
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            attrs,
+            content: [{ type: "text", text: "نص" }],
+          },
+        ],
+      };
+      expect(editablePlainText(doc)).toBeNull();
+    }
+  });
+
+  it("formats every paragraph intersecting the selection range", () => {
+    const doc = {
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "أول" }] },
+        { type: "paragraph", content: [{ type: "text", text: "ثان" }] },
+        { type: "paragraph", content: [{ type: "text", text: "ثالث" }] },
+      ],
+    };
+    const text = "أول\nثان\nثالث";
+    const formatted = formatPlainTextParagraph(
+      doc,
+      text,
+      0,
+      { textAlign: "center" },
+      { from: 1, to: text.indexOf("ثان") + 1 }
+    );
+    expect(formatted.content).toEqual([
+      {
+        type: "paragraph",
+        attrs: { textAlign: "center" },
+        content: [{ type: "text", text: "أول" }],
+      },
+      {
+        type: "paragraph",
+        attrs: { textAlign: "center" },
+        content: [{ type: "text", text: "ثان" }],
+      },
+      { type: "paragraph", content: [{ type: "text", text: "ثالث" }] },
+    ]);
+  });
+
+  it("preserves inline marks when the paragraph text is unchanged", () => {
+    const doc = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          attrs: { textAlign: "center", listKind: "bullet" },
+          content: [
+            {
+              type: "text",
+              text: "عريض ومائل",
+              marks: [{ type: "bold" }, { type: "italic" }],
+            },
+          ],
+        },
+      ],
+    };
+    expect(updatePlainTextDocument(doc, "عريض ومائل")).toEqual(doc);
+  });
 });

@@ -21,6 +21,7 @@ type DocumentEditorProps = {
   hasSeparateRecipientLine?: boolean;
   textStyle?: CSSProperties;
   onCursorChange?: (position: number) => void;
+  onSelectionChange?: (range: { from: number; to: number }) => void;
   onParagraphFormatChange?: (
     formatting: {
       textAlign?: "right" | "center" | "left" | "justify";
@@ -30,7 +31,18 @@ type DocumentEditorProps = {
   ) => void;
   onMarksChange?: (marks: ReadonlySet<string>) => void;
   onCommandRegister?: (
-    command: ((mark: "bold" | "italic" | "underline" | "strike") => void) | null
+    command:
+      | ((
+          action:
+            | "bold"
+            | "italic"
+            | "underline"
+            | "strike"
+            | "undo"
+            | "redo"
+            | "clearFormatting"
+        ) => void)
+      | null
   ) => void;
 };
 
@@ -193,6 +205,17 @@ function supportsFaithfulPrintPreview(content: EditorContentValue): boolean {
           "blockType",
           "textAlign",
           "lineHeight",
+          "listKind",
+          "listStart",
+          "spaceBeforePt",
+          "spaceAfterPt",
+          "fontSizePt",
+          "fontColor",
+          "indentFirstLineMm",
+          "indentHangingMm",
+          "indentLeftMm",
+          "indentRightMm",
+          "tabStops",
           ...(raw.type === "heading" ? ["level"] : []),
         ])
       )
@@ -200,6 +223,76 @@ function supportsFaithfulPrintPreview(content: EditorContentValue): boolean {
       if (
         attrs.blockType !== undefined &&
         !["paragraph", "heading"].includes(String(attrs.blockType))
+      )
+        return false;
+      if (
+        attrs.listKind !== undefined &&
+        !["bullet", "ordered"].includes(String(attrs.listKind))
+      )
+        return false;
+      if (
+        attrs.listStart !== undefined &&
+        (!Number.isInteger(attrs.listStart) ||
+          Number(attrs.listStart) < 1 ||
+          Number(attrs.listStart) > 999)
+      )
+        return false;
+      for (const key of ["spaceBeforePt", "spaceAfterPt"] as const) {
+        if (
+          attrs[key] !== undefined &&
+          (typeof attrs[key] !== "number" ||
+            !Number.isFinite(attrs[key]) ||
+            Number(attrs[key]) < 0 ||
+            Number(attrs[key]) > 72)
+        )
+          return false;
+      }
+      if (
+        attrs.fontSizePt !== undefined &&
+        (typeof attrs.fontSizePt !== "number" ||
+          !Number.isFinite(attrs.fontSizePt) ||
+          Number(attrs.fontSizePt) < 8 ||
+          Number(attrs.fontSizePt) > 72)
+      )
+        return false;
+      if (
+        attrs.fontColor !== undefined &&
+        (typeof attrs.fontColor !== "string" ||
+          !/^#[0-9a-fA-F]{6}$/.test(String(attrs.fontColor)))
+      )
+        return false;
+      for (const key of [
+        "indentFirstLineMm",
+        "indentHangingMm",
+        "indentLeftMm",
+        "indentRightMm",
+      ] as const) {
+        if (
+          attrs[key] !== undefined &&
+          (typeof attrs[key] !== "number" ||
+            !Number.isFinite(attrs[key]) ||
+            Number(attrs[key]) < -50 ||
+            Number(attrs[key]) > 50)
+        )
+          return false;
+      }
+      if (
+        attrs.tabStops !== undefined &&
+        !(
+          Array.isArray(attrs.tabStops) &&
+          attrs.tabStops.every(
+            stop =>
+              isRecord(stop) &&
+              hasOnlyKeys(stop, ["positionMm", "align"]) &&
+              typeof stop.positionMm === "number" &&
+              Number.isFinite(stop.positionMm) &&
+              stop.positionMm >= -50 &&
+              stop.positionMm <= 200 &&
+              ["left", "center", "right", "decimal"].includes(
+                String(stop.align)
+              )
+          )
+        )
       )
         return false;
       if (
@@ -296,6 +389,22 @@ function previewBlocks(
         node.type === "heading" || attrs.blockType === "heading";
       const headingFontSizeScale = isHeading ? 1.18 : 1;
       const tag = node.type === "heading" ? `h${attrs.level ?? 2}` : "p";
+      const numAttr = (key: string): number | undefined => {
+        const value = attrs[key];
+        return typeof value === "number" && Number.isFinite(value)
+          ? value
+          : undefined;
+      };
+      const listKind =
+        attrs.listKind === "bullet" || attrs.listKind === "ordered"
+          ? (attrs.listKind as string)
+          : undefined;
+      const fontSizePt = numAttr("fontSizePt");
+      const fontColor =
+        typeof attrs.fontColor === "string" &&
+        /^#[0-9a-fA-F]{6}$/.test(attrs.fontColor)
+          ? attrs.fontColor
+          : undefined;
       return createElement(
         tag,
         {
@@ -306,10 +415,47 @@ function previewBlocks(
           style: {
             ...documentParagraphStyle(lineSpacing, headingFontSizeScale),
             textAlign: attrs.textAlign ?? (isHeading ? "right" : "justify"),
+            ...(numAttr("indentLeftMm") !== undefined
+              ? { marginInlineStart: `${numAttr("indentLeftMm")}mm` }
+              : {}),
+            ...(numAttr("indentRightMm") !== undefined
+              ? { marginInlineEnd: `${numAttr("indentRightMm")}mm` }
+              : {}),
+            ...(numAttr("indentFirstLineMm") !== undefined
+              ? { textIndent: `${numAttr("indentFirstLineMm")}mm` }
+              : {}),
+            ...(numAttr("spaceBeforePt") !== undefined
+              ? {
+                  marginBlockStart: `${(Number(numAttr("spaceBeforePt")) * 25.4) / 72}mm`,
+                }
+              : {}),
+            ...(numAttr("spaceAfterPt") !== undefined
+              ? {
+                  marginBlockEnd: `${(Number(numAttr("spaceAfterPt")) * 25.4) / 72}mm`,
+                }
+              : {}),
+            ...(fontSizePt !== undefined
+              ? { fontSize: `${(fontSizePt * 25.4) / 72}mm` }
+              : {}),
+            ...(fontColor ? { color: fontColor } : {}),
+            ...(listKind === "bullet"
+              ? {
+                  paddingInlineStart: "1.5em",
+                  listStyleType: "disc" as const,
+                }
+              : {}),
+            ...(listKind === "ordered"
+              ? {
+                  paddingInlineStart: "1.9em",
+                  listStyleType: "decimal" as const,
+                }
+              : {}),
             ...(isHeading
               ? { fontWeight: 700, fontSize: `${headingFontSizeScale}em` }
               : {}),
           },
+          ...(listKind ? { "data-list-kind": listKind } : {}),
+          ...(attrs.textAlign ? { "data-text-align": attrs.textAlign } : {}),
         },
         children.length ? children.map(renderInline) : "\u00a0"
       );
@@ -359,6 +505,7 @@ export default function DocumentEditor({
   hasSeparateRecipientLine = false,
   textStyle,
   onCursorChange,
+  onSelectionChange,
   onParagraphFormatChange,
   onMarksChange,
   onCommandRegister,
@@ -378,6 +525,7 @@ export default function DocumentEditor({
         text={plainText}
         onChange={onChange}
         onCursorChange={onCursorChange}
+        onSelectionChange={onSelectionChange}
         onParagraphFormatChange={onParagraphFormatChange}
         onMarksChange={onMarksChange}
         onCommandRegister={onCommandRegister}
