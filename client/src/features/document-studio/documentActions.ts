@@ -4,10 +4,7 @@ import {
   throwIfAborted,
   type DocumentOperationOptions,
 } from "../document-progress/documentProgress";
-import {
-  DEFAULT_PRINT_PIXEL_RATIO,
-  getBoundedPixelRatio,
-} from "../document-library/renderQuality";
+import { getBoundedPngDownloadPixelRatio } from "../document-library/renderQuality";
 import {
   freezeDocumentEditorLineLayout,
   preserveEditorPrintTypography,
@@ -116,10 +113,16 @@ export async function downloadA4PageAsPng(
       phase: "render",
       message: "جارٍ رسم صورة الوثيقة؛ نسبة الرسم غير قابلة للقياس",
     });
-    const pixelRatio = getBoundedPixelRatio(
+    // Phones cap canvas backing stores well below the desktop 36 MP budget;
+    // an oversized canvas throws or truncates there and the PNG comes out
+    // squashed. Use the mobile-safe budget on touch/small-screen devices.
+    const isMobileDevice =
+      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+      (navigator.maxTouchPoints > 1 && window.innerWidth < 1024);
+    const pixelRatio = getBoundedPngDownloadPixelRatio(
       metrics.width,
       metrics.height,
-      DEFAULT_PRINT_PIXEL_RATIO
+      isMobileDevice
     );
     // Capture a detached clone inside a fixed-size viewport, mirroring the
     // print raster path. Capturing the live preview element directly makes
@@ -180,6 +183,22 @@ export async function downloadA4PageAsPng(
       rasterImage = new Image();
       rasterImage.src = restoreRasterFontSizes(svg);
       await rasterImage.decode();
+      // Some mobile browsers decode the SVG at a capped or swapped size;
+      // drawing that into the target canvas would squash the page. Only a
+      // gross mismatch matters here (rounding differences are harmless):
+      // reject when the decoded aspect ratio drifts from the page's.
+      const expectedRatio = metrics.width / metrics.height;
+      const decodedRatio =
+        rasterImage.naturalWidth / Math.max(1, rasterImage.naturalHeight);
+      if (
+        rasterImage.naturalWidth <= 0 ||
+        rasterImage.naturalHeight <= 0 ||
+        Math.abs(decodedRatio - expectedRatio) / expectedRatio > 0.02
+      ) {
+        throw new Error(
+          "تعذر رسم الصورة بالحجم الكامل على هذا الجهاز؛ جرّب تقليل تكبير المعاينة ثم أعد التنزيل"
+        );
+      }
       canvas = document.createElement("canvas");
       canvas.width = metrics.width * pixelRatio;
       canvas.height = metrics.height * pixelRatio;
